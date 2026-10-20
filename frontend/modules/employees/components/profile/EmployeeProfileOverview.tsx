@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { formatCurrency } from '@shared/lib/formatters';
+import { formatCurrency, ARABIC_LOCALE } from '@shared/lib/formatters';
 import type {
   Advance,
   DailyOrder,
@@ -22,6 +22,7 @@ import type {
   SalaryRecord,
 } from './employeeProfile.types';
 import { groupOrdersByMonth, monthLabel } from './employeeProfile.utils';
+import { useTl } from '@app/i18n/literals';
 
 type EmployeeProfileOverviewProps = Readonly<{
   employee: Employee;
@@ -66,20 +67,20 @@ function expiryStatus(date: string | null | undefined, t: (key: string, options?
   if (days < 0) {
     return {
       label: t('expiredDaysAgoMasculine', { count: Math.abs(days) }),
-      badgeClass: 'bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/30 font-bold',
+      badgeClass: 'bg-destructive/15 text-destructive border-destructive/30 font-bold',
       icon: AlertCircle,
     };
   }
   if (days <= 60) {
     return {
       label: t('remainingDays', { count: days }),
-      badgeClass: 'bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/30 font-bold',
+      badgeClass: 'bg-warning/15 text-warning border-warning/30 font-bold',
       icon: AlertTriangle,
     };
   }
   return {
       label: t('valid'),
-    badgeClass: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30 font-bold',
+    badgeClass: 'bg-success/15 text-success border-success/30 font-bold',
     icon: CheckCircle2,
   };
 }
@@ -117,9 +118,10 @@ export function EmployeeProfileOverview({
   dailyOrders,
   loading,
 }: EmployeeProfileOverviewProps) {
+  const tl = useTl();
   const { t } = useTranslation();
   const { lang } = useLanguage();
-  const formatCount = (value: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-SA' : 'en-US').format(value);
+  const formatCount = (value: number) => new Intl.NumberFormat(lang === 'ar' ? ARABIC_LOCALE : 'en-US').format(value);
   const latestOrdersMonth = groupOrdersByMonth(dailyOrders)[0];
   const latestSalary = salaries[0];
   const outstandingAdvances = activeAdvanceRemaining(advances);
@@ -131,7 +133,7 @@ export function EmployeeProfileOverview({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 xl:grid-cols-4">
         <SummaryMetric
           icon={AppWindow}
           label={t('activeApps')}
@@ -152,7 +154,7 @@ export function EmployeeProfileOverview({
         />
         <SummaryMetric
           icon={Banknote}
-          label="آخر راتب صافي"
+          label={tl('آخر راتب صافي')}
           value={(() => {
             if (loading) return '…';
             if (latestSalary) return formatCurrency(latestSalary.net_salary);

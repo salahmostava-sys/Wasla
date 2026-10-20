@@ -32,39 +32,41 @@ import {
   type TelegramAudienceRow,
 } from '@services/telegramService';
 import { cn } from '@shared/lib/utils';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
+import { tl, useTl, tl as tlNow } from '@app/i18n/literals';
 
 const EMPLOYEE_NAME_PLACEHOLDER = '{EMPLOYEE_NAME}';
 const DEFAULT_BROADCAST = `مرحبًا ${EMPLOYEE_NAME_PLACEHOLDER}،\n`;
 
 const ACTION_LABELS: Record<string, string> = {
-  menu: 'فتح القائمة',
-  orders: 'استعلام عن الطلبات',
-  month: 'ملخص الشهر',
-  target: 'التارجت والمتبقي',
-  attendance: 'الحضور والانصراف',
-  attendance_correction: 'طلب تصحيح حضور',
-  vehicle: 'بيانات المركبة',
-  vehicle_fault: 'إبلاغ عن عطل',
-  documents: 'المستندات',
-  violations: 'المخالفات',
-  performance: 'الأداء',
-  iban_update: 'طلب تعديل الآيبان',
-  violation_acknowledgement: 'تأكيد الاطلاع على مخالفة',
+  get menu() { return tl('فتح القائمة'); },
+  get orders() { return tl('استعلام عن الطلبات'); },
+  get month() { return tl('ملخص الشهر'); },
+  get target() { return tl('التارجت والمتبقي'); },
+  get attendance() { return tl('الحضور والانصراف'); },
+  get attendance_correction() { return tl('طلب تصحيح حضور'); },
+  get vehicle() { return tl('بيانات المركبة'); },
+  get vehicle_fault() { return tl('إبلاغ عن عطل'); },
+  get documents() { return tl('المستندات'); },
+  get violations() { return tl('المخالفات'); },
+  get performance() { return tl('الأداء'); },
+  get iban_update() { return tl('طلب تعديل الآيبان'); },
+  get violation_acknowledgement() { return tl('تأكيد الاطلاع على مخالفة'); },
 };
 
-const usageDateFormatter = new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn', {
+const usageDateFormatter = new Intl.DateTimeFormat(ARABIC_LOCALE, {
   dateStyle: 'medium',
   timeStyle: 'short',
 });
 
 function formatUsageDate(value: string | null) {
-  if (!value) return 'لم يستخدم البوت بعد';
+  if (!value) return tl('لم يستخدم البوت بعد');
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'غير متاح' : usageDateFormatter.format(date);
+  return Number.isNaN(date.getTime()) ? tl('غير متاح') : usageDateFormatter.format(date);
 }
 
 function usageLabel(row: TelegramAudienceRow) {
-  if (!row.last_action) return 'لا يوجد نشاط مسجل';
+  if (!row.last_action) return tl('لا يوجد نشاط مسجل');
   return ACTION_LABELS[row.last_action] ?? row.last_action.replaceAll('_', ' ');
 }
 
@@ -75,8 +77,9 @@ function isValidBroadcastMessage(message: string) {
 }
 
 function AudienceSkeleton() {
+  const tl = useTl();
   return (
-    <div className="space-y-3" aria-label="جارٍ تحميل مستخدمي تليجرام">
+    <div className="space-y-3" aria-label={tl('جارٍ تحميل مستخدمي تليجرام')}>
       <Skeleton className="h-16 w-full rounded-xl" />
       <Skeleton className="h-10 w-full rounded-lg" />
       <Skeleton className="h-32 w-full rounded-xl" />
@@ -90,6 +93,7 @@ interface TelegramAudiencePanelProps {
 }
 
 export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudiencePanelProps) {
+  const tl = useTl();
   const { toast } = useToast();
   const [audience, setAudience] = useState<TelegramAudienceResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -114,7 +118,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
         return new Set([...current].filter((id) => availableIds.has(id)));
       });
     } catch (error) {
-      setLoadError(getErrorMessage(error, 'تعذر تحميل مستخدمي بوت التليجرام.'));
+      setLoadError(getErrorMessage(error, tlNow('تعذر تحميل مستخدمي بوت التليجرام.')));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -185,15 +189,15 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
       });
       const skipped = Object.values(broadcastOutcome.skipped).reduce((sum, value) => sum + value, 0);
       toast({
-        title: `تم إرسال الرسالة إلى ${broadcastOutcome.sent.toLocaleString('en-US')} موظف`,
+        title: tl('تم إرسال الرسالة إلى {{value}} موظف', { value: broadcastOutcome.sent.toLocaleString('en-US') }),
         description: broadcastOutcome.failed || skipped
-          ? `فشل ${broadcastOutcome.failed.toLocaleString('en-US')} وتخطى النظام ${skipped.toLocaleString('en-US')} حساب غير مؤهل.`
-          : 'وصلت الرسالة الشخصية إلى جميع المستلمين المحددين.',
+          ? tl('فشل {{value}} وتخطى النظام {{value2}} حساب غير مؤهل.', { value: broadcastOutcome.failed.toLocaleString('en-US'), value2: skipped.toLocaleString('en-US') })
+          : tl('وصلت الرسالة الشخصية إلى جميع المستلمين المحددين.'),
         variant: broadcastOutcome.failed ? 'destructive' : 'default',
       });
     } catch (error) {
       toast({
-        title: 'تعذر إرسال الرسالة الجماعية',
+        title: tl('تعذر إرسال الرسالة الجماعية'),
         description: getErrorMessage(error),
         variant: 'destructive',
       });
@@ -207,10 +211,10 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
   if (loadError || !audience) {
     return (
       <section className="rounded-xl border border-destructive/30 bg-destructive/5 p-4" aria-live="polite">
-        <p className="text-sm font-bold text-destructive">تعذر عرض مستخدمي بوت التليجرام</p>
+        <p className="text-sm font-bold text-destructive">{tl('تعذر عرض مستخدمي بوت التليجرام')}</p>
         <p className="mt-1 text-sm text-foreground">{loadError}</p>
         <Button className="mt-3" size="sm" variant="outline" onClick={() => void loadAudience()}>
-          <RefreshCw /> إعادة المحاولة
+          <RefreshCw />{' '}{tl('إعادة المحاولة')}
         </Button>
       </section>
     );
@@ -222,10 +226,10 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
         <div>
           <h3 id="telegram-audience-title" className="flex items-center gap-2 text-base font-bold text-foreground">
             <Users className="size-5 text-primary" />
-            الموظفون المرتبطون بالبوت
+            {tl('الموظفون المرتبطون بالبوت')}
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            تابع من استخدم البوت، وحدد المستلمين، ثم أرسل لكل موظف رسالة باسمه.
+            {tl('تابع من استخدم البوت، وحدد المستلمين، ثم أرسل لكل موظف رسالة باسمه.')}
           </p>
         </div>
         <Button
@@ -233,29 +237,29 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
           size="sm"
           disabled={refreshing}
           onClick={() => void loadAudience(true)}
-          aria-label="تحديث مستخدمي بوت التليجرام"
+          aria-label={tl('تحديث مستخدمي بوت التليجرام')}
         >
           <RefreshCw className={cn(refreshing && 'animate-spin')} />
-          تحديث
+          {tl('تحديث')}
         </Button>
       </header>
 
       <div className="flex flex-wrap divide-x divide-x-reverse divide-border rounded-xl bg-muted/55 px-2 py-3">
         <div className="min-w-32 flex-1 px-3">
           <p className="font-mono text-xl font-bold text-foreground">{audience.linked.toLocaleString('en-US')}</p>
-          <p className="text-xs text-muted-foreground">حساب مرتبط</p>
+          <p className="text-xs text-muted-foreground">{tl('حساب مرتبط')}</p>
         </div>
         <div className="min-w-32 flex-1 px-3">
           <p className="font-mono text-xl font-bold text-success">{audience.used.toLocaleString('en-US')}</p>
-          <p className="text-xs text-muted-foreground">استخدموا البوت</p>
+          <p className="text-xs text-muted-foreground">{tl('استخدموا البوت')}</p>
         </div>
         <div className="min-w-32 flex-1 px-3">
           <p className="font-mono text-xl font-bold text-primary">{audience.used_last_30_days.toLocaleString('en-US')}</p>
-          <p className="text-xs text-muted-foreground">نشطوا خلال 30 يومًا</p>
+          <p className="text-xs text-muted-foreground">{tl('نشطوا خلال 30 يومًا')}</p>
         </div>
         <div className="min-w-32 flex-1 px-3">
           <p className="font-mono text-xl font-bold text-foreground">{audience.eligible.toLocaleString('en-US')}</p>
-          <p className="text-xs text-muted-foreground">متاحون للإرسال</p>
+          <p className="text-xs text-muted-foreground">{tl('متاحون للإرسال')}</p>
         </div>
       </div>
 
@@ -267,7 +271,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="ابحث باسم الموظف أو اسم مستخدم تليجرام"
+                placeholder={tl('ابحث باسم الموظف أو اسم مستخدم تليجرام')}
                 className="pe-9"
               />
             </div>
@@ -276,38 +280,38 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
               onCheckedChange={toggleVisible}
               disabled={!canEdit || visibleEligible.length === 0}
             >
-              تحديد الظاهر ({visibleSelected.toLocaleString('en-US')})
+              {tl('تحديد الظاهر ({{value}})', { value: visibleSelected.toLocaleString('en-US') })}
             </Checkbox>
           </div>
 
           <div className="max-h-[390px] overflow-auto rounded-xl border border-border" tabIndex={0}>
             {filteredRows.length === 0 ? (
               <div className="grid min-h-32 place-items-center px-4 text-center text-sm text-muted-foreground">
-                لا توجد حسابات مرتبطة تطابق البحث.
+                {tl('لا توجد حسابات مرتبطة تطابق البحث.')}
               </div>
             ) : (
-              <ul className="divide-y divide-border" aria-label="قائمة الموظفين المرتبطين بالتليجرام">
+              <ul className="divide-y divide-border" aria-label={tl('قائمة الموظفين المرتبطين بالتليجرام')}>
                 {filteredRows.map((row) => (
                   <li key={row.employee_id} className="flex items-center gap-3 px-3 py-3 hover:bg-muted/35">
                     <Checkbox
                       checked={selectedIds.has(row.employee_id)}
                       onCheckedChange={(checked) => toggleEmployee(row.employee_id, checked)}
                       disabled={!canEdit || !row.eligible}
-                      aria-label={`اختيار ${row.employee_name}`}
+                      aria-label={tl('اختيار {{employee_name}}', { employee_name: row.employee_name })}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate text-sm font-bold text-foreground">{row.employee_name}</p>
                         {row.usage_count > 0 ? (
                           <Badge variant="outline" className="border-success/30 bg-success/10 text-success">
-                            <CheckCircle2 className="size-3" /> يستخدم البوت
+                            <CheckCircle2 className="size-3" />{' '}{tl('يستخدم البوت')}
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="text-muted-foreground">لم يستخدم بعد</Badge>
+                          <Badge variant="outline" className="text-muted-foreground">{tl('لم يستخدم بعد')}</Badge>
                         )}
                         {!row.eligible && (
                           <Badge variant="outline" className="border-warning/35 bg-warning/10 text-foreground">
-                            غير متاح للإرسال
+                            {tl('غير متاح للإرسال')}
                           </Badge>
                         )}
                       </div>
@@ -319,7 +323,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
                     </div>
                     <div className="shrink-0 text-end">
                       <p className="font-mono text-sm font-bold text-foreground">{row.usage_count.toLocaleString('en-US')}</p>
-                      <p className="text-[11px] text-muted-foreground">تفاعل</p>
+                      <p className="text-xs text-muted-foreground">{tl('تفاعل')}</p>
                     </div>
                   </li>
                 ))}
@@ -331,21 +335,21 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
         <div className="space-y-4 border-t border-border pt-4 xl:border-s xl:border-t-0 xl:ps-5 xl:pt-0">
           <div>
             <h4 className="flex items-center gap-2 text-sm font-bold text-foreground">
-              <MessageCircleMore className="size-4 text-primary" /> رسالة شخصية جماعية
+              <MessageCircleMore className="size-4 text-primary" />{' '}{tl('رسالة شخصية جماعية')}
             </h4>
             <p className="mt-1 text-xs text-muted-foreground">
-              يستبدل النظام متغيّر الاسم باسم كل موظف قبل الإرسال.
+              {tl('يستبدل النظام متغيّر الاسم باسم كل موظف قبل الإرسال.')}
             </p>
           </div>
 
-          <div className="flex gap-2" role="group" aria-label="اختيار نطاق المستلمين">
+          <div className="flex gap-2" role="group" aria-label={tl('اختيار نطاق المستلمين')}>
             <Button
               size="sm"
               variant={selectionMode === 'all' ? 'default' : 'outline'}
               onClick={() => setSelectionMode('all')}
               className="flex-1"
             >
-              الجميع ({audience.eligible.toLocaleString('en-US')})
+              {tl('الجميع ({{value}})', { value: audience.eligible.toLocaleString('en-US') })}
             </Button>
             <Button
               size="sm"
@@ -353,7 +357,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
               onClick={() => setSelectionMode('selected')}
               className="flex-1"
             >
-              المحددون ({selectedRows.length.toLocaleString('en-US')})
+              {tl('المحددون ({{value}})', { value: selectedRows.length.toLocaleString('en-US') })}
             </Button>
           </div>
 
@@ -364,7 +368,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
               variant="outline"
               onClick={() => setMessage((current) => `${current}${current.endsWith(' ') ? '' : ' '}${EMPLOYEE_NAME_PLACEHOLDER}`)}
             >
-              إضافة اسم الموظف
+              {tl('إضافة اسم الموظف')}
             </Button>
             <ResizableTextarea
               value={message}
@@ -372,20 +376,20 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
               minHeight={140}
               resizeMode="vertical"
               maxLength={3_900}
-              placeholder={`اكتب الرسالة واستخدم ${EMPLOYEE_NAME_PLACEHOLDER} للاسم`}
+              placeholder={tl('اكتب الرسالة واستخدم {{EMPLOYEE_NAME_PLACEHOLDER}} للاسم', { EMPLOYEE_NAME_PLACEHOLDER })}
               aria-invalid={!hasNamePlaceholder}
             />
             <div className="flex items-start justify-between gap-3 text-xs">
               <p className={cn(hasNamePlaceholder ? 'text-muted-foreground' : 'font-semibold text-destructive')}>
-                {hasNamePlaceholder ? 'متغيّر الاسم موجود وسيُخصّص لكل موظف.' : `أضف ${EMPLOYEE_NAME_PLACEHOLDER} قبل الإرسال.`}
+                {hasNamePlaceholder ? tl('متغيّر الاسم موجود وسيُخصّص لكل موظف.') : tl('أضف {{EMPLOYEE_NAME_PLACEHOLDER}} قبل الإرسال.', { EMPLOYEE_NAME_PLACEHOLDER })}
               </p>
               <span className="shrink-0 font-mono text-muted-foreground">{message.length.toLocaleString('en-US')}/3900</span>
             </div>
           </div>
 
           <div className="rounded-lg bg-muted/55 p-3">
-            <p className="mb-1 text-[11px] font-bold text-muted-foreground">معاينة باسم {previewEmployee}</p>
-            <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{previewMessage || 'اكتب الرسالة لعرض المعاينة.'}</p>
+            <p className="mb-1 text-xs font-bold text-muted-foreground">{tl('معاينة باسم {{previewEmployee}}', { previewEmployee })}</p>
+            <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{previewMessage || tl('اكتب الرسالة لعرض المعاينة.')}</p>
           </div>
 
           <Button
@@ -394,11 +398,11 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
             onClick={() => setConfirmOpen(true)}
           >
             <Send />
-            {sending ? 'جارٍ الإرسال...' : `مراجعة الإرسال إلى ${recipientRows.length.toLocaleString('en-US')}`}
+            {sending ? tl('جارٍ الإرسال...') : tl('مراجعة الإرسال إلى {{value}}', { value: recipientRows.length.toLocaleString('en-US') })}
           </Button>
           {!canSend && (
             <p className="text-xs font-semibold text-foreground">
-              احفظ توكن البوت وفعّل الخدمة قبل الإرسال الجماعي.
+              {tl('احفظ توكن البوت وفعّل الخدمة قبل الإرسال الجماعي.')}
             </p>
           )}
         </div>
@@ -407,13 +411,12 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>تأكيد إرسال الرسالة الجماعية</AlertDialogTitle>
+            <AlertDialogTitle>{tl('تأكيد إرسال الرسالة الجماعية')}</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-3">
                 <p>
-                  سيُرسل النظام نسخة شخصية باسم كل موظف إلى{' '}
-                  <strong className="font-mono text-foreground">{recipientRows.length.toLocaleString('en-US')}</strong>{' '}
-                  حساب تليجرام. لا يمكن سحب الرسائل بعد وصولها.
+                  {tl('سيُرسل النظام نسخة شخصية باسم كل موظف إلى{{value}}', { value: ' ' })}
+                  <strong className="font-mono text-foreground">{recipientRows.length.toLocaleString('en-US')}</strong>{tl('{{value}}حساب تليجرام. لا يمكن سحب الرسائل بعد وصولها.', { value: ' ' })}
                 </p>
                 <div className="rounded-lg bg-muted p-3 text-foreground">
                   <p className="whitespace-pre-wrap text-sm leading-6">{previewMessage}</p>
@@ -422,9 +425,9 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={sending}>إلغاء</AlertDialogCancel>
+            <AlertDialogCancel disabled={sending}>{tl('إلغاء')}</AlertDialogCancel>
             <AlertDialogAction disabled={sending} onClick={() => void handleBroadcast()}>
-              <Send /> تأكيد الإرسال
+              <Send />{' '}{tl('تأكيد الإرسال')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

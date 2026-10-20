@@ -36,6 +36,7 @@ import { getErrorMessage } from '@services/serviceError';
 import { InvoiceUploadModal } from '@modules/maintenance/components/InvoiceUploadModal';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 import { DateRangeField } from '@shared/components/DateRangeField';
+import { useTl } from '@app/i18n/literals';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -62,11 +63,12 @@ const emptyPurchase = (): PurchaseForm => ({
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function StockBadge({ qty, minAlert }: Readonly<{ qty: number; minAlert: number }>) {
+  const tl = useTl();
   const isLow = qty < minAlert;
   const isEmpty = qty <= 0;
-  if (isEmpty) return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400">نفد المخزون</span>;
-  if (isLow)   return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">مخزون منخفض</span>;
-  return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">متوفر</span>;
+  if (isEmpty) return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-destructive/10 text-destructive ">{tl('نفد المخزون')}</span>;
+  if (isLow) return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-warning/10 text-foreground ">{tl('مخزون منخفض')}</span>;
+  return <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-success/10 text-success ">{tl('متوفر')}</span>;
 }
 
 // ── Add/Edit Purchase Modal ───────────────────────────────────────────────────
@@ -82,6 +84,7 @@ function PurchaseModal({
   editing: SparePart | null;
   onSaved: () => void;
 }>) {
+  const tl = useTl();
   const { toast } = useToast();
   const [form, setForm] = useState<PurchaseForm>(emptyPurchase);
   const [saving, setSaving] = useState(false);
@@ -107,11 +110,11 @@ function PurchaseModal({
     setForm(prev => ({ ...prev, [field]: val }));
 
   const handleSave = async () => {
-    if (!form.name_ar.trim()) { toast({ title: 'أدخل اسم القطعة', variant: 'destructive' }); return; }
+    if (!form.name_ar.trim()) { toast({ title: tl('أدخل اسم القطعة'), variant: 'destructive' }); return; }
     const qty = Number.parseFloat(form.quantity);
     const cost = Number.parseFloat(form.unit_cost);
-    if (Number.isNaN(qty) || qty < 0) { toast({ title: 'أدخل كمية صحيحة', variant: 'destructive' }); return; }
-    if (Number.isNaN(cost) || cost < 0) { toast({ title: 'أدخل سعر شراء صحيح', variant: 'destructive' }); return; }
+    if (Number.isNaN(qty) || qty < 0) { toast({ title: tl('أدخل كمية صحيحة'), variant: 'destructive' }); return; }
+    if (Number.isNaN(cost) || cost < 0) { toast({ title: tl('أدخل سعر شراء صحيح'), variant: 'destructive' }); return; }
 
     setSaving(true);
     try {
@@ -128,15 +131,15 @@ function PurchaseModal({
 
       if (editing) {
         await maintenanceService.updateSparePart(editing.id, payload);
-        toast({ title: 'تم تحديث القطعة' });
+        toast({ title: tl('تم تحديث القطعة') });
       } else {
         await maintenanceService.createSparePart(payload);
-        toast({ title: 'تم إضافة القطعة للمخزون' });
+        toast({ title: tl('تم إضافة القطعة للمخزون') });
       }
       onSaved();
       onOpenChange(false);
     } catch (err) {
-      toast({ title: 'خطأ', description: (err as Error).message, variant: 'destructive' });
+      toast({ title: tl('خطأ'), description: (err as Error).message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -146,11 +149,11 @@ function PurchaseModal({
 
   let saveButtonLabel: ReactNode;
   if (saving) {
-    saveButtonLabel = 'جاري الحفظ...';
+    saveButtonLabel = tl('جاري الحفظ...');
   } else if (isEdit) {
-    saveButtonLabel = <><Save size={14} aria-hidden /> حفظ التعديلات</>;
+    saveButtonLabel = <><Save size={14} aria-hidden />{' '}{tl('حفظ التعديلات')}</>;
   } else {
-    saveButtonLabel = <><Save size={14} aria-hidden /> إضافة للمخزون</>;
+    saveButtonLabel = <><Save size={14} aria-hidden />{' '}{tl('إضافة للمخزون')}</>;
   }
 
   return (
@@ -159,39 +162,39 @@ function PurchaseModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShoppingCart size={18} className="text-primary" />
-            {isEdit ? 'تعديل قطعة الغيار' : 'تسجيل شراء قطعة غيار'}
+            {isEdit ? tl('تعديل قطعة الغيار') : tl('تسجيل شراء قطعة غيار')}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           {/* Name */}
           <div className="space-y-1.5">
-            <Label>اسم القطعة <span className="text-destructive">*</span></Label>
+            <Label>{tl('اسم القطعة')}{' '}<span className="text-destructive">*</span></Label>
             <Input
-              placeholder="مثال: فلتر زيت، إطار خلفي، بطارية 70 أمبير..."
+              placeholder={tl('مثال: فلتر زيت، إطار خلفي، بطارية 70 أمبير...')}
               value={form.name_ar}
               onChange={e => set('name_ar', e.target.value)}
             />
           </div>
 
           {/* Quantity + Unit */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>{isEdit ? 'الكمية في المخزون' : 'الكمية المشتراة'} <span className="text-destructive">*</span></Label>
+              <Label>{isEdit ? tl('الكمية في المخزون') : tl('الكمية المشتراة')} <span className="text-destructive">*</span></Label>
               <Input
                 type="number"
                 min="0"
                 step="1"
-                placeholder="مثال: 4"
+                placeholder={tl('مثال: 4')}
                 value={form.quantity}
                 onChange={e => set('quantity', e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>وحدة القياس</Label>
+              <Label>{tl('وحدة القياس')}</Label>
               <Select value={form.unit} onValueChange={value => set('unit', value)}>
                 <SelectTrigger className="h-10 w-full text-sm">
-                  <SelectValue placeholder="وحدة القياس" />
+                  <SelectValue placeholder={tl('وحدة القياس')} />
                 </SelectTrigger>
                 <SelectContent dir="rtl">
                   {['قطعة', 'لتر', 'كيلو', 'متر', 'زوج', 'طقم'].map(unit => (
@@ -203,30 +206,30 @@ function PurchaseModal({
           </div>
 
           {/* Price + Part Number */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>
-                {isEdit ? 'سعر الوحدة (ر.س)' : 'سعر الشراء للوحدة (ر.س)'}
+                {isEdit ? tl('سعر الوحدة (ر.س)') : tl('سعر الشراء للوحدة (ر.س)')}
                 <span className="text-destructive"> *</span>
               </Label>
               <Input
                 type="number"
                 min="0"
                 step="0.01"
-                placeholder="مثال: 35.00"
+                placeholder={tl('مثال: 35.00')}
                 value={form.unit_cost}
                 onChange={e => set('unit_cost', e.target.value)}
               />
               {!isEdit && form.quantity && form.unit_cost && (
                 <p className="text-xs text-muted-foreground">
-                  الإجمالي: {(Number.parseFloat(form.quantity || '0') * Number.parseFloat(form.unit_cost || '0')).toLocaleString('en-US')} ر.س
+                  {tl('الإجمالي: {{value}} ر.س', { value: (Number.parseFloat(form.quantity || '0') * Number.parseFloat(form.unit_cost || '0')).toLocaleString('en-US') })}
                 </p>
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>رقم القطعة (اختياري)</Label>
+              <Label>{tl('رقم القطعة (اختياري)')}</Label>
               <Input
-                placeholder="مثال: OIL-4L-5W30"
+                placeholder={tl('مثال: OIL-4L-5W30')}
                 value={form.part_number}
                 onChange={e => set('part_number', e.target.value)}
               />
@@ -234,18 +237,18 @@ function PurchaseModal({
           </div>
 
           {/* Supplier */}
-          <BaseInput label="المورد / مكان الشراء" placeholder="مثال: شركة الغانم، سوق قطع الغيار..."
+          <BaseInput label={tl('المورد / مكان الشراء')} placeholder={tl('مثال: شركة الغانم، سوق قطع الغيار...')}
               value={form.supplier}
               onChange={e => set('supplier', e.target.value)} />
 
           {/* Notes */}
-          <BaseInput label="ملاحظات" placeholder="أي ملاحظات إضافية..."
+          <BaseInput label={tl('ملاحظات')} placeholder={tl('أي ملاحظات إضافية...')}
               value={form.notes}
               onChange={e => set('notes', e.target.value)} />
         </div>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tl('إلغاء')}</Button>
           <Button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5">
             {saveButtonLabel}
           </Button>
@@ -258,6 +261,7 @@ function PurchaseModal({
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export function SparePartsTab() {
+  const tl = useTl();
   const { permissions } = usePermissions('maintenance');
   const { toast } = useToast();
   const invalidate = useInvalidateMaintenanceQueries();
@@ -279,7 +283,7 @@ export function SparePartsTab() {
       const url = await storageService.createSignedUrl('invoice-attachments', part.invoice_attachment_url);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (err) {
-      toast({ title: 'تعذر فتح صورة الفاتورة', description: getErrorMessage(err), variant: 'destructive' });
+      toast({ title: tl('تعذر فتح صورة الفاتورة'), description: getErrorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -326,10 +330,10 @@ export function SparePartsTab() {
     setDeleting(true);
     try {
       await maintenanceService.deleteSparePart(deleteTarget.id);
-      toast({ title: 'تم حذف القطعة من المخزون' });
+      toast({ title: tl('تم حذف القطعة من المخزون') });
       invalidate();
     } catch (err) {
-      toast({ title: 'خطأ', description: (err as Error).message, variant: 'destructive' });
+      toast({ title: tl('خطأ'), description: (err as Error).message, variant: 'destructive' });
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
@@ -351,8 +355,8 @@ export function SparePartsTab() {
           error={q.error}
           isFetching={q.isFetching}
           onRetry={() => q.refetch().catch(() => {})}
-          title="تعذر تحميل قطع الغيار"
-          hint="تحقق من الاتصال بالإنترنت أو أعد المحاولة."
+          title={tl('تعذر تحميل قطع الغيار')}
+          hint={tl('تحقق من الاتصال بالإنترنت أو أعد المحاولة.')}
         />
       </div>
     );
@@ -361,22 +365,22 @@ export function SparePartsTab() {
   return (
     <div className="space-y-4">
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-card border border-border/60 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-foreground">{summary.total}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">إجمالي الأصناف</p>
+          <p className="text-xl font-bold font-mono tabular-nums text-foreground">{summary.total}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{tl('إجمالي الأصناف')}</p>
         </div>
         <div className="bg-card border border-border/60 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-primary">{summary.value.toLocaleString('en-US')}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">قيمة المخزون (ر.س)</p>
+          <p className="text-xl font-bold font-mono tabular-nums text-primary">{summary.value.toLocaleString('en-US')}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{tl('قيمة المخزون (ر.س)')}</p>
         </div>
-        <div className="bg-card border border-orange-200 dark:border-orange-900/50 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-orange-600">{summary.low}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">مخزون منخفض</p>
+        <div className="bg-card border border-warning/30 rounded-xl p-3 text-center">
+          <p className="text-xl font-bold font-mono tabular-nums text-warning">{summary.low}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{tl('مخزون منخفض')}</p>
         </div>
-        <div className="bg-card border border-rose-200 dark:border-rose-900/50 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-rose-600">{summary.empty}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">نفد المخزون</p>
+        <div className="bg-card border border-destructive/30 rounded-xl p-3 text-center">
+          <p className="text-xl font-bold font-mono tabular-nums text-destructive">{summary.empty}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{tl('نفد المخزون')}</p>
         </div>
       </div>
 
@@ -384,12 +388,12 @@ export function SparePartsTab() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex-1">
           <div className="relative w-full sm:w-72">
-            <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="بحث بالقطعة أو المورد أو رقم الفاتورة..."
+              placeholder={tl('بحث بالقطعة أو المورد أو رقم الفاتورة...')}
               value={search}
               onChange={e => setSearch(e.target.value)}
-            className="pr-8"
+            className="ps-8"
             />
           </div>
           {/* الحقلان كانا مفصولين بزر المسح والعدّاد بينهما، فيقرأ الشريط كحقلين
@@ -402,17 +406,17 @@ export function SparePartsTab() {
           />
           {hasActiveFilters && (
             <Button type="button" variant="ghost" size="sm" className="gap-1.5 shrink-0" onClick={resetFilters}>
-              <X size={14} /> مسح
+              <X size={14} />{' '}{tl('مسح')}
             </Button>
           )}
           <span className="shrink-0 text-xs font-medium text-foreground whitespace-nowrap">
-            {filtered.length.toLocaleString('en-US')} من {rows.length.toLocaleString('en-US')}
+            {tl('{{value}} من {{value2}}', { value: filtered.length.toLocaleString('en-US'), value2: rows.length.toLocaleString('en-US') })}
           </span>
         </div>
         {permissions.can_edit && (
           <div className="flex gap-2 shrink-0">
             <Button onClick={() => setInvoiceModalOpen(true)} className="gap-1.5">
-              <FileText size={16} /> إضافة فاتورة وقطع غيار
+              <FileText size={16} />{' '}{tl('إضافة فاتورة وقطع غيار')}
             </Button>
           </div>
         )}
@@ -422,26 +426,26 @@ export function SparePartsTab() {
       {filtered.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Package size={40} className="mx-auto mb-3 opacity-30" />
-          <p className="font-semibold">{hasActiveFilters ? 'لا توجد نتائج مطابقة' : 'المخزون فارغ'}</p>
+          <p className="font-semibold">{hasActiveFilters ? tl('لا توجد نتائج مطابقة') : tl('المخزون فارغ')}</p>
           {hasActiveFilters && (
             <Button type="button" variant="outline" size="sm" className="mt-2" onClick={resetFilters}>
-              مسح الفلاتر
+              {tl('مسح الفلاتر')}
             </Button>
           )}
           {!hasActiveFilters && permissions.can_edit && (
-            <p className="text-sm mt-1">أضف فاتورة أولاً، ثم سجّل بنودها في المخزون.</p>
+            <p className="text-sm mt-1">{tl('أضف فاتورة أولاً، ثم سجّل بنودها في المخزون.')}</p>
           )}
         </div>
       ) : (
         <div className="border border-border/60 rounded-xl overflow-x-auto">
           <table className="data-table w-full min-w-[640px] text-sm">
             <thead className="bg-muted/50">
-              <tr className="text-right">
-                <th className="p-3 font-semibold text-muted-foreground">اسم القطعة</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">الكمية</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">سعر الوحدة</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center hidden sm:table-cell">المورد</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">الحالة</th>
+              <tr className="text-start">
+                <th className="p-3 font-semibold text-muted-foreground">{tl('اسم القطعة')}</th>
+                <th className="p-3 font-semibold text-muted-foreground text-center">{tl('الكمية')}</th>
+                <th className="p-3 font-semibold text-muted-foreground text-center">{tl('سعر الوحدة')}</th>
+                <th className="p-3 font-semibold text-muted-foreground text-center hidden sm:table-cell">{tl('المورد')}</th>
+                <th className="p-3 font-semibold text-muted-foreground text-center">{tl('الحالة')}</th>
                 {(permissions.can_edit || permissions.can_delete) && (
                   <th className="p-3 w-20" />
                 )}
@@ -451,27 +455,27 @@ export function SparePartsTab() {
               {filtered.map(part => {
                 const isLow = Number(part.stock_quantity) < Number(part.min_stock_alert ?? 5);
                 return (
-                  <tr key={part.id} className={`hover:bg-muted/20 transition-colors ${isLow ? 'bg-orange-50/30 dark:bg-orange-950/10' : ''}`}>
+                  <tr key={part.id} className={`hover:bg-muted/20 transition-colors ${isLow ? 'bg-warning/30 ' : ''}`}>
                     <td className="p-3">
                       <div className="flex items-center gap-2">
-                        {isLow && <AlertTriangle size={14} className="text-orange-500 shrink-0" />}
+                        {isLow && <AlertTriangle size={14} className="text-warning shrink-0" />}
                         <div>
                           <p className="font-medium text-foreground">{part.name_ar}</p>
                           {part.part_number && (
                             <p className="text-xs text-muted-foreground font-mono">{part.part_number}</p>
                           )}
                           {part.invoice_number && (
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
-                              فاتورة #{part.invoice_number}
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              {tl('فاتورة #{{invoice_number}}', { invoice_number: part.invoice_number })}
                               {part.invoice_date && ` · ${formatStandardDateTime(part.invoice_date)}`}
                               {part.invoice_attachment_url && (
                                 <Button variant="ghost"
                                   type="button"
                                   onClick={() => viewInvoice(part)}
-                                  className="inline-flex items-center gap-0.5 text-primary hover:underline mr-1"
-                                  title="عرض صورة الفاتورة"
+                                  className="inline-flex items-center gap-0.5 text-primary hover:underline ms-1"
+                                  title={tl('عرض صورة الفاتورة')}
                                 >
-                                  <Paperclip size={11} /> عرض
+                                  <Paperclip size={11} />{' '}{tl('عرض')}
                                 </Button>
                               )}
                             </p>
@@ -481,11 +485,11 @@ export function SparePartsTab() {
                     </td>
                     <td className="p-3 text-center">
                       <span className="font-bold text-foreground">{Number(part.stock_quantity).toLocaleString('en-US')}</span>
-                      <span className="text-xs text-muted-foreground mr-1">{part.unit}</span>
+                      <span className="text-xs text-muted-foreground ms-1">{part.unit}</span>
                     </td>
                     <td className="p-3 text-center">
                       <span className="font-semibold text-foreground">{Number(part.unit_cost).toLocaleString('en-US')}</span>
-                      <span className="text-xs text-muted-foreground mr-1">ر.س</span>
+                      <span className="text-xs text-muted-foreground ms-1">{tl('ر.س')}</span>
                     </td>
                     <td className="p-3 text-center hidden sm:table-cell text-muted-foreground text-xs">
                       {part.supplier ?? '—'}
@@ -500,7 +504,7 @@ export function SparePartsTab() {
                             <Button variant="ghost" type="button"
                               onClick={() => openEdit(part)}
                               className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded hover:bg-muted"
-                              title="تعديل"
+                              title={tl('تعديل')}
                             >
                               <Edit size={13} />
                             </Button>
@@ -509,7 +513,7 @@ export function SparePartsTab() {
                             <Button variant="ghost" type="button"
                               onClick={() => setDeleteTarget(part)}
                               className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded hover:bg-muted"
-                              title="حذف"
+                              title={tl('حذف')}
                             >
                               <Trash2 size={13} className="text-destructive" />
                             </Button>
@@ -544,20 +548,19 @@ export function SparePartsTab() {
       <AlertDialog open={!!deleteTarget} onOpenChange={v => !v && setDeleteTarget(null)}>
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
-            <AlertDialogTitle>حذف قطعة الغيار</AlertDialogTitle>
+            <AlertDialogTitle>{tl('حذف قطعة الغيار')}</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف "{deleteTarget?.name_ar}" من المخزون؟
-              إذا كانت مستخدمة في صيانات سابقة، لن يمكن حذفها.
+              {tl('هل أنت متأكد من حذف "')}{deleteTarget?.name_ar}{tl('" من المخزون؟ إذا كانت مستخدمة في صيانات سابقة، لن يمكن حذفها.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogCancel>{tl('إلغاء')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleting ? 'جاري الحذف...' : 'نعم، احذف'}
+              {deleting ? tl('جاري الحذف...') : tl('نعم، احذف')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@shared/components/ui/sonner';
 import { usePermissions } from '@shared/hooks/usePermissions';
@@ -26,6 +26,7 @@ export const useAppsPage = () => {
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [modalApp, setModalApp] = useState<AppData | null | undefined>(undefined);
   const [deleteApp, setDeleteApp] = useState<AppData | null>(null);
+  const dependencyRequest = useRef(0);
   const [appDependencies, setAppDependencies] = useState<{
     employeeAppsCount: number;
     dailyOrdersCount: number;
@@ -134,14 +135,15 @@ export const useAppsPage = () => {
   };
 
   const handleDeleteClick = async (app: AppData) => {
+    const request = ++dependencyRequest.current;
     setDeleteApp(app);
-    // Fetch dependencies
+    setAppDependencies(null);
     try {
       const deps = await appService.getAppDependencies(app.id);
-      setAppDependencies(deps);
+      if (request === dependencyRequest.current) setAppDependencies(deps);
     } catch (error) {
       logger.error('Failed to fetch dependencies', error);
-      setAppDependencies(null);
+      if (request === dependencyRequest.current) setAppDependencies(null);
     }
   };
 
@@ -186,6 +188,7 @@ export const useAppsPage = () => {
     openingEditModal: (app: AppData) => setModalApp(app),
     closeModal: () => setModalApp(undefined),
     closeDeleteDialog: () => {
+      dependencyRequest.current++;
       setDeleteApp(null);
       setAppDependencies(null);
     },

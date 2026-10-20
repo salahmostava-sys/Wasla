@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { isProtectedAuditKey, redactAuditValue } from './activityLogPrivacy';
+import { tl } from '@app/i18n/literals';
 
 export interface AuditLog {
   id: string;
@@ -266,8 +267,8 @@ export const toReadableValue = (
   value: unknown,
   referenceLabels: ReferenceLabels = {},
 ) => {
-  if (isProtectedAuditKey(key) || value === '[REDACTED]') return 'محمي';
-  if (isMissingAuditValue(value)) return 'غير محدد';
+  if (isProtectedAuditKey(key) || value === '[REDACTED]') return tl('محمي');
+  if (isMissingAuditValue(value)) return tl('غير محدد');
   return readableAuditValue(key, value, referenceLabels);
 };
 
@@ -276,7 +277,7 @@ function isMissingAuditValue(value: unknown): boolean {
 }
 
 function readableAuditValue(key: string, value: unknown, referenceLabels: ReferenceLabels): string {
-  if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
+  if (typeof value === 'boolean') return value ? tl('نعم') : tl('لا');
   if (typeof value === 'number') return value.toLocaleString('en-US');
   if (typeof value === 'string') return readableAuditString(key, value, referenceLabels);
   return readableAuditObject(value);
@@ -402,7 +403,7 @@ function compactChangeSummary(summaries: string[]): string {
   const visible = summaries.slice(0, 3).join(' | ');
   const remaining = summaries.length - 3;
   if (remaining <= 0) return visible;
-  const suffix = remaining === 1 ? 'وتغيير آخر' : `و${remaining} تغييرات أخرى`;
+  const suffix = remaining === 1 ? tl('وتغيير آخر') : tl('و{{remaining}} تغييرات أخرى', { remaining });
   return `${visible} | ${suffix}`;
 }
 
@@ -443,9 +444,9 @@ export function resolveUserLabel(
   profile: { name: string | null; email: string | null } | null | undefined,
   userId: string | null,
 ): string {
-  if (profile) return displayName(profile) ?? 'مستخدم';
-  if (userId) return 'مستخدم محذوف';
-  return 'النظام';
+  if (profile) return displayName(profile) ?? tl('مستخدم');
+  if (userId) return tl('مستخدم محذوف');
+  return tl('النظام');
 }
 
 function readableAuditString(key: string, value: string, referenceLabels: ReferenceLabels): string {

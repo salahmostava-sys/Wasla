@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { tl } from '@app/i18n/literals';
 
 const ACTION_HEADER = /^(إجراءات|الاجراءات|actions?|select|اختيار)$/i;
 const collator = new Intl.Collator('ar', { numeric: true, sensitivity: 'base' });
@@ -31,7 +32,7 @@ function invalidateSort(table: HTMLTableElement) {
   table.tHead?.querySelectorAll<HTMLTableCellElement>('th[data-global-sort-initialized]').forEach(header => {
     delete header.dataset.globalSortDirection;
     header.setAttribute('aria-sort', 'none');
-    header.title = 'اضغط للفرز';
+    header.title = tl('اضغط للفرز');
   });
 }
 
@@ -44,7 +45,7 @@ export function GlobalDataTableSorting() {
         header.dataset.globalSortInitialized = 'true';
         header.tabIndex = 0;
         header.setAttribute('aria-sort', 'none');
-        header.title = 'اضغط للفرز';
+        header.title = tl('اضغط للفرز');
       });
     };
     const handleMutations = (records: MutationRecord[]) => {
@@ -74,12 +75,12 @@ export function GlobalDataTableSorting() {
         if (cell !== header && cell.hasAttribute('data-global-sort-initialized')) {
           delete cell.dataset.globalSortDirection;
           cell.setAttribute('aria-sort', 'none');
-          cell.title = 'اضغط للفرز';
+          cell.title = tl('اضغط للفرز');
         }
       });
       header.dataset.globalSortDirection = nextDirection;
       header.setAttribute('aria-sort', nextDirection === 'asc' ? 'ascending' : 'descending');
-      header.title = `فرز ${nextDirection === 'asc' ? 'تصاعدي' : 'تنازلي'}`;
+      header.title = nextDirection === 'asc' ? tl('فرز تصاعدي') : tl('فرز تنازلي');
 
       const rows = Array.from(body.rows).filter((candidate: HTMLTableRowElement) => candidate.cells.length > index && !candidate.querySelector('[colspan]'));
       rows.sort((a, b) => {

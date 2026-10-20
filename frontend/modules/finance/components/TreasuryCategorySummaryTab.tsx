@@ -7,6 +7,7 @@ import { DateRangeField } from '@shared/components/DateRangeField';
 import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 import { useTreasury } from '../hooks/useTreasury';
 import type { TreasuryCategory } from '../types/treasury';
+import { ProgressFill } from '@shared/components/ui/progress-indicators';
 
 /**
  * One tile spec, so the four KPI cards stop repeating near-identical markup with
@@ -41,7 +42,7 @@ function KpiTile({
         <span className="text-xs text-muted-foreground">{label}</span>
       </div>
       <p className={`text-xl font-black tabular-nums ${classes.text}`}>{value}</p>
-      <p className="text-[10px] text-muted-foreground mt-0.5">{footer}</p>
+      <p className="text-xs text-muted-foreground mt-0.5">{footer}</p>
     </div>
   );
 }
@@ -76,7 +77,7 @@ function CategoryBreakdown({
       </div>
       <div className="divide-y divide-border/30">
         {categories.length === 0 ? (
-          <p className="text-xs text-center text-muted-foreground py-8">{emptyLabel}</p>
+          <TableStatusPanel status="empty" title={emptyLabel} className="min-h-32 py-6" />
         ) : (
           categories.map((category) => {
             const categorySum = categoryTotal(category.id);
@@ -86,13 +87,13 @@ function CategoryBreakdown({
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <div className="min-w-0">
                     <span className="text-sm font-semibold text-foreground">{category.name}</span>
-                    <span className="text-[10px] text-muted-foreground ms-2">
+                    <span className="text-xs text-muted-foreground ms-2">
                       {t('treasuryOperationsCount', { count: operationCount(category.id) })}
                     </span>
                   </div>
                   <div className="text-end shrink-0">
                     <span className={`text-sm font-bold tabular-nums ${classes.text}`}>{categorySum.toLocaleString('en-US')}</span>
-                    <span className="text-[10px] text-muted-foreground ms-1">{t('currencySar')}</span>
+                    <span className="text-xs text-muted-foreground ms-1">{t('currencySar')}</span>
                   </div>
                 </div>
                 {categorySum > 0 ? (
@@ -105,12 +106,12 @@ function CategoryBreakdown({
                       aria-valuemax={100}
                       aria-label={`${category.name} — ${t(pctKey, { pct: pct.toFixed(1) })}`}
                     >
-                      <div className={`h-full rounded-full ${classes.text.replace('text-', 'bg-')} transition-all duration-500`} style={{ width: `${pct}%` }} />
+                      <ProgressFill value={pct} className={`rounded-full ${classes.text.replace('text-', 'bg-')}`} />
                     </div>
-                    <p className="text-[10px] text-muted-foreground mt-1">{t(pctKey, { pct: pct.toFixed(1) })}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{t(pctKey, { pct: pct.toFixed(1) })}</p>
                   </>
                 ) : (
-                  <p className="text-[10px] text-muted-foreground italic">{t('treasuryNoOperationsInPeriod')}</p>
+                  <p className="text-xs text-muted-foreground italic">{t('treasuryNoOperationsInPeriod')}</p>
                 )}
               </div>
             );
@@ -156,7 +157,7 @@ export function TreasuryCategorySummaryTab() {
         />
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <KpiTile
           tone="success"
           icon={<TrendingUp size={16} className="text-success" aria-hidden />}

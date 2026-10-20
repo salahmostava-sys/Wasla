@@ -23,7 +23,7 @@ export const AppMultiSelect = ({
           {chosen.length === 0
             ? <span className="text-xs text-muted-foreground">{t('communicationsSelectPlatforms')}</span>
             : chosen.map(a => (
-              <span key={a.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold"
+              <span key={a.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-semibold"
                 style={{ background: a.brand_color, color: a.text_color }}>
                 {a.name}
               </span>
@@ -86,7 +86,7 @@ export const EmployeeSelect = ({
                 <Check size={13} className={e.id === value ? 'text-primary' : 'opacity-0'} />
                 <span>{e.name}</span>
                 {e.sponsorship_status === 'absconded' && (
-                  <span className="ms-auto text-[10px] text-destructive">{t('absconded')}</span>
+                  <span className="ms-auto text-xs text-destructive">{t('absconded')}</span>
                 )}
               </Button>
             ))}

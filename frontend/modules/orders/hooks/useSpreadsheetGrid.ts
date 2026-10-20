@@ -20,8 +20,10 @@ import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/ord
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
+import { useTl, tl as tlNow } from '@app/i18n/literals';
 
 export function useSpreadsheetGrid() {
+  const tl = useTl();
   const queryClient = useQueryClient();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
@@ -37,6 +39,7 @@ export function useSpreadsheetGrid() {
 
   const [data, setData] = useState<DailyData>({});
   const [isDirty, setIsDirty] = useState(false);
+  const [pendingMonthShift, setPendingMonthShift] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [expandedEmp, setExpandedEmp] = useState<Set<string>>(new Set());
   const [cellPopover, setCellPopover] = useState<OrdersPopoverState | null>(null);
@@ -84,7 +87,7 @@ export function useSpreadsheetGrid() {
 
   useEffect(() => {
     if (isDirty) {
-      toast.error('تم تجاهل تعديلات غير محفوظة', { description: 'تم التنقل قبل حفظ تعديلات الشهر السابق.' });
+      toast.error(tlNow('تم تجاهل تعديلات غير محفوظة'), { description: tlNow('تم التنقل قبل حفظ تعديلات الشهر السابق.') });
     }
     setData(sq.spreadsheetMonthData);
     setIsDirty(false);
@@ -100,7 +103,7 @@ export function useSpreadsheetGrid() {
   useEffect(() => {
     const error = sq.spreadsheetBaseError || sq.spreadsheetMonthError || sq.spreadsheetLockError;
     if (!error) return;
-    const message = getErrorMessage(error, 'فشل تحميل بيانات الطلبات');
+    const message = getErrorMessage(error, tlNow('فشل تحميل بيانات الطلبات'));
     toast.error(TOAST_ERROR_GENERIC, { description: message });
   }, [sq.spreadsheetBaseError, sq.spreadsheetMonthError, sq.spreadsheetLockError]);
 
@@ -193,19 +196,23 @@ export function useSpreadsheetGrid() {
 
   const monthDailyAvg = days > 0 ? Math.round(monthGrandTotal / days) : 0;
 
-  const confirmDiscardUnsavedEdits = () =>
-    !isDirty || window.confirm('لديك تعديلات غير محفوظة في هذا الشهر. هل تريد تجاهلها والمتابعة؟');
-
-  const prevMonth = () => {
-    if (!confirmDiscardUnsavedEdits()) return;
-    const n = shiftMonth(year, month, -1);
-    setGlobalMonth(`${n.y}-${String(n.m).padStart(2, '0')}`);
+  const navigateMonth = (direction: number) => {
+    if (isDirty) {
+      setPendingMonthShift(direction);
+      return;
+    }
+    const next = shiftMonth(year, month, direction);
+    setGlobalMonth(`${next.y}-${String(next.m).padStart(2, '0')}`);
   };
-  const nextMonth = () => {
-    if (!confirmDiscardUnsavedEdits()) return;
-    const n = shiftMonth(year, month, 1);
-    setGlobalMonth(`${n.y}-${String(n.m).padStart(2, '0')}`);
+  const confirmDiscardMonthEdits = () => {
+    if (pendingMonthShift === null) return;
+    const direction = pendingMonthShift;
+    setPendingMonthShift(null);
+    const next = shiftMonth(year, month, direction);
+    setGlobalMonth(`${next.y}-${String(next.m).padStart(2, '0')}`);
   };
+  const prevMonth = () => navigateMonth(-1);
+  const nextMonth = () => navigateMonth(1);
 
   const toggleExpand = (empId: string) => {
     setExpandedEmp((prev) => {
@@ -360,10 +367,10 @@ export function useSpreadsheetGrid() {
         await orderService.unlockMonth(my);
         setIsMonthLocked(false);
         queryClient.invalidateQueries({ queryKey: sq.qk.spreadsheetMonthLock(year, month) });
-        toast.success('تم فتح الشهر بنجاح');
+        toast.success(tl('تم فتح الشهر بنجاح'));
       } else {
         if (!isPastMonth(year, month)) {
-          toast.error('لا يمكن قفل الشهر الحالي أو المستقبلي');
+          toast.error(tl('لا يمكن قفل الشهر الحالي أو المستقبلي'));
           setLockingMonth(false);
           return;
         }
@@ -371,10 +378,10 @@ export function useSpreadsheetGrid() {
         setIsMonthLocked(true);
         setCellPopover(null);
         queryClient.invalidateQueries({ queryKey: sq.qk.spreadsheetMonthLock(year, month) });
-        toast.success('تم قفل الشهر بنجاح');
+        toast.success(tl('تم قفل الشهر بنجاح'));
       }
     } catch (e: unknown) {
-      const message = getErrorMessage(e, 'فشل العملية');
+      const message = getErrorMessage(e, tl('فشل العملية'));
       toast.error(TOAST_ERROR_GENERIC, { description: message });
     } finally {
       setLockingMonth(false);
@@ -400,10 +407,10 @@ export function useSpreadsheetGrid() {
         count = await bulkDeleteService.deleteDay(date);
       }
 
-      toast.success(`تم حذف ${count} طلب بنجاح`);
+      toast.success(tl('تم حذف {{count}} طلب بنجاح', { count }));
       await invalidateMonthDependencies();
     } catch (e: unknown) {
-      const message = getErrorMessage(e, 'فشل الحذف');
+      const message = getErrorMessage(e, tl('فشل الحذف'));
       toast.error(TOAST_ERROR_GENERIC, { description: message });
       throw e;
     }
@@ -412,10 +419,10 @@ export function useSpreadsheetGrid() {
   const handleDeleteImportBatch = useCallback(async (batchId: string) => {
     try {
       await performanceService.deleteImportBatch(batchId);
-      toast.success('تم حذف سجل الاستيراد');
+      toast.success(tlNow('تم حذف سجل الاستيراد'));
       await queryClient.invalidateQueries({ queryKey: importHistoryQueryKey });
     } catch (e: unknown) {
-      const message = getErrorMessage(e, 'فشل حذف السجل');
+      const message = getErrorMessage(e, tlNow('فشل حذف السجل'));
       toast.error(TOAST_ERROR_GENERIC, { description: message });
     }
   }, [importHistoryQueryKey, queryClient]);
@@ -462,6 +469,9 @@ export function useSpreadsheetGrid() {
     platformOrderTotals,
     prevMonth,
     nextMonth,
+    pendingMonthShift,
+    setPendingMonthShift,
+    confirmDiscardMonthEdits,
     toggleExpand,
     handleCellClick,
     handlePopoverApply,

@@ -1,5 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError, ServiceError, toServiceError } from '@services/serviceError';
+import { todayISO } from '@shared/lib/formatters';
 
 export interface SparePart {
   id: string;
@@ -357,7 +358,7 @@ export async function createMaintenanceLog(
     .from('maintenance_logs')
     .insert({
       vehicle_id: data.vehicle_id,
-      maintenance_date: data.maintenance_date ?? new Date().toISOString().split('T')[0],
+      maintenance_date: data.maintenance_date ?? todayISO(),
       type: data.type,
       notes: data.notes ?? null,
       total_cost: data.total_cost ?? totalCost,

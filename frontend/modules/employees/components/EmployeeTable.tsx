@@ -2,9 +2,9 @@ import React, { useMemo } from "react";
 import { parseISO, format } from "date-fns";
 import { Users } from "lucide-react";
 import { Button } from "@shared/components/ui/button";
+import { SkeletonTableRows } from "@shared/components/ui/skeleton";
 import {
   SortIcon,
-  SkeletonRow,
 } from "@modules/employees/components/EmployeesViewParts";
 import { ColumnFilterPopover } from "@shared/components/table/ColumnFilterPopover";
 import {
@@ -167,7 +167,7 @@ function EmployeeDetailedTableInner() {
           aria-busy={loading}
           tabIndex={0}
         >
-          <table className="employees-table text-start align-middle whitespace-nowrap" ref={tableRef}>
+          <table className="employees-table text-start align-middle whitespace-nowrap" ref={tableRef} aria-busy={loading}>
         <caption className="sr-only">{t('employeeTable')}</caption>
         <colgroup>
           {activeCols.map((col) => (
@@ -247,13 +247,13 @@ function EmployeeDetailedTableInner() {
         </thead>
 
           <tbody>
-            {loading &&
-              GRID_SKELETON_IDS.map((id) => (
-                <SkeletonRow
-                  key={`employees-grid-skeleton-${id}`}
-                  cols={activeCols.length}
-                />
-              ))}
+            {loading && (
+              <SkeletonTableRows
+                rows={GRID_SKELETON_IDS.length}
+                columns={activeCols.length}
+                barClassName="max-w-none"
+              />
+            )}
             {!loading && hasNoPaginatedRows && (
               <tr>
                 <td colSpan={activeCols.length} className="ta-td !px-1">

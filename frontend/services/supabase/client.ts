@@ -43,6 +43,20 @@ const shouldAttemptSilentRefresh = (res: Response, input: RequestInfo | URL): bo
 };
 
 let client: ReturnType<typeof createClient<Database>> | null = null;
+
+/** The original request options with the current session's access token. */
+export async function withFreshAccessToken(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  getAccessToken: () => Promise<string | null | undefined> = async () =>
+    (await client?.auth.getSession())?.data.session?.access_token,
+): Promise<RequestInit | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+  headers.set('Authorization', `Bearer ${token}`);
+  return { ...init, headers };
+}
 const dataGatewayFetch = createDataGatewayFetch(SUPABASE_URL, {
   development: import.meta.env.DEV,
   hostname: window.location.hostname,
@@ -68,7 +82,12 @@ const wrappedFetch: typeof fetch = async (input, init) => {
     return res;
   }
 
-  return dataGatewayFetch(input, init);
+  // supabase-js writes `Authorization: Bearer <token>` into init.headers BEFORE
+  // calling this fetch, so replaying the same init would resend the expired
+  // token. Swap in the token the refresh just issued.
+  const retryInit = await withFreshAccessToken(input, init);
+  if (!retryInit) return res;
+  return dataGatewayFetch(input, retryInit);
 };
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

@@ -67,7 +67,7 @@ function SummaryCard({
       <CardContent className="p-4">
         <p className="text-xs text-muted-foreground font-medium">{label}</p>
         <p className="text-2xl font-bold font-mono mt-1 text-foreground">{value}</p>
-        {hint ? <p className="text-[11px] text-muted-foreground mt-0.5">{hint}</p> : null}
+        {hint ? <p className="text-xs text-muted-foreground mt-0.5">{hint}</p> : null}
       </CardContent>
     </Card>
   );
@@ -268,7 +268,7 @@ function LeavePageHeader({
         <div className="relative w-[260px] min-w-[200px]">
           <Search
             size={14}
-            className="absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+            className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
           />
           <Input
             aria-label={t('leaveSearchLabel')}
@@ -282,7 +282,7 @@ function LeavePageHeader({
               type="button"
               variant="ghost"
               size="sm"
-              className="absolute inset-inline-end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-[10px] text-muted-foreground"
+              className="absolute end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-xs text-muted-foreground"
               onClick={() => setSearch('')}
             >
               {t('leaveClear')}

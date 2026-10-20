@@ -16,13 +16,15 @@ import { getErrorMessage } from '@services/serviceError';
 import { logError } from '@shared/lib/logger';
 import { formatCurrency } from '@shared/lib/formatters';
 import { getNextMonthlyRentalDueDate } from '@shared/lib/vehicleRental';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
+import { tl, useTl } from '@app/i18n/literals';
 
 const DOC_TYPE_LABELS: Record<VehicleDocumentType, string> = {
-  license: 'رخصة السير',
-  insurance: 'تأمين',
-  registration: 'استمارة/تسجيل',
-  authorization: 'تفويض',
-  other: 'مستند آخر',
+  get license() { return tl('رخصة السير'); },
+  get insurance() { return tl('تأمين'); },
+  get registration() { return tl('استمارة/تسجيل'); },
+  get authorization() { return tl('تفويض'); },
+  get other() { return tl('مستند آخر'); },
 };
 
 const DOC_TYPE_OPTIONS: VehicleDocumentType[] = ['license', 'insurance', 'registration', 'authorization', 'other'];
@@ -42,6 +44,7 @@ const infoRow = (label: string, value: string) => (
 );
 
 export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Readonly<VehicleDetailsModalProps>) {
+  const tl = useTl();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState<VehicleDocument[]>([]);
@@ -63,7 +66,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
       setDocuments(docs);
     } catch (err) {
       logError('[VehicleDetailsModal] load documents failed', err);
-      toast({ title: 'تعذّر تحميل المستندات', description: getErrorMessage(err), variant: 'destructive' });
+      toast({ title: tl('تعذّر تحميل المستندات'), description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -76,7 +79,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
 
   const handleUpload = async () => {
     if (!file) {
-      toast({ title: 'اختر ملفاً أولاً', variant: 'destructive' });
+      toast({ title: tl('اختر ملفاً أولاً'), variant: 'destructive' });
       return;
     }
     setUploading(true);
@@ -90,13 +93,13 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
         file_path: path,
         file_name: file.name,
       });
-      toast({ title: 'تم رفع المستند' });
+      toast({ title: tl('تم رفع المستند') });
       setFile(null);
       if (fileRef.current) fileRef.current.value = '';
       await loadDocuments();
     } catch (err) {
       logError('[VehicleDetailsModal] upload failed', err);
-      toast({ title: 'فشل رفع المستند', description: getErrorMessage(err), variant: 'destructive' });
+      toast({ title: tl('فشل رفع المستند'), description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setUploading(false);
     }
@@ -108,7 +111,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
       const url = await storageService.createSignedUrl('vehicle-documents', doc.file_path);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (err) {
-      toast({ title: 'تعذّر فتح المستند', description: getErrorMessage(err), variant: 'destructive' });
+      toast({ title: tl('تعذّر فتح المستند'), description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setBusyDocId(null);
     }
@@ -123,7 +126,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
       link.download = doc.file_name;
       link.click();
     } catch (err) {
-      toast({ title: 'تعذّر تنزيل المستند', description: getErrorMessage(err), variant: 'destructive' });
+      toast({ title: tl('تعذّر تنزيل المستند'), description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setBusyDocId(null);
     }
@@ -134,11 +137,11 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
     setDeleting(true);
     try {
       await vehicleService.deleteDocument(deleteTarget.id);
-      toast({ title: 'تم حذف المستند' });
+      toast({ title: tl('تم حذف المستند') });
       setDeleteTarget(null);
       await loadDocuments();
     } catch (err) {
-      toast({ title: 'فشل حذف المستند', description: getErrorMessage(err), variant: 'destructive' });
+      toast({ title: tl('فشل حذف المستند'), description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setDeleting(false);
     }
@@ -148,13 +151,13 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
     if (loading) {
       return (
         <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
-          <Loader2 size={16} className="animate-spin" /> جاري التحميل...
+          <Loader2 size={16} className="animate-spin" />{' '}{tl('جاري التحميل...')}
         </div>
       );
     }
     if (documents.length === 0) {
       return (
-        <p className="py-6 text-center text-sm text-muted-foreground">لا توجد مستندات مرفوعة لهذه المركبة</p>
+        <TableStatusPanel status="empty" title={tl('لا توجد مستندات مرفوعة لهذه المركبة')} description={tl('ارفع الاستمارة والتأمين والتفويض من نموذج تعديل المركبة.')} className="min-h-32 py-6" />
       );
     }
     return (
@@ -168,10 +171,10 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8" title="عرض" disabled={busyDocId === doc.id} onClick={() => handleView(doc)}>
+              <Button variant="ghost" size="icon" className="h-8 w-8" title={tl('عرض')} disabled={busyDocId === doc.id} onClick={() => handleView(doc)}>
                 <Eye size={15} />
               </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8" title="تنزيل" disabled={busyDocId === doc.id} onClick={() => handleDownload(doc)}>
+              <Button variant="ghost" size="icon" className="h-8 w-8" title={tl('تنزيل')} disabled={busyDocId === doc.id} onClick={() => handleDownload(doc)}>
                 <Download size={15} />
               </Button>
               {canDelete && (
@@ -179,7 +182,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                  title="حذف"
+                  title={tl('حذف')}
                   onClick={() => setDeleteTarget(doc)}
                 >
                   <Trash2 size={15} className="text-destructive" />
@@ -198,41 +201,41 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" dir="rtl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileText size={18} /> بيانات ومستندات المركبة — {vehicle.plate_number}
+              <FileText size={18} />{' '}{tl('بيانات ومستندات المركبة — {{plate_number}}', { plate_number: vehicle.plate_number })}
             </DialogTitle>
           </DialogHeader>
 
           {/* Vehicle summary */}
           <div className="rounded-xl border border-border/50 bg-muted/20 p-3">
-            {infoRow('رقم اللوحة (عربي)', vehicle.plate_number)}
-            {infoRow('رقم اللوحة (إنجليزي)', vehicle.plate_number_en ?? '')}
-            {infoRow('النوع', typeLabels[vehicle.type])}
-            {infoRow('الماركة / الموديل', [vehicle.brand, vehicle.model].filter(Boolean).join(' / '))}
-            {infoRow('سنة الصنع', vehicle.year ? String(vehicle.year) : '')}
-            {infoRow('الحالة', statusLabels[vehicle.status])}
+            {infoRow(tl('رقم اللوحة (عربي)'), vehicle.plate_number)}
+            {infoRow(tl('رقم اللوحة (إنجليزي)'), vehicle.plate_number_en ?? '')}
+            {infoRow(tl('النوع'), typeLabels[vehicle.type])}
+            {infoRow(tl('الماركة / الموديل'), [vehicle.brand, vehicle.model].filter(Boolean).join(' / '))}
+            {infoRow(tl('سنة الصنع'), vehicle.year ? String(vehicle.year) : '')}
+            {infoRow(tl('الحالة'), statusLabels[vehicle.status])}
             {vehicle.status === 'rental' && infoRow(
-              'تاريخ بدء الإيجار',
+              tl('تاريخ بدء الإيجار'),
               vehicle.rental_start_date ? format(parseISO(vehicle.rental_start_date), 'yyyy/MM/dd') : '',
             )}
             {vehicle.status === 'rental' && infoRow(
-              'قيمة الإيجار الشهري',
+              tl('قيمة الإيجار الشهري'),
               vehicle.rental_monthly_amount == null ? '' : formatCurrency(vehicle.rental_monthly_amount),
             )}
             {vehicle.status === 'rental' && infoRow(
-              'الاستحقاق القادم',
+              tl('الاستحقاق القادم'),
               nextRentalDueDate ? format(nextRentalDueDate, 'yyyy/MM/dd') : '',
             )}
-            {infoRow('المندوب الحالي', vehicle.current_rider ?? '')}
-            {infoRow('انتهاء التأمين', vehicle.insurance_expiry ? format(parseISO(vehicle.insurance_expiry), 'yyyy/MM/dd') : '')}
-            {infoRow('انتهاء التسجيل', vehicle.registration_expiry ? format(parseISO(vehicle.registration_expiry), 'yyyy/MM/dd') : '')}
-            {infoRow('انتهاء التفويض', vehicle.authorization_expiry ? format(parseISO(vehicle.authorization_expiry), 'yyyy/MM/dd') : '')}
-            {infoRow('ملاحظات', vehicle.notes ?? '')}
+            {infoRow(tl('المندوب الحالي'), vehicle.current_rider ?? '')}
+            {infoRow(tl('انتهاء التأمين'), vehicle.insurance_expiry ? format(parseISO(vehicle.insurance_expiry), 'yyyy/MM/dd') : '')}
+            {infoRow(tl('انتهاء التسجيل'), vehicle.registration_expiry ? format(parseISO(vehicle.registration_expiry), 'yyyy/MM/dd') : '')}
+            {infoRow(tl('انتهاء التفويض'), vehicle.authorization_expiry ? format(parseISO(vehicle.authorization_expiry), 'yyyy/MM/dd') : '')}
+            {infoRow(tl('ملاحظات'), vehicle.notes ?? '')}
           </div>
 
           {/* Upload new document */}
           {canEdit && (
             <div className="rounded-xl border border-border/50 p-3 space-y-2">
-              <p className="text-sm font-semibold">رفع مستند جديد</p>
+              <p className="text-sm font-semibold">{tl('رفع مستند جديد')}</p>
               <div className="grid grid-cols-1 sm:grid-cols-[9rem_1fr] gap-2">
                 <Select value={docType} onValueChange={(v) => setDocType(v as VehicleDocumentType)}>
                   <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
@@ -254,7 +257,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
               <div className="flex justify-end">
                 <Button size="sm" className="gap-1.5" onClick={handleUpload} disabled={uploading || !file}>
                   {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                  {uploading ? 'جاري الرفع...' : 'رفع المستند'}
+                  {uploading ? tl('جاري الرفع...') : tl('رفع المستند')}
                 </Button>
               </div>
             </div>
@@ -262,12 +265,12 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
 
           {/* Documents list */}
           <div className="rounded-xl border border-border/50">
-            <div className="border-b border-border/50 px-3 py-2 text-sm font-semibold">المستندات ({documents.length})</div>
+            <div className="border-b border-border/50 px-3 py-2 text-sm font-semibold">{tl('المستندات ({{documentsCount}})', { documentsCount: documents.length })}</div>
             {renderDocsContent()}
           </div>
 
           <DialogFooter className="mt-2">
-            <Button variant="outline" onClick={onClose}>إغلاق</Button>
+            <Button variant="outline" onClick={onClose}>{tl('إغلاق')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -275,15 +278,15 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
-            <AlertDialogTitle>تأكيد حذف المستند</AlertDialogTitle>
+            <AlertDialogTitle>{tl('تأكيد حذف المستند')}</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف المستند <span className="font-semibold text-foreground">{deleteTarget?.file_name}</span>؟ لا يمكن التراجع عن هذا الإجراء.
+              {tl('هل أنت متأكد من حذف المستند')}{' '}<span className="font-semibold text-foreground">{deleteTarget?.file_name}</span>{tl('؟ لا يمكن التراجع عن هذا الإجراء.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogCancel>{tl('إلغاء')}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {deleting ? '⏳ جاري الحذف...' : 'حذف'}
+              {deleting ? tl('جاري الحذف...') : tl('حذف')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

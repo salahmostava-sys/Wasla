@@ -40,7 +40,7 @@ const GlobalMonthPicker = () => {
 
   return (
     <div
-      className="inline-flex h-12 md:h-9 w-auto flex-none items-center gap-0.5 rounded-full border border-border/80 bg-card px-1 py-0.5 shadow-2xs transition-all duration-150 hover:border-primary/40"
+      className="inline-flex h-12 md:h-9 w-auto flex-none items-center gap-0.5 rounded-full border border-border/80 bg-card px-1 py-0.5 shadow-2xs transition-colors duration-150 hover:border-primary/40"
       title={t('selectedMonthIs', { month: longLabel })}
     >
       <Button
@@ -58,7 +58,7 @@ const GlobalMonthPicker = () => {
       <div className="relative inline-flex min-h-11 md:min-h-7 flex-none items-center justify-center gap-1.5 rounded-full px-2 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
         <Calendar size={14} className="hidden shrink-0 text-primary sm:block" aria-hidden />
         <span
-          className="whitespace-nowrap text-xs font-bold text-foreground select-none tabular-nums"
+          className="whitespace-nowrap text-sm font-bold text-foreground select-none tabular-nums"
           dir={isRTL ? 'rtl' : 'ltr'}
         >
           <span className="sm:hidden">{shortLabel}</span>

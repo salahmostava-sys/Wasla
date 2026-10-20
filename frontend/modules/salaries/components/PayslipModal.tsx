@@ -17,6 +17,7 @@ import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService';
 import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
 import { calculateCanonicalPayrollTotals } from '@modules/salaries/lib/salaryDomain';
+import { useTl, tl as tlNow } from '@app/i18n/literals';
 
 export type PayslipModalProps = Readonly<{
   row: SalaryRow;
@@ -47,6 +48,7 @@ export function PayslipModal({
   onViewTelegramDelivery,
   template,
 }: Readonly<PayslipModalProps>) {
+  const tl = useTl();
   const { t: appT } = useTranslation();
   const t = getSlipTranslations(row.preferredLanguage);
   const meta = LANGUAGE_META[row.preferredLanguage];
@@ -102,8 +104,8 @@ export function PayslipModal({
         if (cancelled) return;
         setAnalysis(res);
         if (res.risk === 'underpaid') {
-          toast.warning('تنبيه المحلل الذكي: ملاحظة انخفاض في المستحقات الحالية مقارنة بالأداء', {
-            description: `الراتب المتوقع بناءً على المعايير: ${res.expected_salary} ر.س`,
+          toast.warning(tlNow('تنبيه المحلل الذكي: ملاحظة انخفاض في المستحقات الحالية مقارنة بالأداء'), {
+            description: tlNow('الراتب المتوقع بناءً على المعايير: {{expected_salary}} ر.س', { expected_salary: res.expected_salary }),
             duration: 6000,
           });
         }
@@ -159,8 +161,8 @@ export function PayslipModal({
             </span>
             {analysisLoading && <Loader2 className="animate-spin text-muted-foreground me-2" size={14} />}
             {analysis?.risk === 'underpaid' && (
-              <span className="text-[10px] bg-red-100 text-red-600 px-2 py-0.5 rounded-full animate-pulse">
-                تحليل AI: مخاوف من انخفاض الراتب
+              <span className="text-xs bg-destructive/10 text-destructive px-2 py-0.5 rounded-full animate-pulse">
+                {tl('تحليل AI: مخاوف من انخفاض الراتب')}
               </span>
             )}
           </DialogTitle>

@@ -1,6 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@app/i18n';
+import { toast } from '@shared/components/ui/sonner';
+import { downloadJsonWorkbook } from '@shared/lib/xlsx';
 import ActivityLogContent from './ActivityLogContent';
 
 const { settingsHubServiceMock } = vi.hoisted(() => ({
@@ -9,9 +12,19 @@ const { settingsHubServiceMock } = vi.hoisted(() => ({
     getAuditLogs: vi.fn(),
     getAuditProfilesByIds: vi.fn().mockResolvedValue([]),
     getAuditReferenceLabels: vi.fn().mockResolvedValue({}),
-    getAuditLogsForExport: vi.fn().mockResolvedValue([]),
+    getAuditLogsForExport: vi.fn().mockResolvedValue({ rows: [], truncated: false }),
   },
 }));
+
+vi.mock('@shared/lib/xlsx', () => ({ downloadJsonWorkbook: vi.fn(() => Promise.resolve()) }));
+
+/** HeroUI menus open on a full pointer press, not a bare click. */
+const press = (element: HTMLElement) => {
+  const pointer = { button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+  fireEvent.pointerDown(element, pointer);
+  fireEvent.pointerUp(element, pointer);
+  fireEvent.click(element, { button: 0, detail: 1 });
+};
 
 vi.mock('@app/providers/LanguageContext', () => ({
   useLanguage: () => ({ isRTL: true }),
@@ -74,6 +87,22 @@ describe('ActivityLogContent', () => {
       pageSize: 25,
       totalPages: 544,
     });
+  });
+
+  it('P23 exports with the table filters and warns when the export is truncated', async () => {
+    const warning = vi.spyOn(toast, 'warning');
+    settingsHubServiceMock.getAuditLogsForExport.mockResolvedValue({ rows: [customAuditLog], truncated: true });
+    renderActivityLog();
+    fireEvent.change(screen.getByPlaceholderText('بحث بالاسم أو رقم السجل...'), { target: { value: 'rider' } });
+    await waitFor(() => expect(settingsHubServiceMock.getAuditLogs).toHaveBeenCalledWith(0, 24, 'all', 'all', 'rider', 'all'), { timeout: 3000 });
+
+    press(screen.getByRole('button', { name: i18n.t('fileActionsLabel') }));
+    press(await screen.findByRole('menuitem', { name: i18n.t('exportExcel') }));
+
+    await waitFor(() => expect(downloadJsonWorkbook).toHaveBeenCalledTimes(1));
+    expect(settingsHubServiceMock.getAuditLogsForExport).toHaveBeenCalledWith('all', 'all', 'rider', 'all');
+    expect(warning).toHaveBeenCalledWith(i18n.t('activityExportTruncated', { count: 1 }));
+    warning.mockRestore();
   });
 
   it('distinguishes a failed load from an empty activity history', async () => {

@@ -5,6 +5,7 @@ import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { Button } from '@shared/components/ui/button';
+import { tl, useTl } from '@app/i18n/literals';
 
 /** Performance / Target Ability level */
 type TargetAbility = {
@@ -34,7 +35,7 @@ function getRiderTargetAbility({
       color: 'text-muted-foreground',
       bg: 'bg-muted/30',
       borderColor: 'border-transparent',
-      tooltip: 'لا توجد طلبات مسجلة لهذا المندوب في هذا الشهر',
+      tooltip: tl('لا توجد طلبات مسجلة لهذا المندوب في هذا الشهر'),
     };
   }
 
@@ -42,28 +43,28 @@ function getRiderTargetAbility({
   if (target <= 0) {
     if (dailyAverage >= 20) {
       return {
-        label: 'ممتاز',
-        color: 'text-emerald-700 dark:text-emerald-400',
-        bg: 'bg-emerald-50 dark:bg-emerald-950/50',
-        borderColor: 'border-emerald-200 dark:border-emerald-900',
-        tooltip: `معدل يومي: ${Math.round(dailyAverage * 10) / 10} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)`,
+        label: tl('ممتاز'),
+        color: 'text-success',
+        bg: 'bg-success/10',
+        borderColor: 'border-success/30',
+        tooltip: tl('معدل يومي: {{value}} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)', { value: Math.round(dailyAverage * 10) / 10 }),
       };
     }
     if (dailyAverage >= 10) {
       return {
-        label: 'جيد',
-        color: 'text-sky-700 dark:text-sky-400',
-        bg: 'bg-sky-50 dark:bg-sky-950/50',
-        borderColor: 'border-sky-200 dark:border-sky-900',
-        tooltip: `معدل يومي: ${Math.round(dailyAverage * 10) / 10} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)`,
+        label: tl('جيد'),
+        color: 'text-info',
+        bg: 'bg-info/10',
+        borderColor: 'border-info/30',
+        tooltip: tl('معدل يومي: {{value}} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)', { value: Math.round(dailyAverage * 10) / 10 }),
       };
     }
     return {
-      label: 'ضعيف',
-      color: 'text-rose-700 dark:text-rose-400',
-      bg: 'bg-rose-50 dark:bg-rose-950/50',
-      borderColor: 'border-rose-200 dark:border-rose-900',
-      tooltip: `معدل يومي: ${Math.round(dailyAverage * 10) / 10} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)`,
+      label: tl('ضعيف'),
+      color: 'text-destructive',
+      bg: 'bg-destructive/10',
+      borderColor: 'border-destructive/30',
+      tooltip: tl('معدل يومي: {{value}} طلب/يوم (لم يُحدد تارجت المندوب لهذا الشهر)', { value: Math.round(dailyAverage * 10) / 10 }),
     };
   }
 
@@ -71,11 +72,11 @@ function getRiderTargetAbility({
   if (total >= target) {
     const achievePct = Math.round((total / target) * 100);
     return {
-      label: 'ممتاز',
-      color: 'text-emerald-700 dark:text-emerald-400',
-      bg: 'bg-emerald-50 dark:bg-emerald-950/50',
-      borderColor: 'border-emerald-200 dark:border-emerald-800',
-      tooltip: `🎯 التارجت: ${target} طلب | الإنجاز الحالي: ${total} طلب (${achievePct}%) — تم تحقيق التارجت بالكامل!`,
+      label: tl('ممتاز'),
+      color: 'text-success',
+      bg: 'bg-success/10',
+      borderColor: 'border-success/30',
+      tooltip: tl('التارجت: {{target}} طلب | الإنجاز الحالي: {{total}} طلب ({{achievePct}}%) — تم تحقيق التارجت بالكامل!', { target, total, achievePct }),
     };
   }
 
@@ -92,32 +93,32 @@ function getRiderTargetAbility({
   // ممتاز: If rider's trajectory will reach or exceed the target (100%+)
   if (projectedTotal >= target) {
     return {
-      label: 'ممتاز',
-      color: 'text-emerald-700 dark:text-emerald-400',
-      bg: 'bg-emerald-50 dark:bg-emerald-950/50',
-      borderColor: 'border-emerald-200 dark:border-emerald-800',
-      tooltip: `🎯 التارجت: ${target} طلب | 📈 التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء ممتاز يسير نحو تحقيق التارجت`,
+      label: tl('ممتاز'),
+      color: 'text-success',
+      bg: 'bg-success/10',
+      borderColor: 'border-success/30',
+      tooltip: tl('التارجت: {{target}} طلب | التوقع بنهاية الشهر: {{projectedTotal}} طلب ({{projectedPct}}%) — أداء ممتاز يسير نحو تحقيق التارجت', { target, projectedTotal, projectedPct }),
     };
   }
 
   // جيد: If rider's trajectory is close to target (75% to 99%)
   if (projectedTotal >= Math.round(target * 0.75)) {
     return {
-      label: 'جيد',
-      color: 'text-sky-700 dark:text-sky-400',
-      bg: 'bg-sky-50 dark:bg-sky-950/50',
-      borderColor: 'border-sky-200 dark:border-sky-800',
-      tooltip: `🎯 التارجت: ${target} طلب | 📊 التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء جيد (المتبقي: ${remainingOrders} | المطلوب: ${requiredDailyPace} طلب/يوم)`,
+      label: tl('جيد'),
+      color: 'text-info',
+      bg: 'bg-info/10',
+      borderColor: 'border-info/30',
+      tooltip: tl('التارجت: {{target}} طلب | التوقع بنهاية الشهر: {{projectedTotal}} طلب ({{projectedPct}}%) — أداء جيد (المتبقي: {{remainingOrders}} | المطلوب: {{requiredDailyPace}} طلب/يوم)', { target, projectedTotal, projectedPct, remainingOrders, requiredDailyPace }),
     };
   }
 
   // ضعيف: If rider's trajectory is far from target (< 75%)
   return {
-    label: 'ضعيف',
-    color: 'text-rose-700 dark:text-rose-400',
-    bg: 'bg-rose-50 dark:bg-rose-950/50',
-    borderColor: 'border-rose-200 dark:border-rose-800',
-    tooltip: `🎯 التارجت: ${target} طلب | 📉 التوقع بنهاية الشهر: ${projectedTotal} طلب (${projectedPct}%) — أداء ضعيف بعيد عن التارجت (المطلوب للوصول: ${requiredDailyPace} طلب/يوم)`,
+    label: tl('ضعيف'),
+    color: 'text-destructive',
+    bg: 'bg-destructive/10',
+    borderColor: 'border-destructive/30',
+    tooltip: tl('التارجت: {{target}} طلب | التوقع بنهاية الشهر: {{projectedTotal}} طلب ({{projectedPct}}%) — أداء ضعيف بعيد عن التارجت (المطلوب للوصول: {{requiredDailyPace}} طلب/يوم)', { target, projectedTotal, projectedPct, requiredDailyPace }),
   };
 }
 
@@ -150,7 +151,7 @@ type Props = {
 
 const SortIcon = ({ active, dir }: { active: boolean; dir: SortDir }) => {
   if (!active) return <span className="inline-block w-2.5 me-0.5" aria-hidden />;
-  return <span className="text-[10px] me-0.5">{dir === 'asc' ? '↑' : '↓'}</span>;
+  return <span className="text-xs me-0.5">{dir === 'asc' ? '↑' : '↓'}</span>;
 };
 
 function resolveEmployeeTarget(
@@ -206,6 +207,7 @@ export const OrdersSummaryTable = ({
   year,
   month,
 }: Readonly<Props>) => {
+  const tl = useTl();
   const totalDays = daysInMonth || (dayArr.length > 0 ? dayArr[dayArr.length - 1] : 30);
 
   // Find the highest day number in the dataset that actually has orders recorded:
@@ -240,7 +242,7 @@ export const OrdersSummaryTable = ({
         <tr className="border-b-2 border-border bg-muted/40">
           <th className="ta-th p-3 w-10 text-start align-middle">#</th>
           <th className="ta-th p-3 text-foreground text-start align-middle min-w-[110px] cursor-pointer" onClick={() => onSort('name')}>
-            المندوب <SortIcon active={sortField === 'name'} dir={sortDir} />
+            {tl('المندوب')}{' '}<SortIcon active={sortField === 'name'} dir={sortDir} />
           </th>
           {apps.map((app) => {
             const c = getAppColor(appColorsList, app.name);
@@ -259,25 +261,25 @@ export const OrdersSummaryTable = ({
             );
           })}
           <th className="ta-th p-3 text-primary text-start align-middle min-w-[80px] border-e border-border cursor-pointer" onClick={() => onSort('total')}>
-            الإجمالي <SortIcon active={sortField === 'total'} dir={sortDir} />
+            {tl('الإجمالي')}{' '}<SortIcon active={sortField === 'total'} dir={sortDir} />
           </th>
-          <th className="ta-th p-3 min-w-[90px] text-start align-middle">متوسط يومي</th>
+          <th className="ta-th p-3 min-w-[90px] text-start align-middle">{tl('متوسط يومي')}</th>
           <th className="ta-th p-3 min-w-[115px] text-start align-middle">
             <span className="inline-flex items-center justify-center gap-1">
-              المستوى
+              {tl('المستوى')}
               <TooltipProvider delayDuration={150}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button variant="ghost" type="button" className="inline-flex text-muted-foreground hover:text-foreground p-0 h-4 w-4" aria-label="أساس تصنيف المستوى">
+                    <Button variant="ghost" type="button" className="inline-flex text-muted-foreground hover:text-foreground p-0 h-4 w-4" aria-label={tl('أساس تصنيف المستوى')}>
                       <Info size={13} />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-[320px] text-start leading-5 p-3" dir="rtl">
-                    <p className="font-bold mb-1.5 text-foreground">التصنيف التنبؤي لقدرة المندوب على تحقيق التارجت:</p>
+                    <p className="font-bold mb-1.5 text-foreground">{tl('التصنيف التنبؤي لقدرة المندوب على تحقيق التارجت:')}</p>
                     <ul className="text-xs space-y-1.5 text-muted-foreground">
-                      <li>🟢 <strong className="text-foreground">ممتاز:</strong> مساره الحالي يحقق 100% أو أكثر من التارجت بنهاية الشهر.</li>
-                      <li>🔵 <strong className="text-foreground">جيد:</strong> مساره الحالي يقترب من التارجت (بين 75% إلى 99%).</li>
-                      <li>🔴 <strong className="text-foreground">ضعيف:</strong> مساره الحالي بعيد عن التارجت (أقل من 75%).</li>
+                      <li className="flex items-start gap-1.5"><span className="mt-1.5 inline-block size-2 shrink-0 rounded-full bg-success" aria-hidden /><span><strong className="text-foreground">{tl('ممتاز:')}</strong>{' '}{tl('مساره الحالي يحقق 100% أو أكثر من التارجت بنهاية الشهر.')}</span></li>
+                      <li className="flex items-start gap-1.5"><span className="mt-1.5 inline-block size-2 shrink-0 rounded-full bg-primary" aria-hidden /><span><strong className="text-foreground">{tl('جيد:')}</strong>{' '}{tl('مساره الحالي يقترب من التارجت (بين 75% إلى 99%).')}</span></li>
+                      <li className="flex items-start gap-1.5"><span className="mt-1.5 inline-block size-2 shrink-0 rounded-full bg-destructive" aria-hidden /><span><strong className="text-foreground">{tl('ضعيف:')}</strong>{' '}{tl('مساره الحالي بعيد عن التارجت (أقل من 75%).')}</span></li>
                     </ul>
                   </TooltipContent>
                 </Tooltip>
@@ -294,7 +296,7 @@ export const OrdersSummaryTable = ({
                 {Array.from({ length: apps.length + 5 }, (_, j) => ({ id: `skeleton-cell-${row.id}-${j}` }))
                   .map((cell) => (
                     <td key={cell.id} className="p-3 text-start align-middle">
-                      <Skeleton  className="h-4 bg-muted rounded" />
+                      <Skeleton className="h-4 bg-muted rounded" />
                     </td>
                   ))}
               </tr>
@@ -344,7 +346,7 @@ export const OrdersSummaryTable = ({
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <span
-                          className={`inline-flex items-center text-[10px] font-bold px-2.5 py-0.5 rounded-full border cursor-help shadow-2xs ${ability.color} ${ability.bg} ${ability.borderColor}`}
+                          className={`inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-full border cursor-help shadow-2xs ${ability.color} ${ability.bg} ${ability.borderColor}`}
                         >
                           {ability.label}
                         </span>
@@ -366,7 +368,7 @@ export const OrdersSummaryTable = ({
         <tfoot>
           <tr className="bg-muted/40 font-semibold border-t-2 border-border">
             <td colSpan={2} className="p-3 text-start align-middle">
-              <span className="text-sm font-bold text-foreground">الإجمالي</span>
+              <span className="text-sm font-bold text-foreground">{tl('الإجمالي')}</span>
             </td>
             {apps.map((app) => {
               const total = appGrandTotal(app.id);

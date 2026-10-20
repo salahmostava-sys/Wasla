@@ -1,3 +1,4 @@
+import { tl } from '@app/i18n/literals';
 export type RouteGroup =
   | 'dashboard'
   | 'hr'
@@ -63,12 +64,12 @@ export const routesManifest: AppRouteManifestItem[] = [
 ];
 
 export const routeGroupTitleAr: Record<RouteGroup, string> = {
-  dashboard: 'لوحة التحكم',
-  hr: 'الموارد البشرية',
-  finance: 'المالية',
-  operations: 'العمليات',
-  fleet: 'إدارة الحركة',
-  system: 'النظام',
+  get dashboard() { return tl('لوحة التحكم'); },
+  get hr() { return tl('الموارد البشرية'); },
+  get finance() { return tl('المالية'); },
+  get operations() { return tl('العمليات'); },
+  get fleet() { return tl('إدارة الحركة'); },
+  get system() { return tl('النظام'); },
 };
 
 export const routeGroupTitleEn: Record<RouteGroup, string> = {

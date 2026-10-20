@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { useTranslation } from 'react-i18next';
 
 type LoadingProps = Readonly<{
@@ -34,8 +35,8 @@ export default function Loading(props: Readonly<LoadingProps>) {
   }
 
   return (
-    <div className={`${minHeightClassName} flex items-center justify-center ${className}`}>
-      <Loader2 size={28} className="animate-spin text-primary" />
+    <div className={`${minHeightClassName} ${className}`}>
+      <SkeletonPage label={t('loading')} />
     </div>
   );
 }

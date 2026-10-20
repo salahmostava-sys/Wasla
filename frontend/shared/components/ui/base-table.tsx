@@ -88,7 +88,7 @@ export function BaseTable<T>({
           <TableHeader columns={columns} />
           <tbody className="divide-y divide-border">
             {SKELETON_ROW_KEYS.map((key) => (
-              <tr key={key}>
+              <tr key={key} data-slot="skeleton-row">
                 {columns.map((col) => (
                   <td
                     key={String(col.key)}

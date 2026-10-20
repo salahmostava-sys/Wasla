@@ -62,8 +62,8 @@ if (import.meta.env.VITE_SENTRY_DSN) {
 }
 
 const SentryFallback = () => (
-  <div dir={i18n.dir()} className="min-h-screen w-full bg-background px-4">
-    <div className="mx-auto flex min-h-screen w-full max-w-xl items-center justify-center">
+  <div dir={i18n.dir()} className="min-h-dvh w-full bg-background px-4">
+    <div className="mx-auto flex min-h-dvh w-full max-w-xl items-center justify-center">
       <div className="w-full rounded-2xl border border-border bg-card p-6 text-center shadow-card">
         <p className="text-base font-semibold text-foreground">
           {i18n.t('unexpectedError')}

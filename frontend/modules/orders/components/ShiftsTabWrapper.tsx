@@ -7,10 +7,12 @@ import { useTemporalContext } from '@app/providers/TemporalContext';
 import { shiftService } from '@services/shiftService';
 import { orderService } from '@services/orderService';
 import { isShiftCapableApp } from '@shared/lib/workType';
-import { ShiftsTab, type ShiftRow } from '@modules/orders/components/ShiftsTab';
+import { ShiftsTab } from '@modules/orders/components/ShiftsTab';
+import type { ShiftRow } from '@modules/orders/lib/shiftsGrid';
 import { shiftMonth } from '@modules/orders/lib/dateMonth';
 import { getErrorMessage } from '@services/serviceError';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
+import { tl as tlNow } from '@app/i18n/literals';
 
 function toShiftDate(value: unknown): string {
   return typeof value === 'string' ? value : '';
@@ -114,10 +116,10 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
           queryClient.invalidateQueries({ queryKey: salaryQueryKeys.context(uid, globalMonth) }),
           queryClient.invalidateQueries({ queryKey: salaryQueryKeys.preview(uid, globalMonth) }),
         ]);
-        toast.success('تم حفظ بيانات الدوام بنجاح');
+        toast.success(tlNow('تم حفظ بيانات الدوام بنجاح'));
       } catch (error) {
-        const message = getErrorMessage(error, 'فشل حفظ البيانات');
-        toast.error('خطأ', { description: message });
+        const message = getErrorMessage(error, tlNow('فشل حفظ البيانات'));
+        toast.error(tlNow('خطأ'), { description: message });
         throw error;
       }
     },

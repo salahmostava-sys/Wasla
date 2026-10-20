@@ -162,13 +162,13 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
         className={cn("relative w-full font-sans text-sm", className)}
       >
         {label && (
-          <label htmlFor={inputId} className="block text-xs font-semibold mb-1.5 text-foreground">
+          <label id={`${inputId}-label`} htmlFor={inputId} className="block text-sm font-semibold mb-1.5 text-foreground">
             {label}
           </label>
         )}
 
         <div className="relative flex items-center">
-          <Search className="absolute left-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <Search className="absolute start-3 h-4 w-4 text-muted-foreground pointer-events-none" />
 
           {/* Combobox Input (role="combobox", aria-expanded, aria-controls, aria-activedescendant) */}
           <input
@@ -190,12 +190,12 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
             }}
             onKeyDown={handleKeyDown}
             className={cn(
-              "w-full rounded-xl border border-input bg-background pl-9 pr-8 py-2.5 text-xs text-foreground placeholder:text-muted-foreground transition-all shadow-xs focus:outline-hidden focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed",
+              "w-full rounded-xl border border-input bg-background ps-9 pe-8 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] shadow-xs focus:outline-hidden focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed",
               isOpen && "border-primary ring-2 ring-primary/20"
             )}
           />
 
-          <div className="absolute right-2.5 flex items-center gap-1 text-muted-foreground">
+          <div className="absolute end-2.5 flex items-center gap-1 text-muted-foreground">
             {value && (
               <button
                 type="button"
@@ -239,7 +239,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
                     onClick={() => !opt.disabled && handleSelectOption(opt)}
                     onMouseEnter={() => setActiveIndex(index)}
                     className={cn(
-                      "flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium cursor-pointer transition-colors select-none",
+                      "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium cursor-pointer transition-colors select-none pointer-coarse:min-h-11",
                       isSelected
                         ? "bg-primary/10 text-primary font-semibold"
                         : "hover:bg-accent hover:text-accent-foreground text-foreground",

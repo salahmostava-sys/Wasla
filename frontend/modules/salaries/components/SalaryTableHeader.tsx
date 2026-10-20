@@ -16,6 +16,7 @@ import {
   platformSalaryColumnId,
   SALARY_COLUMN_IDS,
 } from '../lib/salaryTableColumns';
+import { useTl } from '@app/i18n/literals';
 
 export function SalaryTableHeader({
   platforms,
@@ -36,6 +37,7 @@ export function SalaryTableHeader({
   sortDir: SortDir;
   onSort: (field: string) => void;
 }>) {
+  const tl = useTl();
   const additionColumns = customColumns.filter(
     (column) => isCustomColumnAddition(column.columnType),
   );
@@ -69,65 +71,65 @@ export function SalaryTableHeader({
     <thead className="sticky top-0 z-30" style={{ backgroundColor: 'hsl(var(--card))' }}>
       <tr className="border-b border-border/50" style={{ backgroundColor: 'hsl(var(--card))' }}>
         {isVisible(SALARY_COLUMN_IDS.index) && <th className={`${salaryTableHeaderFrozenClass} text-center`} style={{ ...fixedSalaryColumnWidth(salaryTableFrozenWidth.index), insetInlineStart: stickyOffsets.index }}>#</th>}
-        {identityCount > 0 && <th colSpan={identityCount} className={`${salaryTableHeaderFrozenClass} border-l border-border/50`} style={{ insetInlineStart: stickyOffsets.employeeName }}>بيانات المندوب</th>}
-        {monthlyCount > 0 && <th colSpan={monthlyCount} className="ta-th border-b border-border/40 border-l">بيانات المندوب الشهرية</th>}
-        {visiblePlatforms.length > 0 && <th colSpan={visiblePlatforms.length} className="ta-th border-b border-border/50 border-l" title="النشاط والراتب لكل منصة">المنصات: النشاط والراتب</th>}
-        {baseSalaryCount > 0 && <th colSpan={baseSalaryCount} className="ta-th border-b border-border/40 border-l">إجمالي الطلبات + الراتب الأساسي</th>}
-        {additionCount > 0 && <th colSpan={additionCount} className={`ta-th border-b border-border/40 border-l ${getPayrollColumnTone('addition').headerClass}`}>الإضافات</th>}
-        {deductionCount > 0 && <th colSpan={deductionCount} className={`ta-th border-b border-border/40 border-l ${getPayrollColumnTone('deduction').headerClass}`}>المستقطعات</th>}
-        {isVisible(SALARY_COLUMN_IDS.netSalary) && <th className="ta-th border-b border-border/40 border-l">المستحق</th>}
-        {paymentInfoCount > 0 && <th colSpan={paymentInfoCount} className="ta-th border-b border-border/40 border-l">معلومات الصرف</th>}
-        {isVisible(SALARY_COLUMN_IDS.paymentMethod) && <th className="ta-th border-b border-border/40 border-l">طريقة الصرف</th>}
-        {isVisible(SALARY_COLUMN_IDS.actions) && <th className="ta-th border-b border-border/40 border-l">الإجراءات</th>}
+        {identityCount > 0 && <th colSpan={identityCount} className={`${salaryTableHeaderFrozenClass} border-e border-border/50`} style={{ insetInlineStart: stickyOffsets.employeeName }}>{tl('بيانات المندوب')}</th>}
+        {monthlyCount > 0 && <th colSpan={monthlyCount} className="ta-th border-b border-border/40 border-e">{tl('بيانات المندوب الشهرية')}</th>}
+        {visiblePlatforms.length > 0 && <th colSpan={visiblePlatforms.length} className="ta-th border-b border-border/50 border-e" title={tl('النشاط والراتب لكل منصة')}>{tl('المنصات: النشاط والراتب')}</th>}
+        {baseSalaryCount > 0 && <th colSpan={baseSalaryCount} className="ta-th border-b border-border/40 border-e">{tl('إجمالي الطلبات + الراتب الأساسي')}</th>}
+        {additionCount > 0 && <th colSpan={additionCount} className={`ta-th border-b border-border/40 border-e ${getPayrollColumnTone('addition').headerClass}`}>{tl('الإضافات')}</th>}
+        {deductionCount > 0 && <th colSpan={deductionCount} className={`ta-th border-b border-border/40 border-e ${getPayrollColumnTone('deduction').headerClass}`}>{tl('المستقطعات')}</th>}
+        {isVisible(SALARY_COLUMN_IDS.netSalary) && <th className="ta-th border-b border-border/40 border-e">{tl('المستحق')}</th>}
+        {paymentInfoCount > 0 && <th colSpan={paymentInfoCount} className="ta-th border-b border-border/40 border-e">{tl('معلومات الصرف')}</th>}
+        {isVisible(SALARY_COLUMN_IDS.paymentMethod) && <th className="ta-th border-b border-border/40 border-e">{tl('طريقة الصرف')}</th>}
+        {isVisible(SALARY_COLUMN_IDS.actions) && <th className="ta-th border-b border-border/40 border-e">{tl('الإجراءات')}</th>}
       </tr>
       <tr style={{ backgroundColor: 'hsl(var(--card))' }}>
         {isVisible(SALARY_COLUMN_IDS.index) && <th className={`${salaryTableHeaderFrozenClass} text-center`} style={{ ...fixedSalaryColumnWidth(salaryTableFrozenWidth.index), insetInlineStart: stickyOffsets.index }} aria-hidden="true" />}
-        {isVisible(SALARY_COLUMN_IDS.employeeName) && sortableHeader('employeeName', 'الاسم', `${salaryTableHeaderFrozenClass} hover:text-primary`, { ...fixedSalaryColumnWidth(salaryTableFrozenWidth.name), insetInlineStart: stickyOffsets.employeeName })}
-        {isVisible(SALARY_COLUMN_IDS.jobTitle) && sortableHeader('jobTitle', 'المسمى الوظيفي', `${salaryTableHeaderFrozenClass} hover:text-primary`, { ...fixedSalaryColumnWidth(salaryTableFrozenWidth.jobTitle), insetInlineStart: stickyOffsets.jobTitle })}
-        {isVisible(SALARY_COLUMN_IDS.nationalId) && sortableHeader('nationalId', 'رقم الهوية', `${salaryTableHeaderFrozenClass} hover:text-primary`, { ...fixedSalaryColumnWidth(salaryTableFrozenWidth.nationalId), insetInlineStart: stickyOffsets.nationalId })}
-        {isVisible(SALARY_COLUMN_IDS.platformIncome) && sortableHeader('platformIncome', 'دخل', 'ta-th border border-border/40')}
-        {isVisible(SALARY_COLUMN_IDS.workDays) && sortableHeader('workDays', 'أيام العمل', 'ta-th border border-border/40')}
-        {isVisible(SALARY_COLUMN_IDS.fuelCost) && sortableHeader('fuelCost', 'البنزين', 'ta-th border border-border/40')}
-        {isVisible(SALARY_COLUMN_IDS.kilometers) && sortableHeader('kilometers', 'الكيلومترات', 'ta-th border border-border/40')}
+        {isVisible(SALARY_COLUMN_IDS.employeeName) && sortableHeader('employeeName', tl('الاسم'), `${salaryTableHeaderFrozenClass} hover:text-primary`, { ...fixedSalaryColumnWidth(salaryTableFrozenWidth.name), insetInlineStart: stickyOffsets.employeeName })}
+        {isVisible(SALARY_COLUMN_IDS.jobTitle) && sortableHeader('jobTitle', tl('المسمى الوظيفي'), `${salaryTableHeaderFrozenClass} hover:text-primary`, { ...fixedSalaryColumnWidth(salaryTableFrozenWidth.jobTitle), insetInlineStart: stickyOffsets.jobTitle })}
+        {isVisible(SALARY_COLUMN_IDS.nationalId) && sortableHeader('nationalId', tl('رقم الهوية'), `${salaryTableHeaderFrozenClass} hover:text-primary`, { ...fixedSalaryColumnWidth(salaryTableFrozenWidth.nationalId), insetInlineStart: stickyOffsets.nationalId })}
+        {isVisible(SALARY_COLUMN_IDS.platformIncome) && sortableHeader('platformIncome', tl('دخل'), 'ta-th border border-border/40')}
+        {isVisible(SALARY_COLUMN_IDS.workDays) && sortableHeader('workDays', tl('أيام العمل'), 'ta-th border border-border/40')}
+        {isVisible(SALARY_COLUMN_IDS.fuelCost) && sortableHeader('fuelCost', tl('البنزين'), 'ta-th border border-border/40')}
+        {isVisible(SALARY_COLUMN_IDS.kilometers) && sortableHeader('kilometers', tl('الكيلومترات'), 'ta-th border border-border/40')}
         {visiblePlatforms.map((platform) => {
           const color = platformColors[platform];
           return (
             <th
               key={`${platform}-col`}
-              className="ta-th salary-platform-th cursor-pointer select-none border-b border-l border-border/30 transition-opacity hover:opacity-90"
+              className="ta-th salary-platform-th cursor-pointer select-none border-b border-e border-border/30 transition-opacity hover:opacity-90"
               style={{ '--salary-platform-header-bg': color?.header, '--salary-platform-header-text': color?.headerText } as CSSProperties}
               onClick={() => onSort(platform)}
             >
               <div className="flex flex-col items-center gap-0">
                 <span>{platform}</span>
-                <span className="text-[10px] font-medium opacity-90">نشاط / راتب <SalarySortIcon field={platform} sortField={sortField} sortDir={sortDir} /></span>
+                <span className="text-xs font-medium opacity-90">{tl('نشاط / راتب')}{' '}<SalarySortIcon field={platform} sortField={sortField} sortDir={sortDir} /></span>
               </div>
             </th>
           );
         })}
-        {isVisible(SALARY_COLUMN_IDS.totalPlatformOrders) && sortableHeader('totalPlatformOrders', 'إجمالي الطلبات', 'ta-th border border-border/30')}
-        {isVisible(SALARY_COLUMN_IDS.platformSalaries) && sortableHeader('platformSalaries', 'الراتب الأساسي', `${salaryTableHeaderClass} bg-card`)}
-        {isVisible(SALARY_COLUMN_IDS.incentives) && sortableHeader('incentives', 'حوافز', `${salaryTableHeaderClass} ${getPayrollColumnTone('addition').headerClass}`)}
-        {isVisible(SALARY_COLUMN_IDS.sickAllowance) && sortableHeader('sickAllowance', 'إجازة مرضية', `${salaryTableHeaderClass} ${getPayrollColumnTone('allowance').headerClass}`)}
+        {isVisible(SALARY_COLUMN_IDS.totalPlatformOrders) && sortableHeader('totalPlatformOrders', tl('إجمالي الطلبات'), 'ta-th border border-border/30')}
+        {isVisible(SALARY_COLUMN_IDS.platformSalaries) && sortableHeader('platformSalaries', tl('الراتب الأساسي'), `${salaryTableHeaderClass} bg-card`)}
+        {isVisible(SALARY_COLUMN_IDS.incentives) && sortableHeader('incentives', tl('حوافز'), `${salaryTableHeaderClass} ${getPayrollColumnTone('addition').headerClass}`)}
+        {isVisible(SALARY_COLUMN_IDS.sickAllowance) && sortableHeader('sickAllowance', tl('إجازة مرضية'), `${salaryTableHeaderClass} ${getPayrollColumnTone('allowance').headerClass}`)}
         {visibleAdditionColumns.map((column) => (
           <th key={column.fullKey} className={`${salaryTableHeaderClass} ${getPayrollColumnTone(column.columnType).headerClass} cursor-pointer select-none hover:brightness-95`} onClick={() => onSort(column.fullKey)}>
             {column.label} <SalarySortIcon field={column.fullKey} sortField={sortField} sortDir={sortDir} />
           </th>
         ))}
-        {isVisible(SALARY_COLUMN_IDS.totalWithSalary) && sortableHeader('totalWithSalary', 'الإجمالي مع الراتب', `${salaryTableHeaderClass} ${getPayrollColumnTone('addition').headerClass} border-l border-border/40`)}
-        {isVisible(SALARY_COLUMN_IDS.advanceDeduction) && sortableHeader('advanceDeduction', 'سلف', `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass}`)}
-        {isVisible(SALARY_COLUMN_IDS.violationDeduction) && sortableHeader('violationDeduction', 'مخالفات', `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass}`)}
+        {isVisible(SALARY_COLUMN_IDS.totalWithSalary) && sortableHeader('totalWithSalary', tl('الإجمالي مع الراتب'), `${salaryTableHeaderClass} ${getPayrollColumnTone('addition').headerClass} border-e border-border/40`)}
+        {isVisible(SALARY_COLUMN_IDS.advanceDeduction) && sortableHeader('advanceDeduction', tl('سلف'), `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass}`)}
+        {isVisible(SALARY_COLUMN_IDS.violationDeduction) && sortableHeader('violationDeduction', tl('مخالفات'), `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass}`)}
         {visibleDeductionColumns.map((column) => (
           <th key={column.fullKey} className={`${salaryTableHeaderClass} ${getPayrollColumnTone(column.columnType).headerClass} cursor-pointer select-none hover:brightness-95`} onClick={() => onSort(column.fullKey)}>
             {column.label} <SalarySortIcon field={column.fullKey} sortField={sortField} sortDir={sortDir} />
           </th>
         ))}
-        {isVisible(SALARY_COLUMN_IDS.totalDeductions) && sortableHeader('totalDeductions', 'إجمالي المستقطعات', `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass} border-l border-border/40`)}
-        {isVisible(SALARY_COLUMN_IDS.netSalary) && sortableHeader('netSalary', 'المستحق')}
-        {isVisible(SALARY_COLUMN_IDS.transfer) && sortableHeader('transfer', 'المحوّل')}
-        {isVisible(SALARY_COLUMN_IDS.remaining) && sortableHeader('remaining', 'المتبقي', `${salaryTableHeaderClass} border-l border-border/40`)}
-        {isVisible(SALARY_COLUMN_IDS.paymentMethod) && sortableHeader('paymentMethod', 'طريقة الصرف', `${salaryTableHeaderClass} border-l border-border/40 hover:text-foreground`)}
-        {isVisible(SALARY_COLUMN_IDS.actions) && <th className={`${salaryTableHeaderClass} border-l border-border/50`}>الإجراءات</th>}
+        {isVisible(SALARY_COLUMN_IDS.totalDeductions) && sortableHeader('totalDeductions', tl('إجمالي المستقطعات'), `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass} border-e border-border/40`)}
+        {isVisible(SALARY_COLUMN_IDS.netSalary) && sortableHeader('netSalary', tl('المستحق'))}
+        {isVisible(SALARY_COLUMN_IDS.transfer) && sortableHeader('transfer', tl('المحوّل'))}
+        {isVisible(SALARY_COLUMN_IDS.remaining) && sortableHeader('remaining', tl('المتبقي'), `${salaryTableHeaderClass} border-e border-border/40`)}
+        {isVisible(SALARY_COLUMN_IDS.paymentMethod) && sortableHeader('paymentMethod', tl('طريقة الصرف'), `${salaryTableHeaderClass} border-e border-border/40 hover:text-foreground`)}
+        {isVisible(SALARY_COLUMN_IDS.actions) && <th className={`${salaryTableHeaderClass} border-e border-border/50`}>{tl('الإجراءات')}</th>}
       </tr>
     </thead>
   );

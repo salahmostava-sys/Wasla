@@ -16,6 +16,7 @@ import { salaryDraftService } from '@services/salaryDraftService';
 import { buildSalaryDraftPatch } from '@modules/salaries/lib/salaryDomain';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { runSerializedOperation } from '@shared/lib/serializedOperations';
+import { tl as tlNow } from '@app/i18n/literals';
 
 const DRAFT_DEBOUNCE_MS = 2_000;
 
@@ -33,6 +34,7 @@ interface UseSalaryDraftParams {
   rows: SalaryRow[];
   loadingData: boolean;
   selectedMonth: string;
+  rowsMonth: string | null;
   salariesDraftKey: string;
   userId: string | undefined;
 }
@@ -41,6 +43,7 @@ export function useSalaryDraft({
   rows,
   loadingData,
   selectedMonth,
+  rowsMonth,
   salariesDraftKey,
   userId,
 }: UseSalaryDraftParams): void {
@@ -62,7 +65,7 @@ export function useSalaryDraft({
   // 3. On first data load (skipNextDraftSaveRef), capture signature but don't sync to server.
   // 4. On subsequent changes, compare signature. If changed, debounce 2s then sync to server.
   useEffect(() => {
-    if (loadingData) return;
+    if (loadingData || rowsMonth !== selectedMonth) return;
 
     const draft = buildSalaryDraftMap(rows);
     const serializedDraft = JSON.stringify(draft);
@@ -102,7 +105,7 @@ export function useSalaryDraft({
           );
         } catch (e) {
           logError('[SalaryDraft] Failed to clear server drafts after approve', e, { level: 'warn' });
-          toast.error('فشل مسح المسودات من الخادم بعد الاعتماد');
+          toast.error(tlNow('فشل مسح المسودات من الخادم بعد الاعتماد'));
         }
       })().catch((e) => { logError('[SalaryDraft] Unexpected error clearing server drafts', e, { level: 'warn' }); });
       return;
@@ -119,11 +122,11 @@ export function useSalaryDraft({
           lastDraftSignatureRef.current = serializedDraft;
         } catch (e) {
           logError('[SalaryDraft] Failed to auto-save drafts to server', e, { level: 'warn' });
-          toast.error('فشل حفظ المسودات تلقائياً — سيتم إعادة المحاولة');
+          toast.error(tlNow('فشل حفظ المسودات تلقائياً — سيتم إعادة المحاولة'));
         }
       })().catch((e) => { logError('[SalaryDraft] Unexpected error during debounced sync', e, { level: 'warn' }); });
     }, DRAFT_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [rows, loadingData, salariesDraftKey, selectedMonth, userId, draftOperationKey]);
+  }, [rows, loadingData, rowsMonth, salariesDraftKey, selectedMonth, userId, draftOperationKey]);
 }

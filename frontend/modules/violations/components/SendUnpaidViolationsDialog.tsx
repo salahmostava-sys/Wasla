@@ -30,6 +30,7 @@ import {
   describeViolationNoticeBatch,
   VIOLATION_NOTICE_STATUS_LABELS,
 } from '@modules/violations/lib/violationNoticeReport';
+import { tl, useTl, tl as tlNow } from '@app/i18n/literals';
 
 type Props = Readonly<{
   open: boolean;
@@ -74,12 +75,13 @@ const statusClassName = (status: ViolationNoticeStatus) => {
 };
 
 const configurationMessage = (issue: 'bot_not_configured' | 'notifications_disabled' | null) => {
-  if (issue === 'bot_not_configured') return 'رمز بوت تليجرام غير مُعدّ. راجع الإعدادات قبل الإرسال.';
-  if (issue === 'notifications_disabled') return 'إشعارات تليجرام موقوفة من الإعدادات.';
+  if (issue === 'bot_not_configured') return tl('رمز بوت تليجرام غير مُعدّ. راجع الإعدادات قبل الإرسال.');
+  if (issue === 'notifications_disabled') return tl('إشعارات تليجرام موقوفة من الإعدادات.');
   return null;
 };
 
 export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: Props) {
+  const tl = useTl();
   const [selectedEmpIds, setSelectedEmpIds] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [adminNote, setAdminNote] = useState('');
@@ -155,7 +157,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
       .catch((error: unknown) => {
         if (requestVersion !== requestVersionRef.current) return;
         logError('[SendUnpaidViolationsDialog] eligibility preview failed', error);
-        toast.error('تعذر قراءة حالة المناديب', { description: getErrorMessage(error) });
+        toast.error(tlNow('تعذر قراءة حالة المناديب'), { description: getErrorMessage(error) });
       })
       .finally(() => {
         if (requestVersion === requestVersionRef.current) setLoadingEligibility(false);
@@ -184,10 +186,10 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
     try {
       await navigator.clipboard.writeText(text);
       setCopiedId(empId);
-      toast.success('تم نسخ نص الإشعار لحافظة الجهاز');
+      toast.success(tl('تم نسخ نص الإشعار لحافظة الجهاز'));
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      toast.error('فشل نسخ الإشعار');
+      toast.error(tl('فشل نسخ الإشعار'));
     }
   };
 
@@ -211,7 +213,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
           ? {
             description: notice.description,
             action: {
-              label: 'إعادة الإرسال',
+              label: tlNow('إعادة الإرسال'),
               onClick: () => { void executeSend(employeeIds, note, true); },
             },
           }
@@ -221,7 +223,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
       if (result.sent > 0) onOpenChange(false);
     } catch (error) {
       logError('[SendUnpaidViolationsDialog] send failed', error);
-      toast.error('تعذر إرسال الإشعارات عبر تليجرام', { description: getErrorMessage(error) });
+      toast.error(tlNow('تعذر إرسال الإشعارات عبر تليجرام'), { description: getErrorMessage(error) });
     } finally {
       sendInFlightRef.current = false;
       setSendingTelegram(false);
@@ -230,7 +232,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
 
   const handleSendTelegram = () => {
     if (selectedEmpIds.size === 0) {
-      toast.error('اختر مندوباً واحداً على الأقل للإرسال');
+      toast.error(tl('اختر مندوباً واحداً على الأقل للإرسال'));
       return;
     }
     void executeSend([...selectedEmpIds], adminNote.trim(), false);
@@ -244,36 +246,36 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg">
             <Send className="text-primary size-5" />
-            إرسال إشعارات المخالفات غير المسددة للمناديب
+            {tl('إرسال إشعارات المخالفات غير المسددة للمناديب')}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            تخصيص وإرسال تفاصيل المخالفات المرورية التي لم يتم سدادها مع الملاحظات المدونة للمناديب المعنيين.
+            {tl('تخصيص وإرسال تفاصيل المخالفات المرورية التي لم يتم سدادها مع الملاحظات المدونة للمناديب المعنيين.')}
           </DialogDescription>
         </DialogHeader>
 
         {unpaidByRider.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground text-sm flex flex-col items-center gap-2">
-            <AlertCircle className="size-8 text-emerald-500 opacity-60" />
-            <p className="font-semibold text-foreground">لا توجد مخالفات غير مسددة</p>
-            <p className="text-xs">جميع المخالفات المرحلة تم سدادها بالكامل.</p>
+            <AlertCircle className="size-8 text-success opacity-60" />
+            <p className="font-semibold text-foreground">{tl('لا توجد مخالفات غير مسددة')}</p>
+            <p className="text-xs">{tl('جميع المخالفات المرحلة تم سدادها بالكامل.')}</p>
           </div>
         ) : (
           <div className="flex flex-col gap-3 overflow-hidden flex-1">
             {configurationIssue && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
-                <AlertTitle>الإرسال غير متاح</AlertTitle>
+                <AlertTitle>{tl('الإرسال غير متاح')}</AlertTitle>
                 <AlertDescription>{configurationIssue}</AlertDescription>
               </Alert>
             )}
 
             <Textarea
-              label="ملاحظة الإدارة (تُرسل مع هذا الإشعار فقط)"
-              placeholder="مثال: يرجى سداد المخالفات قبل نهاية الشهر أو سيتم خصمها من الراتب."
+              label={tl('ملاحظة الإدارة (تُرسل مع هذا الإشعار فقط)')}
+              placeholder={tl('مثال: يرجى سداد المخالفات قبل نهاية الشهر أو سيتم خصمها من الراتب.')}
               value={adminNote}
               onChange={(event) => setAdminNote(event.target.value.slice(0, ADMIN_NOTE_MAX))}
               rows={2}
-              description={`${adminNote.length} / ${ADMIN_NOTE_MAX} — ملاحظة كل مخالفة تُرسل تلقائياً مع تفاصيلها.`}
+              description={tl('{{adminNoteCount}} / {{ADMIN_NOTE_MAX}} — ملاحظة كل مخالفة تُرسل تلقائياً مع تفاصيلها.', { adminNoteCount: adminNote.length, ADMIN_NOTE_MAX })}
             />
 
             <div className="flex items-center justify-between border-b pb-2 px-1 text-xs">
@@ -282,16 +284,16 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                   checked={allSelected}
                   onCheckedChange={(checked) => toggleSelectAll(checked === true)}
                 />
-                <span>تحديد الكل ({unpaidByRider.length} مندوب)</span>
+                <span>{tl('تحديد الكل ({{unpaidByRiderCount}} مندوب)', { unpaidByRiderCount: unpaidByRider.length })}</span>
               </label>
               <span className="text-muted-foreground">
                 {loadingEligibility
-                  ? 'جارٍ قراءة حالة المناديب...'
-                  : `المحدد: ${selectedEmpIds.size} من ${unpaidByRider.length}`}
+                  ? tl('جارٍ قراءة حالة المناديب...')
+                  : tl('المحدد: {{size}} من {{unpaidByRiderCount}}', { size: selectedEmpIds.size, unpaidByRiderCount: unpaidByRider.length })}
               </span>
             </div>
 
-            <ScrollArea className="flex-1 max-h-[50vh] pr-2">
+            <ScrollArea className="flex-1 max-h-[50vh] ps-2">
               <div className="space-y-3">
                 {unpaidByRider.map((rider) => {
                   const isChecked = selectedEmpIds.has(rider.empId);
@@ -313,13 +315,13 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                           {serverRow && (
                             <Badge
                               variant="outline"
-                              className={cn('whitespace-nowrap text-[11px]', statusClassName(serverRow.status))}
+                              className={cn('whitespace-nowrap text-xs', statusClassName(serverRow.status))}
                             >
                               {VIOLATION_NOTICE_STATUS_LABELS[serverRow.status]}
                             </Badge>
                           )}
                           <span className="text-xs font-bold text-destructive bg-destructive/10 px-2 py-0.5 rounded-md">
-                            {rider.totalAmount.toLocaleString('en-US')} ر.س ({rider.items.length} مخالفة)
+                            {tl('{{value}} ر.س ({{count}} مخالفة)', { value: rider.totalAmount.toLocaleString('en-US'), count: rider.items.length })}
                           </span>
 
                           <Button
@@ -327,15 +329,15 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                             variant="ghost"
                             size="sm"
                             className="h-7 px-2 text-xs gap-1"
-                            title="نسخ نص الإشعار للمندوب"
+                            title={tl('نسخ نص الإشعار للمندوب')}
                             onClick={() => handleCopyNotice(rider.empId, rider.employeeName, rider.items)}
                           >
                             {copiedId === rider.empId ? (
-                              <Check className="size-3.5 text-emerald-600" />
+                              <Check className="size-3.5 text-success" />
                             ) : (
                               <Copy className="size-3.5" />
                             )}
-                            <span>نسخ</span>
+                            <span>{tl('نسخ')}</span>
                           </Button>
 
                         </div>
@@ -344,10 +346,8 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                       {/* The notice covers every unpaid fine on the account, so say when
                           the account holds more than the filtered rows on screen. */}
                       {serverRow && serverRow.unpaid_count > rider.items.length && (
-                        <p className="text-[11px] text-warning">
-                          سيشمل الإشعار {serverRow.unpaid_count.toLocaleString('en-US')} مخالفة غير مسددة
-                          بإجمالي {serverRow.unpaid_total.toLocaleString('en-US')} ر.س على حساب المندوب،
-                          وليس المعروض هنا فقط.
+                        <p className="text-xs text-warning">
+                          {tl('سيشمل الإشعار {{value}} مخالفة غير مسددة بإجمالي {{value2}} ر.س على حساب المندوب، وليس المعروض هنا فقط.', { value: serverRow.unpaid_count.toLocaleString('en-US'), value2: serverRow.unpaid_total.toLocaleString('en-US') })}
                         </p>
                       )}
 
@@ -359,10 +359,10 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
                             <div key={item.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border/30 last:border-0 pb-1 last:pb-0">
                               <span className="font-mono font-semibold">#{cells.number || item.id.slice(0, 6)}</span>
                               <span className="text-muted-foreground">{cells.incident_date}</span>
-                              <span className="font-bold text-foreground">{cells.amount} ر.س</span>
+                              <span className="font-bold text-foreground">{tl('{{amount}} ر.س', { amount: cells.amount })}</span>
                               {cells.notes && (
-                                <span className="text-primary text-[11px] bg-primary/10 px-1.5 py-0.5 rounded-sm">
-                                  ملاحظة: {cells.notes}
+                                <span className="text-primary text-xs bg-primary/10 px-1.5 py-0.5 rounded-sm">
+                                  {tl('ملاحظة: {{notes}}', { notes: cells.notes })}
                                 </span>
                               )}
                             </div>
@@ -379,7 +379,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
 
         <DialogFooter className="flex items-center justify-between sm:justify-between gap-2 border-t pt-3">
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-            إلغاء
+            {tl('إلغاء')}
           </Button>
 
           <Button
@@ -393,7 +393,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
             ) : (
               <Send className="size-4" />
             )}
-            <span>إرسال الإشعارات عبر تليجرام ({selectedEmpIds.size})</span>
+            <span>{tl('إرسال الإشعارات عبر تليجرام ({{size}})', { size: selectedEmpIds.size })}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

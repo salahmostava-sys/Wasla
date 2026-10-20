@@ -1,5 +1,7 @@
 import toastHot, { Toaster as ToastRegion, type ToastPosition } from "react-hot-toast";
 import { TriangleAlert } from "lucide-react";
+import i18n from "@app/i18n";
+import { translateLiteral } from "@app/i18n/literals";
 
 /**
  * The app's toast surface — and the one UI concern still backed by something other
@@ -48,8 +50,17 @@ export type AppToastOptions = {
 
 const POSITION: ToastPosition = "top-center";
 
+/**
+ * Toast copy is often Arabic written inline at the call site (or a shared constant such
+ * as TOAST_ERROR_GENERIC). Every string passes through the literal catalog here, so a
+ * toast follows the UI language without each of the ~36 call sites wrapping its text.
+ * Text that is not in the catalog — an English server message, say — passes unchanged.
+ */
+const localize = (text: string): string => translateLiteral(i18n.language, text);
+
 function formatBody(message: string, description?: string): string {
-  return description ? `${message}\n${description}` : message;
+  const title = localize(message);
+  return description ? `${title}\n${localize(description)}` : title;
 }
 
 /** The options every variant forwards, so `id` and `position` behave the same everywhere. */
@@ -73,11 +84,11 @@ function toastWithAction(
   return toastHot.custom(
     (t) => (
       <div
-        dir="rtl"
-        className="border border-border bg-card px-4 py-3 shadow-card text-sm text-foreground max-w-md rounded-2xl"
+        dir={i18n.dir()}
+        className="border border-border bg-card px-4 py-3 shadow-card text-sm text-foreground max-w-md rounded-lg"
       >
-        <p className="font-medium">{message}</p>
-        {description ? <p className="mt-1 text-muted-foreground text-xs leading-relaxed">{description}</p> : null}
+        <p className="font-medium">{localize(message)}</p>
+        {description ? <p className="mt-1 text-muted-foreground text-xs leading-relaxed">{localize(description)}</p> : null}
         <button
           type="button"
           className="mt-2 min-h-11 text-sm font-medium text-primary hover:underline"
@@ -86,7 +97,7 @@ function toastWithAction(
             toastHot.dismiss(t.id);
           }}
         >
-          {action.label}
+          {localize(action.label)}
         </button>
       </div>
     ),
@@ -99,8 +110,8 @@ function toastError(message: string, options?: AppToastOptions) {
   return toastHot.error(formatBody(message, options?.description), {
     ...baseOptions(options, 4000),
     style: {
-      background: "rgb(220 38 38)", // red-600
-      color: "#fff",
+      background: "hsl(var(--destructive))",
+      color: "hsl(var(--destructive-foreground))",
       ...options?.style,
     },
   });
@@ -110,8 +121,9 @@ function toastSuccess(message: string, options?: AppToastOptions) {
   return toastHot.success(formatBody(message, options?.description), {
     ...baseOptions(options, 4000),
     style: {
-      background: "rgb(22 163 74)", // green-600
-      color: "#fff",
+      // DESIGN.md: text on a success fill is dark, not white.
+      background: "hsl(var(--success))",
+      color: "hsl(var(--success-foreground))",
       ...options?.style,
     },
   });
@@ -136,7 +148,7 @@ function toastMessage(message: string, options?: AppToastOptions) {
 }
 
 function toastLoading(message: string, options?: AppToastOptions) {
-  return toastHot.loading(message, baseOptions(options, Number.POSITIVE_INFINITY));
+  return toastHot.loading(localize(message), baseOptions(options, Number.POSITIVE_INFINITY));
 }
 
 export const toast = {

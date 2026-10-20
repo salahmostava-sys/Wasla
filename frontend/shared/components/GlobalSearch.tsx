@@ -127,7 +127,7 @@ export default function GlobalSearch() {
   return (
     <div className="relative w-full" ref={containerRef}>
       <div className={cn(
-        'flex items-center gap-2 h-11 md:h-9 px-3 rounded-full border border-border/80 bg-card text-sm transition-all shadow-sm w-full',
+        'flex items-center gap-2 h-11 md:h-9 px-3 rounded-full border border-border/80 bg-card text-sm transition-[border-color,box-shadow] shadow-sm w-full',
         'focus-within:ring-2 focus-within:ring-ring/30 focus-within:border-primary/50',
       )}>
         <Search size={15} className="text-muted-foreground flex-shrink-0" aria-hidden />
@@ -142,7 +142,7 @@ export default function GlobalSearch() {
           onFocus={() => setOpen(true)}
           placeholder={t('globalSearchPlaceholder')}
           className="h-auto flex-1 min-w-0 border-0 group-data-[focus=true]:border-0 bg-transparent p-0 shadow-none focus-within:ring-0"
-          inputClassName="text-xs sm:text-sm text-foreground placeholder:text-muted-foreground truncate"
+          inputClassName="text-sm text-foreground placeholder:text-muted-foreground truncate"
           dir={isRTL ? 'rtl' : 'ltr'}
         />
         {query && (
@@ -161,7 +161,8 @@ export default function GlobalSearch() {
       {open && (query.trim().length >= 2) && (
         <div className={cn(
           'absolute top-full mt-1 z-50 w-full max-w-72 rounded-xl border border-border bg-card shadow-xl overflow-hidden',
-          isRTL ? 'left-0' : 'right-0'
+          // Inline-end: the left edge in RTL, the right edge in LTR (same as before, logically).
+          'end-0'
         )}>
           {searchFailed && (
             <div className="p-3 text-center">
@@ -184,12 +185,12 @@ export default function GlobalSearch() {
                   <Link
                     to={r.href}
                     onClick={handleSelect}
-                    className="w-full min-h-11 md:min-h-0 text-start px-3 py-2 text-xs flex items-center gap-2 hover:bg-muted/70 rounded-none h-auto justify-start"
+                    className="w-full min-h-11 md:min-h-0 text-start px-3 py-2 text-sm flex items-center gap-2 hover:bg-muted/70 rounded-none h-auto justify-start"
                   >
                     <span className="shrink-0">{typeIcon(r.type)}</span>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-foreground truncate">{r.label}</p>
-                      {r.sub && <p className="text-[11px] text-muted-foreground truncate">{r.sub}</p>}
+                      {r.sub && <p className="text-xs text-muted-foreground truncate">{r.sub}</p>}
                     </div>
                   </Link>
                 </li>

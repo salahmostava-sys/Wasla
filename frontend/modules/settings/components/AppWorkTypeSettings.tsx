@@ -15,6 +15,7 @@ import type { WorkType } from '@shared/types/shifts';
 import { getErrorMessage } from '@services/serviceError';
 import { useTranslation } from 'react-i18next';
 import { hybridRuleFormSchema, type HybridRuleFormValues } from './hybridRuleForm.schema';
+import { useTl } from '@app/i18n/literals';
 
 type Props = {
   appId: string;
@@ -34,6 +35,7 @@ const DEFAULT_VALUES: HybridRuleFormValues = {
 };
 
 export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTypeChange }: Readonly<Props>) {
+  const tl = useTl();
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
 
@@ -86,11 +88,9 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
           fallback_to_orders: submitted.fallback_to_orders,
         });
       } else {
-        try {
-          await hybridRuleService.delete(appId);
-        } catch {
-          // ignore
-        }
+        // A missing rule is not an error: Supabase deletes zero rows without an error,
+        // so anything thrown here is a real failure and surfaces via the catch below.
+        await hybridRuleService.delete(appId);
       }
 
       toast.success(t('settingsSavedSuccessfully'));
@@ -158,7 +158,7 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
                       }
                       placeholder="11"
                     />
-                    {errors.min_hours_for_shift?.message && <p className="text-xs text-destructive">{errors.min_hours_for_shift.message}</p>}
+                    {errors.min_hours_for_shift?.message && <p className="text-xs text-destructive">{tl(errors.min_hours_for_shift.message)}</p>}
                     <p className="text-xs text-muted-foreground">
                       {t('minimumShiftHoursHint')}
                     </p>
@@ -176,7 +176,7 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
                       }
                       placeholder="150"
                     />
-                    {errors.shift_rate?.message && <p className="text-xs text-destructive">{errors.shift_rate.message}</p>}
+                    {errors.shift_rate?.message && <p className="text-xs text-destructive">{tl(errors.shift_rate.message)}</p>}
                     <p className="text-xs text-muted-foreground">
                       {t('dailyShiftRateHint')}
                     </p>

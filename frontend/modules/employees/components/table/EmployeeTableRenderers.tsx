@@ -34,6 +34,7 @@ import { getContrastTextColor } from "./EmployeeTableFilters";
 import type { TFunction } from "i18next";
 import type { EmployeeAppOption, InlineEmployeeFieldUpdate } from "@services/employeeService";
 import type { EmployeeTableContextValue } from '@modules/employees/context/EmployeeTableContext';
+import { ColorBadge } from '@shared/components/ui/ColorBadge';
 
 export type CellContext = {
   col: ColumnDef;
@@ -69,7 +70,7 @@ function renderSeqCell(ctx: CellContext): React.ReactNode {
     <td key="seq" className={`ta-td !px-1 text-center font-semibold text-muted-foreground tabular-nums ${presenceUser ? "relative" : ""}`}>
       {globalIdx}
       {colIdx === 0 && presenceUser && (
-        <span className="absolute -top-2.5 start-1 z-30 rounded px-1.5 py-0 text-[8px] font-medium text-white whitespace-nowrap shadow-sm" style={{ backgroundColor: presenceUser.color }}>
+        <span className="absolute -top-2.5 start-1 z-30 rounded px-1.5 py-0 text-xs font-medium text-white whitespace-nowrap shadow-sm" style={{ backgroundColor: presenceUser.color }}>
           {presenceUser.name}
         </span>
       )}
@@ -98,11 +99,13 @@ function renderPlatformAppsCell(ctx: CellContext): React.ReactNode {
       <div className="flex min-h-[22px] items-center justify-center gap-1 flex-wrap">
         {emp.platform_apps?.length
           ? emp.platform_apps.map((app) => (
-              <span key={app.id} className="inline-flex items-center px-1.5 py-[1px] rounded text-xs font-medium leading-tight"
-                style={{ backgroundColor: app.brand_color || "#1f54ad", color: getContrastTextColor(app.brand_color || "#1f54ad") }}
-              >
-                {app.name}
-              </span>
+              <ColorBadge
+                key={app.id}
+                label={app.name}
+                bg={app.brand_color}
+                fg={app.text_color ?? (app.brand_color ? getContrastTextColor(app.brand_color) : null)}
+                className="rounded px-1.5 py-0 leading-tight"
+              />
             ))
           : emptyCell}
       </div>
@@ -215,7 +218,7 @@ function renderExpiryDateCell(key: string, field: string, ctx: CellContext): Rea
                   expiryKey = key === 'health_insurance_expiry' ? 'expiredDaysAgoMasculine' : 'expiredDaysAgo';
                 }
                 return (
-                  <span className={`text-[10px] ${color}`}>
+                  <span className={`text-xs ${color}`}>
                     {t(expiryKey, { count: Math.abs(days) })}
                   </span>
                 );
@@ -344,7 +347,7 @@ function renderBankAccountCell(ctx: CellContext): React.ReactNode {
     <td key="bank_account_number" className="ta-td employee-ltr-cell !px-1" dir="ltr">
       <div className="flex flex-col items-center justify-center text-center">
         {renderTextValue(accountNumber, { dir: "ltr", className: "employee-ltr-value tabular-nums" })}
-        {bankName && <span className={`text-[11px] font-medium mt-0.5 ${bankColor}`}>{bankName}</span>}
+        {bankName && <span className={`text-xs font-medium mt-0.5 ${bankColor}`}>{bankName}</span>}
       </div>
     </td>
   );

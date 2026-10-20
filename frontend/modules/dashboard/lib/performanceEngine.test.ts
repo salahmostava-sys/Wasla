@@ -4,21 +4,25 @@ import {
   computeWeeklyBreakdown,
   tierBgClass,
   tierColorClass,
+  tierTone,
   type PerformanceTier,
 } from './performanceEngine';
 
 describe('performanceEngine — Weekly & Best Days Analytics', () => {
 
-  const tierStyles: Array<[PerformanceTier, string, string]> = [
-    ['excellent', 'text-emerald-600 dark:text-emerald-400', 'bg-emerald-50 dark:bg-emerald-950/40'],
-    ['good', 'text-blue-600 dark:text-blue-400', 'bg-blue-50 dark:bg-blue-950/40'],
-    ['average', 'text-amber-600 dark:text-amber-400', 'bg-amber-50 dark:bg-amber-950/40'],
-    ['weak', 'text-rose-600 dark:text-rose-400', 'bg-rose-50 dark:bg-rose-950/40'],
+  // Tiers map onto the semantic design tokens (one colour per grade); the AA text
+  // shade and the dark-mode pair come from the tokens rather than palette twins.
+  const tierStyles: Array<[PerformanceTier, string, string, string]> = [
+    ['excellent', 'text-success', 'bg-success/10', 'success'],
+    ['good', 'text-primary', 'bg-primary/10', 'primary'],
+    ['average', 'text-warning', 'bg-warning/10', 'warning'],
+    ['weak', 'text-destructive', 'bg-destructive/10', 'destructive'],
   ];
 
-  it.each(tierStyles)('maps the %s tier to its readable foreground and background styles', (tier, textClass, backgroundClass) => {
+  it.each(tierStyles)('maps the %s tier to its semantic token styles', (tier, textClass, backgroundClass, tone) => {
     expect(tierColorClass(tier)).toBe(textClass);
     expect(tierBgClass(tier)).toBe(backgroundClass);
+    expect(tierTone(tier)).toBe(tone);
   });
 
   describe('computeWeeklyBreakdown', () => {

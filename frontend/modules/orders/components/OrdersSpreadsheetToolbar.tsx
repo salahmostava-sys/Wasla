@@ -140,7 +140,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
           size="sm"
           variant="outline"
           onClick={onOpenTelegramSend}
-          className="h-9 gap-1.5 px-3 text-xs font-medium rounded-lg border border-sky-500/30 text-sky-600 dark:text-sky-400 bg-sky-50/50 dark:bg-sky-950/20 hover:bg-sky-100/60 dark:hover:bg-sky-900/40 shadow-2xs transition-colors"
+          className="h-9 gap-1.5 px-3 text-xs font-medium rounded-lg border border-info/30 text-info bg-info/5 hover:bg-info/10 shadow-2xs transition-colors"
           title={t('ordersSendTitle')}
         >
           <Send size={13} aria-hidden />
@@ -235,13 +235,13 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
         <span className="whitespace-nowrap">
           <span className="text-muted-foreground">{t('ordersTotalOrdersLabel')}</span>{' '}
           <span className="font-bold tabular-nums text-foreground">{monthGrandTotal.toLocaleString('en-US')}</span>
-          <span className="text-muted-foreground ms-0.5 text-[11px]"> {t('ordersUnitShort')}</span>
+          <span className="text-muted-foreground ms-0.5 text-xs"> {t('ordersUnitShort')}</span>
         </span>
         <span className="hidden sm:inline h-3.5 w-px bg-border/80" aria-hidden />
         <span className="whitespace-nowrap">
           <span className="text-muted-foreground">{t('ordersMonthlyAvgLabel')}</span>{' '}
           <span className="font-semibold tabular-nums text-foreground">{monthDailyAvg.toLocaleString('en-US')}</span>
-          <span className="text-muted-foreground ms-0.5 text-[11px]"> {t('ordersPerDayShort')}</span>
+          <span className="text-muted-foreground ms-0.5 text-xs"> {t('ordersPerDayShort')}</span>
         </span>
         <span className="h-3.5 w-px bg-border/80" aria-hidden />
         <span className="whitespace-nowrap">
@@ -263,7 +263,7 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
           <span className="hidden lg:inline text-border/80 mx-0.5 select-none" aria-hidden>|</span>
           <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-w-full lg:max-w-[min(100%,42rem)] xl:flex-1 xl:flex-nowrap xl:overflow-x-auto py-0.5">
             <span className="text-xs font-medium text-muted-foreground shrink-0">{t('ordersPlatformsLabel')}</span>
-            <span className="hidden xl:inline text-[11px] text-muted-foreground/80 shrink-0">
+            <span className="hidden xl:inline text-xs text-muted-foreground/80 shrink-0">
               {t('ordersWorkTypeLegend')}
             </span>
             <Button variant="ghost"
@@ -342,9 +342,9 @@ export function OrdersSpreadsheetHint(props: Readonly<{ isMonthLocked: boolean }
   return (
     <p className="flex flex-shrink-0 items-center gap-1.5 text-xs leading-normal text-muted-foreground px-1 py-0.5">
       {isMonthLocked ? (
-        <LockKeyhole size={13} className="text-amber-500 shrink-0" aria-hidden />
+        <LockKeyhole size={13} className="text-warning shrink-0" aria-hidden />
       ) : (
-        <Lightbulb size={13} className="text-amber-500 shrink-0" aria-hidden />
+        <Lightbulb size={13} className="text-warning shrink-0" aria-hidden />
       )}
       <span>{isMonthLocked ? t('ordersMonthLockedHint') : t('ordersGridHint')}</span>
     </p>

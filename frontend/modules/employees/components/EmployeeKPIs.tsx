@@ -9,6 +9,7 @@ import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
+import { ProgressFill } from '@shared/components/ui/progress-indicators';
 
 interface Props {
   allEmployees: Employee[];
@@ -71,13 +72,13 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
 
       {/* ── القسم الأول: الملخص العام ── */}
       <Section title={t('generalSummary')} icon={<TrendingUp size={16} />}>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <KpiCard icon={<Users size={20} />} label={t('totalEmployees')} value={stats.total} color="blue" onClick={() => showDetails(t('totalEmployees'), stats.lists.all)} />
           <KpiCard icon={<UserCheck size={20} />} label={t('active')} value={stats.active} color="green" onClick={() => showDetails(t('activeEmployees'), stats.lists.activeRaw)} />
           <KpiCard icon={<UserMinus size={20} />} label={t('inactive')} value={stats.inactive} color="yellow" onClick={() => showDetails(t('inactiveEmployees'), stats.lists.inactive)} />
           <KpiCard icon={<UserX size={20} />} label={t('ended')} value={stats.ended} color="gray" onClick={() => showDetails(t('endedEmployees'), stats.lists.ended)} />
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
           <KpiCard icon={<CalendarClock size={20} />} label={t('newEmployeesThisMonth')} value={stats.newThisMonth} color="purple" onClick={() => showDetails(t('newEmployeesThisMonth'), stats.lists.newThisMonth)} />
           {stats.avgAge !== null && (
             <KpiCard icon={<Users size={20} />} label={t('averageAge')} value={t('yearsCount', { count: stats.avgAge })} color="blue" />
@@ -87,7 +88,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
 
       {/* ── القسم الثاني: حالة الكفالة ── */}
       <Section title={t('sponsorshipStatus')} icon={<ShieldCheck size={16} />}>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <KpiCard label={t('sponsored')} value={stats.sponsoredRawCount} color="green" icon={<ShieldCheck size={20} />} onClick={() => showDetails(t('sponsored'), stats.lists.sponsoredRaw)} />
           <KpiCard label={t('notSponsored')} value={stats.notSponsoredRawCount} color="gray" icon={<ShieldOff size={20} />} onClick={() => showDetails(t('notSponsored'), stats.lists.notSponsoredRaw)} />
           <KpiCard label={t('absconded')} value={stats.absconded} color="red" icon={<UserX size={20} />} onClick={() => showDetails(t('absconded'), stats.lists.absconded)} />
@@ -104,7 +105,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
 
       {/* ── القسم الثالث: حالة الرخصة ── */}
       <Section title={t('licenseStatusSection')} icon={<Car size={16} />}>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <KpiCard label={t('hasLicense')} value={stats.hasLicense} color="green" icon={<Car size={20} />} onClick={() => showDetails(t('hasLicense'), stats.lists.hasLicense)} />
           <KpiCard label={t('noLicense')} value={stats.noLicense} color="red" icon={<Car size={20} />} onClick={() => showDetails(t('noLicense'), stats.lists.noLicense)} />
           <KpiCard label={t('applied')} value={stats.applied} color="yellow" icon={<Car size={20} />} onClick={() => showDetails(t('applied'), stats.lists.applied)} />
@@ -113,7 +114,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
 
       {/* ── القسم الرابع: تنبيهات الوثائق ── */}
       <Section title={t('documentAlerts')} icon={<AlertTriangle size={16} />}>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <AlertCard label={t('expiredResidency')} value={stats.residencyExpired} severity="danger" onClick={() => showDetails(t('employeesWithExpiredResidency'), stats.lists.residencyExpired)} />
           <AlertCard label={t('residencyExpiresIn30')} value={stats.residencyExpiring30} severity="warning" onClick={() => showDetails(t('employeesResidencyExpiring30'), stats.lists.residencyExpiring30)} />
           <AlertCard label={t('residencyExpiresIn60')} value={stats.residencyExpiring60} severity="info" onClick={() => showDetails(t('employeesResidencyExpiring60'), stats.lists.residencyExpiring60)} />
@@ -163,7 +164,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
                     value={count}
                     max={natMax}
                     total={stats.activeCount}
-                    color="bg-sky-500"
+                    color="bg-info"
                     onClick={() => handleNationalityClick(nat)}
                   />
                 ))}
@@ -185,7 +186,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
                     value={count}
                     max={Math.max(1, ...Object.values(stats.jobCount))}
                     total={stats.activeCount}
-                    color="bg-violet-500"
+                    color="bg-primary"
                     onClick={() => handleJobClick(job)}
                   />
                 ))}
@@ -203,7 +204,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
             </DialogTitle>
           </DialogHeader>
           
-          <ScrollArea className="flex-1 mt-4 overflow-y-auto pr-1">
+          <ScrollArea className="flex-1 mt-4 overflow-y-auto ps-1">
             <div className="space-y-2">
               {detailModal.employees.length === 0 ? (
                 <p className="text-center text-sm text-muted-foreground py-6">{t('noEmployees')}</p>
@@ -257,13 +258,13 @@ function Section({ title, icon, children }: Readonly<{ title: string; icon: Reac
 }
 
 const COLOR_MAP = {
-  blue:   { bg: 'bg-blue-50 dark:bg-blue-950/30',   icon: 'text-blue-500',   val: 'text-blue-700 dark:text-blue-300'   },
-  green:  { bg: 'bg-green-50 dark:bg-green-950/30',  icon: 'text-green-500',  val: 'text-green-700 dark:text-green-300'  },
-  red:    { bg: 'bg-red-50 dark:bg-red-950/30',      icon: 'text-red-500',    val: 'text-red-700 dark:text-red-300'      },
-  yellow: { bg: 'bg-yellow-50 dark:bg-yellow-950/30',icon: 'text-yellow-500', val: 'text-yellow-700 dark:text-yellow-300' },
-  orange: { bg: 'bg-orange-50 dark:bg-orange-950/30',icon: 'text-orange-500', val: 'text-orange-700 dark:text-orange-300' },
+  blue:   { bg: 'bg-primary/10',   icon: 'text-primary',   val: 'text-primary'   },
+  green:  { bg: 'bg-success/10',  icon: 'text-success',  val: 'text-success'  },
+  red:    { bg: 'bg-destructive/10',      icon: 'text-destructive',    val: 'text-destructive'      },
+  yellow: { bg: 'bg-warning/10',icon: 'text-warning', val: 'text-warning' },
+  orange: { bg: 'bg-warning/10',icon: 'text-warning', val: 'text-warning' },
   gray:   { bg: 'bg-muted/40',                       icon: 'text-muted-foreground', val: 'text-foreground'               },
-  purple: { bg: 'bg-purple-50 dark:bg-purple-950/30',icon: 'text-purple-500', val: 'text-purple-700 dark:text-purple-300' },
+  purple: { bg: 'bg-primary/10',icon: 'text-primary', val: 'text-primary' },
 };
 
 function KpiCard({
@@ -301,9 +302,9 @@ function KpiCard({
 }
 
 const SEVERITY = {
-  danger:  { bg: 'bg-red-50 dark:bg-red-950/30',      border: 'border-red-200 dark:border-red-800',    val: 'text-red-600 dark:text-red-400',    label: 'text-red-700 dark:text-red-300'    },
-  warning: { bg: 'bg-yellow-50 dark:bg-yellow-950/30', border: 'border-yellow-200 dark:border-yellow-800', val: 'text-yellow-600 dark:text-yellow-400', label: 'text-yellow-700 dark:text-yellow-300' },
-  info:    { bg: 'bg-blue-50 dark:bg-blue-950/30',     border: 'border-blue-200 dark:border-blue-800',  val: 'text-blue-600 dark:text-blue-400',  label: 'text-blue-700 dark:text-blue-300'  },
+  danger:  { bg: 'bg-destructive/10',      border: 'border-destructive/30',    val: 'text-destructive',    label: 'text-destructive'    },
+  warning: { bg: 'bg-warning/10', border: 'border-warning/30', val: 'text-warning', label: 'text-warning' },
+  info:    { bg: 'bg-primary/10',     border: 'border-primary/30',  val: 'text-primary',  label: 'text-primary'  },
 };
 
 function AlertCard({ label, value, severity, onClick }: Readonly<{ label: string; value: number; severity: keyof typeof SEVERITY; onClick?: () => void }>) {
@@ -346,7 +347,7 @@ function BarRow({ label, value, max, total, color, onClick }: Readonly<{ label: 
       >
         <div className="w-28 text-xs text-muted-foreground truncate text-start shrink-0">{label}</div>
         <div className="flex-1 h-5 bg-muted rounded-full overflow-hidden">
-          <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+          <ProgressFill value={pct} className={`rounded-full ${color}`} />
         </div>
         <div className="text-xs font-semibold tabular-nums w-8 text-start">{value}</div>
         <div className="text-xs text-muted-foreground w-10 text-start">{share}%</div>
@@ -358,7 +359,7 @@ function BarRow({ label, value, max, total, color, onClick }: Readonly<{ label: 
     <div className="flex items-center gap-3 p-1 rounded-lg">
       <div className="w-28 text-xs text-muted-foreground truncate text-start shrink-0">{label}</div>
       <div className="flex-1 h-5 bg-muted rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+        <ProgressFill value={pct} className={`rounded-full ${color}`} />
       </div>
       <div className="text-xs font-semibold tabular-nums w-8 text-start">{value}</div>
       <div className="text-xs text-muted-foreground w-10 text-start">{share}%</div>
@@ -376,16 +377,16 @@ function SponsorshipBar({ sponsored, notSponsored, absconded, terminated, total 
   return (
     <div className="space-y-1" role="img" aria-label={t('sponsorshipDistribution')}>
       <div className="h-4 rounded-full overflow-hidden flex gap-0.5" aria-hidden="true">
-        {sponsored > 0 && <div className="bg-green-500 h-full" style={{ width: widthOf(sponsored) }} title={`${t('sponsored')}: ${sponsored}`} />}
+        {sponsored > 0 && <div className="bg-success h-full" style={{ width: widthOf(sponsored) }} title={`${t('sponsored')}: ${sponsored}`} />}
         {notSponsored > 0 && <div className="bg-slate-400 h-full" style={{ width: widthOf(notSponsored) }} title={`${t('notSponsored')}: ${notSponsored}`} />}
-        {absconded > 0 && <div className="bg-red-500 h-full" style={{ width: widthOf(absconded) }} title={`${t('absconded')}: ${absconded}`} />}
-        {terminated > 0 && <div className="bg-orange-400 h-full" style={{ width: widthOf(terminated) }} title={`${t('terminated')}: ${terminated}`} />}
+        {absconded > 0 && <div className="bg-destructive h-full" style={{ width: widthOf(absconded) }} title={`${t('absconded')}: ${absconded}`} />}
+        {terminated > 0 && <div className="bg-warning/60 h-full" style={{ width: widthOf(terminated) }} title={`${t('terminated')}: ${terminated}`} />}
       </div>
-      <div className="flex gap-4 text-[10px] text-muted-foreground flex-wrap">
-        {sponsored > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-green-500" />{t('sponsored')} {pctOf(sponsored)}</span>}
+      <div className="flex gap-4 text-xs text-muted-foreground flex-wrap">
+        {sponsored > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-success" />{t('sponsored')} {pctOf(sponsored)}</span>}
         {notSponsored > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-slate-400" />{t('notSponsored')} {pctOf(notSponsored)}</span>}
-        {absconded > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-red-500" />{t('absconded')} {pctOf(absconded)}</span>}
-        {terminated > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-orange-400" />{t('terminated')} {pctOf(terminated)}</span>}
+        {absconded > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-destructive" />{t('absconded')} {pctOf(absconded)}</span>}
+        {terminated > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-warning/60" />{t('terminated')} {pctOf(terminated)}</span>}
       </div>
     </div>
   );

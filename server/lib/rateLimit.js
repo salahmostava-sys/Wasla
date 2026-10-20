@@ -18,5 +18,9 @@ export async function checkRateLimit(supabaseClient, options) {
     });
     return { allowed: false, remaining: 0 };
   }
-  return rateRows?.[0] ?? { allowed: true };
+  if (!rateRows?.[0]) {
+    logError('Rate limit check returned no rows — denying request (fail-closed)', { action, subject });
+    return { allowed: false, remaining: 0 };
+  }
+  return rateRows[0];
 }

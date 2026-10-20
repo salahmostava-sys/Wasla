@@ -87,6 +87,20 @@ describe('platform removal', () => {
     expect(screen.queryByRole('heading', { name: 'Amazon' })).not.toBeInTheDocument();
   });
 
+  it('P16 ignores dependencies from a previously closed dialog for the same app', async () => {
+    let resolveFirst!: (value: unknown) => void;
+    remote.getAppDependencies.mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockResolvedValueOnce({ hasAnyDependencies: false });
+    await openRemovalDialog();
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('cancel') }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByTitle(i18n.t('archivePermanently')));
+    await screen.findByRole('dialog');
+    await waitFor(() => expect(remote.getAppDependencies).toHaveBeenCalledTimes(2));
+    await act(async () => { resolveFirst({ hasAnyDependencies: true, employeeAppsCount: 3 }); });
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(i18n.t('relatedData'));
+  });
+
   it('keeps a failed permanent deletion open, explains the error and allows retry', async () => {
     remote.permanentDelete.mockRejectedValueOnce(new Error('Unable to delete platform'));
     await openRemovalDialog();

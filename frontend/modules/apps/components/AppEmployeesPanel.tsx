@@ -6,6 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
+import { SkeletonTableRows } from '@shared/components/ui/skeleton';
+
+/** Columns rendered by `AppEmployeeTable` — the loading rows must match them. */
+const EMPLOYEE_TABLE_COLUMNS = 8;
 
 interface AppEmployeesPanelProps {
   app: AppData;
@@ -46,7 +50,7 @@ export const AppEmployeesPanel = ({
             <h3 className="font-bold text-foreground">
               {t('platformPerformanceDetails', { name: app.name })}
             </h3>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t('forMonth', {
                 month: format(new Date(`${monthYear}-01`), 'MMMM yyyy', { locale }),
               })}
@@ -60,17 +64,13 @@ export const AppEmployeesPanel = ({
           className="text-muted-foreground hover:text-foreground"
           type="button"
         >
-          <X size={20} />
+          <X size={20} aria-hidden />
         </Button>
       </div>
 
       <div className="ta-table-wrap">
-        {loading && (
-          <div className="flex flex-col items-center gap-2 py-12 text-center text-sm text-muted-foreground">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            {t('loadingRiderNumbers')}
-          </div>
-        )}
+        {/* Pending: the real table header over shimmer rows (DESIGN.md §4), never a spinner or the empty state. */}
+        {loading && <AppEmployeeTable app={app} employees={[]} loading />}
         {!loading && employees.length === 0 && (
           <div className="rounded-xl border border-dashed border-border bg-muted/10 py-12 text-center text-muted-foreground">
             {t('noPlatformOrdersThisMonth')}
@@ -90,18 +90,18 @@ function EmployeeTargetStatus({ employee }: Readonly<{ employee: AppEmployee }>)
   const { t } = useTranslation();
 
   if (employee.onTrack === null) {
-    return <span className="text-[10px] text-muted-foreground">{t('noTarget')}</span>;
+    return <span className="text-xs text-muted-foreground">{t('noTarget')}</span>;
   }
   if (employee.onTrack) {
     return (
-      <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-        <Check size={10} /> {t('onTrackTarget')}
+      <div className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-bold text-success">
+        <Check size={10} aria-hidden /> {t('onTrackTarget')}
       </div>
     );
   }
   return (
-    <div className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-      <X size={10} /> {t('belowTarget')}
+    <div className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-bold text-destructive">
+      <X size={10} aria-hidden /> {t('belowTarget')}
     </div>
   );
 }
@@ -124,7 +124,7 @@ function AppEmployeeRow({
         <div>
           <p className="font-bold text-foreground">{employee.name}</p>
           {employee.job_title && (
-            <p className="text-[10px] text-muted-foreground">{employee.job_title}</p>
+            <p className="text-xs text-muted-foreground">{employee.job_title}</p>
           )}
         </div>
       </td>
@@ -139,7 +139,7 @@ function AppEmployeeRow({
         </span>
       </td>
       <td className="ta-td">
-        <span className={`${statusClass} text-[10px]`}>{statusLabel}</span>
+        <span className={`${statusClass} text-xs`}>{statusLabel}</span>
       </td>
       <td className="ta-td font-black" style={{ color: brandColor }}>
         {employee.monthOrders.toLocaleString('en-US')}
@@ -162,7 +162,8 @@ function AppEmployeeRow({
 function AppEmployeeTable({
   app,
   employees,
-}: Readonly<Pick<AppEmployeesPanelProps, 'app' | 'employees'>>) {
+  loading = false,
+}: Readonly<Pick<AppEmployeesPanelProps, 'app' | 'employees'> & { loading?: boolean }>) {
   const { t } = useTranslation();
   function renderEmployeeTableHeader() {
     return (
@@ -183,12 +184,17 @@ function AppEmployeeTable({
 
   return (
     <TableScrollRegion ariaLabel={t('platformPerformanceDetails', { name: app.name })}>
-      <table className="data-table w-full">
+      <table className="data-table w-full" aria-busy={loading}>
+        {loading && <caption className="sr-only">{t('loadingRiderNumbers')}</caption>}
         {renderEmployeeTableHeader()}
         <tbody>
-          {employees.map((employee) => (
-            <AppEmployeeRow key={employee.id} employee={employee} brandColor={app.brand_color} />
-          ))}
+          {loading ? (
+            <SkeletonTableRows columns={EMPLOYEE_TABLE_COLUMNS} />
+          ) : (
+            employees.map((employee) => (
+              <AppEmployeeRow key={employee.id} employee={employee} brandColor={app.brand_color} />
+            ))
+          )}
         </tbody>
       </table>
     </TableScrollRegion>

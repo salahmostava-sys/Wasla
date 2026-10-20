@@ -36,34 +36,34 @@ export function LeaveContractSummary({
             {t('leaveContractEligibility')}
           </span>
           <span
-            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border font-mono ${eligibility.badgeClass}`}
+            className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md border font-mono ${eligibility.badgeClass}`}
           >
             {eligibility.isEligible ? <CheckCircle2 size={11} /> : <AlertTriangle size={11} />}
             {eligibility.statusLabel}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-[11px]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
           <div className="p-2 rounded-lg bg-muted/30 border border-border/30">
-            <span className="text-muted-foreground block text-[10px]">
+            <span className="text-muted-foreground block text-xs">
               {t('leaveCompanyTenure')}
             </span>
             <span className="font-bold text-foreground">{tenure.formatted}</span>
             {employeeJoinDate && (
-              <span className="text-[10px] text-muted-foreground block mt-0.5 font-mono">
+              <span className="text-xs text-muted-foreground block mt-0.5 font-mono">
                 {t('leaveStartDateCaption')} {employeeJoinDate})
               </span>
             )}
           </div>
 
           <div className="p-2 rounded-lg bg-muted/30 border border-border/30">
-            <span className="text-muted-foreground block text-[10px]">
+            <span className="text-muted-foreground block text-xs">
               {t('leaveEntitlementCaption')}
             </span>
             <span className="font-bold text-foreground font-mono">
               {eligibility.annualEntitlementDays} {t('leaveAnnualDaysUnit')}{' '}
             </span>
-            <span className="text-[10px] text-muted-foreground block mt-0.5 font-mono">
+            <span className="text-xs text-muted-foreground block mt-0.5 font-mono">
               ({eligibility.monthlyAccrualRate} {t('leaveMonthlyDaysUnit')}{' '}
             </span>
           </div>
@@ -72,10 +72,10 @@ export function LeaveContractSummary({
         <LeaveAvailableBalance balance={balance} />
 
         <p
-          className={`text-[11px] p-2 rounded-lg border ${
+          className={`text-xs p-2 rounded-lg border ${
             eligibility.isEligible
-              ? 'bg-emerald-500/5 text-emerald-800 dark:text-emerald-300 border-emerald-500/20'
-              : 'bg-rose-500/5 text-rose-800 dark:text-rose-300 border-rose-500/20'
+              ? 'bg-success/5 text-success border-success/20'
+              : 'bg-destructive/5 text-destructive border-destructive/20'
           }`}
         >
           {eligibility.message}
@@ -120,7 +120,7 @@ export function LeaveTicketFields({
         {renderFlightTicketCheckbox()}
 
         <span
-          className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border font-mono ${ticketEligibility.badgeClass}`}
+          className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md border font-mono ${ticketEligibility.badgeClass}`}
         >
           {ticketEligibility.statusLabel}
         </span>
@@ -128,7 +128,7 @@ export function LeaveTicketFields({
 
       {includesFlightTicket && (
         <div className="space-y-1.5 pt-1 border-t border-border/30 mt-1">
-          <p className="text-[11px] text-muted-foreground">{ticketEligibility.message}</p>
+          <p className="text-xs text-muted-foreground">{ticketEligibility.message}</p>
           <Input
             aria-label={t('leaveTicketNotes')}
             type="text"
@@ -251,10 +251,10 @@ function LeavePeriodBreakdown({
 function LeaveAvailableBalance({ balance }: Readonly<{ balance: LeaveBalance | undefined }>) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center justify-between text-[11px] pt-1">
+    <div className="flex items-center justify-between text-xs pt-1">
       <span className="text-muted-foreground">{t('leaveAvailableNow')}</span>
       <span
-        className={`font-black font-mono ${balance && balance.available_days > 0 ? 'text-emerald-600' : 'text-rose-600'}`}
+        className={`font-black font-mono ${balance && balance.available_days > 0 ? 'text-success' : 'text-destructive'}`}
       >
         {balance ? balance.available_days.toFixed(2) : '0.00'} {t('leaveDayUnit')}{' '}
       </span>

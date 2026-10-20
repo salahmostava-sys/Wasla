@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "@shared/lib/utils";
+import { TOUCH_TARGET } from "@shared/components/ui/touch-target";
 
 /**
  * The third primitive with no usable HeroUI counterpart (see `label.tsx` and
@@ -155,6 +156,7 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
         tabIndex={isSelected ? 0 : -1}
         data-state={isSelected ? "active" : "inactive"}
         className={cn(
+          TOUCH_TARGET,
           "relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-1.5 text-sm font-semibold leading-none ring-offset-background transition-[color,background-color,border-color,box-shadow] duration-150 hover:bg-card/60 hover:text-foreground data-[state=active]:border-[var(--ds-field-border)] data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:origin-center after:scale-x-0 after:rounded-full after:bg-primary after:transition-transform after:duration-150 data-[state=active]:after:scale-x-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
           className,
         )}

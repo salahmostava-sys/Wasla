@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -12,7 +12,7 @@ import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@shared/components/ui/alert';
-import { getErrorMessage } from '@services/serviceError';
+import { getErrorMessage, ServiceError } from '@services/serviceError';
 import { useToast } from '@shared/hooks/use-toast';
 import { authService } from '@services/authService';
 import { userPermissionService } from '@services/userPermissionService';
@@ -133,6 +133,11 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
     () => Object.keys(savedMatrix).length > 0 && !matricesEqual(matrix, savedMatrix),
     [matrix, savedMatrix],
   );
+  const matrixDirtyRef = useRef(isMatrixDirty);
+  matrixDirtyRef.current = isMatrixDirty;
+  const selectedMatrixUserRef = useRef(permUserId);
+  selectedMatrixUserRef.current = permUserId;
+  const matrixRequestRef = useRef(0);
 
   // Access to this page (viewing and managing other users' roles/permissions) is driven by the
   // "settings" permission itself, not hardcoded to the admin role — an admin can delegate it to
@@ -164,19 +169,23 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
     [rows, searchQuery, roleFilter, activeFilter],
   );
 
-  const loadMatrix = useCallback(async (userId: string, role: AppRole) => {
+  const loadMatrix = useCallback(async (userId: string, role: AppRole, force = false) => {
     if (!canView) return;
+    const request = ++matrixRequestRef.current;
     setMatrixLoading(true);
     try {
       const data = await userPermissionService.getUserPermissions(userId);
+      if (request !== matrixRequestRef.current || selectedMatrixUserRef.current !== userId || (matrixDirtyRef.current && !force)) return;
       const merged = mergeMatrix(role, data || []);
       setMatrix(merged);
       setSavedMatrix(cloneMatrix(merged));
     } catch (err: unknown) {
-      const message = getErrorMessage(err, t('permissionsLoadError'));
-      toast({ title: t('errorLoading'), description: message, variant: 'destructive' });
+      if (request === matrixRequestRef.current && selectedMatrixUserRef.current === userId) {
+        const message = getErrorMessage(err, t('permissionsLoadError'));
+        toast({ title: t('errorLoading'), description: message, variant: 'destructive' });
+      }
     } finally {
-      setMatrixLoading(false);
+      if (request === matrixRequestRef.current) setMatrixLoading(false);
     }
   }, [canView, t, toast]);
 
@@ -230,12 +239,11 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
     }
   }, [rows, permUserId]);
 
+  const selectedRole = selectedUser?.role;
   useEffect(() => {
-    if (!permUserId || !canView) return;
-    const u = rows.find((r) => r.id === permUserId);
-    if (!u) return;
-    loadMatrix(u.id, u.role).catch(() => {});
-  }, [permUserId, rows, canView, loadMatrix]);
+    if (!permUserId || !selectedRole || !canView || matrixDirtyRef.current) return;
+    void loadMatrix(permUserId, selectedRole);
+  }, [permUserId, selectedRole, canView, loadMatrix]);
 
   // Applies a role change AND writes the role's default permissions into
   // user_permissions (the real source of truth for both UI and RLS). Without
@@ -259,13 +267,14 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       toast({ title: t('roleUpdated') });
       await queryClient.invalidateQueries({ queryKey: ['permissions', userId] });
       if (userId === permUserId) {
-        await loadMatrix(userId, role);
+        await loadMatrix(userId, role, true);
       }
     } catch (err: unknown) {
-      const message = getErrorMessage(err, t('errorSaving'));
+      const denied = err instanceof ServiceError && (err.message === 'Role change not permitted' ||
+        (err.cause != null && typeof err.cause === 'object' && 'code' in err.cause && err.cause.code === '42501'));
       toast({
         title: t('roleUpdateFailed'),
-        description: message,
+        description: denied ? t('roleChangeDenied') : getErrorMessage(err, t('errorSaving')),
         variant: 'destructive',
       });
     } finally {
@@ -295,7 +304,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       toast({ title: t('roleDefaultsApplied') });
       await queryClient.invalidateQueries({ queryKey: ['permissions', selectedUser.id] });
       await refetchAllPermissions();
-      await loadMatrix(selectedUser.id, selectedUser.role);
+      await loadMatrix(selectedUser.id, selectedUser.role, true);
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('permissionsSaveFailed'));
       toast({ title: t('errorSaving'), description: message, variant: 'destructive' });
@@ -344,7 +353,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       toast({ title: t('permissionsSaved') });
       await queryClient.invalidateQueries({ queryKey: ['permissions', selectedUser.id] });
       await refetchAllPermissions();
-      await loadMatrix(selectedUser.id, selectedUser.role);
+      await loadMatrix(selectedUser.id, selectedUser.role, true);
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('permissionsSaveFailed'));
       toast({ title: t('errorSaving'), description: message, variant: 'destructive' });

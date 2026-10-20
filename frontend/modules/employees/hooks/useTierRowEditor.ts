@@ -9,6 +9,8 @@ import {
   STATUS_DELIVERED,
   type TierRow,
 } from '@modules/employees/types/tier.types';
+import { todayISO } from '@shared/lib/formatters';
+import { useTl } from '@app/i18n/literals';
 
 function emptyTierRow(): Partial<TierRow> {
   return {
@@ -26,6 +28,11 @@ interface UseTierRowEditorOptions {
   canEdit: boolean;
   canDelete: boolean;
   refetch: () => Promise<unknown>;
+  /**
+   * Optional extra programmatic gate for `bulkDelete`. The UI confirmation is the
+   * DestructiveConfirmDialog driven by `requestBulkDelete` / `bulkDeleteConfirmOpen`;
+   * there is deliberately no native `confirm()` fallback.
+   */
   confirmDelete?: (message: string) => boolean;
 }
 
@@ -53,8 +60,9 @@ export function useTierRowEditor({
   canEdit,
   canDelete,
   refetch,
-  confirmDelete = globalThis.confirm,
+  confirmDelete,
 }: UseTierRowEditorOptions) {
+  const tl = useTl();
   const { toast } = useToast();
   const { t } = useTranslation();
   const [editRows, setEditRows] = useState<Record<string, Partial<TierRow>>>({});
@@ -64,6 +72,7 @@ export function useTierRowEditor({
   const [savingNew, setSavingNew] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false);
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [newRowError, setNewRowError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -154,7 +163,7 @@ export function useTierRowEditor({
     }
     setSavingNew(true);
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayISO();
       await employeeTierService.createTier({
         sim_number: newRow.sim_number || null,
         employee_id: newRow.employee_id || null,
@@ -199,20 +208,38 @@ export function useTierRowEditor({
     }
   };
 
-  const bulkDelete = async () => {
+  /** Opens the bulk-delete confirmation dialog; nothing is deleted until `bulkDelete` runs. */
+  const requestBulkDelete = () => {
     if (!canDelete || selectedIds.size === 0) return;
-    if (!confirmDelete(`هل أنت متأكد من مسح ${selectedIds.size} شريحة؟`)) return;
+    setBulkDeleteConfirmOpen(true);
+  };
+
+  const cancelBulkDelete = () => {
+    if (!bulkDeleting) setBulkDeleteConfirmOpen(false);
+  };
+
+  /** The confirmed action — called by the confirmation dialog. */
+  const bulkDelete = async () => {
+    if (!canDelete || selectedIds.size === 0) {
+      setBulkDeleteConfirmOpen(false);
+      return;
+    }
+    if (confirmDelete && !confirmDelete(t('confirmTiersBulkDeleteDescription', { count: selectedIds.size }))) {
+      setBulkDeleteConfirmOpen(false);
+      return;
+    }
     setBulkDeleting(true);
     try {
       await employeeTierService.deleteTiers([...selectedIds]);
-      toast({ title: 'تم مسح الشرائح المحددة' });
+      toast({ title: tl('تم مسح الشرائح المحددة') });
       setSelectedIds(new Set());
       refreshData();
     } catch (error: unknown) {
       logError('EmployeeTiers: Bulk delete error', error);
-      toast({ title: 'خطأ', description: getErrorMessage(error), variant: 'destructive' });
+      toast({ title: tl('خطأ'), description: getErrorMessage(error), variant: 'destructive' });
     } finally {
       setBulkDeleting(false);
+      setBulkDeleteConfirmOpen(false);
     }
   };
 
@@ -226,6 +253,9 @@ export function useTierRowEditor({
     selectedIds,
     setSelectedIds,
     bulkDeleting,
+    bulkDeleteConfirmOpen,
+    requestBulkDelete,
+    cancelBulkDelete,
     savingId,
     deletingId,
     getRow,

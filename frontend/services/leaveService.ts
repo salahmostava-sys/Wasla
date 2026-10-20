@@ -12,6 +12,7 @@ import type {
   OpeningBalanceInput,
   PublicHolidayRow,
 } from '@modules/leaves/types/leave.types';
+import { todayISO } from '@shared/lib/formatters';
 
 /**
  * جداول الإجازات ليست بعد في الأنواع المولَّدة لـ Supabase (تحتاج تطبيق ترحيلة
@@ -199,7 +200,7 @@ export const leaveService = {
     return balances.filter((balance) => {
       const emp = empMap.get(balance.employee_id);
       if (emp && !isOperationallyVisibleEmployee(emp)) {
-        return balance.is_terminated === true && balance.settled_days !== 0;
+        return balance.is_terminated === true && balance.available_days !== 0;
       }
       return true;
     });
@@ -257,7 +258,7 @@ export const leaveService = {
     if (rows.length === 0) return 0;
     const payload = rows.map((row) => ({
       employee_id: row.employee_id,
-      entry_date: new Date().toISOString().slice(0, 10),
+      entry_date: todayISO(),
       days: row.days,
       source: 'opening',
       note: row.note ?? 'رصيد افتتاحي عند بدء استخدام النظام',
@@ -278,7 +279,7 @@ export const leaveService = {
   ): Promise<void> => {
     const { error } = await sb.from('leave_ledger').insert({
       employee_id: employeeId,
-      entry_date: new Date().toISOString().slice(0, 10),
+      entry_date: todayISO(),
       days,
       source: 'adjustment',
       note,

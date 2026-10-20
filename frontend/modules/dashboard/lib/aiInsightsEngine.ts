@@ -14,6 +14,7 @@ import {
   tierLabel,
   classifyPerformance,
 } from './performanceEngine';
+import { tl } from '@app/i18n/literals';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -116,21 +117,21 @@ function buildInsights(
   if (growthDir === '↑') {
     insights.push({
       id: 'fleet-growth',
-      text: `إجمالي الطلبات ارتفع بنسبة ${growthPct.toFixed(1)}% مقارنة بالشهر الماضي — أداء ممتاز للفريق`,
+      text: tl('إجمالي الطلبات ارتفع بنسبة {{value}}% مقارنة بالشهر الماضي — أداء ممتاز للفريق', { value: growthPct.toFixed(1) }),
       severity: 'success',
       icon: 'trend_up',
     });
   } else if (growthDir === '↓') {
     insights.push({
       id: 'fleet-decline',
-      text: `إجمالي الطلبات انخفض بنسبة ${growthPct.toFixed(1)}% — يحتاج متابعة عاجلة`,
+      text: tl('إجمالي الطلبات انخفض بنسبة {{value}}% — يحتاج متابعة عاجلة', { value: growthPct.toFixed(1) }),
       severity: 'warning',
       icon: 'trend_down',
     });
   } else {
     insights.push({
       id: 'fleet-stable',
-      text: 'أداء الفريق مستقر مقارنة بالشهر الماضي',
+      text: tl('أداء الفريق مستقر مقارنة بالشهر الماضي'),
       severity: 'info',
       icon: 'trend_flat',
     });
@@ -140,7 +141,7 @@ function buildInsights(
   if (summary.topPerformer) {
     insights.push({
       id: 'top-performer',
-      text: `أفضل مندوب: ${getFirstTwoNames(summary.topPerformer.employeeName)} — ${summary.topPerformer.totalOrders.toLocaleString('en-US')} طلب (${tierLabel(summary.topPerformer.tier)})`,
+      text: tl('أفضل مندوب: {{employeeName}} — {{value}} طلب ({{tier}})', { employeeName: getFirstTwoNames(summary.topPerformer.employeeName), value: summary.topPerformer.totalOrders.toLocaleString('en-US'), tier: tierLabel(summary.topPerformer.tier) }),
       severity: 'success',
       icon: 'top_performer',
     });
@@ -150,7 +151,7 @@ function buildInsights(
   if (summary.weakestPerformer && summary.weakestPerformer.performanceScore < 50) {
     insights.push({
       id: 'weakest-performer',
-      text: `أضعف أداء: ${getFirstTwoNames(summary.weakestPerformer.employeeName)} — يحتاج متابعة وتحفيز`,
+      text: tl('أضعف أداء: {{employeeName}} — يحتاج متابعة وتحفيز', { employeeName: getFirstTwoNames(summary.weakestPerformer.employeeName) }),
       severity: 'warning',
       icon: 'at_risk',
     });
@@ -166,14 +167,14 @@ function buildInsights(
     if (weakPct > 25) {
       insights.push({
         id: 'high-weak-ratio',
-        text: `${weakPct}% من المناديب في الفئة الضعيفة — نسبة مقلقة تحتاج خطة تطوير`,
+        text: tl('{{weakPct}}% من المناديب في الفئة الضعيفة — نسبة مقلقة تحتاج خطة تطوير', { weakPct }),
         severity: 'critical',
         icon: 'critical',
       });
     } else if (excellentPct > 40) {
       insights.push({
         id: 'strong-team',
-        text: `${excellentPct}% من المناديب في الفئة الممتازة — فريق قوي`,
+        text: tl('{{excellentPct}}% من المناديب في الفئة الممتازة — فريق قوي', { excellentPct }),
         severity: 'success',
         icon: 'team_strength',
       });
@@ -184,7 +185,7 @@ function buildInsights(
   if (summary.mostImproved && summary.mostImproved.growthPct > 10) {
     insights.push({
       id: 'most-improved',
-      text: `أكبر تحسّن: ${getFirstTwoNames(summary.mostImproved.employeeName)} — ارتفع أداؤه ${summary.mostImproved.growthPct.toFixed(0)}%`,
+      text: tl('أكبر تحسّن: {{employeeName}} — ارتفع أداؤه {{value}}%', { employeeName: getFirstTwoNames(summary.mostImproved.employeeName), value: summary.mostImproved.growthPct.toFixed(0) }),
       severity: 'success',
       icon: 'breakout',
     });
@@ -194,7 +195,7 @@ function buildInsights(
   if (summary.mostDeclined && summary.mostDeclined.growthPct < -15) {
     insights.push({
       id: 'most-declined',
-      text: `أكبر انخفاض: ${getFirstTwoNames(summary.mostDeclined.employeeName)} — انخفض أداؤه ${Math.abs(summary.mostDeclined.growthPct).toFixed(0)}%`,
+      text: tl('أكبر انخفاض: {{employeeName}} — انخفض أداؤه {{value}}%', { employeeName: getFirstTwoNames(summary.mostDeclined.employeeName), value: Math.abs(summary.mostDeclined.growthPct).toFixed(0) }),
       severity: 'warning',
       icon: 'trend_down',
     });
@@ -205,7 +206,7 @@ function buildInsights(
   if (inactive.length > 0) {
     insights.push({
       id: 'inactive-riders',
-      text: `${inactive.length} مندوب غير نشط (أقل من 3 أيام عمل) — تحقق من حالتهم`,
+      text: tl('{{inactiveCount}} مندوب غير نشط (أقل من 3 أيام عمل) — تحقق من حالتهم', { inactiveCount: inactive.length }),
       severity: 'warning',
       icon: 'inactive',
     });
@@ -226,8 +227,8 @@ function buildSuddenDropAlert(rider: RiderPerformanceProfile): AIAlert | null {
     employeeName: name,
     category: 'sudden_drop',
     severity: rider.growthPct < -40 && rider.performanceScore < 50 ? 'critical' : 'warning',
-    message: `انخفاض مفاجئ في أداء ${name}`,
-    detail: `انخفض بنسبة ${Math.abs(rider.growthPct).toFixed(0)}% عن الشهر الماضي`,
+    message: tl('انخفاض مفاجئ في أداء {{name}}', { name }),
+    detail: tl('انخفض بنسبة {{value}}% عن الشهر الماضي', { value: Math.abs(rider.growthPct).toFixed(0) }),
     value: rider.growthPct,
   };
 }
@@ -241,8 +242,8 @@ function buildAbsenceAlert(rider: RiderPerformanceProfile): AIAlert | null {
     employeeName: name,
     category: 'absence',
     severity: rider.activeDays === 0 ? 'critical' : 'warning',
-    message: `${name} شبه غائب`,
-    detail: `عمل ${rider.activeDays} أيام فقط مع ${rider.totalOrders} طلب`,
+    message: tl('{{name}} شبه غائب', { name }),
+    detail: tl('عمل {{activeDays}} أيام فقط مع {{totalOrders}} طلب', { activeDays: rider.activeDays, totalOrders: rider.totalOrders }),
     value: rider.activeDays,
   };
 }
@@ -256,8 +257,8 @@ function buildWeakPerformanceAlert(rider: RiderPerformanceProfile): AIAlert | nu
     employeeName: name,
     category: 'weak_performance',
     severity: rider.performanceScore < 20 ? 'critical' : 'warning',
-    message: `أداء ${name} ضعيف مستمر`,
-    detail: `تقييم ${rider.performanceScore}/100 — ${tierLabel(rider.tier)}`,
+    message: tl('أداء {{name}} ضعيف مستمر', { name }),
+    detail: tl('تقييم {{performanceScore}}/100 — {{tier}}', { performanceScore: rider.performanceScore, tier: tierLabel(rider.tier) }),
     value: rider.performanceScore,
   };
 }
@@ -272,8 +273,8 @@ function buildExceptionalAlert(rider: RiderPerformanceProfile): AIAlert | null {
     employeeName: name,
     category: 'exceptional',
     severity: 'success',
-    message: `أداء استثنائي من ${name}`,
-    detail: `تقييم ${rider.performanceScore}/100 مع تحسّن ${rider.growthPct.toFixed(0)}%`,
+    message: tl('أداء استثنائي من {{name}}', { name }),
+    detail: tl('تقييم {{performanceScore}}/100 مع تحسّن {{value}}%', { performanceScore: rider.performanceScore, value: rider.growthPct.toFixed(0) }),
     value: rider.performanceScore,
   };
 }
@@ -328,12 +329,12 @@ function generateRecommendations(
     recommendations.push({
       id: 'reward',
       type: 'reward',
-      title: 'مناديب يستحقون مكافأة',
-      description: `${rewardCandidates.length} مندوب أدائهم استثنائي ومستمر`,
+      title: tl('مناديب يستحقون مكافأة'),
+      description: tl('{{rewardCandidatesCount}} مندوب أدائهم استثنائي ومستمر', { rewardCandidatesCount: rewardCandidates.length }),
       riders: rewardCandidates.slice(0, 5).map((r) => ({
         employeeId: r.employeeId,
         employeeName: getFirstTwoNames(r.employeeName),
-        reason: `تقييم ${r.performanceScore}/100 — طلبات ${r.totalOrders}`,
+        reason: tl('تقييم {{performanceScore}}/100 — طلبات {{totalOrders}}', { performanceScore: r.performanceScore, totalOrders: r.totalOrders }),
       })),
       severity: 'success',
       icon: 'reward',
@@ -348,14 +349,14 @@ function generateRecommendations(
     recommendations.push({
       id: 'follow-up',
       type: 'follow_up',
-      title: 'مناديب يحتاجون متابعة',
-      description: `${followUpCandidates.length} مندوب أداؤهم منخفض أو يتراجع`,
+      title: tl('مناديب يحتاجون متابعة'),
+      description: tl('{{followUpCandidatesCount}} مندوب أداؤهم منخفض أو يتراجع', { followUpCandidatesCount: followUpCandidates.length }),
       riders: followUpCandidates.slice(0, 5).map((r) => ({
         employeeId: r.employeeId,
         employeeName: getFirstTwoNames(r.employeeName),
         reason: r.performanceScore < 40
-          ? `تقييم ${r.performanceScore}/100`
-          : `انخفض ${Math.abs(r.growthPct).toFixed(0)}%`,
+          ? tl('تقييم {{performanceScore}}/100', { performanceScore: r.performanceScore })
+          : tl('انخفض {{value}}%', { value: Math.abs(r.growthPct).toFixed(0) }),
       })),
       severity: 'warning',
       icon: 'follow_up',
@@ -368,12 +369,12 @@ function generateRecommendations(
     recommendations.push({
       id: 'warning',
       type: 'warning',
-      title: 'مناديب غائبون أو غير نشطين',
-      description: `${absentRiders.length} مندوب عملوا أقل من 3 أيام`,
+      title: tl('مناديب غائبون أو غير نشطين'),
+      description: tl('{{absentRidersCount}} مندوب عملوا أقل من 3 أيام', { absentRidersCount: absentRiders.length }),
       riders: absentRiders.slice(0, 5).map((r) => ({
         employeeId: r.employeeId,
         employeeName: getFirstTwoNames(r.employeeName),
-        reason: `${r.activeDays} أيام عمل — ${r.totalOrders} طلب`,
+        reason: tl('{{activeDays}} أيام عمل — {{totalOrders}} طلب', { activeDays: r.activeDays, totalOrders: r.totalOrders }),
       })),
       severity: 'critical',
       icon: 'critical',
@@ -388,12 +389,12 @@ function generateRecommendations(
     recommendations.push({
       id: 'improve',
       type: 'improve',
-      title: 'مناديب يحتاجون خطة تحسين',
-      description: `${inconsistent.length} مندوب أداؤهم غير مستقر — يمكن تحسينهم`,
+      title: tl('مناديب يحتاجون خطة تحسين'),
+      description: tl('{{inconsistentCount}} مندوب أداؤهم غير مستقر — يمكن تحسينهم', { inconsistentCount: inconsistent.length }),
       riders: inconsistent.slice(0, 5).map((r) => ({
         employeeId: r.employeeId,
         employeeName: getFirstTwoNames(r.employeeName),
-        reason: `انتظام ${Math.round(r.consistencyRatio * 100)}% — تقييم ${r.performanceScore}/100`,
+        reason: tl('انتظام {{value}}% — تقييم {{performanceScore}}/100', { value: Math.round(r.consistencyRatio * 100), performanceScore: r.performanceScore }),
       })),
       severity: 'info',
       icon: 'improve',
@@ -413,45 +414,45 @@ function determinePerformanceTrend(growthPct: number): PerformanceTrend {
 }
 
 function buildTrendDetail(growthPct: number): string {
-  if (growthPct > 5) return `أداؤه يتحسّن بنسبة ${growthPct.toFixed(1)}%`;
-  if (growthPct < -5) return `أداؤه يتراجع بنسبة ${Math.abs(growthPct).toFixed(1)}%`;
-  return 'أداؤه مستقر مقارنة بالشهر السابق';
+  if (growthPct > 5) return tl('أداؤه يتحسّن بنسبة {{value}}%', { value: growthPct.toFixed(1) });
+  if (growthPct < -5) return tl('أداؤه يتراجع بنسبة {{value}}%', { value: Math.abs(growthPct).toFixed(1) });
+  return tl('أداؤه مستقر مقارنة بالشهر السابق');
 }
 
 function buildTargetDetail(achievementPct: number): string | null {
-  if (achievementPct >= 100) return `حقق الهدف الشهري (${achievementPct.toFixed(0)}%)`;
-  if (achievementPct >= 75) return `قريب من تحقيق الهدف (${achievementPct.toFixed(0)}%)`;
-  if (achievementPct > 0) return `بعيد عن الهدف (${achievementPct.toFixed(0)}%)`;
+  if (achievementPct >= 100) return tl('حقق الهدف الشهري ({{value}}%)', { value: achievementPct.toFixed(0) });
+  if (achievementPct >= 75) return tl('قريب من تحقيق الهدف ({{value}}%)', { value: achievementPct.toFixed(0) });
+  if (achievementPct > 0) return tl('بعيد عن الهدف ({{value}}%)', { value: achievementPct.toFixed(0) });
   return null;
 }
 
 function buildExcellentJudgment(trend: PerformanceTrend, isConsistent: boolean): string[] {
   const parts: string[] = ['أداء ممتاز'];
-  if (trend === 'improving') parts.push('ويتحسّن');
-  if (isConsistent) parts.push('ومنتظم');
-  parts.push('— يستحق تقدير');
+  if (trend === 'improving') parts.push(tl('ويتحسّن'));
+  if (isConsistent) parts.push(tl('ومنتظم'));
+  parts.push(tl('— يستحق تقدير'));
   return parts;
 }
 
 function buildGoodJudgment(trend: PerformanceTrend, isConsistent: boolean): string[] {
   const parts: string[] = ['أداء جيد'];
-  if (trend === 'declining') parts.push('لكنه يتراجع');
-  else if (isConsistent) parts.push('ومنتظم');
+  if (trend === 'declining') parts.push(tl('لكنه يتراجع'));
+  else if (isConsistent) parts.push(tl('ومنتظم'));
   return parts;
 }
 
 function buildAverageJudgment(trend: PerformanceTrend, isConsistent: boolean): string[] {
   const parts: string[] = ['أداء متوسط'];
-  if (trend === 'improving') parts.push('لكنه يتحسّن');
-  else if (isConsistent === false) parts.push('وغير مستقر');
-  parts.push('— يحتاج تحفيز');
+  if (trend === 'improving') parts.push(tl('لكنه يتحسّن'));
+  else if (isConsistent === false) parts.push(tl('وغير مستقر'));
+  parts.push(tl('— يحتاج تحفيز'));
   return parts;
 }
 
 function buildWeakJudgment(trend: PerformanceTrend): string[] {
   const parts: string[] = ['أداء ضعيف'];
-  if (trend === 'declining') parts.push('ومتراجع');
-  parts.push('— يحتاج متابعة عاجلة');
+  if (trend === 'declining') parts.push(tl('ومتراجع'));
+  parts.push(tl('— يحتاج متابعة عاجلة'));
   return parts;
 }
 
@@ -483,9 +484,9 @@ export function analyzeRider(rider: RiderPerformanceProfile): RiderAIAnalysis {
   // Consistency check
   const isConsistent = rider.consistencyRatio >= 0.6;
   if (isConsistent) {
-    details.push('منتظم في العمل والإنتاجية');
+    details.push(tl('منتظم في العمل والإنتاجية'));
   } else {
-    details.push(`غير منتظم (${Math.round(rider.consistencyRatio * 100)}% انتظام)`);
+    details.push(tl('غير منتظم ({{value}}% انتظام)', { value: Math.round(rider.consistencyRatio * 100) }));
   }
 
   // Target achievement
@@ -493,7 +494,7 @@ export function analyzeRider(rider: RiderPerformanceProfile): RiderAIAnalysis {
   if (targetDetail) details.push(targetDetail);
 
   // Average orders per day
-  details.push(`متوسط ${rider.avgOrdersPerDay.toFixed(1)} طلب/يوم — ${rider.activeDays} يوم عمل`);
+  details.push(tl('متوسط {{value}} طلب/يوم — {{activeDays}} يوم عمل', { value: rider.avgOrdersPerDay.toFixed(1), activeDays: rider.activeDays }));
 
   // Follow-up need
   // Only flag for follow-up if their score is truly low, or they dropped significantly and are underperforming.
@@ -529,22 +530,22 @@ function buildSummaryText(
   // Fleet size
   const delta = summary.totalOrdersDelta;
   parts.push(
-    `الفريق يضم ${summary.activeRiders} مندوب نشط`,
-    `بإجمالي ${summary.totalOrders.toLocaleString('en-US')} طلب (${delta.formattedDelta})`,
-    `متوسط التقييم: ${summary.avgPerformanceScore}/100`,
+    tl('الفريق يضم {{activeRiders}} مندوب نشط', { activeRiders: summary.activeRiders }),
+    tl('بإجمالي {{value}} طلب ({{formattedDelta}})', { value: summary.totalOrders.toLocaleString('en-US'), formattedDelta: delta.formattedDelta }),
+    tl('متوسط التقييم: {{avgPerformanceScore}}/100', { avgPerformanceScore: summary.avgPerformanceScore }),
   );
 
   // Distribution
   const { excellent, weak } = summary.distribution;
-  if (excellent > 0) parts.push(`${excellent} مندوب ممتاز`);
-  if (weak > 0) parts.push(`${weak} مندوب ضعيف`);
+  if (excellent > 0) parts.push(tl('{{excellent}} مندوب ممتاز', { excellent }));
+  if (weak > 0) parts.push(tl('{{weak}} مندوب ضعيف', { weak }));
 
   // Alerts count
   const alertRiders = riders.filter(
     (r) => r.performanceScore < 35 || r.growthPct < -20 || r.activeDays <= 3,
   );
   if (alertRiders.length > 0) {
-    parts.push(`${alertRiders.length} تنبيه يحتاج متابعة`);
+    parts.push(tl('{{alertRidersCount}} تنبيه يحتاج متابعة', { alertRidersCount: alertRiders.length }));
   }
 
   return parts.join(' • ');

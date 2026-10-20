@@ -6,6 +6,7 @@ import { Button } from '@shared/components/ui/button';
 import { Steps, StepsItem, StepsIndicator, StepsContent, StepsSeparator } from '@shared/components/ui/steps';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { isImageDocument, STEPS, UploadStatus } from './addEmployee.types';
+import { useTl } from '@app/i18n/literals';
 
 export const SectionTitle = ({ title, id }: { title: string; id?: string }) => (
   <div className="flex items-center gap-3 mb-4">
@@ -26,15 +27,18 @@ export const F = ({
   required?: boolean;
   error?: string;
   children: React.ReactNode;
-}) => (
+}) => {
+  const tl = useTl();
+  return (
   <div className="space-y-1.5">
     <Label htmlFor={htmlFor} className="text-xs font-semibold block text-foreground/85">
       {label} {required && <span className="text-destructive font-bold">*</span>}
     </Label>
     {children}
-    {error && <p id={htmlFor ? `${htmlFor}-error` : undefined} className="text-xs text-destructive font-medium mt-1">{error}</p>}
+    {error && <p id={htmlFor ? `${htmlFor}-error` : undefined} className="text-xs text-destructive font-medium mt-1">{tl(error)}</p>}
   </div>
-);
+  );
+};
 
 export function employeeFieldAccessibility(id: string, label: string, error?: string) {
   return {
@@ -154,28 +158,28 @@ export const UploadArea = ({
   const statusBadge = (() => {
     if (status === 'uploading') {
       return (
-        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
           {t('employeeDocumentUploading')}
         </span>
       );
     }
     if (status === 'uploaded') {
       return (
-        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/20">
+        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/20">
           {t('employeeDocumentUploaded')}
         </span>
       );
     }
     if (status === 'selected') {
       return (
-        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-warning/10 text-warning border border-warning/20">
+        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-warning/10 text-warning border border-warning/20">
           {t('employeeDocumentReady')}
         </span>
       );
     }
     if (status === 'error') {
       return (
-        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive border border-destructive/20">
+        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-destructive/10 text-destructive border border-destructive/20">
           {t('employeeDocumentUploadFailed')}
         </span>
       );
@@ -202,7 +206,7 @@ export const UploadArea = ({
         type="button"
         aria-label={t('employeeDocumentUploadAction', { label })}
         aria-describedby={errorText ? `${inputId}-error` : undefined}
-        className={`min-h-36 h-auto w-full whitespace-normal border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition-all duration-200 ${
+        className={`min-h-36 h-auto w-full whitespace-normal border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-200 ${
           drag
             ? 'border-primary bg-primary/5 scale-[0.99]'
             : 'border-border/80 bg-background/50 hover:border-primary/50 hover:bg-muted/20'
@@ -240,7 +244,7 @@ export const UploadArea = ({
           <div className="min-w-0">
             <div className="mb-2 flex justify-center text-muted-foreground/80">{icon}</div>
             <p className="text-xs font-medium text-foreground/80 mt-1">{t('employeeDocumentDropHint')}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">{t('employeeDocumentFileFormats')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('employeeDocumentFileFormats')}</p>
           </div>
         )}
       </Button>

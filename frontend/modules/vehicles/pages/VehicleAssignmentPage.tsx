@@ -189,7 +189,7 @@ const VehicleAssignment = () => {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
         {(
           [
             {
@@ -208,19 +208,19 @@ const VehicleAssignment = () => {
             { label: tr('pageUiFreeVehicles'), value: stats.free, icon: Bike, cls: 'text-success' },
           ] as { label: string; value: number; icon: LucideIcon; cls: string }[]
         ).map((s) => (
-          <div key={s.label} className="bg-card border border-border p-4 rounded-2xl">
+          <div key={s.label} className="bg-card border border-border p-4 rounded-lg">
             <div className="flex items-center gap-2 mb-1">
               <s.icon size={18} className={s.cls} aria-hidden />
               <span className="text-xs text-muted-foreground">{s.label}</span>
             </div>
-            <p className={`text-2xl font-black ${s.cls}`}>{s.value}</p>
+            <p className={`text-2xl font-black font-mono tabular-nums ${s.cls}`}>{s.value}</p>
           </div>
         ))}
       </div>
 
       {(assignments.length >= VEHICLES_QUERY_MAX_ROWS ||
         vehicles.length >= VEHICLES_QUERY_MAX_ROWS) && (
-        <p className="text-xs text-amber-800 dark:text-amber-300/95 bg-amber-500/12 border border-amber-500/30 rounded-lg px-3 py-2">
+        <p className="text-xs text-foreground bg-warning/12 border border-warning/30 rounded-lg px-3 py-2">
           {tr('pageUiAssignmentLimit', { limit: VEHICLES_QUERY_MAX_ROWS.toLocaleString('en-US') })}
         </p>
       )}
@@ -236,7 +236,7 @@ const VehicleAssignment = () => {
         <TableToolbarPrimary className="relative w-full sm:w-72 md:w-80">
           <Search
             size={15}
-            className="pointer-events-none absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <Input
@@ -258,7 +258,7 @@ const VehicleAssignment = () => {
               type="button"
               key={opt.key}
               onClick={() => setStatusParam(opt.key)}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${showActive === opt.key ? 'bg-card shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${showActive === opt.key ? 'bg-card shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
             >
               {opt.label}
             </Button>

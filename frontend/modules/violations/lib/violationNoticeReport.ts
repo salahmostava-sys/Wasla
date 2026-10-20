@@ -2,15 +2,16 @@ import type {
   ViolationNoticeBatchResult,
   ViolationNoticeStatus,
 } from '@services/telegramService';
+import { tl } from '@app/i18n/literals';
 
-/** Arabic for every state the server can report a rider in. */
+/** Label for every state the server can report a rider in (UI language, via getters). */
 export const VIOLATION_NOTICE_STATUS_LABELS: Record<ViolationNoticeStatus, string> = {
-  ready: 'جاهز للإرسال',
-  already_sent: 'وصله إشعار اليوم',
-  no_unpaid_violations: 'لا مخالفات غير مسددة',
-  not_linked: 'غير مربوط بحساب تليجرام',
-  notifications_disabled: 'الإشعارات موقوفة له',
-  inactive: 'خارج الخدمة',
+  get ready() { return tl('جاهز للإرسال'); },
+  get already_sent() { return tl('وصله إشعار اليوم'); },
+  get no_unpaid_violations() { return tl('لا مخالفات غير مسددة'); },
+  get not_linked() { return tl('غير مربوط بحساب تليجرام'); },
+  get notifications_disabled() { return tl('الإشعارات موقوفة له'); },
+  get inactive() { return tl('خارج الخدمة'); },
 };
 
 export type NoticeTone = 'success' | 'warning' | 'error';
@@ -44,7 +45,7 @@ export function describeViolationNoticeBatch(
     notices.push({
       kind: 'sent',
       tone: 'success',
-      message: `تم إرسال إشعار المخالفات غير المسددة إلى ${result.sent} مندوب`,
+      message: tl('تم إرسال إشعار المخالفات غير المسددة إلى {{sent}} مندوب', { sent: result.sent }),
     });
   }
 
@@ -52,7 +53,7 @@ export function describeViolationNoticeBatch(
     notices.push({
       kind: 'failed',
       tone: 'error',
-      message: `تعذر الإرسال إلى ${result.failed} مندوب`,
+      message: tl('تعذر الإرسال إلى {{failed}} مندوب', { failed: result.failed }),
       description: result.failure_reason ?? undefined,
     });
   }
@@ -61,8 +62,8 @@ export function describeViolationNoticeBatch(
     notices.push({
       kind: 'unformatted',
       tone: 'warning',
-      message: 'تم الإرسال بدون تنسيق',
-      description: 'رفض تليجرام تنسيق الرسالة، فأُرسلت كنص عادي. راجع الملاحظة المكتوبة.',
+      message: tl('تم الإرسال بدون تنسيق'),
+      description: tl('رفض تليجرام تنسيق الرسالة، فأُرسلت كنص عادي. راجع الملاحظة المكتوبة.'),
     });
   }
 
@@ -70,8 +71,8 @@ export function describeViolationNoticeBatch(
     notices.push({
       kind: 'already_sent',
       tone: 'warning',
-      message: `${result.already_sent} مندوب وصله إشعار بتاريخ ${result.date} بالفعل`,
-      description: 'لم يُرسل مرة ثانية. لو تغيّرت المخالفات أو الملاحظة، أعد الإرسال.',
+      message: tl('{{already_sent}} مندوب وصله إشعار بتاريخ {{date}} بالفعل', { already_sent: result.already_sent, date: result.date }),
+      description: tl('لم يُرسل مرة ثانية. لو تغيّرت المخالفات أو الملاحظة، أعد الإرسال.'),
     });
   }
 
@@ -79,11 +80,11 @@ export function describeViolationNoticeBatch(
     .reduce((sum, count) => sum + (count ?? 0), 0) + result.unknown;
   if (skippedCount > 0) {
     const parts = [skipBreakdown(result.skipped)];
-    if (result.unknown > 0) parts.push(`${result.unknown}: غير موجود في سجل الموظفين`);
+    if (result.unknown > 0) parts.push(tl('{{unknown}}: غير موجود في سجل الموظفين', { unknown: result.unknown }));
     notices.push({
       kind: 'skipped',
       tone: 'warning',
-      message: `تم تخطي ${skippedCount} من ${result.requested} مندوب`,
+      message: tl('تم تخطي {{skippedCount}} من {{requested}} مندوب', { skippedCount, requested: result.requested }),
       description: parts.filter(Boolean).join(' · '),
     });
   }
@@ -92,8 +93,8 @@ export function describeViolationNoticeBatch(
     notices.push({
       kind: 'nothing',
       tone: 'warning',
-      message: 'لم يتم إرسال أي إشعار',
-      description: `لم يُرسل لأي من الـ ${result.requested} مندوب، ولم يُبلّغ السيرفر بسبب. راجع إعدادات تليجرام.`,
+      message: tl('لم يتم إرسال أي إشعار'),
+      description: tl('لم يُرسل لأي من الـ {{requested}} مندوب، ولم يُبلّغ السيرفر بسبب. راجع إعدادات تليجرام.', { requested: result.requested }),
     });
   }
 

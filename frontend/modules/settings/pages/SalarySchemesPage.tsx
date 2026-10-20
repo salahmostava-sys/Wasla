@@ -35,6 +35,8 @@ import { SchemeFormModal } from '@modules/salaries/components/schemes/SchemeForm
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { partitionSalarySchemes } from '@modules/salaries/lib/salarySchemeArchive';
 import { ArchivedSchemePreviewDialog } from '@modules/salaries/components/schemes/ArchivedSchemePreviewDialog';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
+import type { TFunction } from 'i18next';
 
 const currentMonth = format(new Date(), 'yyyy-MM');
 
@@ -42,6 +44,38 @@ function getAppAssignmentLabel(schemeId: string | null | undefined, assignScheme
   if (schemeId === assignSchemeId) return tr('pageUiCurrentlyLinked');
   if (schemeId) return tr('pageUiLinkedElsewhere');
   return '';
+}
+
+type PendingSchemeRemoval =
+  | { kind: 'unpin'; schemeId: string; monthYear: string }
+  | { kind: 'unlink'; appId: string; appName: string };
+
+function formatSnapshotMonth(monthYear: string, language: string | undefined) {
+  return language === 'en'
+    ? new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(`${monthYear}-01T12:00:00`))
+    : monthLabel(monthYear);
+}
+
+/** Copy for the shared removal confirmation (snapshot unpin or platform unlink). */
+function removalDialogCopy(
+  removal: PendingSchemeRemoval | null,
+  tr: TFunction,
+  language: string | undefined,
+) {
+  if (removal?.kind === 'unlink') {
+    return {
+      title: tr('confirmUnlinkAppTitle'),
+      description: tr('confirmUnlinkAppDescription', { name: removal.appName }),
+      confirmLabel: tr('confirmUnlinkAppAction'),
+      pendingLabel: tr('unlinkingApp'),
+    };
+  }
+  return {
+    title: tr('confirmSnapshotUnpinTitle'),
+    description: tr('confirmSnapshotUnpinDescription', { month: removal ? formatSnapshotMonth(removal.monthYear, language) : '' }),
+    confirmLabel: tr('confirmSnapshotUnpinAction'),
+    pendingLabel: tr('unpinningSnapshot'),
+  };
 }
 
 const SalarySchemes = () => {
@@ -117,6 +151,8 @@ const SalarySchemes = () => {
   const [assigning, setAssigning] = useState(false);
   const [schemeView, setSchemeView] = useState<'active' | 'archived'>('active');
   const [previewScheme, setPreviewScheme] = useState<Scheme | null>(null);
+  const [pendingRemoval, setPendingRemoval] = useState<PendingSchemeRemoval | null>(null);
+  const [removing, setRemoving] = useState(false);
 
   // Local state mirrors React Query data — kept intentionally because handleArchive,
   // handleSnapshot, handleUnpinSnapshot, and handleUnassignApp perform optimistic local
@@ -277,6 +313,20 @@ const SalarySchemes = () => {
     }
     setSnapshotLoading(null);
   };
+
+  const confirmPendingRemoval = async () => {
+    if (!pendingRemoval || removing) return;
+    setRemoving(true);
+    try {
+      if (pendingRemoval.kind === 'unpin') await handleUnpinSnapshot(pendingRemoval.schemeId, pendingRemoval.monthYear);
+      else await handleUnassignApp(pendingRemoval.appId);
+    } finally {
+      setRemoving(false);
+      setPendingRemoval(null);
+    }
+  };
+
+  const removalCopy = removalDialogCopy(pendingRemoval, tr, i18n.resolvedLanguage);
 
   const togglePinMonthSelect = (schemeId: string, monthYear: string) => {
     setPinSelectionByScheme(prev => {
@@ -442,7 +492,7 @@ const SalarySchemes = () => {
                         <span key={a.id} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary rounded-full px-2.5 py-1">
                           {a.name}
                           {perms.can_edit && (
-                            <Button variant="ghost" type="button" aria-label={tr('pageUiRemoveApp')} onClick={() => handleUnassignApp(a.id)} className="hover:text-destructive me-0.5"><X size={10} /></Button>
+                            <Button variant="ghost" type="button" aria-label={tr('pageUiRemoveApp')} onClick={() => setPendingRemoval({ kind: 'unlink', appId: a.id, appName: a.name })} className="hover:text-destructive me-0.5"><X size={10} /></Button>
                           )}
                         </span>
                       ))}
@@ -489,7 +539,7 @@ const SalarySchemes = () => {
                     pinnedMonthYears={(snapshots[s.id] || []).map((sn) => sn.month_year)}
                     snapshotBusy={snapshotLoading === s.id}
                     onMonthActivate={(my, pinned) => {
-                      if (pinned) void handleUnpinSnapshot(s.id, my);
+                      if (pinned) setPendingRemoval({ kind: 'unpin', schemeId: s.id, monthYear: my });
                       else togglePinMonthSelect(s.id, my);
                     }}
                     onPinSelected={() => void handleSnapshot(s.id, pinSel)}
@@ -526,6 +576,17 @@ const SalarySchemes = () => {
         tiers={previewScheme ? (tiers[previewScheme.id] || []) : []}
         apps={previewScheme ? getAssignedApps(previewScheme.id) : []}
         snapshotCount={previewScheme ? (snapshots[previewScheme.id] || []).length : 0}
+      />
+
+      <DestructiveConfirmDialog
+        open={pendingRemoval !== null}
+        title={removalCopy.title}
+        description={removalCopy.description}
+        confirmLabel={removalCopy.confirmLabel}
+        pendingLabel={removalCopy.pendingLabel}
+        pending={removing}
+        onOpenChange={(open) => { if (!open && !removing) setPendingRemoval(null); }}
+        onConfirm={() => void confirmPendingRemoval()}
       />
 
       {/* Assign App Modal */}

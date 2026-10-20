@@ -19,6 +19,7 @@ import { logError } from '@shared/lib/logger';
 import { normalizeEmployeeBankAccount, normalizeEmployeeEmail } from '@shared/lib/employeeContactFormatting';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
 import type { TablesInsert, TablesUpdate } from '@services/supabase/types';
+import { tlKey } from '@app/i18n/literals';
 
 export type EmployeeAppOption = {
   id: string;
@@ -128,8 +129,9 @@ function buildInlineEmployeePatch(
 }
 
 /** رسالة موحّدة عند محاولة حذف مندوب له سجل طلبات/عمليات (تُعرض في الواجهة). */
-export const EMPLOYEE_DELETE_BLOCKED_MESSAGE =
-  'لا يمكن حذف المندوب لوجود طلبات أو عمليات مسجلة باسمه. يمكنك فقط تغيير حالته إلى (إنهاء خدمات / هروب).';
+export const EMPLOYEE_DELETE_BLOCKED_MESSAGE = tlKey(
+  'لا يمكن حذف المندوب لوجود طلبات أو عمليات مسجلة باسمه. يمكنك فقط تغيير حالته إلى (إنهاء خدمات / هروب).',
+);
 
 async function employeeHasBlockingOperationalRecords(employeeId: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('check_employee_operational_records', {
@@ -209,7 +211,7 @@ export const employeeService = {
     const PAGE_SIZE = 1000;
     type EmployeeRow = Record<string, unknown> & {
       employee_apps?: Array<{
-        apps?: { id: string; name: string; brand_color?: string | null } | null;
+        apps?: { id: string; name: string; brand_color?: string | null; text_color?: string | null } | null;
       }> | null;
     };
 
@@ -220,7 +222,7 @@ export const employeeService = {
     while (hasMore) {
       let query = supabase
         .from('employees')
-        .select('*, employee_apps(app_id, apps(id, name, brand_color))')
+        .select('*, employee_apps(app_id, apps(id, name, brand_color, text_color))')
         .order('name', { ascending: true })
         // Two employees can share a name; `id` breaks the tie so paging is
         // deterministic instead of silently dropping or duplicating an

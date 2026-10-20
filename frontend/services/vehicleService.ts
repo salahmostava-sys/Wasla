@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import type { TablesInsert } from '@services/supabase/types';
 
 /** أقصى عدد صفوف يُجلب لقوائم المركبات وسجلات التوزيع (يتوافق مع حد PostgREST الافتراضي). */
@@ -196,13 +197,16 @@ export const vehicleService = {
   },
 
   getRentalAssignmentsWithRelations: async () => {
-    const { data, error } = await supabase
-      .from('vehicle_rental_assignments')
-      .select('id, vehicle_id, lessor_name, start_date, end_date, notes, vehicles(plate_number, type)')
-      .order('start_date', { ascending: false })
-      .limit(VEHICLES_QUERY_MAX_ROWS);
-    if (error) handleSupabaseError(error, 'vehicleService.getRentalAssignmentsWithRelations');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('vehicle_rental_assignments')
+        .select('id, vehicle_id, lessor_name, start_date, end_date, notes, vehicles(plate_number, type)')
+        .order('start_date', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
+    } catch (error) {
+      handleSupabaseError(error, 'vehicleService.getRentalAssignmentsWithRelations');
+    }
   },
 
   createRentalAssignment: async (payload: VehicleRentalAssignmentPayload) => {

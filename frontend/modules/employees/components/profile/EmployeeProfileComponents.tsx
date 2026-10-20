@@ -3,10 +3,12 @@ import { Loader2, ExternalLink, Trash2, FileText } from 'lucide-react';
 import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { isImageDocument } from './employeeProfile.utils';
 import { Button } from '@shared/components/ui/button';
+import { useTl } from '@app/i18n/literals';
 
 export const SecureDocThumb = ({
   storagePath, label, onDelete
 }: { storagePath: string | null | undefined; label: string; onDelete?: () => void }) => {
+  const tl = useTl();
   const path = extractStoragePath(storagePath);
   const signedUrl = useSignedUrl('employee-documents', path);
 
@@ -54,17 +56,17 @@ export const SecureDocThumb = ({
             href={signedUrl}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-0.5 text-[10px] text-primary hover:underline"
+            className="flex items-center gap-0.5 text-xs text-primary hover:underline"
           >
-            <ExternalLink size={9} /> فتح
+            <ExternalLink size={9} />{' '}{tl('فتح')}
           </a>
         )}
         {signedUrl && onDelete && (
           <Button variant="ghost" type="button"
             onClick={onDelete}
-            className="flex items-center gap-0.5 text-[10px] text-destructive hover:underline"
+            className="flex items-center gap-0.5 text-xs text-destructive hover:underline"
           >
-            <Trash2 size={9} className="text-destructive" /> حذف
+            <Trash2 size={9} className="text-destructive" />{' '}{tl('حذف')}
           </Button>
         )}
       </div>

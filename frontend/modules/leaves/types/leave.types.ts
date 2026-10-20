@@ -150,30 +150,5 @@ export type LeaveRequestInput = {
   flight_ticket_notes?: string | null;
 };
 
-export const LEAVE_SOURCE_LABEL: Record<LeaveSource, string> = {
-  opening: 'رصيد افتتاحي',
-  accrual: 'استحقاق شهري',
-  request: 'إجازة مأخوذة',
-  carryover: 'مرحّل من السنة السابقة',
-  carryover_expiry: 'رصيد ساقط',
-  adjustment: 'تصحيح إداري',
-  encashment: 'تصفية نقدية',
-};
-
-export const LEAVE_STATUS_LABEL: Record<LeaveRequestStatus, string> = {
-  pending: 'بانتظار الموافقة',
-  approved: 'معتمدة',
-  rejected: 'مرفوضة',
-  cancelled: 'ملغاة',
-};
-
-export const FLIGHT_TICKET_STATUS_LABEL: Record<FlightTicketRequestStatus, string> = {
-  none: 'بدون تذكرة',
-  requested: 'تذكرة مطلوبة',
-  issued: 'تم صرف التذكرة',
-  rejected: 'تذكرة مرفوضة',
-  cancelled: 'ملغاة',
-};
-
 /** Pure presentation callback; calculations do not depend on the active UI language. */
 export type LeaveTranslator = (key: string, values?: Record<string, string | number>) => string;

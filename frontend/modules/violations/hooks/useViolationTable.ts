@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { formatCurrency } from '@shared/lib/formatters';
+import { formatCurrency, todayISO } from '@shared/lib/formatters';
 
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@shared/hooks/use-toast';
@@ -30,11 +30,15 @@ import {
   formatViolationFormDateDisplay,
   getViolationSortValue,
 } from '@modules/violations/lib/violationUtils';
+import { useTl, tlKey, tl as tlNow } from '@app/i18n/literals';
 
-const VIOLATION_DATE_REQUIRED_TITLE = 'أدخل تاريخ المخالفة';
-const VIOLATION_DATE_REQUIRED_DESC = 'تاريخ المخالفة مطلوب';
+const VIOLATION_DATE_REQUIRED_TITLE = tlKey('أدخل تاريخ المخالفة');
+const VIOLATION_DATE_REQUIRED_DESC = tlKey('تاريخ المخالفة مطلوب');
+// Stable reference: a fresh `[]` default each render re-triggers the sync effect forever while data is undefined.
+const NO_VIOLATIONS: ViolationRecord[] = [];
 
 export function useViolationTable() {
+  const tl = useTl();
   const { toast } = useToast();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
@@ -60,7 +64,7 @@ export function useViolationTable() {
   // ── Violations management table ──
   const [violations, setViolations] = useState<ViolationRecord[]>([]);
   const {
-    data: violationsData = [],
+    data: violationsData = NO_VIOLATIONS,
     isLoading: violationsLoading,
     error: violationsError,
     refetch: refetchViolations,
@@ -145,8 +149,8 @@ export function useViolationTable() {
     const message =
       violationsError instanceof Error
         ? violationsError.message
-        : 'تعذر تحميل سجل المخالفات';
-    toast({ title: 'خطأ في التحميل', description: message, variant: 'destructive' });
+        : tlNow('تعذر تحميل سجل المخالفات');
+    toast({ title: tlNow('خطأ في التحميل'), description: message, variant: 'destructive' });
   }, [violationsError, toast]);
 
 
@@ -193,14 +197,14 @@ export function useViolationTable() {
     // التحقق من رقم اللوحة
     const plate = form.plate_number.trim();
     if (!plate) { 
-      toast({ title: 'أدخل رقم اللوحة', description: 'رقم لوحة المركبة مطلوب', variant: 'destructive' }); 
+      toast({ title: tl('أدخل رقم اللوحة'), description: tl('رقم لوحة المركبة مطلوب'), variant: 'destructive' }); 
       return; 
     }
     
     // التأكد من اختيار المركبة من القائمة
     const vehicleId = form.selected_vehicle_id;
     if (!vehicleId) {
-      toast({ title: 'اختر المركبة من القائمة', description: 'يجب اختيار المركبة من القائمة المنسدلة لضمان مطابقة البيانات', variant: 'destructive' });
+      toast({ title: tl('اختر المركبة من القائمة'), description: tl('يجب اختيار المركبة من القائمة المنسدلة لضمان مطابقة البيانات'), variant: 'destructive' });
       return;
     }
 
@@ -222,7 +226,7 @@ export function useViolationTable() {
     // التحقق من المبلغ
     const enteredAmount = Number.parseFloat(form.amount);
     if (!enteredAmount || enteredAmount <= 0) {
-      toast({ title: 'أدخل مبلغ المخالفة', description: 'مبلغ المخالفة مطلوب', variant: 'destructive' });
+      toast({ title: tl('أدخل مبلغ المخالفة'), description: tl('مبلغ المخالفة مطلوب'), variant: 'destructive' });
       return;
     }
 
@@ -241,7 +245,7 @@ export function useViolationTable() {
     if (!assignments?.length) { 
       setSearching(false); 
       setResults([]); 
-      toast({ title: 'لا يوجد مندوب مسؤول', description: 'لم يتم تسليم المركبة لأي مندوب في هذا التاريخ', variant: 'destructive' });
+      toast({ title: tl('لا يوجد مندوب مسؤول'), description: tl('لم يتم تسليم المركبة لأي مندوب في هذا التاريخ'), variant: 'destructive' });
       return; 
     }
 
@@ -268,7 +272,7 @@ export function useViolationTable() {
     if (!matched.length) { 
       setSearching(false); 
       setResults([]); 
-      toast({ title: 'لا يوجد مندوب مسؤول', description: 'لم يتم تسليم المركبة لأي مندوب في هذا التوقيت المحدد', variant: 'destructive' });
+      toast({ title: tl('لا يوجد مندوب مسؤول'), description: tl('لم يتم تسليم المركبة لأي مندوب في هذا التوقيت المحدد'), variant: 'destructive' });
       return; 
     }
 
@@ -314,7 +318,7 @@ export function useViolationTable() {
   // ── Assign violation ──────────────────────────────────────────────────────
   const handleAssign = async (row: ResultRow) => {
     const amt = row.amount;
-    if (!amt || amt <= 0) { toast({ title: 'أدخل مبلغ المخالفة', variant: 'destructive' }); return; }
+    if (!amt || amt <= 0) { toast({ title: tl('أدخل مبلغ المخالفة'), variant: 'destructive' }); return; }
     if (row.status === 'recorded' && row.external_deduction_id) return;
     setAssigningEmployeeId(row.employee_id);
     const violationDate = row.violation_date;
@@ -339,8 +343,8 @@ export function useViolationTable() {
       });
     } catch (e: unknown) {
       setAssigningEmployeeId(null);
-      const message = getErrorMessage(e, 'حدث خطأ');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, tl('حدث خطأ'));
+      toast({ title: tl('حدث خطأ'), description: message, variant: 'destructive' });
       return;
     }
 
@@ -354,7 +358,7 @@ export function useViolationTable() {
       );
     });
 
-    toast({ title: '✅ تم تسجيل المخالفة', description: `على ${row.employee_name}` });
+    toast({ title: tl('تم تسجيل المخالفة'), description: tl('على {{employee_name}}', { employee_name: row.employee_name }) });
     fetchViolations();
   };
 
@@ -362,17 +366,17 @@ export function useViolationTable() {
   const handleDeleteSearchResultRow = async (row: ResultRow) => {
     if (!row.external_deduction_id) return;
     if (!perms.can_delete) {
-      toast({ title: 'صلاحية غير كافية', description: 'ليس لديك صلاحية الحذف', variant: 'destructive' });
+      toast({ title: tl('صلاحية غير كافية'), description: tl('ليس لديك صلاحية الحذف'), variant: 'destructive' });
       return;
     }
-    if (!globalThis.confirm(`حذف مخالفة ${row.employee_name} من السجل؟ لا يمكن التراجع.`)) return;
+    // التأكيد يتم عبر DestructiveConfirmDialog في ViolationSearchTab قبل الاستدعاء.
     setDeletingSearchDeductionId(row.external_deduction_id);
     try {
       await violationService.deleteViolation(row.external_deduction_id);
     } catch (e: unknown) {
       setDeletingSearchDeductionId(null);
-      const message = getErrorMessage(e, 'حدث خطأ');
-      toast({ title: 'تعذر الحذف', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, tl('حدث خطأ'));
+      toast({ title: tl('تعذر الحذف'), description: message, variant: 'destructive' });
       return;
     }
     setDeletingSearchDeductionId(null);
@@ -385,20 +389,20 @@ export function useViolationTable() {
       );
     });
     fetchViolations();
-    toast({ title: 'تم الحذف', description: 'يمكنك إعادة التسجيل من البند إن لزم.' });
+    toast({ title: tl('تم الحذف'), description: tl('يمكنك إعادة التسجيل من البند إن لزم.') });
   };
 
   /** الانتقال لتبويب المخالفات المرحلة مع تمييز البحث لمراجعة السجل */
   const handleTransferSearchRowToSaved = (row: ResultRow) => {
     if (row.status !== 'recorded') {
-      toast({ title: 'سجّل المخالفة أولاً', description: 'اضغط «تأكيد ✓» ثم استخدم «ترحيل للمرحلة».', variant: 'destructive' });
+      toast({ title: tl('سجّل المخالفة أولاً'), description: tl('اضغط «تأكيد» ثم استخدم «ترحيل للمرحلة».'), variant: 'destructive' });
       return;
     }
     setSavedSearch(row.employee_name);
     setSavedStatusFilter('all');
     setActiveTab('saved');
     fetchViolations();
-    toast({ title: 'تم الترحيل للمراجعة', description: 'البيانات تظهر في تبويب «المخالفات المرحلة».' });
+    toast({ title: tl('تم الترحيل للمراجعة'), description: tl('البيانات تظهر في تبويب «المخالفات المرحلة».') });
   };
 
   const openEditViolation = (v: ViolationRecord) => {
@@ -416,9 +420,9 @@ export function useViolationTable() {
   const handleSaveEdit = async () => {
     if (!editViolationId) return;
     const amount = Number.parseFloat(editForm.amount);
-    if (!amount || amount <= 0) { toast({ title: 'خطأ', description: 'أدخل مبلغ صحيح', variant: 'destructive' }); return; }
-    if (!editForm.incident_date) { toast({ title: 'خطأ', description: VIOLATION_DATE_REQUIRED_TITLE, variant: 'destructive' }); return; }
-    if (!/^\d{4}-\d{2}$/.test(editForm.apply_month)) { toast({ title: 'خطأ', description: 'اختر شهر الخصم', variant: 'destructive' }); return; }
+    if (!amount || amount <= 0) { toast({ title: tl('خطأ'), description: tl('أدخل مبلغ صحيح'), variant: 'destructive' }); return; }
+    if (!editForm.incident_date) { toast({ title: tl('خطأ'), description: VIOLATION_DATE_REQUIRED_TITLE, variant: 'destructive' }); return; }
+    if (!/^\d{4}-\d{2}$/.test(editForm.apply_month)) { toast({ title: tl('خطأ'), description: tl('اختر شهر الخصم'), variant: 'destructive' }); return; }
 
     setEditSaving(true);
     try {
@@ -432,8 +436,8 @@ export function useViolationTable() {
       });
     } catch (e: unknown) {
       setEditSaving(false);
-      const message = getErrorMessage(e, 'حدث خطأ');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, tl('حدث خطأ'));
+      toast({ title: tl('حدث خطأ'), description: message, variant: 'destructive' });
       return;
     }
 
@@ -442,12 +446,13 @@ export function useViolationTable() {
     setEditDialogOpen(false);
     setEditViolationId(null);
     fetchViolations();
-    toast({ title: 'تم الحفظ ✅' });
+    toast({ title: tl('تم الحفظ') });
   };
 
+  /** يُستدعى بعد تأكيد الحوار في ViolationTable */
   const handleDeleteViolation = async (id: string) => {
     if (!perms.can_delete) {
-      toast({ title: 'صلاحية غير كافية', description: 'ليس لديك صلاحية الحذف', variant: 'destructive' });
+      toast({ title: tl('صلاحية غير كافية'), description: tl('ليس لديك صلاحية الحذف'), variant: 'destructive' });
       return;
     }
     setDeletingId(id);
@@ -455,34 +460,34 @@ export function useViolationTable() {
       await violationService.deleteViolation(id);
     } catch (e: unknown) {
       setDeletingId(null);
-      const message = getErrorMessage(e, 'حدث خطأ');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, tl('حدث خطأ'));
+      toast({ title: tl('حدث خطأ'), description: message, variant: 'destructive' });
       return;
     }
     setDeletingId(null);
     fetchViolations();
-    toast({ title: 'تم الحذف' });
+    toast({ title: tl('تم الحذف') });
   };
 
+  /** يُستدعى بعد تأكيد الحوار في ViolationTable */
   const handleDeleteViolations = async (ids: string[]) => {
     if (!perms.can_delete || ids.length === 0) return;
-    if (!globalThis.confirm(`حذف ${ids.length} مخالفة محددة؟ لا يمكن التراجع.`)) return;
     try {
       await violationService.deleteViolations(ids);
       await refetchViolations();
-      toast({ title: 'تم حذف المخالفات المحددة', description: `${ids.length} مخالفة` });
+      toast({ title: tl('تم حذف المخالفات المحددة'), description: tl('{{idsCount}} مخالفة', { idsCount: ids.length }) });
     } catch (error) {
-      toast({ title: 'تعذّر الحذف', description: getErrorMessage(error), variant: 'destructive' });
+      toast({ title: tl('تعذّر الحذف'), description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 
   const handleConvertToAdvance = async (v: ViolationRecord) => {
-    if (!v.apply_month) { toast({ title: 'خطأ', description: 'بيانات القسط غير مكتملة', variant: 'destructive' }); return; }
+    if (!v.apply_month) { toast({ title: tl('خطأ'), description: tl('بيانات القسط غير مكتملة'), variant: 'destructive' }); return; }
     if (isViolationConvertedToAdvance(v)) {
-      toast({ title: 'تم التحويل مسبقاً', description: 'هذه المخالفة مسجّلة كسلفة بالفعل.', variant: 'destructive' });
+      toast({ title: tl('تم التحويل مسبقاً'), description: tl('هذه المخالفة مسجّلة كسلفة بالفعل.'), variant: 'destructive' });
       return;
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayISO();
     const violationDate = v.incident_date || today;
     const fullDetails = (v.violation_details ?? '').trim() || '—';
 
@@ -502,7 +507,7 @@ export function useViolationTable() {
     const existingAdv = await violationService.findMatchingAdvanceForFine(v.employee_id, v.apply_month, amountMin, amountMax);
 
     if (existingAdv.length > 0) {
-      toast({ title: 'تم التحويل مسبقاً', description: 'يوجد سلفة نشطة مطابقة لهذه المخالفة.' });
+      toast({ title: tl('تم التحويل مسبقاً'), description: tl('يوجد سلفة نشطة مطابقة لهذه المخالفة.'), variant: 'info' });
       return;
     }
 
@@ -521,14 +526,14 @@ export function useViolationTable() {
       });
     } catch (e: unknown) {
       setConvertingId(null);
-      const message = getErrorMessage(e, 'تعذر إنشاء السلفة');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, tl('تعذر إنشاء السلفة'));
+      toast({ title: tl('حدث خطأ'), description: message, variant: 'destructive' });
       return;
     }
 
     if (!advInserted?.id) {
       setConvertingId(null);
-      toast({ title: 'حدث خطأ', description: 'تعذر إنشاء السلفة', variant: 'destructive' });
+      toast({ title: tl('حدث خطأ'), description: tl('تعذر إنشاء السلفة'), variant: 'destructive' });
       return;
     }
 
@@ -541,8 +546,8 @@ export function useViolationTable() {
       });
     } catch (e: unknown) {
       setConvertingId(null);
-      const message = getErrorMessage(e, 'حدث خطأ');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, tl('حدث خطأ'));
+      toast({ title: tl('حدث خطأ'), description: message, variant: 'destructive' });
       return;
     }
 
@@ -558,24 +563,24 @@ export function useViolationTable() {
         linked_advance_id: advInserted.id,
       });
     } catch {
-      toast({ title: 'تم إنشاء السلفة', description: 'تعذر ربط سجل المخالفة بالسلفة في النظام — راجع السجل يدوياً.' });
+      toast({ title: tl('تم إنشاء السلفة'), description: tl('تعذر ربط سجل المخالفة بالسلفة في النظام — راجع السجل يدوياً.'), variant: 'warning' });
     }
     setConvertingId(null);
 
     fetchViolations();
-    toast({ title: 'تم تحويل لسلفة ✅', description: `رقم السلفة: ${advInserted.id.slice(0, 8)}…` });
+    toast({ title: tl('تم تحويل لسلفة'), description: tl('رقم السلفة: {{value}}…', { value: advInserted.id.slice(0, 8) }) });
   };
 
   const handlePaymentStatusChange = async (id: string, paymentStatus: 'paid' | 'unpaid') => {
     try {
       await violationService.updateViolation(id, {
         payment_status: paymentStatus,
-        payment_date: paymentStatus === 'paid' ? new Date().toISOString().slice(0, 10) : null,
+        payment_date: paymentStatus === 'paid' ? todayISO() : null,
       });
       await fetchViolations();
-      toast({ title: paymentStatus === 'paid' ? 'تم تسجيل السداد' : 'تم تسجيل عدم السداد' });
+      toast({ title: paymentStatus === 'paid' ? tl('تم تسجيل السداد') : tl('تم تسجيل عدم السداد') });
     } catch (error) {
-      toast({ title: 'تعذّر تحديث حالة السداد', description: getErrorMessage(error), variant: 'destructive' });
+      toast({ title: tl('تعذّر تحديث حالة السداد'), description: getErrorMessage(error), variant: 'destructive' });
     }
   };
 

@@ -52,7 +52,7 @@ function renderPresenceActions(users: PresenceUser[], isAdmin: boolean, label: s
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[10px] text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
       <PresenceAvatars users={users} isAdmin={isAdmin} />
     </div>
   );

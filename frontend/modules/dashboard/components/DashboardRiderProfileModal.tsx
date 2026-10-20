@@ -15,7 +15,7 @@ function RiderProfileSkeleton() {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-4">
-        <Skeleton className="h-16 w-16 rounded-2xl flex-shrink-0" />
+        <Skeleton className="h-16 w-16 rounded-lg flex-shrink-0" />
         <div className="flex-1 space-y-2">
           <Skeleton className="h-5 w-40 rounded-lg" />
           <Skeleton className="h-3.5 w-28 rounded" />
@@ -70,7 +70,7 @@ export function DashboardRiderProfileModal({
   return (
     <Dialog open={!!riderId} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-[1200px] w-[95vw] h-[90vh] overflow-y-auto p-0 border-0 bg-transparent shadow-none [&>button]:hidden">
-        <div className="bg-background w-full h-full p-4 sm:p-6 rounded-2xl overflow-y-auto" dir={isRTL ? 'rtl' : 'ltr'}>
+        <div className="bg-background w-full h-full p-4 sm:p-6 rounded-xl overflow-y-auto" dir={isRTL ? 'rtl' : 'ltr'}>
           {renderContent()}
         </div>
       </DialogContent>

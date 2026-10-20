@@ -15,6 +15,8 @@ import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 import { OverflowMenu } from '@shared/components/ui/overflow-menu';
+import { ProgressFill } from '@shared/components/ui/progress-indicators';
+import { useTranslation } from 'react-i18next';
 
 interface PerformanceDetailedTableProps {
   riders: RiderPerformanceProfile[];
@@ -31,16 +33,16 @@ const isTierFilter = (value: unknown): value is TierFilter =>
 function ConsistencyBar({ ratio }: Readonly<{ ratio: number }>) {
   const pct = Math.min(100, Math.round(ratio * 100));
   const color = (() => {
-    if (pct >= 70) return 'bg-emerald-500';
-    if (pct >= 50) return 'bg-amber-500';
-    return 'bg-rose-500';
+    if (pct >= 70) return 'bg-success';
+    if (pct >= 50) return 'bg-warning';
+    return 'bg-destructive';
   })();
   return (
     <div className="flex items-center gap-2">
       <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+        <ProgressFill value={pct} className={`rounded-full ${color}`} />
       </div>
-      <span className="text-[11px] font-medium text-muted-foreground">{pct}%</span>
+      <span className="text-xs font-medium text-muted-foreground">{pct}%</span>
     </div>
   );
 }
@@ -50,8 +52,8 @@ function GrowthBadge({ pct, direction }: Readonly<{ pct?: number | null; directi
   const isUp = direction === '↑' || safePct > 0;
   const isDown = direction === '↓' || safePct < 0;
   const color = (() => {
-    if (isUp) return 'text-emerald-600';
-    if (isDown) return 'text-rose-500';
+    if (isUp) return 'text-success';
+    if (isDown) return 'text-destructive';
     return 'text-muted-foreground';
   })();
   const sign = safePct > 0 ? '+' : '';
@@ -82,6 +84,7 @@ export function PerformanceDetailedTable({
   riders,
   onRiderClick,
 }: Readonly<PerformanceDetailedTableProps>) {
+  const { t, i18n } = useTranslation();
   const [search, setSearch] = usePersistentState('table:performance:search:v1', '', isStringValue);
   const [tierFilter, setTierFilter] = usePersistentState<TierFilter>('table:performance:tier:v1', 'all', isTierFilter);
   const [sortKey, setSortKey] = useState<SortKey>('rank');
@@ -119,21 +122,21 @@ export function PerformanceDetailedTable({
   };
 
   const tiers: { value: TierFilter; label: string }[] = [
-    { value: 'all', label: 'الكل' },
-    { value: 'excellent', label: 'ممتاز' },
-    { value: 'good', label: 'جيد' },
-    { value: 'average', label: 'متوسط' },
-    { value: 'weak', label: 'ضعيف' },
+    { value: 'all', label: t('dashFilterAll') },
+    { value: 'excellent', label: t('dashTierExcellent') },
+    { value: 'good', label: t('dashTierGood') },
+    { value: 'average', label: t('dashTierAverage') },
+    { value: 'weak', label: t('dashTierWeak') },
   ];
 
   return (
-    <div className="bg-card shadow-card overflow-hidden rounded-2xl">
+    <div className="bg-card shadow-card overflow-hidden rounded-lg">
       {/* Header */}
       <div className="px-5 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-foreground">جدول الأداء التفصيلي</h3>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            {filtered.length} مندوب من أصل {riders.length}
+          <h3 className="text-sm font-bold text-foreground">{t('dashDetailedTableTitle')}</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {t('dashRidersOfTotal', { shown: filtered.length, total: riders.length })}
           </p>
         </div>
         <div className="flex items-center gap-2 w-full md:w-auto">
@@ -143,29 +146,31 @@ export function PerformanceDetailedTable({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="بحث بالاسم..."
-              className="h-9 w-full rounded-xl border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] ps-8 pe-3 text-xs"
-              dir="rtl"
+              placeholder={t('dashSearchByName')}
+              aria-label={t('dashSearchByName')}
+              className="h-9 w-full rounded-xl border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] ps-8 pe-3 text-sm"
+              dir={i18n.dir()}
             />
           </div>
           {/* Tier filter */}
           <div className="flex gap-1 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl p-0.5">
-            {tiers.map((t) => (
+            {tiers.map((tier) => (
               <Button type="button" variant="ghost" size="sm"
-                key={t.value}
-                onClick={() => setTierFilter(t.value)}
-                className={`h-8 px-2.5 rounded-lg text-[11px] ${
-                  tierFilter === t.value
+                key={tier.value}
+                onClick={() => setTierFilter(tier.value)}
+                aria-pressed={tierFilter === tier.value}
+                className={`h-8 px-2.5 rounded-lg text-sm ${
+                  tierFilter === tier.value
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {t.label}
+                {tier.label}
               </Button>
             ))}
           </div>
           {hasActiveFilters && (
-            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={resetFilters} aria-label="مسح الفلاتر">
+            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={resetFilters} aria-label={t('dashClearFilters')}>
               <X size={14} />
             </Button>
           )}
@@ -179,27 +184,27 @@ export function PerformanceDetailedTable({
             <tr className="border-t border-b border-border/50 bg-muted/20">
               {[
                 { key: 'rank' as SortKey, label: '#' },
-                { key: 'employeeName' as SortKey, label: 'المندوب' },
-                { key: 'totalOrders' as SortKey, label: 'الطلبات' },
-                { key: 'avgOrdersPerDay' as SortKey, label: 'المتوسط/يوم' },
-                { key: 'performanceScore' as SortKey, label: 'التقييم' },
-                { key: 'growthPct' as SortKey, label: 'النمو' },
-                { key: 'consistencyRatio' as SortKey, label: 'الانتظام' },
+                { key: 'employeeName' as SortKey, label: t('dashColRider') },
+                { key: 'totalOrders' as SortKey, label: t('dashColOrders') },
+                { key: 'avgOrdersPerDay' as SortKey, label: t('dashColAvgPerDay') },
+                { key: 'performanceScore' as SortKey, label: t('dashColScore') },
+                { key: 'growthPct' as SortKey, label: t('dashColGrowth') },
+                { key: 'consistencyRatio' as SortKey, label: t('dashColConsistency') },
               ].map((col) => (
                 <th
                   key={col.key}
                   scope="col"
                   aria-sort={sortKey === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  className="px-3 py-2.5 text-[11px] font-bold text-muted-foreground text-start
+                  className="px-3 py-2.5 text-xs font-bold text-muted-foreground text-start
                              cursor-pointer hover:text-foreground select-none whitespace-nowrap"
                 >
-                  <Button variant="ghost" type="button" onClick={() => handleSort(col.key)} className="h-auto min-h-0 gap-1 rounded bg-transparent p-0 text-[11px] text-inherit hover:bg-transparent">
+                  <Button variant="ghost" type="button" onClick={() => handleSort(col.key)} className="h-auto min-h-0 gap-1 rounded bg-transparent p-0 text-xs text-inherit hover:bg-transparent">
                     {col.label}
                     <SortIcon colKey={col.key} sortKey={sortKey} sortDir={sortDir} />
                   </Button>
                 </th>
               ))}
-              <th className="px-3 py-2.5 text-[11px] font-bold text-muted-foreground text-center">إجراءات</th>
+              <th className="px-3 py-2.5 text-xs font-bold text-muted-foreground text-center">{t('dashColActions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -207,9 +212,9 @@ export function PerformanceDetailedTable({
               <tr>
                 <td colSpan={8} className="ta-td text-muted-foreground">
                   <div className="flex flex-col items-center gap-2 py-6">
-                    <span>لا توجد نتائج مطابقة</span>
+                    <span>{t('dashNoMatchingResults')}</span>
                     <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
-                      مسح الفلاتر
+                      {t('dashClearFilters')}
                     </Button>
                   </div>
                 </td>
@@ -225,9 +230,9 @@ export function PerformanceDetailedTable({
                   </td>
                   <td className="ta-td" onClick={() => onRiderClick?.(rider.employeeId)}>
                     <div>
-                      <p className="text-xs font-bold text-foreground hover:underline cursor-pointer">{rider.employeeName}</p>
+                      <p className="text-sm font-bold text-foreground hover:underline cursor-pointer">{rider.employeeName}</p>
                       {rider.city && (
-                        <p className="text-[10px] text-muted-foreground">{rider.city}</p>
+                        <p className="text-xs text-muted-foreground">{rider.city}</p>
                       )}
                     </div>
                   </td>
@@ -249,24 +254,25 @@ export function PerformanceDetailedTable({
                   <td className="ta-td text-center" onClick={(e) => e.stopPropagation()}>
                     <OverflowMenu
                       variant="kebab"
-                      align="left"
-                      label={`خيارات ${rider.employeeName}`}
+                      // Inline-end: the actions column is the last one, so the menu opens back into the table in both directions.
+                      align="right"
+                      label={t('dashRiderOptions', { name: rider.employeeName })}
                       items={[
                         {
                           id: 'profile',
-                          label: 'الملف الشخصي',
+                          label: t('dashMenuProfile'),
                           icon: <User size={14} />,
                           onClick: () => onRiderClick?.(rider.employeeId),
                         },
                         {
                           id: 'analytics',
-                          label: 'تقرير التحليلات',
+                          label: t('dashMenuAnalytics'),
                           icon: <BarChart2 size={14} />,
                           onClick: () => onRiderClick?.(rider.employeeId),
                         },
                         {
                           id: 'report',
-                          label: 'تصدير بيانات المندوب',
+                          label: t('dashMenuExport'),
                           icon: <FileText size={14} />,
                         },
                       ]}

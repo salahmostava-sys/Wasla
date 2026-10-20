@@ -25,6 +25,7 @@ import { UndoProvider } from "@shared/context/UndoContext";
 import { GlobalDataTableSorting } from "@shared/components/table/GlobalDataTableSorting";
 import { GlobalTableKeyboardNavigation } from "@shared/components/table/GlobalTableKeyboardNavigation";
 import { defaultQueryRetry } from "@shared/lib/query";
+import { guardedTabPermission } from "@app/routeTabPermissions";
 
 const Login = lazy(() => import("@modules/auth/pages/LoginPage"));
 const DashboardLayout = lazy(() => import("@app/layout/DashboardLayout"));
@@ -81,6 +82,11 @@ function createQueryClient() {
     },
   });
 }
+
+const TabPageGuard = ({ page, children }: { page: 'orders' | 'settings'; children: React.ReactNode }) => {
+  const { search } = useLocation();
+  return <PageGuard pageKey={guardedTabPermission(page, search)}>{children}</PageGuard>;
+};
 
 const DashboardRouteShell = () => (
   <Suspense fallback={<PageLoader />}>
@@ -141,7 +147,7 @@ const router = createBrowserRouter([
           { path: "employees", element: <PageGuard pageKey="employees"><Employees /></PageGuard> },
           { path: "attendance", element: <PageGuard pageKey="attendance"><Attendance /></PageGuard> },
           { path: "leaves", element: <PageGuard pageKey="leaves"><Leaves /></PageGuard> },
-          { path: "orders", element: <PageGuard pageKey="orders"><Orders /></PageGuard> },
+          { path: "orders", element: <TabPageGuard page="orders"><Orders /></TabPageGuard> },
           { path: "salaries", element: <PageGuard pageKey="salaries"><Salaries /></PageGuard> },
           { path: "salary-schemes", element: <Navigate to="/settings?tab=schemes" replace /> },
           { path: "advances", element: <PageGuard pageKey="advances"><Advances /></PageGuard> },
@@ -161,7 +167,7 @@ const router = createBrowserRouter([
           { path: "employee-tiers", element: <PageGuard pageKey="employee_tiers"><EmployeeTiers /></PageGuard> },
           { path: "profile", element: <ProfilePage /> },
           { path: "profile-page", element: <Navigate to="/profile" replace /> },
-          { path: "settings", element: <PageGuard pageKey="settings"><SettingsHub /></PageGuard> },
+          { path: "settings", element: <TabPageGuard page="settings"><SettingsHub /></TabPageGuard> },
           { path: "settings/general", element: <Navigate to="/settings?tab=general" replace /> },
           { path: "settings/schemes", element: <Navigate to="/salary-schemes" replace /> },
           { path: "settings/users", element: <Navigate to="/settings?tab=users" replace /> },

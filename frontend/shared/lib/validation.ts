@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { tl } from '@app/i18n/literals';
 
 export type FileValidationOptions = {
   allowedTypes?: string[];
@@ -22,10 +23,10 @@ export function validateUploadFile(
   const maxSizeBytes = options.maxSizeBytes ?? DEFAULT_MAX_UPLOAD_BYTES;
 
   if (!allowedTypes.includes(file.type)) {
-    return { valid: false, error: 'غير مسموح بهذا النوع' };
+    return { valid: false, error: tl('غير مسموح بهذا النوع') };
   }
   if (file.size > maxSizeBytes) {
-    return { valid: false, error: 'الملف كبير جدًا' };
+    return { valid: false, error: tl('الملف كبير جدًا') };
   }
   return { valid: true };
 }

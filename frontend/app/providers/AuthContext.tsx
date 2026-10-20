@@ -7,6 +7,7 @@ import { onAuthFailure } from '@shared/lib/auth/authFailureBus';
 import { logError } from '@shared/lib/logger';
 import { useSessionManager } from '@shared/hooks/useSessionManager';
 import { getErrorMessage } from '@services/serviceError';
+import { tl as tlNow } from '@app/i18n/literals';
 
 type AppRole = 'admin' | 'hr' | 'finance' | 'operations' | 'viewer';
 
@@ -384,15 +385,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         );
         if (!active) {
           await authService.signOut();
-          return { error: { message: 'هذا الحساب معطّل. تواصل مع المسؤول.' } };
+          return { error: { message: tlNow('هذا الحساب معطّل. تواصل مع المسؤول.') } };
         }
       }
 
       return { error: null };
     } catch (e) {
-      const msg = getErrorMessage(e, 'تعذر تسجيل الدخول');
+      const msg = getErrorMessage(e, tlNow('تعذر تسجيل الدخول'));
       if (msg.includes(':timeout')) {
-        return { error: { message: 'انتهت مهلة الاتصال بالخادم. تحقّق من الإنترنت وإعدادات Supabase ثم حاول مجددًا.' } };
+        return { error: { message: tlNow('انتهت مهلة الاتصال بالخادم. تحقّق من الإنترنت وإعدادات Supabase ثم حاول مجددًا.') } };
       }
       return { error: { message: msg } };
     }

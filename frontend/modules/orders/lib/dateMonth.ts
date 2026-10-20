@@ -1,4 +1,5 @@
 import type { AppLanguage } from '@app/i18n/language';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 export const getDaysInMonth = (y: number, m: number) => new Date(y, m, 0).getDate();
 
@@ -15,7 +16,7 @@ export const getDaysInMonth = (y: number, m: number) => new Date(y, m, 0).getDat
  * keep their current output.
  */
 export const monthLabel = (y: number, m: number, lang: AppLanguage = 'ar') =>
-  new Date(y, m - 1, 1).toLocaleDateString(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US', {
+  new Date(y, m - 1, 1).toLocaleDateString(lang === 'ar' ? ARABIC_LOCALE : 'en-US', {
     month: 'long',
     year: 'numeric',
   });

@@ -1,4 +1,6 @@
 import { BaseInput } from '@shared/components/ui/base-input';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
+import { useTranslation } from 'react-i18next';
 import type React from 'react';
 const t = (isRTL: boolean, ar: string, en: string) => isRTL ? ar : en;
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -21,6 +23,7 @@ import { brandLogoSrc } from '@shared/lib/brandLogo';
 import { getErrorMessage } from '@shared/lib/query';
 import { logError } from '@shared/lib/logger';
 import { createWorkbook, downloadWorkbook } from '@shared/lib/xlsx';
+import { useTl } from '@app/i18n/literals';
 
 async function uploadNewLogo(logoFile: File, userId: string | undefined, isRTL: boolean): Promise<string> {
   const sessionUserId = await settingsHubService.getCurrentUserId();
@@ -197,6 +200,7 @@ function renderThemeButtons(
 }
 
 export default function ProjectSettings() {
+  const tl = useTl();
   const { isRTL } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
   const { user } = useAuth();
@@ -213,6 +217,8 @@ export default function ProjectSettings() {
   const [saving, setSaving] = useState(false);
   const [backupLoading, setBackupLoading] = useState(false);
   const [restoreLoading, setRestoreLoading] = useState(false);
+  const [restoreFile, setRestoreFile] = useState<File | null>(null);
+  const { t: translate } = useTranslation();
   const restoreInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const logoObjectUrlRef = useRef<string | null>(null);
@@ -313,7 +319,7 @@ export default function ProjectSettings() {
   };
 
   // Restore handler
-  const handleRestoreFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleRestoreFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -326,15 +332,12 @@ export default function ProjectSettings() {
       return;
     }
 
-    const confirmed = window.confirm(
-      t(
-        isRTL,
-        'سيتم استرجاع البيانات من ملف النسخة الاحتياطية. السجلات المطابقة سيتم تحديثها والسجلات الجديدة ستُضاف، ولن يتم حذف أي بيانات حالية. هل تريد المتابعة؟',
-        'Data will be restored from the backup file. Matching records will be updated and new ones added; no existing data will be deleted. Continue?',
-      ),
-    );
-    if (!confirmed) return;
+    setRestoreFile(file);
+  };
 
+  const confirmRestore = async () => {
+    if (!restoreFile) return;
+    const file = restoreFile;
     setRestoreLoading(true);
     try {
       const results = await importBackupFile(file);
@@ -368,6 +371,7 @@ export default function ProjectSettings() {
       });
     }
     setRestoreLoading(false);
+    setRestoreFile(null);
   };
 
   return (
@@ -379,7 +383,7 @@ export default function ProjectSettings() {
         <ProjectSettingsSectionHeader icon={<Building2 size={14} />} title={t(isRTL, 'هوية الشركة في النظام', 'Company Identity')} />
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <BaseInput label={t(isRTL, 'اسم الشركة (عربي)', 'Company Name (Arabic)')} value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder="شركة التوصيل" dir="rtl" />
+            <BaseInput label={t(isRTL, 'اسم الشركة (عربي)', 'Company Name (Arabic)')} value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder={tl('شركة التوصيل')} dir="rtl" />
             <BaseInput label={t(isRTL, 'اسم الشركة (إنجليزي)', 'Company Name (English)')} value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="Delivery Company" dir="ltr" />
           </div>
         </div>
@@ -544,6 +548,17 @@ export default function ProjectSettings() {
           </p>
         </section>
       )}
+
+      <DestructiveConfirmDialog
+        open={restoreFile !== null}
+        title={translate('confirmRestoreTitle')}
+        description={t(isRTL, 'سيتم استرجاع البيانات من ملف النسخة الاحتياطية. السجلات المطابقة سيتم تحديثها والسجلات الجديدة ستُضاف، ولن يتم حذف أي بيانات حالية. هل تريد المتابعة؟', 'Data will be restored from the backup file. Matching records will be updated and new ones added; no existing data will be deleted. Continue?')}
+        confirmLabel={translate('confirmRestoreAction')}
+        pendingLabel={t(isRTL, 'جاري الاسترجاع...', 'Restoring...')}
+        pending={restoreLoading}
+        onOpenChange={(open) => { if (!open && !restoreLoading) setRestoreFile(null); }}
+        onConfirm={() => void confirmRestore()}
+      />
 
       {/* Save */}
       <div className="sticky bottom-3 z-10 flex justify-end rounded-xl border border-border/70 bg-card/95 p-2 backdrop-blur supports-[backdrop-filter]:bg-card/80">

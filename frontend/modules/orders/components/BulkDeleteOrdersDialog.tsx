@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from '@shared/components/ui/select';
 import type { App, Employee } from '@modules/orders/types';
+import { useTl } from '@app/i18n/literals';
 
 type DeleteScope = 'employee_month' | 'employee_app_month' | 'app_month' | 'day';
 
@@ -39,6 +40,7 @@ type Props = Readonly<{
 type DeleteFilters = Parameters<Props['onConfirm']>[1];
 
 export function BulkDeleteOrdersDialog({ open, employees, apps, year, month, onConfirm, onCancel }: Readonly<Props>) {
+  const tl = useTl();
   const [scope, setScope] = useState<DeleteScope>('employee_month');
   const [employeeId, setEmployeeId] = useState<string>('');
   const [appId, setAppId] = useState<string>('');
@@ -77,36 +79,36 @@ export function BulkDeleteOrdersDialog({ open, employees, apps, year, month, onC
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
             <Trash2 size={18} className="text-destructive" />
-            حذف طلبات بشكل جماعي
+            {tl('حذف طلبات بشكل جماعي')}
           </DialogTitle>
           <DialogDescription>
-            اختر نطاق الحذف. هذا الإجراء لا يمكن التراجع عنه!
+            {tl('اختر نطاق الحذف. هذا الإجراء لا يمكن التراجع عنه!')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <RadioGroup value={scope} onValueChange={(v) => setScope(v as DeleteScope)}>
             <RadioGroupItem value="employee_month" className="flex items-center gap-2">
-              <span className="cursor-pointer font-normal">حذف كل طلبات موظف في الشهر</span>
+              <span className="cursor-pointer font-normal">{tl('حذف كل طلبات موظف في الشهر')}</span>
             </RadioGroupItem>
             <RadioGroupItem value="employee_app_month" className="flex items-center gap-2">
-              <span className="cursor-pointer font-normal">حذف طلبات موظف على منصة معينة في الشهر</span>
+              <span className="cursor-pointer font-normal">{tl('حذف طلبات موظف على منصة معينة في الشهر')}</span>
             </RadioGroupItem>
             <RadioGroupItem value="app_month" className="flex items-center gap-2">
-              <span className="cursor-pointer font-normal">حذف كل طلبات منصة في الشهر</span>
+              <span className="cursor-pointer font-normal">{tl('حذف كل طلبات منصة في الشهر')}</span>
             </RadioGroupItem>
             <RadioGroupItem value="day" className="flex items-center gap-2">
-              <span className="cursor-pointer font-normal">حذف كل طلبات يوم معين</span>
+              <span className="cursor-pointer font-normal">{tl('حذف كل طلبات يوم معين')}</span>
             </RadioGroupItem>
           </RadioGroup>
 
           <div className="space-y-3 border-t pt-4">
             {(scope === 'employee_month' || scope === 'employee_app_month') && (
               <div className="space-y-2">
-                <Label>الموظف</Label>
+                <Label>{tl('الموظف')}</Label>
                 <Select value={employeeId} onValueChange={setEmployeeId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="اختر موظف" />
+                    <SelectValue placeholder={tl('اختر موظف')} />
                   </SelectTrigger>
                   <SelectContent>
                     {employees.map((emp) => (
@@ -121,10 +123,10 @@ export function BulkDeleteOrdersDialog({ open, employees, apps, year, month, onC
 
             {(scope === 'employee_app_month' || scope === 'app_month') && (
               <div className="space-y-2">
-                <Label>المنصة</Label>
+                <Label>{tl('المنصة')}</Label>
                 <Select value={appId} onValueChange={setAppId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="اختر منصة" />
+                    <SelectValue placeholder={tl('اختر منصة')} />
                   </SelectTrigger>
                   <SelectContent>
                     {apps.map((app) => (
@@ -139,7 +141,7 @@ export function BulkDeleteOrdersDialog({ open, employees, apps, year, month, onC
 
             {scope === 'day' && (
               <div className="space-y-2">
-                <Label>اليوم</Label>
+                <Label>{tl('اليوم')}</Label>
                 <Select value={String(day)} onValueChange={(v) => setDay(Number(v))}>
                   <SelectTrigger>
                     <SelectValue />
@@ -159,14 +161,14 @@ export function BulkDeleteOrdersDialog({ open, employees, apps, year, month, onC
           <div className="flex items-start gap-2 bg-destructive/10 border border-destructive/20 rounded-lg p-3">
             <TriangleAlert size={14} className="mt-0.5 flex-shrink-0 text-destructive" aria-hidden />
             <p className="text-xs text-destructive font-medium">
-              تحذير: سيتم حذف الطلبات نهائياً ولا يمكن استرجاعها
+              {tl('تحذير: سيتم حذف الطلبات نهائياً ولا يمكن استرجاعها')}
             </p>
           </div>
         </div>
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onCancel} disabled={deleting}>
-            إلغاء
+            {tl('إلغاء')}
           </Button>
           <Button
             variant="destructive"
@@ -178,7 +180,7 @@ export function BulkDeleteOrdersDialog({ open, employees, apps, year, month, onC
             }
           >
             {deleting && <Loader2 className="animate-spin size-4 me-2" />}
-            حذف نهائي
+            {tl('حذف نهائي')}
           </Button>
         </DialogFooter>
       </DialogContent>

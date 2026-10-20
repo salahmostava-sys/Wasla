@@ -3,6 +3,7 @@ import { Button as HeroButton, type ButtonProps as HeroButtonProps } from "@hero
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@shared/lib/utils";
+import { TOUCH_TARGET } from "@shared/components/ui/touch-target";
 
 /**
  * HeroUI's Button under the app's `variant` / `size` API — 86 call sites, so the
@@ -25,7 +26,10 @@ import { cn } from "@shared/lib/utils";
  *  - `min-w-0`, against HeroUI's `min-w-max` plus a per-size floor (`min-w-20` at
  *    md). Without it every button would be at least 80px wide, and the toolbar and
  *    table-row buttons in this app are narrower than that;
- *  - the heights: 38px (default) and 40px (lg), where HeroUI has 40 and 48.
+ *  - the heights: 38px (default) and 40px (lg), where HeroUI has 40 and 48;
+ *  - a 44×44px floor on coarse pointers (`TOUCH_TARGET`, DESIGN.md §6), so every
+ *    size — including the 32px `sm` and the caller-shrunk `h-7 w-7` icon buttons —
+ *    is a full tap target on touch while desktop keeps the compact heights above.
  *
  * ── Two behavioural details ──────────────────────────────────────────────────
  * `disabled` is translated to `isDisabled` rather than passed through. HeroUI reads
@@ -43,7 +47,7 @@ import { cn } from "@shared/lib/utils";
  * a router `Link`.
  */
 const buttonOverrides = cva(
-  "min-w-0 text-sm font-bold leading-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  `min-w-0 ${TOUCH_TARGET} text-sm font-bold leading-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
   {
     variants: {
       variant: {

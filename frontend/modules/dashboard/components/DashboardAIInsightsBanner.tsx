@@ -5,7 +5,7 @@ import {
   Award,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Lightbulb,
   Sparkles,
@@ -22,6 +22,9 @@ import type {
   RiderPerformanceProfile,
 } from '@modules/dashboard/lib/performanceEngine';
 import { Button } from '@shared/components/ui/button';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { withLiteralLanguage } from '@app/i18n/literals';
 
 interface Props {
   readonly riders: RiderPerformanceProfile[];
@@ -33,57 +36,57 @@ function severityClasses(severity: InsightSeverity) {
   switch (severity) {
     case 'success':
       return {
-        badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-        bg: 'bg-emerald-500/[0.03] border-emerald-500/30',
+        badge: 'bg-success/10 text-success border-success/20',
+        bg: 'bg-success/[0.03] border-success/30',
         icon: TrendingUp,
       };
     case 'warning':
       return {
-        badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-        bg: 'bg-amber-500/[0.03] border-amber-500/30',
+        badge: 'bg-warning/10 text-warning border-warning/20',
+        bg: 'bg-warning/[0.03] border-warning/30',
         icon: AlertTriangle,
       };
     case 'critical':
       return {
-        badge: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
-        bg: 'bg-rose-500/[0.03] border-rose-500/30',
+        badge: 'bg-destructive/10 text-destructive border-destructive/20',
+        bg: 'bg-destructive/[0.03] border-destructive/30',
         icon: AlertTriangle,
       };
     default:
       return {
-        badge: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-        bg: 'bg-blue-500/[0.03] border-blue-500/30',
+        badge: 'bg-info/10 text-info border-info/20',
+        bg: 'bg-info/[0.03] border-info/30',
         icon: Lightbulb,
       };
   }
 }
 
-function recommendationTypeInfo(type: RecommendationType) {
+function recommendationTypeInfo(type: RecommendationType, t: TFunction) {
   switch (type) {
     case 'reward':
       return {
-        titlePrefix: 'تكريم ومكافآت تشجيعية',
+        titlePrefix: t('dashAiRecReward'),
         icon: Award,
-        colorClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+        colorClass: 'text-success bg-success/10 border-success/20',
       };
     case 'follow_up':
       return {
-        titlePrefix: 'متابعة ميدانية',
+        titlePrefix: t('dashAiRecFollowUp'),
         icon: AlertTriangle,
-        colorClass: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20',
+        colorClass: 'text-warning bg-warning/10 border-warning/20',
       };
     case 'warning':
       return {
-        titlePrefix: 'غياب وانقطاع',
+        titlePrefix: t('dashAiRecAbsence'),
         icon: AlertOctagon,
-        colorClass: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20',
+        colorClass: 'text-destructive bg-destructive/10 border-destructive/20',
       };
     case 'improve':
     default:
       return {
-        titlePrefix: 'خطة تطوير الأداء',
+        titlePrefix: t('dashAiRecImprove'),
         icon: Zap,
-        colorClass: 'text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20',
+        colorClass: 'text-info bg-info/10 border-info/20',
       };
   }
 }
@@ -93,14 +96,18 @@ export function DashboardAIInsightsBanner({
   fleetSummary,
   onRiderClick,
 }: Props) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const [isExpanded, setIsExpanded] = useState(true);
 
   const { insights, recommendations, summaryText } = useMemo(() => {
     if (!riders || riders.length === 0 || !fleetSummary) {
       return { insights: [], recommendations: [], summaryText: '' };
     }
-    return generateFleetInsights(riders, fleetSummary);
-  }, [riders, fleetSummary]);
+    // The engine writes its copy in the UI language; rebuilding per language keeps the
+    // insight text in step with the headings around it after a language switch.
+    return withLiteralLanguage(language, () => generateFleetInsights(riders, fleetSummary));
+  }, [riders, fleetSummary, language]);
 
   const { rewardRec, actionRecs } = useMemo(() => {
     const reward = recommendations.find((r) => r.type === 'reward');
@@ -113,9 +120,9 @@ export function DashboardAIInsightsBanner({
   }
 
   return (
-    <div className="bg-card shadow-card rounded-2xl border border-primary/20 overflow-hidden">
+    <div className="bg-card shadow-card rounded-lg border border-primary/20 overflow-hidden">
       {/* Header Bar */}
-      <div className="p-4 sm:p-5 flex items-center justify-between gap-3 bg-gradient-to-r from-primary/[0.04] via-transparent to-transparent">
+      <div className="p-4 sm:p-5 flex items-center justify-between gap-3 bg-gradient-to-r rtl:bg-gradient-to-l from-primary/[0.04] via-transparent to-transparent">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-xl bg-primary/10 text-primary">
             <Sparkles className="w-5 h-5" />
@@ -123,14 +130,14 @@ export function DashboardAIInsightsBanner({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-foreground">
-                مركز التحليلات والتوجيه الذكي (AI Operational Insights)
+                {t('dashAiTitle')}
               </h3>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary">
-                محرك التوصيات
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/15 text-primary">
+                {t('dashAiEngineBadge')}
               </span>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              رؤى تشغيلية ذكية وقرارات مقترحة لدعم المشرف الميداني
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {t('dashAiSubtitle')}
             </p>
           </div>
         </div>
@@ -139,9 +146,10 @@ export function DashboardAIInsightsBanner({
           variant="ghost"
           size="sm"
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          aria-expanded={isExpanded}
+          className="gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
-          <span>{isExpanded ? 'طي التفاصيل' : 'عرض التوصيات'}</span>
+          <span>{isExpanded ? t('dashAiCollapse') : t('dashAiExpand')}</span>
           {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </Button>
       </div>
@@ -152,7 +160,7 @@ export function DashboardAIInsightsBanner({
           {summaryText && (
             <div className="p-3.5 rounded-xl bg-muted/30 border border-border/40 flex items-start gap-3">
               <Lightbulb className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <p className="text-xs text-foreground leading-relaxed font-medium">
+              <p className="text-sm text-foreground leading-relaxed font-medium">
                 {summaryText}
               </p>
             </div>
@@ -172,7 +180,7 @@ export function DashboardAIInsightsBanner({
                     <div className={`p-1.5 rounded-lg shrink-0 ${styling.badge}`}>
                       <Icon size={14} />
                     </div>
-                    <span className="text-[11px] font-medium text-foreground leading-snug">
+                    <span className="text-sm font-medium text-foreground leading-snug">
                       {insight.text}
                     </span>
                   </div>
@@ -185,31 +193,31 @@ export function DashboardAIInsightsBanner({
           {(rewardRec || actionRecs.length > 0) && (
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Zap size={13} className="text-amber-500" />
-                  إجراءات وتوجيهات تشغيلية مقترحة
+                <span className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                  <Zap size={13} className="text-primary" />
+                  {t('dashAiActionsTitle')}
                 </span>
-                <span className="text-[10px] text-muted-foreground font-mono">
-                  {actionRecs.length + (rewardRec ? 1 : 0)} قرارات موصى بها
+                <span className="text-xs text-muted-foreground font-mono">
+                  {t('dashAiActionsCount', { count: actionRecs.length + (rewardRec ? 1 : 0) })}
                 </span>
               </div>
 
               {rewardRec && (
-                <div className="p-3.5 rounded-xl bg-emerald-500/[0.04] border border-emerald-500/20 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="p-3.5 rounded-xl bg-success/[0.04] border border-success/20 flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="flex items-start gap-2.5">
-                    <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                    <div className="p-2 rounded-lg bg-success/10 text-success shrink-0">
                       <Award size={18} />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-foreground">
+                        <span className="text-sm font-bold text-foreground">
                           {rewardRec.title}
                         </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20">
-                          تكريم ومكافآت تشجيعية
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-md border text-success bg-success/10 border-success/20">
+                          {t('dashAiRecReward')}
                         </span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {rewardRec.description}
                       </p>
                     </div>
@@ -222,10 +230,10 @@ export function DashboardAIInsightsBanner({
                           variant="outline"
                           size="sm"
                           onClick={() => onRiderClick?.(rider.employeeId)}
-                          className="h-7 text-[11px] font-bold px-2.5 rounded-lg border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-foreground"
+                          className="h-7 text-xs font-bold px-2.5 rounded-lg border-success/30 bg-success/10 hover:bg-success/20 text-foreground"
                         >
                           {rider.employeeName}
-                          <span className="text-[10px] text-muted-foreground font-normal font-mono mr-1">
+                          <span className="text-xs text-muted-foreground font-normal font-mono ms-1">
                             ({rider.reason.split('—')[0]?.trim()})
                           </span>
                         </Button>
@@ -238,7 +246,7 @@ export function DashboardAIInsightsBanner({
               {actionRecs.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   {actionRecs.map((rec) => {
-                    const typeInfo = recommendationTypeInfo(rec.type);
+                    const typeInfo = recommendationTypeInfo(rec.type, t);
                     const Icon = typeInfo.icon;
                     return (
                       <div
@@ -247,15 +255,15 @@ export function DashboardAIInsightsBanner({
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-foreground truncate">
+                            <span className="text-sm font-bold text-foreground truncate">
                               {rec.title}
                             </span>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 shrink-0 ${typeInfo.colorClass}`}>
+                            <span className={`text-xs font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 shrink-0 ${typeInfo.colorClass}`}>
                               <Icon size={11} />
                               {typeInfo.titlePrefix}
                             </span>
                           </div>
-                          <p className="text-[11px] text-muted-foreground leading-relaxed">
+                          <p className="text-xs text-muted-foreground leading-relaxed">
                             {rec.description}
                           </p>
                         </div>
@@ -271,22 +279,22 @@ export function DashboardAIInsightsBanner({
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => onRiderClick?.(rider.employeeId)}
-                                  className="h-auto p-0 text-xs font-bold text-foreground hover:text-primary transition-colors text-start truncate justify-start"
+                                  className="h-auto p-0 text-sm font-bold text-foreground hover:text-primary transition-colors text-start truncate justify-start"
                                 >
                                   {rider.employeeName}
                                 </Button>
-                                <div className="flex items-center gap-1 text-[10px] text-muted-foreground shrink-0">
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground shrink-0">
                                   <span>{rider.reason}</span>
-                                  <ChevronLeft size={11} className="text-primary" />
+                                  <ChevronRight size={11} className="text-primary rtl:rotate-180" aria-hidden />
                                 </div>
                               </div>
                             ))}
                           </div>
                         ) : (
                           <div className="pt-2 border-t border-border/30">
-                            <span className="text-[11px] text-muted-foreground flex items-center gap-1.5 font-medium">
-                              <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
-                              لا توجد حالات حالياً — الوضع مستقر
+                            <span className="text-xs text-muted-foreground flex items-center gap-1.5 font-medium">
+                              <CheckCircle2 size={13} className="text-success shrink-0" />
+                              {t('dashAiNoCases')}
                             </span>
                           </div>
                         )}

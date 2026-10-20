@@ -93,7 +93,7 @@ describe('TelegramRequestsTable — T3 request types', () => {
 
     expect(await screen.findByText('تغيير اسم')).toBeInTheDocument();
     expect(screen.getByText('أحمد علي الجديد')).toBeInTheDocument();
-    expect(screen.getByText('🔔 من حملة')).toBeInTheDocument();
+    expect(screen.getByText('من حملة')).toBeInTheDocument();
   });
 
   it('provides a named refresh action that reloads the requests', async () => {

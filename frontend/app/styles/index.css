@@ -122,8 +122,20 @@
     --info: 199 89% 48%;
     --info-foreground: 0 0% 0%;
 
-    --border: 220 24% 89%;            /* #dce2eb outline */
-    --input: 220 24% 89%;
+    /* Text shades of the three roles above. The fills stay mid-tone so tinted
+       badges and black-on-fill copy keep their look, but as text on white they
+       measured 3.72 / 2.13 / 2.86:1. These shades clear WCAG AA on white and on
+       the role's own 10–15% tint (artifacts/contrast-tokens.mjs):
+       success 6.60, warning 7.55, info 7.19 on #ffffff. `text-success|warning|info`
+       resolve here (tailwind.config.js `textColor`); bg-/border-/ring- keep the fill. */
+    --success-text: 161 80% 23%;      /* #0c6a4c */
+    --warning-text: 36 100% 24%;      /* #7a4900 */
+    --info-text: 212 78% 36%;         /* #1457a3 */
+
+    --border: 220 24% 89%;            /* #dce2eb outline — dividers only */
+    /* Field outlines are the only cue that a white box is an input, so they must
+       clear WCAG 1.4.11 (3:1). #7b89a3 on white = 3.53:1 (was 1.31:1). */
+    --input: 218 18% 56%;
     --ring: 218 70% 40%;
 
     --radius: 0.75rem;                /* 12px base */
@@ -162,7 +174,7 @@
     --ds-warning:           #d98b00;
     --ds-info:              #1f6fd1;
     --ds-field-bg:          #ffffff;
-    --ds-field-border:      #d8e0ec;
+    --ds-field-border:      #7b89a3;   /* 3.53:1 on white (WCAG 1.4.11); was #d8e0ec = 1.33:1 */
     --ds-table-header-bg: #1f54ad;
     --ds-table-header-text: #ffffff;
     --ds-badge-error-text:   #9f1515;
@@ -228,8 +240,13 @@
     --warning-foreground: 0 0% 0%;
     --info: 199 80% 55%;
     --info-foreground: 0 0% 0%;
+    /* Light text shades for the dark canvas: >= 9.6:1 on background, card and field. */
+    --success-text: 156 60% 68%;      /* #7cdeb7 */
+    --warning-text: 39 100% 74%;      /* #ffd17a */
+    --info-text: 213 85% 79%;         /* #9cc5f7 */
     --border: 215 20% 24%;
-    --input: 215 20% 24%;
+    /* 4.03:1 on background, 3.69:1 on card, 3.80:1 on field (was 1.67 / 1.53). */
+    --input: 215 16% 47%;
     --ring: 216 72% 62%;
     --sidebar-background: 215 25% 9%;
     --sidebar-foreground: 210 20% 96%;
@@ -261,7 +278,7 @@
     --ds-warning:            #f4b84a;
     --ds-info:               #79acf0;
     --ds-field-bg:           #111820;
-    --ds-field-border:       #334154;
+    --ds-field-border:       #65758b;  /* 3.80:1 on --ds-field-bg (was #334154 = 1.72:1) */
     --ds-table-header-bg:    #1b2430;
     --ds-table-header-text:  #f1f4f8;
     --ds-badge-error-text:   #ff9b9b;

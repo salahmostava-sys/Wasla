@@ -149,6 +149,19 @@ describe('vehicleService', () => {
     });
   });
 
+  it('P11 retrieves rental history beyond the first page', async () => {
+    const range = vi.fn()
+      .mockResolvedValueOnce({ data: Array.from({ length: 1000 }, (_, i) => ({ id: `r-${i}` })), error: null })
+      .mockResolvedValueOnce({ data: [{ id: 'r-1000' }], error: null });
+    fromMock.mockReturnValue({
+      select: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), range,
+    });
+    const result = await vehicleService.getRentalAssignmentsWithRelations();
+    expect(result).toHaveLength(1001);
+    expect(result.at(-1)?.id).toBe('r-1000');
+    expect(range).toHaveBeenCalledTimes(2);
+  });
+
   describe('getActiveAssignments', () => {
     it('returns active assignments', async () => {
       fromMock.mockImplementation(() => {

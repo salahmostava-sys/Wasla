@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { Input } from '@shared/components/ui/input';
+import { useTl } from '@app/i18n/literals';
 
 type App = { id: string; name: string };
 type DailyData = Record<string, number>;
@@ -25,6 +26,7 @@ type Props = {
 };
 
 export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, onApply, onClose }: Readonly<Props>) => {
+  const tl = useTl();
   const defaultValues = useMemo(() => {
     const v: Record<string, string> = {};
     apps.forEach((app) => {
@@ -124,8 +126,8 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
         style={{ left: pos.arrowLeft }}
       />
       <div className="flex items-center justify-between mb-2.5 relative z-10">
-        <span className="text-xs font-semibold text-foreground">يوم {state.day}</span>
-        <Button variant="ghost" type="button" aria-label="إغلاق" onClick={onClose} className="text-muted-foreground hover:text-foreground inline-flex min-h-11 min-w-11 items-center justify-center rounded">
+        <span className="text-xs font-semibold text-foreground">{tl('يوم {{day}}', { day: state.day })}</span>
+        <Button variant="ghost" type="button" aria-label={tl('إغلاق')} onClick={onClose} className="text-muted-foreground hover:text-foreground inline-flex min-h-11 min-w-11 items-center justify-center rounded">
           <X size={16} />
         </Button>
       </div>
@@ -145,7 +147,7 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
                   label={app.name}
                   bg={c.solid}
                   fg={c.solidText}
-                  className="flex-shrink-0 w-[4.5rem] justify-center text-center py-0.5 px-1 text-[10px] leading-tight"
+                  className="flex-shrink-0 w-[4.5rem] justify-center text-center py-0.5 px-1 text-xs leading-tight"
                 />
                 <Input
                   id={`order-value-${app.id}`}
@@ -167,12 +169,12 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
           })}
         </div>
         {canEdit && formState.isSubmitted && formState.isValid === false && (
-          <p id="orders-error" role="alert" className="text-[11px] text-destructive mt-2">تأكد أن القيم أرقام صحيحة.</p>
+          <p id="orders-error" role="alert" className="text-xs text-destructive mt-2">{tl('تأكد أن القيم أرقام صحيحة.')}</p>
         )}
       </form>
       {canEdit && (
         <Button size="sm" className="w-full mt-3 h-7 text-xs gap-1 relative z-10" onClick={handleApply} type="button">
-          <Check size={12} /> تطبيق
+          <Check size={12} />{' '}{tl('تطبيق')}
         </Button>
       )}
     </dialog>,

@@ -1,5 +1,6 @@
 import type { LeaveTranslator } from '@modules/leaves/types/leave.types';
 import { leaveText } from './leaveMessages';
+import { todayISO } from '@shared/lib/formatters';
 
 /**
  * حسابات الإجازات وفق نظام العمل السعودي.
@@ -12,6 +13,9 @@ import { leaveText } from './leaveMessages';
  * الأخير يُفسَّر كمنتصف ليل UTC فيصير في التوقيت المحلي اليوم السابق أحياناً،
  * وهو ما يُنقص يوماً من إجازة حقيقية.
  */
+
+const INFO_BADGE_CLASS = 'bg-info/15 text-info border-info/30';
+const DESTRUCTIVE_BADGE_CLASS = 'bg-destructive/15 text-destructive border-destructive/30';
 
 export type LeavePolicy = {
   /** أيام الاستحقاق السنوي قبل بلوغ حد الأقدمية — المادة 109: 21 يوماً. */
@@ -164,7 +168,7 @@ function calendarTenureParts(joinDateIso: string, asOfIso: string) {
  */
 export function calcDetailedTenure(
   joinDateIso: string | null | undefined,
-  asOfIso: string = new Date().toISOString().slice(0, 10),
+  asOfIso: string = todayISO(),
   translate?: LeaveTranslator,
 ): DetailedTenure {
   if (!joinDateIso) {
@@ -251,7 +255,7 @@ function normalizeLeaveEligibility(params: LeaveEligibilityParams) {
     usedDays = 0,
     encashedDays = 0,
     requestedDays = 0,
-    asOfIso = new Date().toISOString().slice(0, 10),
+    asOfIso = todayISO(),
     policy,
     translate,
   } = params;
@@ -281,7 +285,7 @@ function emptyBalanceEligibility(context: LeaveEligibilityContext): LeaveEligibi
       isEligible: false,
       status: 'exhausted',
       statusLabel: (leaveText(translate, 'leaveEligibilityEncashed', 'تمت تصفية الرصيد نقداً')),
-      badgeClass: 'bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-500/30',
+      badgeClass: 'bg-primary/15 text-primary border-primary/30',
       annualEntitlementDays: entitlement,
       monthlyAccrualRate: monthlyRate,
       tenure,
@@ -296,7 +300,7 @@ function emptyBalanceEligibility(context: LeaveEligibilityContext): LeaveEligibi
       isEligible: false,
       status: 'exhausted',
       statusLabel: (leaveText(translate, 'leaveEligibilityUsed', 'استنفد رصيده السنوي')),
-      badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30',
+      badgeClass: DESTRUCTIVE_BADGE_CLASS,
       annualEntitlementDays: entitlement,
       monthlyAccrualRate: monthlyRate,
       tenure,
@@ -311,7 +315,7 @@ function emptyBalanceEligibility(context: LeaveEligibilityContext): LeaveEligibi
       isEligible: true,
       status: 'eligible',
       statusLabel: (leaveText(translate, 'leaveEligibilityUnposted', 'مستحق نظاماً (بانتظار قيد الرصيد)')),
-      badgeClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30',
+      badgeClass: INFO_BADGE_CLASS,
       annualEntitlementDays: entitlement,
       monthlyAccrualRate: monthlyRate,
       tenure,
@@ -325,7 +329,7 @@ function emptyBalanceEligibility(context: LeaveEligibilityContext): LeaveEligibi
     isEligible: false,
     status: 'exhausted',
     statusLabel: (leaveText(translate, 'leaveEligibilityNone', 'لا يوجد رصيد متاح حالياً')),
-    badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30',
+    badgeClass: DESTRUCTIVE_BADGE_CLASS,
     annualEntitlementDays: entitlement,
     monthlyAccrualRate: monthlyRate,
     tenure,
@@ -347,7 +351,7 @@ export function checkLeaveEligibility(params: LeaveEligibilityParams): LeaveElig
       isEligible: false,
       status: 'insufficient',
       statusLabel: (leaveText(translate, 'leaveEligibilityInsufficient', 'الرصيد المتاح لا يكفي')),
-      badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30',
+      badgeClass: 'bg-warning/15 text-foreground border-warning/30',
       annualEntitlementDays: entitlement,
       monthlyAccrualRate: monthlyRate,
       tenure,
@@ -362,7 +366,7 @@ export function checkLeaveEligibility(params: LeaveEligibilityParams): LeaveElig
       isEligible: true,
       status: 'eligible',
       statusLabel: (leaveText(translate, 'leaveEligibilityPartial', `مستحق جزئياً (${availableDays} يوم متاح)`, { available: availableDays })),
-      badgeClass: 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30',
+      badgeClass: INFO_BADGE_CLASS,
       annualEntitlementDays: entitlement,
       monthlyAccrualRate: monthlyRate,
       tenure,
@@ -376,7 +380,7 @@ export function checkLeaveEligibility(params: LeaveEligibilityParams): LeaveElig
     isEligible: true,
     status: 'eligible',
     statusLabel: (leaveText(translate, 'leaveEligibilityFull', `مستحق نظاماً (${entitlement} يوم/سنة)`, { annual: entitlement })),
-    badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
+    badgeClass: 'bg-success/15 text-success border-success/30',
     annualEntitlementDays: entitlement,
     monthlyAccrualRate: monthlyRate,
     tenure,
@@ -416,7 +420,7 @@ function normalizeFlightTicket(params: FlightTicketParams) {
     lastTicketDateIso,
     cycleYears = 2,
     translate,
-    asOfIso = new Date().toISOString().slice(0, 10),
+    asOfIso = todayISO(),
   } = params;
   return { joinDateIso, lastTicketDateIso: lastTicketDateIso ?? null, cycleYears, translate, asOfIso };
 }
@@ -478,7 +482,7 @@ export function checkFlightTicketEligibility(params: FlightTicketParams): Flight
     isEligible: true,
     status: 'eligible',
     statusLabel: (leaveText(translate, 'leaveTicketEligible', 'مستحق لتذكرة سفر')),
-    badgeClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30',
+    badgeClass: INFO_BADGE_CLASS,
     cycleYears,
     lastTicketDate: lastTicketDateIso,
     message: (leaveText(translate, 'leaveTicketEligibleMessage', `الموظف أتم دورة الاستحقاق التعاقدية (${tenure.formatted}) ومستحق لتذكرة طيران وفق سياسة المنشأة / العقد (كل ${cycleYears} سنة).`, { tenure: tenure.formatted, years: cycleYears })),

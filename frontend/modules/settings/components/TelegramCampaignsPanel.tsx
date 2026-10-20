@@ -31,6 +31,8 @@ import {
   type TelegramCampaignProgress,
 } from '@services/telegramService';
 import { cn } from '@shared/lib/utils';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
+import { tl, useTl, tl as tlNow } from '@app/i18n/literals';
 
 interface Props {
   canEdit: boolean;
@@ -38,24 +40,24 @@ interface Props {
 }
 
 const FIELD_OPTIONS: { value: TelegramCampaignRequestedField; label: string }[] = [
-  { value: 'name', label: 'الاسم' },
-  { value: 'phone', label: 'رقم الجوال' },
-  { value: 'language', label: 'لغة البوت' },
-  { value: 'iban', label: 'الآيبان' },
+  { value: 'name', get label() { return tl('الاسم'); } },
+  { value: 'phone', get label() { return tl('رقم الجوال'); } },
+  { value: 'language', get label() { return tl('لغة البوت'); } },
+  { value: 'iban', get label() { return tl('الآيبان'); } },
 ];
 
 const DOCUMENT_OPTIONS: { value: TelegramCampaignRequestedDocument; label: string }[] = [
-  { value: 'id', label: 'الهوية' },
-  { value: 'iqama', label: 'الإقامة' },
-  { value: 'license', label: 'رخصة القيادة' },
-  { value: 'personal', label: 'الصورة الشخصية' },
+  { value: 'id', get label() { return tl('الهوية'); } },
+  { value: 'iqama', get label() { return tl('الإقامة'); } },
+  { value: 'license', get label() { return tl('رخصة القيادة'); } },
+  { value: 'personal', get label() { return tl('الصورة الشخصية'); } },
 ];
 
 const STATUS_LABELS: Record<TelegramCampaign['status'], string> = {
-  draft: 'مسودة',
-  sending: 'جارٍ الإرسال',
-  completed: 'مكتملة',
-  cancelled: 'ملغاة',
+  get draft() { return tl('مسودة'); },
+  get sending() { return tl('جارٍ الإرسال'); },
+  get completed() { return tl('مكتملة'); },
+  get cancelled() { return tl('ملغاة'); },
 };
 
 const STATUS_CLASS: Record<TelegramCampaign['status'], string> = {
@@ -73,7 +75,7 @@ function describeCampaignScope(campaign: TelegramCampaign): string {
   for (const opt of DOCUMENT_OPTIONS) {
     if (campaign.requested_documents.includes(opt.value)) parts.push(opt.label);
   }
-  return parts.length > 0 ? parts.join('، ') : 'لا يوجد';
+  return parts.length > 0 ? parts.join('، ') : tl('لا يوجد');
 }
 
 function StatBox({ label, value, className }: Readonly<{ label: string; value: number; className?: string }>) {
@@ -86,6 +88,7 @@ function StatBox({ label, value, className }: Readonly<{ label: string; value: n
 }
 
 export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Props>) {
+  const tl = useTl();
   const { toast } = useToast();
 
   const [campaigns, setCampaigns] = useState<TelegramCampaign[]>([]);
@@ -99,7 +102,8 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
   const [targetMode, setTargetMode] = useState<'all' | 'selected'>('all');
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
   const [employeeOptions, setEmployeeOptions] = useState<SelectOption[]>([]);
-  const [employeesLoading, setEmployeesLoading] = useState(false);
+  const [employeeLoadState, setEmployeeLoadState] = useState<'idle' | 'loading' | 'loaded' | 'failed'>('idle');
+  const employeesLoading = employeeLoadState === 'loading';
   const [creating, setCreating] = useState(false);
   const [createResult, setCreateResult] = useState<{ targeted: number; eligible: number } | null>(null);
 
@@ -120,7 +124,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
       const data = await getTelegramCampaigns();
       setCampaigns(data);
     } catch (err) {
-      setLoadError(getErrorMessage(err, 'تعذر تحميل الحملات.'));
+      setLoadError(getErrorMessage(err, tlNow('تعذر تحميل الحملات.')));
     } finally {
       setLoading(false);
     }
@@ -131,14 +135,20 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
     else setLoading(false);
   }, [canView, loadCampaigns]);
 
+  const loadEmployees = useCallback(async () => {
+    setEmployeeLoadState('loading');
+    try {
+      const rows = await employeeService.getActiveEmployees();
+      setEmployeeOptions(rows.map((row) => ({ value: row.id, label: row.name })));
+      setEmployeeLoadState('loaded');
+    } catch {
+      setEmployeeLoadState('failed');
+    }
+  }, []);
+
   useEffect(() => {
-    if (targetMode !== 'selected' || !canEdit || employeeOptions.length > 0 || employeesLoading) return;
-    setEmployeesLoading(true);
-    employeeService.getActiveEmployees()
-      .then((rows) => setEmployeeOptions(rows.map((row) => ({ value: row.id, label: row.name }))))
-      .catch(() => setEmployeeOptions([]))
-      .finally(() => setEmployeesLoading(false));
-  }, [targetMode, canEdit, employeeOptions.length, employeesLoading]);
+    if (targetMode === 'selected' && canEdit && employeeLoadState === 'idle') void loadEmployees();
+  }, [targetMode, canEdit, employeeLoadState, loadEmployees]);
 
   const toggleField = (value: TelegramCampaignRequestedField) => {
     setFields((current) => {
@@ -174,8 +184,8 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
       });
       setCreateResult({ targeted: result.targeted, eligible: result.eligible });
       toast({
-        title: 'تم إنشاء الحملة',
-        description: `استهدفت الحملة ${result.targeted.toLocaleString('en-US')} موظف، منهم ${result.eligible.toLocaleString('en-US')} مؤهل لتلقي الرسالة.`,
+        title: tl('تم إنشاء الحملة'),
+        description: tl('استهدفت الحملة {{value}} موظف، منهم {{value2}} مؤهل لتلقي الرسالة.', { value: result.targeted.toLocaleString('en-US'), value2: result.eligible.toLocaleString('en-US') }),
       });
       setTitle('');
       setFields(new Set());
@@ -185,7 +195,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
       void loadCampaigns();
     } catch (err) {
       toast({
-        title: 'تعذر إنشاء الحملة',
+        title: tl('تعذر إنشاء الحملة'),
         description: getErrorMessage(err),
         variant: 'destructive',
       });
@@ -202,7 +212,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
       const result = await getTelegramCampaignProgress(campaignId);
       setProgress(result);
     } catch (err) {
-      setProgressError(getErrorMessage(err, 'تعذر تحميل تقدّم الحملة.'));
+      setProgressError(getErrorMessage(err, tl('تعذر تحميل تقدّم الحملة.')));
     } finally {
       setProgressLoading(false);
     }
@@ -226,10 +236,10 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
     try {
       const result = await sendTelegramCampaign(campaignId);
       toast({
-        title: `تم إرسال الحملة إلى ${result.sent.toLocaleString('en-US')} موظف`,
+        title: tl('تم إرسال الحملة إلى {{value}} موظف', { value: result.sent.toLocaleString('en-US') }),
         description: result.failed || result.skipped
-          ? `فشل ${result.failed.toLocaleString('en-US')} وتخطى النظام ${result.skipped.toLocaleString('en-US')} حساب غير مؤهل.`
-          : 'وصلت الرسائل إلى جميع المستهدفين المؤهلين.',
+          ? tl('فشل {{value}} وتخطى النظام {{value2}} حساب غير مؤهل.', { value: result.failed.toLocaleString('en-US'), value2: result.skipped.toLocaleString('en-US') })
+          : tl('وصلت الرسائل إلى جميع المستهدفين المؤهلين.'),
         variant: result.failed ? 'destructive' : undefined,
       });
       setSendTarget(null);
@@ -237,7 +247,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
       if (expandedId === campaignId) await loadProgress(campaignId);
     } catch (err) {
       toast({
-        title: 'تعذر إرسال الحملة',
+        title: tl('تعذر إرسال الحملة'),
         description: getErrorMessage(err),
         variant: 'destructive',
       });
@@ -249,10 +259,10 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
   if (loadError) {
     return (
       <section role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-        <p className="text-sm font-bold text-destructive">تعذر عرض حملات التليجرام</p>
+        <p className="text-sm font-bold text-destructive">{tl('تعذر عرض حملات التليجرام')}</p>
         <p className="mt-1 text-sm text-foreground">{loadError}</p>
         <Button className="mt-3" size="sm" variant="outline" onClick={() => void loadCampaigns()}>
-          <RefreshCw /> إعادة المحاولة
+          <RefreshCw />{' '}{tl('إعادة المحاولة')}
         </Button>
       </section>
     );
@@ -264,26 +274,26 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
         <Card className="shadow-sm border">
           <CardHeader className="pb-4">
             <CardTitle className="text-lg font-bold flex items-center gap-2">
-              <Plus className="h-5 w-5 text-primary" /> إنشاء حملة جديدة
+              <Plus className="h-5 w-5 text-primary" />{' '}{tl('إنشاء حملة جديدة')}
             </CardTitle>
             <CardDescription>
-              اطلب من مجموعة من الموظفين تأكيد أو تحديث بياناتهم ومستنداتهم عبر البوت.
+              {tl('اطلب من مجموعة من الموظفين تأكيد أو تحديث بياناتهم ومستنداتهم عبر البوت.')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="campaign-title" className="text-xs font-bold">عنوان الحملة</Label>
+              <Label htmlFor="campaign-title" className="text-xs font-bold">{tl('عنوان الحملة')}</Label>
               <Input
                 id="campaign-title"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="مثال: تحديث بيانات المناديب لعام 2026"
+                placeholder={tl('مثال: تحديث بيانات المناديب لعام 2026')}
                 className="text-sm"
               />
             </div>
 
             <fieldset className="grid gap-2">
-              <legend className="mb-1 text-xs font-bold">الحقول المطلوب تأكيدها</legend>
+              <legend className="mb-1 text-xs font-bold">{tl('الحقول المطلوب تأكيدها')}</legend>
               <div className="flex flex-wrap gap-3">
                 {FIELD_OPTIONS.map((opt) => (
                   <Checkbox
@@ -298,7 +308,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
             </fieldset>
 
             <fieldset className="grid gap-2">
-              <legend className="mb-1 text-xs font-bold">المستندات المطلوب تجديدها</legend>
+              <legend className="mb-1 text-xs font-bold">{tl('المستندات المطلوب تجديدها')}</legend>
               <div className="flex flex-wrap gap-3">
                 {DOCUMENT_OPTIONS.map((opt) => (
                   <Checkbox
@@ -313,8 +323,8 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
             </fieldset>
 
             <fieldset className="grid gap-2">
-              <legend className="mb-1 text-xs font-bold">نطاق المستهدفين</legend>
-              <div className="flex gap-2" role="group" aria-label="اختيار نطاق المستهدفين">
+              <legend className="mb-1 text-xs font-bold">{tl('نطاق المستهدفين')}</legend>
+              <div className="flex gap-2" role="group" aria-label={tl('اختيار نطاق المستهدفين')}>
                 <Button
                   type="button"
                   size="sm"
@@ -322,7 +332,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                   onClick={() => setTargetMode('all')}
                   className="flex-1"
                 >
-                  الكل
+                  {tl('الكل')}
                 </Button>
                 <Button
                   type="button"
@@ -331,23 +341,29 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                   onClick={() => setTargetMode('selected')}
                   className="flex-1"
                 >
-                  محددون
+                  {tl('محددون')}
                 </Button>
               </div>
             </fieldset>
 
             {targetMode === 'selected' && (
               <div className="space-y-2">
-                <Label className="text-xs font-bold">الموظفون المستهدفون</Label>
+                <Label className="text-xs font-bold">{tl('الموظفون المستهدفون')}</Label>
+                {employeeLoadState === 'failed' && (
+                  <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
+                    {tl('تعذر تحميل الموظفين.')}
+                    <Button type="button" size="sm" variant="outline" onClick={() => void loadEmployees()}>{tl('إعادة المحاولة')}</Button>
+                  </div>
+                )}
                 <MultiSelect
                   options={employeeOptions}
                   value={selectedEmployeeIds}
                   onChange={setSelectedEmployeeIds}
-                  placeholder={employeesLoading ? 'جارِ تحميل الموظفين...' : 'اختر موظفًا واحدًا أو أكثر'}
-                  searchPlaceholder="ابحث باسم الموظف"
-                  emptyText="لا توجد نتائج"
+                  placeholder={employeesLoading ? tl('جارِ تحميل الموظفين...') : tl('اختر موظفًا واحدًا أو أكثر')}
+                  searchPlaceholder={tl('ابحث باسم الموظف')}
+                  emptyText={tl('لا توجد نتائج')}
                   disabled={employeesLoading}
-                  bulkActions={{ selectAll: 'تحديد الكل', clear: 'مسح التحديد' }}
+                  bulkActions={{ selectAll: tl('تحديد الكل'), clear: tl('مسح التحديد') }}
                 />
               </div>
             )}
@@ -355,10 +371,10 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
             {createResult && (
               <div className="flex flex-wrap gap-3 rounded-lg bg-muted/55 px-3 py-2.5 text-sm">
                 <span className="font-semibold text-foreground">
-                  استهدفت الحملة <span className="font-mono">{createResult.targeted.toLocaleString('en-US')}</span> موظف
+                  {tl('استهدفت الحملة')}{' '}<span className="font-mono">{createResult.targeted.toLocaleString('en-US')}</span>{' '}{tl('موظف')}
                 </span>
                 <span className="text-muted-foreground">
-                  منهم <span className="font-mono">{createResult.eligible.toLocaleString('en-US')}</span> مؤهل للإرسال
+                  {tl('منهم')}{' '}<span className="font-mono">{createResult.eligible.toLocaleString('en-US')}</span>{' '}{tl('مؤهل للإرسال')}
                 </span>
               </div>
             )}
@@ -369,7 +385,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
               onClick={() => void handleCreate()}
             >
               {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              {creating ? 'جارٍ الإنشاء...' : 'إنشاء الحملة'}
+              {creating ? tl('جارٍ الإنشاء...') : tl('إنشاء الحملة')}
             </Button>
           </CardContent>
         </Card>
@@ -379,36 +395,33 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
         <CardHeader className="flex flex-row items-center justify-between gap-4 pb-4">
           <div>
             <CardTitle className="text-lg font-bold flex items-center gap-2">
-              <Megaphone className="h-5 w-5 text-primary" /> الحملات الحالية
+              <Megaphone className="h-5 w-5 text-primary" />{' '}{tl('الحملات الحالية')}
             </CardTitle>
-            <CardDescription>تابع تسليم كل حملة واستجابة المناديب لها.</CardDescription>
+            <CardDescription>{tl('تابع تسليم كل حملة واستجابة المناديب لها.')}</CardDescription>
           </div>
-          <Button variant="outline" size="icon" aria-label="تحديث حملات البيانات" onClick={() => void loadCampaigns()} disabled={loading}>
+          <Button variant="outline" size="icon" aria-label={tl('تحديث حملات البيانات')} onClick={() => void loadCampaigns()} disabled={loading}>
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
           </Button>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="py-12 text-center text-muted-foreground">
-              <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-primary" />
-              جارِ تحميل الحملات...
-            </div>
+            <SkeletonPage label={tl('جارِ تحميل الحملات...')} variant="section" />
           ) : campaigns.length === 0 ? (
             <div className="py-12 text-center text-muted-foreground border-2 border-dashed rounded-xl bg-slate-50/50 dark:bg-slate-900/50">
               <Megaphone className="h-10 w-10 mx-auto mb-2 opacity-60" />
-              <p className="font-semibold text-base">لا توجد حملات بعد</p>
-              <p className="text-sm">أنشئ حملة جديدة لطلب تحديث بيانات المناديب.</p>
+              <p className="font-semibold text-base">{tl('لا توجد حملات بعد')}</p>
+              <p className="text-sm">{tl('أنشئ حملة جديدة لطلب تحديث بيانات المناديب.')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-right text-sm border-collapse">
+              <table className="w-full text-start text-sm border-collapse">
                 <thead>
                   <tr className="border-b bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-semibold">
-                    <th className="py-3 px-4">العنوان</th>
-                    <th className="py-3 px-4">النطاق المطلوب</th>
-                    <th className="py-3 px-4">المستهدفون</th>
-                    <th className="py-3 px-4">الحالة</th>
-                    <th className="py-3 px-4 text-center">الإجراءات</th>
+                    <th className="py-3 px-4">{tl('العنوان')}</th>
+                    <th className="py-3 px-4">{tl('النطاق المطلوب')}</th>
+                    <th className="py-3 px-4">{tl('المستهدفون')}</th>
+                    <th className="py-3 px-4">{tl('الحالة')}</th>
+                    <th className="py-3 px-4 text-center">{tl('الإجراءات')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -420,7 +433,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-auto gap-1.5 p-0 text-right font-bold hover:bg-transparent hover:text-primary"
+                            className="h-auto gap-1.5 p-0 text-start font-bold hover:bg-transparent hover:text-primary"
                             onClick={() => handleToggleExpand(campaign)}
                           >
                             <ChevronDown
@@ -433,7 +446,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                           {describeCampaignScope(campaign)}
                         </td>
                         <td className="py-3.5 px-4 text-xs text-muted-foreground">
-                          {campaign.target_mode === 'all' ? 'الكل' : 'محددون'}
+                          {campaign.target_mode === 'all' ? tl('الكل') : tl('محددون')}
                         </td>
                         <td className="py-3.5 px-4">
                           <Badge variant="outline" className={cn('gap-1', STATUS_CLASS[campaign.status])}>
@@ -449,7 +462,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                               className="h-8 gap-1 px-3 text-xs font-bold"
                               onClick={() => setSendTarget(campaign)}
                             >
-                              <Send className="h-3.5 w-3.5" /> إرسال
+                              <Send className="h-3.5 w-3.5" />{' '}{tl('إرسال')}
                             </Button>
                           )}
                         </td>
@@ -460,20 +473,20 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                             {progressLoading ? (
                               <div className="py-4 text-center text-muted-foreground">
                                 <Loader2 className="h-5 w-5 animate-spin mx-auto mb-1" />
-                                جارِ تحميل التقدّم...
+                                {tl('جارِ تحميل التقدّم...')}
                               </div>
                             ) : progressError ? (
                               <p role="alert" className="text-sm font-semibold text-destructive">{progressError}</p>
                             ) : progress ? (
-                              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-                                <StatBox label="مستهدف" value={progress.targeted} />
-                                <StatBox label="تم التسليم" value={progress.delivery.sent ?? 0} className="text-success" />
-                                <StatBox label="فشل التسليم" value={progress.delivery.failed ?? 0} className="text-destructive" />
-                                <StatBox label="تخطّي" value={progress.delivery.skipped ?? 0} className="text-muted-foreground" />
-                                <StatBox label="بانتظار التسليم" value={progress.delivery.pending ?? 0} />
-                                <StatBox label="استجاب" value={progress.responded} />
-                                <StatBox label="بانتظار القرار" value={progress.responses.pending ?? 0} className="text-warning" />
-                                <StatBox label="مقبول" value={progress.responses.resolved ?? 0} className="text-success" />
+                              <div className="grid grid-cols-1 gap-2 md:grid-cols-4 lg:grid-cols-8">
+                                <StatBox label={tl('مستهدف')} value={progress.targeted} />
+                                <StatBox label={tl('تم التسليم')} value={progress.delivery.sent ?? 0} className="text-success" />
+                                <StatBox label={tl('فشل التسليم')} value={progress.delivery.failed ?? 0} className="text-destructive" />
+                                <StatBox label={tl('تخطّي')} value={progress.delivery.skipped ?? 0} className="text-muted-foreground" />
+                                <StatBox label={tl('بانتظار التسليم')} value={progress.delivery.pending ?? 0} />
+                                <StatBox label={tl('استجاب')} value={progress.responded} />
+                                <StatBox label={tl('بانتظار القرار')} value={progress.responses.pending ?? 0} className="text-warning" />
+                                <StatBox label={tl('مقبول')} value={progress.responses.resolved ?? 0} className="text-success" />
                               </div>
                             ) : null}
                           </td>
@@ -491,20 +504,20 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
       <AlertDialog open={sendTarget !== null} onOpenChange={(open) => !open && setSendTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>تأكيد إرسال الحملة</AlertDialogTitle>
+            <AlertDialogTitle>{tl('تأكيد إرسال الحملة')}</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2">
                 <p>
-                  سيُرسل النظام رسالة إلى كل مستهدف مؤهل في حملة{' '}
-                  <strong className="font-bold text-foreground">{sendTarget?.title}</strong>. لا يمكن سحب الرسائل بعد وصولها.
+                  {tl('سيُرسل النظام رسالة إلى كل مستهدف مؤهل في حملة{{value}}', { value: ' ' })}
+                  <strong className="font-bold text-foreground">{sendTarget?.title}</strong>{tl('. لا يمكن سحب الرسائل بعد وصولها.')}
                 </p>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={sending}>إلغاء</AlertDialogCancel>
+            <AlertDialogCancel disabled={sending}>{tl('إلغاء')}</AlertDialogCancel>
             <AlertDialogAction disabled={sending} onClick={() => void handleSend()}>
-              <Send /> تأكيد الإرسال
+              <Send />{' '}{tl('تأكيد الإرسال')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -10,6 +10,9 @@ import { Link } from 'react-router-dom';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import type { AlertsSummary } from '@services/alertsService';
 import { Button } from '@shared/components/ui/button';
+import { Skeleton } from '@shared/components/ui/skeleton';
+
+const NOTIFICATION_SKELETON_KEYS = ['notif-sk-1', 'notif-sk-2', 'notif-sk-3'] as const;
 
 /* ── Config ─────────────────────────────────────────────────── */
 
@@ -98,7 +101,8 @@ function daysLabel(days: number, isRTL: boolean): string {
 
 function readDismissed(storageKey: string): Set<string> {
   try {
-    return new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
+    const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    return new Set(Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []);
   } catch (error) {
     logError('[NotificationCenter] invalid nc_dismissed in storage', error, { level: 'warn' });
     return new Set();
@@ -174,27 +178,37 @@ export default function NotificationCenter() {
     dismissed.size,
   );
 
+  const persistDismissed = (next: Set<string>) => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...next]));
+    } catch (error) {
+      logError('[NotificationCenter] failed to persist dismissed alerts', error, { level: 'warn' });
+    }
+  };
+
   /* ── Dismiss one ─────────────────────────────────────────── */
   const dismiss = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const next = new Set(dismissed).add(id);
     setDismissed(next);
-    localStorage.setItem(storageKey, JSON.stringify([...next]));
+    persistDismissed(next);
   };
 
   /* ── Dismiss all ─────────────────────────────────────────── */
   const dismissAll = () => {
     const next = new Set([...dismissed, ...active.map(a => a.id)]);
     setDismissed(next);
-    localStorage.setItem(storageKey, JSON.stringify([...next]));
+    persistDismissed(next);
   };
 
   /* ── Badge color ─────────────────────────────────────────── */
-  let badgeBg = 'bg-primary';
+  // Fill and the text drawn on it travel together: white on the amber warning
+  // fill is 2.15:1, black is 9.85:1 (artifacts/contrast-tokens.mjs).
+  let badgeBg = 'bg-primary text-primary-foreground';
   if (hasUrgent) {
-    badgeBg = 'bg-destructive';
+    badgeBg = 'bg-destructive text-destructive-foreground';
   } else if (hasWarning) {
-    badgeBg = 'bg-warning';
+    badgeBg = 'bg-warning text-warning-foreground';
   }
 
   return (
@@ -219,9 +233,9 @@ export default function NotificationCenter() {
       {unread > 0 && (
         <span
           className={cn(
-            'absolute -top-1 -end-1 h-4 min-w-4 px-1 flex items-center justify-center rounded-full text-white text-xs font-bold leading-none pointer-events-none z-10 shadow-sm ring-2 ring-background',
+            'absolute -top-1 -end-1 h-4 min-w-4 px-1 flex items-center justify-center rounded-full text-xs font-bold leading-none pointer-events-none z-10 shadow-sm ring-2 ring-background',
             badgeBg,
-            hasUrgent && 'animate-pulse',
+            hasUrgent && 'motion-safe:animate-pulse',
           )}
         >
           {unread > 9 ? '9+' : unread}
@@ -235,7 +249,7 @@ export default function NotificationCenter() {
           aria-label={isRTL ? 'التنبيهات' : 'Alerts'}
           className={cn(
             'absolute top-10 z-50 w-80 rounded-xl border border-border bg-card shadow-2xl overflow-hidden',
-            isRTL ? 'left-0' : 'right-0',
+            'end-0',
           )}
         >
           {/* Header */}
@@ -246,7 +260,7 @@ export default function NotificationCenter() {
                 {isRTL ? 'التنبيهات' : 'Alerts'}
               </span>
               {unread > 0 && (
-                <span className={cn('text-[10px] font-bold px-1.5 py-0.5 rounded-full text-white', badgeBg)}>
+                <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded-full', badgeBg)}>
                   {unread}
                 </span>
               )}
@@ -265,8 +279,17 @@ export default function NotificationCenter() {
           {/* List */}
           <div className="max-h-[340px] overflow-y-auto divide-y divide-border/40">
             {loading && (
-              <div className="py-8 text-center text-sm text-muted-foreground">
-                {isRTL ? 'جاري التحميل...' : 'Loading...'}
+              <div role="status" aria-busy="true" className="space-y-3 px-4 py-3">
+                <span className="sr-only">{isRTL ? 'جاري التحميل...' : 'Loading...'}</span>
+                {NOTIFICATION_SKELETON_KEYS.map((key) => (
+                  <div key={key} className="flex items-start gap-3" aria-hidden="true">
+                    <Skeleton className="h-7 w-7 shrink-0 rounded-full" />
+                    <div className="flex-1 space-y-1.5">
+                      <Skeleton className="h-3.5 w-2/3" />
+                      <Skeleton className="h-3 w-1/2" />
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -301,13 +324,13 @@ export default function NotificationCenter() {
 
                   {/* Content */}
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-foreground truncate">{a.entityName}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                    <p className="text-sm font-semibold text-foreground truncate">{a.entityName}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {isRTL ? cfg.labelAr : cfg.labelEn}
                     </p>
                     <p
                       className={cn(
-                        'text-[10px] font-medium mt-0.5',
+                        'text-xs font-medium mt-0.5',
                         a.severity === 'urgent'  && 'text-destructive',
                         a.severity === 'warning' && 'text-warning',
                         a.severity === 'info'    && 'text-info',

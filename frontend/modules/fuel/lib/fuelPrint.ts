@@ -8,6 +8,7 @@ import {
   type DayMetrics,
   type OrderRowLike as OrderRow,
 } from '@modules/fuel/lib/fuelAggregation';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 export interface FuelPrintParams {
   monthYear: string;
@@ -147,7 +148,7 @@ export const FUEL_PRINT_CSS = `
     direction: rtl;
     color: #0F172A;
     background: #FFFFFF;
-    font-size: 9px;
+    font-size:10px;
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
   }
@@ -186,8 +187,8 @@ export const FUEL_PRINT_CSS = `
     color: #64748B;
   }
   .header-meta {
-    text-align: left;
-    font-size: 9.5px;
+    text-align: end;
+    font-size:10px;
     color: #475569;
   }
   .meta-badge {
@@ -223,7 +224,7 @@ export const FUEL_PRINT_CSS = `
     border-color: #BFDBFE;
   }
   .kpi-label {
-    font-size: 9px;
+    font-size:10px;
     font-weight: 600;
     color: #64748B;
     margin-bottom: 3px;
@@ -283,14 +284,14 @@ export const FUEL_PRINT_CSS = `
     background: #0F172A;
     color: #FFFFFF;
     font-weight: 700;
-    font-size: 9.5px;
+    font-size:10px;
     padding: 5px 4px;
   }
   table.fuel-print-table th.sub {
     background: #F1F5F9;
     color: #334155;
     font-weight: 600;
-    font-size: 8.5px;
+    font-size:10px;
     border-bottom: 2px solid #CBD5E1;
   }
   table.fuel-print-table th.total-group-head {
@@ -301,7 +302,7 @@ export const FUEL_PRINT_CSS = `
     background: #DBEAFE;
     color: #1E40AF;
     font-weight: 700;
-    font-size: 8.5px;
+    font-size:10px;
     border-bottom: 2px solid #93C5FD;
   }
   table.fuel-print-table td.name, table.fuel-print-table th.name {
@@ -332,7 +333,7 @@ export const FUEL_PRINT_CSS = `
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 8.5px;
+    font-size:10px;
     color: #94A3B8;
   }
 
@@ -367,7 +368,7 @@ export function buildFuelPrintDocument(params: FuelPrintParams): { title: string
   });
 
   const avgCostPerOrder = totalOrders > 0 ? totalFuel / totalOrders : 0;
-  const nowFormatted = new Date().toLocaleString('ar-SA', {
+  const nowFormatted = new Date().toLocaleString(ARABIC_LOCALE, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

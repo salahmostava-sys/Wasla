@@ -11,7 +11,7 @@ import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 
 const SortIcon = ({ field, sortField, sortDir }: Readonly<{ field: AdvanceSortField; sortField: AdvanceSortField | null; sortDir: 'asc' | 'desc' }>) => {
   if (sortField !== field) return <span className="inline-block w-2.5 ms-0.5" aria-hidden />;
-  return <span className="text-[10px] ms-0.5" aria-hidden>{sortDir === 'asc' ? '↑' : '↓'}</span>;
+  return <span className="text-xs ms-0.5" aria-hidden>{sortDir === 'asc' ? '↑' : '↓'}</span>;
 };
 
 export interface AdvanceTableProps {
@@ -59,7 +59,7 @@ export const AdvanceTable = ({
   const { t } = useTranslation();
   if (loading) {
     return (
-      <div className="bg-card border border-border/50 p-8 rounded-2xl flex flex-col gap-4">
+      <div className="bg-card border border-border/50 p-8 rounded-lg flex flex-col gap-4">
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-10 w-full" />
@@ -67,7 +67,7 @@ export const AdvanceTable = ({
     );
   }
   if (filtered.length === 0) {
-    return <div className="text-center py-16 text-muted-foreground bg-card border border-border/50 rounded-2xl">{t('advanceNoMatches')}</div>;
+    return <div className="text-center py-16 text-muted-foreground bg-card border border-border/50 rounded-lg">{t('advanceNoMatches')}</div>;
   }
   const colCount = permissions.can_edit ? 7 : 6;
   const dr = filters.date_range ?? ['', ''];
@@ -84,7 +84,7 @@ export const AdvanceTable = ({
     { field: 'remaining', label: t('advanceRemaining'), tone: 'text-destructive' },
   ];
   return (
-    <div className="bg-card shadow-card overflow-hidden rounded-2xl">
+    <div className="bg-card shadow-card overflow-hidden rounded-lg">
       <TableScrollRegion ariaLabel={t('advanceTable')}>
         <table ref={tableRef} data-sort-managed className="data-table w-full text-sm">
           <thead>
@@ -129,7 +129,7 @@ export const AdvanceTable = ({
                   <td className="ta-td">
                     <div className="flex items-center gap-2">
                       <Button variant="ghost" type="button" aria-label={t('advanceViewNamed', { name: s.employeeName })} className="h-auto min-h-0 rounded bg-transparent p-0 font-semibold text-primary text-sm hover:bg-transparent hover:underline" onClick={event => { event.stopPropagation(); openTransactions(s); }}>{s.employeeName}</Button>
-                      {s.isWrittenOff && <span className="text-[10px] bg-destructive/10 text-destructive px-1.5 py-0.5 rounded-full font-semibold">{t('advanceWrittenOff')}</span>}
+                      {s.isWrittenOff && <span className="text-xs bg-destructive/10 text-destructive px-1.5 py-0.5 rounded-full font-semibold">{t('advanceWrittenOff')}</span>}
                     </div>
                   </td>
                   <td className="ta-td font-mono text-foreground" dir="ltr">{s.nationalId}</td>

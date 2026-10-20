@@ -108,7 +108,7 @@ export function BulkAttendanceDialog({
 
         <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t('date')}</Label>
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -131,7 +131,7 @@ export function BulkAttendanceDialog({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t('checkInTime')}</Label>
                 <Input type="time" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />

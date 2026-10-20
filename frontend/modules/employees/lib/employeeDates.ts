@@ -17,7 +17,7 @@ export const dayColorByThreshold = (days: number | null): string => {
   if (days === null) return '';
   if (days < 0) return 'text-destructive font-bold';
   if (days <= 30) return 'text-warning font-medium';
-  if (days <= 60) return 'text-amber-500';
+  if (days <= 60) return 'text-warning';
   return 'text-success';
 };
 

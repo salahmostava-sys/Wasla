@@ -10,12 +10,14 @@ import { getErrorMessage } from '@services/serviceError';
 import { vehicleService } from '@services/vehicleService';
 import { startDatePayload, toLocalInput } from '@modules/vehicles/lib/assignmentDates';
 import { calcDuration, type Assignment } from '@modules/vehicles/types/vehicleAssignment';
+import { useTl } from '@app/i18n/literals';
 
 export const ReturnModal = ({
   open, onClose, onSaved, assignment,
 }: {
   open: boolean; onClose: () => void; onSaved: () => void; assignment: Assignment | null;
 }) => {
+  const tl = useTl();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const nowStr = () => {
@@ -35,12 +37,12 @@ export const ReturnModal = ({
         returned_at: rt.toISOString(),
         end_date: format(rt, 'yyyy-MM-dd'),
       });
-      toast({ title: 'تم تسجيل الإعادة بنجاح' });
+      toast({ title: tl('تم تسجيل الإعادة بنجاح') });
       onSaved(); onClose();
     } catch (e) {
       logError('[VehicleAssignment] save failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, tl('حدث خطأ غير متوقع'));
+      toast({ title: tl('حدث خطأ'), description: message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -52,23 +54,23 @@ export const ReturnModal = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RotateCcw size={18} className="text-success" />
-            تسجيل إعادة المركبة
+            {tl('تسجيل إعادة المركبة')}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="bg-muted/40 rounded-lg p-3 text-sm">
-            <div><span className="text-muted-foreground">المركبة: </span><span className="font-bold">{assignment?.vehicles?.plate_number}</span></div>
-            <div><span className="text-muted-foreground">المندوب: </span><span className="font-bold">{assignment?.employees?.name}</span></div>
-            <div><span className="text-muted-foreground">مدة الاستخدام: </span><span className="font-bold text-primary">{calcDuration(assignment?.start_at || null, null)}</span></div>
+            <div><span className="text-muted-foreground">{tl('المركبة:')}{' '}</span><span className="font-bold">{assignment?.vehicles?.plate_number}</span></div>
+            <div><span className="text-muted-foreground">{tl('المندوب:')}{' '}</span><span className="font-bold">{assignment?.employees?.name}</span></div>
+            <div><span className="text-muted-foreground">{tl('مدة الاستخدام:')}{' '}</span><span className="font-bold text-primary">{calcDuration(assignment?.start_at || null, null)}</span></div>
           </div>
           <div>
-            <label htmlFor="return-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الإعادة</label>
+            <label id="return-date-label" htmlFor="return-date" className="text-sm font-medium mb-1 block">{tl('تاريخ ووقت الإعادة')}</label>
             <Input id="return-date" type="datetime-local" value={returnedAt} onChange={e => setReturnedAt(e.target.value)} />
           </div>
         </div>
         <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
-          <Button onClick={handleSave} disabled={saving}>{saving ? 'جاري الحفظ...' : 'تسجيل الإعادة'}</Button>
+          <Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button>
+          <Button onClick={handleSave} disabled={saving}>{saving ? tl('جاري الحفظ...') : tl('تسجيل الإعادة')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -86,6 +88,7 @@ export const EditStartDateModal = ({
 }: {
   open: boolean; onClose: () => void; onSaved: () => void; assignment: Assignment | null;
 }) => {
+  const tl = useTl();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [startAt, setStartAt] = useState('');
@@ -99,11 +102,11 @@ export const EditStartDateModal = ({
     setSaving(true);
     try {
       await vehicleService.updateAssignment(assignment.id, startDatePayload(startAt));
-      toast({ title: 'تم تحديث تاريخ الاستلام' });
+      toast({ title: tl('تم تحديث تاريخ الاستلام') });
       onSaved(); onClose();
     } catch (e) {
       logError('[VehicleAssignment] edit start date failed', e);
-      toast({ title: 'حدث خطأ', description: getErrorMessage(e, 'حدث خطأ غير متوقع'), variant: 'destructive' });
+      toast({ title: tl('حدث خطأ'), description: getErrorMessage(e, tl('حدث خطأ غير متوقع')), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -115,25 +118,25 @@ export const EditStartDateModal = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Calendar size={18} className="text-primary" />
-            تعديل تاريخ الاستلام
+            {tl('تعديل تاريخ الاستلام')}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="bg-muted/40 rounded-lg p-3 text-sm">
-            <div><span className="text-muted-foreground">المركبة: </span><span className="font-bold">{assignment?.vehicles?.plate_number}</span></div>
-            <div><span className="text-muted-foreground">المندوب: </span><span className="font-bold">{assignment?.employees?.name}</span></div>
+            <div><span className="text-muted-foreground">{tl('المركبة:')}{' '}</span><span className="font-bold">{assignment?.vehicles?.plate_number}</span></div>
+            <div><span className="text-muted-foreground">{tl('المندوب:')}{' '}</span><span className="font-bold">{assignment?.employees?.name}</span></div>
           </div>
           <div>
-            <label htmlFor="edit-start-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الاستلام</label>
+            <label id="edit-start-date-label" htmlFor="edit-start-date" className="text-sm font-medium mb-1 block">{tl('تاريخ ووقت الاستلام')}</label>
             <Input id="edit-start-date" type="datetime-local" value={startAt} onChange={e => setStartAt(e.target.value)} />
             <p className="mt-1.5 text-xs text-muted-foreground">
-              استهلاك البنزين والكيلومترات قبل هذا التاريخ لن يُحسب على هذا المندوب.
+              {tl('استهلاك البنزين والكيلومترات قبل هذا التاريخ لن يُحسب على هذا المندوب.')}
             </p>
           </div>
         </div>
         <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
-          <Button onClick={handleSave} disabled={saving || !startAt}>{saving ? 'جاري الحفظ...' : 'حفظ'}</Button>
+          <Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button>
+          <Button onClick={handleSave} disabled={saving || !startAt}>{saving ? tl('جاري الحفظ...') : tl('حفظ')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -146,6 +149,7 @@ export const BulkStartDateModal = ({
 }: {
   open: boolean; onClose: () => void; onSaved: () => void; assignments: Assignment[];
 }) => {
+  const tl = useTl();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [startAt, setStartAt] = useState('');
@@ -164,17 +168,17 @@ export const BulkStartDateModal = ({
       const saved = results.length - failed;
       if (failed > 0) {
         toast({
-          title: 'تم التحديث مع أخطاء',
-          description: `نجح: ${saved} | فشل: ${failed}`,
+          title: tl('تم التحديث مع أخطاء'),
+          description: tl('نجح: {{saved}} | فشل: {{failed}}', { saved, failed }),
           variant: 'destructive',
         });
       } else {
-        toast({ title: 'تم التحديث', description: `تم تحديث ${saved} سجل` });
+        toast({ title: tl('تم التحديث'), description: tl('تم تحديث {{saved}} سجل', { saved }) });
       }
       onSaved(); onClose();
     } catch (e) {
       logError('[VehicleAssignment] bulk start date failed', e);
-      toast({ title: 'حدث خطأ', description: getErrorMessage(e, 'حدث خطأ غير متوقع'), variant: 'destructive' });
+      toast({ title: tl('حدث خطأ'), description: getErrorMessage(e, tl('حدث خطأ غير متوقع')), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -186,23 +190,22 @@ export const BulkStartDateModal = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Calendar size={18} className="text-primary" />
-            تعديل تاريخ الاستلام لعدة سجلات
+            {tl('تعديل تاريخ الاستلام لعدة سجلات')}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            سيُطبَّق التاريخ على <span className="font-bold text-foreground">{assignments.length}</span> سجل
-            (السجلات الظاهرة حالياً حسب الفلتر والبحث).
+            {tl('سيُطبَّق التاريخ على')}{' '}<span className="font-bold text-foreground">{assignments.length}</span>{' '}{tl('سجل (السجلات الظاهرة حالياً حسب الفلتر والبحث).')}
           </p>
           <div>
-            <label htmlFor="bulk-start-date" className="text-sm font-medium mb-1 block">تاريخ ووقت الاستلام</label>
+            <label id="bulk-start-date-label" htmlFor="bulk-start-date" className="text-sm font-medium mb-1 block">{tl('تاريخ ووقت الاستلام')}</label>
             <Input id="bulk-start-date" type="datetime-local" value={startAt} onChange={e => setStartAt(e.target.value)} />
           </div>
         </div>
         <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
+          <Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button>
           <Button onClick={handleSave} disabled={saving || !startAt || assignments.length === 0}>
-            {saving ? 'جاري الحفظ...' : `تحديث ${assignments.length} سجل`}
+            {saving ? tl('جاري الحفظ...') : tl('تحديث {{assignmentsCount}} سجل', { assignmentsCount: assignments.length })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -216,6 +219,7 @@ export const DeleteAssignmentModal = ({
 }: {
   open: boolean; onClose: () => void; onSaved: () => void; assignment: Assignment | null;
 }) => {
+  const tl = useTl();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
 
@@ -224,12 +228,12 @@ export const DeleteAssignmentModal = ({
     setSaving(true);
     try {
       await vehicleService.deleteAssignment(assignment.id);
-      toast({ title: 'تم حذف السجل بنجاح' });
+      toast({ title: tl('تم حذف السجل بنجاح') });
       onSaved(); onClose();
     } catch (e) {
       logError('[VehicleAssignment] delete failed', e);
-      const message = getErrorMessage(e, 'حدث خطأ غير متوقع');
-      toast({ title: 'حدث خطأ', description: message, variant: 'destructive' });
+      const message = getErrorMessage(e, tl('حدث خطأ غير متوقع'));
+      toast({ title: tl('حدث خطأ'), description: message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -241,19 +245,19 @@ export const DeleteAssignmentModal = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Trash2 size={18} className="text-destructive" />
-            حذف سجل التسليم
+            {tl('حذف سجل التسليم')}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="bg-muted/40 rounded-lg p-3 text-sm">
-            <div><span className="text-muted-foreground">المركبة: </span><span className="font-bold">{assignment?.vehicles?.plate_number}</span></div>
-            <div><span className="text-muted-foreground">المندوب: </span><span className="font-bold">{assignment?.employees?.name}</span></div>
+            <div><span className="text-muted-foreground">{tl('المركبة:')}{' '}</span><span className="font-bold">{assignment?.vehicles?.plate_number}</span></div>
+            <div><span className="text-muted-foreground">{tl('المندوب:')}{' '}</span><span className="font-bold">{assignment?.employees?.name}</span></div>
           </div>
-          <p className="text-sm text-destructive">هل أنت متأكد من حذف هذا السجل؟ لا يمكن التراجع عن هذا الإجراء.</p>
+          <p className="text-sm text-destructive">{tl('هل أنت متأكد من حذف هذا السجل؟ لا يمكن التراجع عن هذا الإجراء.')}</p>
         </div>
         <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
-          <Button variant="destructive" onClick={handleDelete} disabled={saving}>{saving ? 'جاري الحذف...' : 'حذف نهائي'}</Button>
+          <Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button>
+          <Button variant="destructive" onClick={handleDelete} disabled={saving}>{saving ? tl('جاري الحذف...') : tl('حذف نهائي')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -3,7 +3,7 @@ import { BaseInput } from '@shared/components/ui/base-input';
 import { useEffect, useMemo } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, X, Loader2, Package, Calendar } from 'lucide-react';
+import { Plus, Trash2, Loader2, Package, Calendar } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@shared/components/ui/dialog';
 import { Label } from '@shared/components/ui/label';
 import { Input } from '@shared/components/ui/input';
@@ -229,7 +229,7 @@ export function SchemeFormModal({
                     </Button>
                   </div>
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   {tr("formUiTierHint")}
                 </p>
                 {errors.tiers?.message && <p className="text-[13px] text-destructive">{errors.tiers.message}</p>}
@@ -263,20 +263,20 @@ export function SchemeFormModal({
                           </SelectContent>
                         </Select>
                         {fields.length > 1 && (
-                          <Button variant="ghost" type="button" aria-label={tr("formUiRemoveTier")} onClick={() => remove(i)} className="text-destructive hover:text-destructive/80 p-1"><X size={14} /></Button>
+                          <Button variant="ghost" type="button" aria-label={tr("formUiRemoveTier")} onClick={() => remove(i)} className="text-destructive hover:text-destructive/80 p-1"><Trash2 size={14} /></Button>
                         )}
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
                           <p className="text-xs text-muted-foreground mb-1">{tr("formUiFromOrders")}</p>
                           <Input type="number" value={tier.from} onChange={e => updateTier(i, 'from', +e.target.value)} className="h-8 text-sm" />
-                          {tierErrors?.from?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.from.message}</p>}
+                          {tierErrors?.from?.message && <p className="text-xs text-destructive mt-1">{tierErrors.from.message}</p>}
                         </div>
                         <div>
                           <p className="text-xs text-muted-foreground mb-1">{tr("formUiToOrders")}</p>
                           <Input type="number" value={tier.to} onChange={e => updateTier(i, 'to', +e.target.value)} className="h-8 text-sm" />
-                          {tierErrors?.to?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.to.message}</p>}
+                          {tierErrors?.to?.message && <p className="text-xs text-destructive mt-1">{tierErrors.to.message}</p>}
                         </div>
                       </div>
 
@@ -284,7 +284,7 @@ export function SchemeFormModal({
                         <div>
                           <p className="text-xs text-muted-foreground mb-1">{tr("formUiRatePerOrder")}</p>
                           <Input type="number" step="0.5" value={tier.pricePerOrder} onChange={e => updateTier(i, 'pricePerOrder', +e.target.value)} className="h-8 text-sm" />
-                          {tierErrors?.pricePerOrder?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.pricePerOrder.message}</p>}
+                          {tierErrors?.pricePerOrder?.message && <p className="text-xs text-destructive mt-1">{tierErrors.pricePerOrder.message}</p>}
                           {tier.tierType === 'per_order_band' ? (
                             <p className="text-xs text-muted-foreground mt-1">
                               <Trans i18nKey="formUiSingleBandFormula" components={{ strong: <strong className="text-foreground" /> }} />
@@ -301,26 +301,26 @@ export function SchemeFormModal({
                         <div>
                           <p className="text-xs text-muted-foreground mb-1">{tr("formUiFixedAmount")}</p>
                           <Input type="number" value={tier.pricePerOrder} onChange={e => updateTier(i, 'pricePerOrder', +e.target.value)} className="h-8 text-sm" />
-                          {tierErrors?.pricePerOrder?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.pricePerOrder.message}</p>}
+                          {tierErrors?.pricePerOrder?.message && <p className="text-xs text-destructive mt-1">{tierErrors.pricePerOrder.message}</p>}
                         </div>
                       )}
 
                       {tier.tierType === 'base_plus_incremental' && (
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                           <div>
                             <p className="text-xs text-muted-foreground mb-1">{tr("formUiBaseAmount")}</p>
                             <Input type="number" value={tier.pricePerOrder} onChange={e => updateTier(i, 'pricePerOrder', +e.target.value)} className="h-8 text-sm" />
-                            {tierErrors?.pricePerOrder?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.pricePerOrder.message}</p>}
+                            {tierErrors?.pricePerOrder?.message && <p className="text-xs text-destructive mt-1">{tierErrors.pricePerOrder.message}</p>}
                           </div>
                           <div>
                             <p className="text-xs text-muted-foreground mb-1">{tr("formUiIncrementalThreshold")}</p>
                             <Input type="number" value={tier.incrementalThreshold ?? tier.from} onChange={e => updateTier(i, 'incrementalThreshold', +e.target.value)} className="h-8 text-sm" />
-                            {tierErrors?.incrementalThreshold?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.incrementalThreshold.message}</p>}
+                            {tierErrors?.incrementalThreshold?.message && <p className="text-xs text-destructive mt-1">{tierErrors.incrementalThreshold.message}</p>}
                           </div>
                           <div>
                             <p className="text-xs text-muted-foreground mb-1">{tr("formUiIncrementalRate")}</p>
                             <Input type="number" step="0.5" value={tier.incrementalPrice ?? 0} onChange={e => updateTier(i, 'incrementalPrice', +e.target.value)} className="h-8 text-sm" />
-                            {tierErrors?.incrementalPrice?.message && <p className="text-[11px] text-destructive mt-1">{tierErrors.incrementalPrice.message}</p>}
+                            {tierErrors?.incrementalPrice?.message && <p className="text-xs text-destructive mt-1">{tierErrors.incrementalPrice.message}</p>}
                           </div>
                         </div>
                       )}
@@ -337,7 +337,7 @@ export function SchemeFormModal({
                   <Switch aria-label={tr("formUiTargetBonus")} checked={hasTarget} onCheckedChange={(checked) => setValue('hasTarget', checked, { shouldDirty: true, shouldValidate: true })} />
                 </div>
                 {hasTarget && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <BaseInput
                       label={tr("formUiTargetOrders")}
                       type="number"

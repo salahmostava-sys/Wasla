@@ -1,4 +1,6 @@
 import i18n from '@app/i18n';
+import { format } from 'date-fns';
+import { ar } from 'date-fns/locale';
 import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -27,8 +29,8 @@ vi.mock('@services/permissionsService', () => ({ permissionsService: {
   getUserPermissions: vi.fn(() => Promise.resolve({ treasury: { can_view: false, can_edit: true, can_delete: true } })),
 } }));
 vi.mock('@services/financeService', () => ({ financeService: {
-  getMonthlySummary: vi.fn(), getPlatformStats: vi.fn().mockResolvedValue(null),
-  create: vi.fn(), delete: vi.fn(),
+  getMonthlySummary: vi.fn(), getByMonth: vi.fn(), getPlatformStats: vi.fn().mockResolvedValue(null),
+  create: vi.fn(), carryOverExpenses: vi.fn(), delete: vi.fn(),
 } }));
 const transaction: FinanceTransaction = {
   id: 'tx-1', type: 'revenue', category: 'إيرادات', description: 'تسوية أكتوبر', amount: 125,
@@ -66,6 +68,7 @@ describe('monthly finance actions', () => {
       storedTransactions = storedTransactions.filter(item => item.id !== id);
       return Promise.resolve();
     });
+    vi.mocked(financeService.create).mockReset();
     vi.mocked(financeService.create).mockImplementation(input => {
       const created = { ...transaction, ...input, id: 'tx-2' };
       storedTransactions.push(created);
@@ -73,6 +76,57 @@ describe('monthly finance actions', () => {
     });
   });
   afterEach(() => { queryClient.clear(); toast.dismiss(); vi.unstubAllGlobals(); });
+
+  it('reports an atomic RPC failure without partially copying expenses', async () => {
+    storedTransactions = [
+      { ...transaction, id: 'expense-1', type: 'expense', category: 'مصاريف', amount: 100 },
+      { ...transaction, id: 'expense-2', type: 'expense', category: 'مصاريف', description: 'إيجار نوفمبر', amount: 200 },
+    ];
+    vi.mocked(financeService.getByMonth).mockResolvedValue([]);
+    vi.mocked(financeService.carryOverExpenses).mockRejectedValueOnce(new Error('network failed'));
+    const errorToast = vi.spyOn(toast, 'error');
+    await renderFinance();
+    fireEvent.click(screen.getByRole('button', { name: /ترحيل/ }));
+    await waitFor(() => expect(financeService.carryOverExpenses).toHaveBeenCalledWith('2026-10', expect.any(String)));
+    await waitFor(() => expect(errorToast).toHaveBeenCalledWith('فشل الترحيل', expect.objectContaining({ description: i18n.t('financeCarryOverRetry') })));
+    expect(financeService.create).not.toHaveBeenCalled();
+  });
+
+  it('skips expenses already copied into the next month', async () => {
+    storedTransactions = [{ ...transaction, id: 'expense-1', type: 'expense', category: 'مصاريف' }];
+    vi.mocked(financeService.getByMonth).mockResolvedValue([{ ...storedTransactions[0], notes: 'carry-over:2026-10:expense-1', month_year: '2026-11' }]);
+    await renderFinance();
+    fireEvent.click(screen.getByRole('button', { name: /ترحيل/ }));
+    await waitFor(() => expect(financeService.getByMonth).toHaveBeenCalled());
+    expect(financeService.create).not.toHaveBeenCalled();
+    expect(financeService.carryOverExpenses).not.toHaveBeenCalled();
+  });
+
+  it('skips exact legacy carry-over rows without notes or references', async () => {
+    storedTransactions = [{ ...transaction, id: 'expense-1', type: 'expense', category: 'مصاريف', amount: 100 }];
+    vi.mocked(financeService.getByMonth).mockResolvedValue([{
+      ...storedTransactions[0], id: 'legacy-1', month_year: '2026-11',
+      description: `${storedTransactions[0].description} (مرحّل من ${format(new Date('2026-10-01'), 'MMMM yyyy', { locale: ar })})`,
+    }]);
+    await renderFinance();
+    fireEvent.click(screen.getByRole('button', { name: /ترحيل/ }));
+    await waitFor(() => expect(financeService.getByMonth).toHaveBeenCalled());
+    expect(financeService.carryOverExpenses).not.toHaveBeenCalled();
+  });
+
+  it('delegates missing expenses to the atomic RPC once', async () => {
+    storedTransactions = [{ ...transaction, id: 'expense-1', type: 'expense', category: 'مصاريف' }];
+    vi.mocked(financeService.getByMonth).mockResolvedValue([]);
+    vi.mocked(financeService.carryOverExpenses).mockResolvedValue(1);
+    const targetKey = ['finance', session.user.id, '2026-11'];
+    queryClient.setQueryData(targetKey, { transactions: [] });
+    await renderFinance();
+    fireEvent.click(screen.getByRole('button', { name: /ترحيل/ }));
+    await waitFor(() => expect(financeService.carryOverExpenses).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(queryClient.getQueryState(targetKey)?.isInvalidated).toBe(true));
+    expect(financeService.create).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByText('تم ترحيل 1 مصروف')).toBeInTheDocument());
+  });
 
   it.each([false, true])('keeps treasury tabs aligned with view permission %s', async canView => {
     vi.mocked(permissionsService.getUserPermissions).mockResolvedValue({ treasury: { can_view: canView, can_edit: true, can_delete: true } });
@@ -130,6 +184,17 @@ describe('monthly finance actions', () => {
     fireEvent.click(within(confirmation).getByRole('button', { name: 'تأكيد الحذف' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'حذف الحركة المالية؟' })).not.toBeInTheDocument());
     await waitFor(() => expect(screen.queryByText('تسوية أكتوبر')).not.toBeInTheDocument());
+  });
+
+  it.each(['0', ''])('P10 retains an invalid amount editor (%j) and explains the required positive value', async value => {
+    await renderFinance();
+    fireEvent.click(screen.getByRole('button', { name: /125/ }));
+    const editor = screen.getAllByRole('spinbutton').find((input) => (input as HTMLInputElement).value === '125');
+    expect(editor).toBeDefined();
+    fireEvent.change(editor!, { target: { value } });
+    fireEvent.blur(editor!);
+    expect(editor).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(i18n.t('pageUiPositiveAmountRequired')))).toBeInTheDocument();
   });
 
   it('distinguishes revenue and expense add controls and displays the created revenue', async () => {

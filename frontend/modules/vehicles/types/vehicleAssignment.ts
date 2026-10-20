@@ -1,3 +1,5 @@
+import { tl } from '@app/i18n/literals';
+
 export type Vehicle = {
   id: string;
   plate_number: string;
@@ -42,7 +44,7 @@ export const isAssignmentStatusFilter = (value: string): value is AssignmentStat
 export const calcDuration = (
   start: string | null,
   end: string | null,
-  formatUnit = (count: number, unit: 'day' | 'hour') => `${count} ${unit === 'day' ? 'يوم' : 'ساعة'}`,
+  formatUnit = (count: number, unit: 'day' | 'hour') => unit === 'day' ? tl('{{count}} يوم', { count }) : tl('{{count}} ساعة', { count }),
 ) => {
   if (!start) return '—';
   const startDate = new Date(start);

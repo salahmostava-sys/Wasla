@@ -47,8 +47,10 @@ import { EmployeeBasicInfoStep } from './add-modal/EmployeeBasicInfoStep';
 import { EmployeeDocumentsStep } from './add-modal/EmployeeDocumentsStep';
 import { EmployeeResidencyStep } from './add-modal/EmployeeResidencyStep';
 import { useEmployeeDocumentUploads } from './add-modal/useEmployeeDocumentUploads';
+import { useTl } from '@app/i18n/literals';
 
 const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>) => {
+  const tl = useTl();
   const isEdit = !!editEmployee;
   const [step, setStep] = useState(0);
   const { toast } = useToast();
@@ -118,7 +120,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
       await clearRemovedDocumentsOnEdit(empId, documentUploads.removedDocuments, isEdit);
 
       toast({
-        title: isEdit ? 'تم تحديث بيانات المندوب' : 'تم إضافة المندوب بنجاح',
+        title: isEdit ? tl('تم تحديث بيانات المندوب') : tl('تم إضافة المندوب بنجاح'),
         description: v.name,
       });
 
@@ -128,7 +130,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
       logError('[AddEmployeeModal] save failed', err);
       const rollbackFatal = await rollbackNewEmployeeAfterSaveFailure(createdEmployeeId, uploadedDocumentPaths, toast);
       if (rollbackFatal) return;
-      toast({ title: 'خطأ في الحفظ', description: getErrorMessage(err), variant: 'destructive' });
+      toast({ title: tl('خطأ في الحفظ'), description: getErrorMessage(err), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

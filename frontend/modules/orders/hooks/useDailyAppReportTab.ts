@@ -12,8 +12,10 @@ import { toast } from '@shared/components/ui/sonner';
 import { getErrorMessage } from '@services/serviceError';
 import { useAppColors, getAppColor as getAppColorFunction } from '@shared/hooks/useAppColors';
 import { buildDailyAppReportRows } from '@modules/orders/lib/dailyAppReportModel';
+import { useTl } from '@app/i18n/literals';
 
 export function useDailyAppReportTab() {
+  const tl = useTl();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { selectedMonth: globalMonth, setSelectedMonth: setGlobalMonth } = useTemporalContext();
@@ -74,7 +76,7 @@ export function useDailyAppReportTab() {
         appEmployeeIds: sq.appEmployeeIds,
       });
     } catch (e: unknown) {
-      toast.error('حدث خطأ أثناء تصدير ملف الإكسل', { description: getErrorMessage(e) });
+      toast.error(tl('حدث خطأ أثناء تصدير ملف الإكسل'), { description: getErrorMessage(e) });
     }
   };
 
@@ -89,7 +91,7 @@ export function useDailyAppReportTab() {
         appEmployeeIds: sq.appEmployeeIds,
       });
     } catch (e: unknown) {
-      toast.error('حدث خطأ أثناء التجهيز للطباعة', { description: getErrorMessage(e) });
+      toast.error(tl('حدث خطأ أثناء التجهيز للطباعة'), { description: getErrorMessage(e) });
     }
   };
 

@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RotateCcw, Search } from 'lucide-react';
 import { TableToolbar, TableToolbarGroup, TableToolbarPrimary, TableToolbarSummary } from '@shared/components/table/TableToolbar';
 import { cn } from '@shared/lib/utils';
+import { useTl } from '@app/i18n/literals';
 
 type ViolationStatusFilter = 'all' | 'unpaid' | 'paid';
 
@@ -30,21 +31,22 @@ export default function ViolationFilters({
   onReset,
   className,
 }: Readonly<ViolationFiltersProps>) {
+  const tl = useTl();
   const hasActiveFilters = Boolean(savedSearch.trim() || savedStatusFilter !== 'all');
 
   return (
     <TableToolbar
-      ariaLabel="أدوات جدول المخالفات"
+      ariaLabel={tl('أدوات جدول المخالفات')}
       className={cn('rounded-none border-x-0 border-t-0 shadow-none', className)}
     >
       <TableToolbarPrimary className="relative sm:max-w-md">
-        <Search size={14} className="pointer-events-none absolute inset-inline-start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input
           type="search"
-          aria-label="البحث في المخالفات"
+          aria-label={tl('البحث في المخالفات')}
           value={savedSearch}
           onChange={(e) => setSavedSearch(e.target.value)}
-          placeholder="بحث باسم الموظف أو تفاصيل المخالفة..."
+          placeholder={tl('بحث باسم الموظف أو تفاصيل المخالفة...')}
           className="h-9 ps-8"
         />
       </TableToolbarPrimary>
@@ -56,17 +58,17 @@ export default function ViolationFilters({
           }}
         >
           <SelectTrigger className="h-9 w-40">
-            <SelectValue placeholder="كل الحالات" />
+            <SelectValue placeholder={tl('كل الحالات')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">كل الحالات</SelectItem>
-            <SelectItem value="unpaid">لم يتم السداد</SelectItem>
-            <SelectItem value="paid">تم السداد</SelectItem>
+            <SelectItem value="all">{tl('كل الحالات')}</SelectItem>
+            <SelectItem value="unpaid">{tl('لم يتم السداد')}</SelectItem>
+            <SelectItem value="paid">{tl('تم السداد')}</SelectItem>
           </SelectContent>
         </Select>
         {hasActiveFilters ? (
           <Button type="button" variant="ghost" size="sm" className="h-9 gap-1.5" onClick={onReset}>
-            <RotateCcw size={14} aria-hidden /> مسح الفلاتر
+            <RotateCcw size={14} aria-hidden />{' '}{tl('مسح الفلاتر')}
           </Button>
         ) : null}
       </TableToolbarGroup>

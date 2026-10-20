@@ -95,7 +95,7 @@ const OrdersPage = () => {
     return <PageLoadingState />;
   }
 
-  if (!permissions.can_view) {
+  if (tab !== 'wallet' && !permissions.can_view) {
     return <PageAccessDeniedState message={t('ordersAccessDenied')} dir={isRTL ? 'rtl' : 'ltr'} />;
   }
 
@@ -121,10 +121,12 @@ const OrdersPage = () => {
               selectAriaLabel={t('ordersSection')}
               tabsListClassName="h-9 items-stretch rounded-none border-0 bg-transparent p-0 shadow-none"
               options={[
-                { value: 'grid', label: t('orders'), selectLabel: t('orders') },
-                { value: 'shifts', label: t('shifts'), selectLabel: t('shifts') },
-                { value: 'app-report', label: t('platformReport'), selectLabel: t('platformReport') },
-                { value: 'summary', label: t('monthSummary'), selectLabel: t('monthSummary') },
+                ...(permissions.can_view ? [
+                  { value: 'grid', label: t('orders'), selectLabel: t('orders') },
+                  { value: 'shifts', label: t('shifts'), selectLabel: t('shifts') },
+                  { value: 'app-report', label: t('platformReport'), selectLabel: t('platformReport') },
+                  { value: 'summary', label: t('monthSummary'), selectLabel: t('monthSummary') },
+                ] : []),
                 ...(walletPermissions.can_view
                   ? [{ value: 'wallet', label: t('wallet'), selectLabel: t('wallet') }]
                   : []),

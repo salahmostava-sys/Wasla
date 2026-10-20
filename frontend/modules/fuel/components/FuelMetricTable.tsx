@@ -62,7 +62,7 @@ function EditableCell({
       min={0}
       step="0.01"
       aria-label={label}
-      className="h-7 w-full min-w-[50px] border-primary/40 bg-background py-0.5 text-center font-mono text-[11px]"
+      className="h-7 w-full min-w-[50px] border-primary/40 bg-background py-0.5 text-center font-mono text-xs"
       value={draft}
       disabled={saving}
       onChange={(e) => setDraft(e.target.value)}

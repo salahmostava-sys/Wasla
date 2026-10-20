@@ -84,6 +84,7 @@ export function useFinance() {
   });
 
   return {
+    uid,
     loading: isLoading,
     error,
     refetch,

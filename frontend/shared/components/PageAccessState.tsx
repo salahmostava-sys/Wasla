@@ -1,14 +1,12 @@
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 
-/** حالة التحميل الأولية لصفحة أثناء انتظار المصادقة والصلاحيات. */
+/** حالة التحميل الأولية لصفحة أثناء انتظار المصادقة والصلاحيات (skeleton بدل spinner — DESIGN.md §4). */
 export function PageLoadingState() {
-  return (
-    <div className="flex items-center justify-center py-20">
-      <Loader2 size={28} className="animate-spin text-primary" />
-    </div>
-  );
+  const { t } = useTranslation();
+  return <SkeletonPage label={t('loading')} />;
 }
 
 /** رسالة "غير مصرح بالوصول" لصفحة لا يملك المستخدم صلاحية عرضها. */

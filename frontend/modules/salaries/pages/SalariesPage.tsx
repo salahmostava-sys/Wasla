@@ -98,6 +98,7 @@ const Salaries = () => {
 
   // ── UI-only state (local to the page) ────────────────────────────────────
   const [rows, setRows] = useState<SalaryRow[]>([]);
+  const [rowsMonth, setRowsMonth] = useState<string | null>(null);
   const [empPlatformScheme, setEmpPlatformScheme] = useState<Record<string, Record<string, SchemeData | null>>>({});
   const [salaryMeta, setSalaryMeta] = useState<{
     appsWithoutScheme: string[];
@@ -178,6 +179,7 @@ const Salaries = () => {
     builtEmpPlatformScheme,
     previewBackendError,
     isLoading: loadingData,
+    hasHydratedData,
     isShowingPlaceholder,
     isRefreshingPreview,
     error: salaryDataError,
@@ -193,16 +195,19 @@ const Salaries = () => {
   // action hook. For now the ref guard below keeps the stale-data window minimal,
   // and dirty-row preservation prevents query refreshes from overwriting in-progress edits.
   const lastHydratedRowsRef = useRef<typeof hydratedRows | null>(null);
+  const lastHydratedMonthRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!loadingData && hydratedRows !== lastHydratedRowsRef.current) {
+    if (!loadingData && hasHydratedData && (hydratedRows !== lastHydratedRowsRef.current || selectedMonth !== lastHydratedMonthRef.current)) {
       lastHydratedRowsRef.current = hydratedRows;
+      lastHydratedMonthRef.current = selectedMonth;
+      setRowsMonth(selectedMonth);
 
       // Preserve any rows the user has already edited (isDirty=true).
       // When a realtime or phase-2 refresh arrives, non-dirty rows update
       // immediately; dirty rows keep the user's local edits until they approve.
       setRows((prev) => {
         const dirtyById = new Map(
-          prev.filter((r) => r.isDirty).map((r) => [r.id, r]),
+          (rowsMonth === selectedMonth ? prev : []).filter((r) => r.isDirty).map((r) => [r.id, r]),
         );
         if (dirtyById.size === 0) return hydratedRows;
         return hydratedRows.map((fresh) => dirtyById.get(fresh.id) ?? fresh);
@@ -216,8 +221,7 @@ const Salaries = () => {
         appsWithoutScheme,
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadingData, hydratedRows]);
+  }, [loadingData, hasHydratedData, hydratedRows, selectedMonth, rowsMonth, builtEmpPlatformScheme, appNameToId, pricingRulesByAppId, appsWithoutPricingRules, appsWithoutScheme]);
 
   // Show fetch error inline (phase 1 errors only — phase 2 errors show inline already)
   // Toast removed — inline error card is more reliable and visible
@@ -228,6 +232,7 @@ const Salaries = () => {
     rows,
     loadingData,
     selectedMonth,
+    rowsMonth,
     salariesDraftKey,
     userId: user?.id,
   });
@@ -354,19 +359,19 @@ const Salaries = () => {
 
       {/* Placeholder banner — shown when previous month's data is displayed while new month loads */}
       {isShowingPlaceholder && (
-        <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 dark:bg-amber-950/30 dark:border-amber-800/40">
-          <Clock size={16} className="text-amber-600 dark:text-amber-400 flex-shrink-0 animate-pulse" />
+        <div className="flex items-center gap-3 bg-warning/10 border border-warning/30 rounded-xl px-4 py-3 ">
+          <Clock size={16} className="text-warning flex-shrink-0 animate-pulse" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+            <p className="text-sm font-semibold text-foreground ">
               {tr('pageUiLoadingSalaryMonth', { month: monthLabel })}
             </p>
-            <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
+            <p className="text-xs text-warning mt-0.5">
               {tr('pageUiPreviousMonthWarning')}
             </p>
           </div>
           <div className="flex-shrink-0">
-            <span className="inline-flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
-              <span className="h-2 w-2 rounded-full bg-amber-400 animate-ping" />{' '}
+            <span className="inline-flex items-center gap-1.5 text-xs text-foreground ">
+              <span className="h-2 w-2 rounded-full bg-warning animate-ping" />{' '}
               {tr('pageUiLoadingNow')}
             </span>
           </div>

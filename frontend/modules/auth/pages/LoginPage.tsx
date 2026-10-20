@@ -40,7 +40,7 @@ function EmailField({ email, setEmail, invalid, errorId }: Readonly<{ email: str
 
   return (
     <div className="space-y-2">
-      <label htmlFor="login-email" className="block text-sm font-bold text-foreground text-start">
+      <label id="login-email-label" htmlFor="login-email" className="block text-sm font-bold text-foreground text-start">
         {t('email')}
       </label>
       <div className="relative group" dir="ltr">
@@ -84,7 +84,7 @@ function PasswordField({
 
   return (
     <div className="space-y-2">
-      <label htmlFor="login-password" className="block text-sm font-bold text-foreground text-start">
+      <label id="login-password-label" htmlFor="login-password" className="block text-sm font-bold text-foreground text-start">
         {t('password')}
       </label>
       <div className="relative group" dir="ltr">
@@ -119,7 +119,7 @@ function PasswordField({
         </Button>
       </div>
       {capsLock && (
-        <p className="flex items-center gap-2 px-1 text-xs text-warning" dir="auto">
+        <p className="flex items-center gap-2 px-1 text-sm text-warning" dir="auto">
           <TriangleAlert size={14} aria-hidden />
           {t('capsLockWarning')}
         </p>

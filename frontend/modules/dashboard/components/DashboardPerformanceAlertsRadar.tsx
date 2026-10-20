@@ -1,4 +1,6 @@
-import { AlertTriangle, TrendingDown, Clock, Target, AlertCircle, ChevronLeft, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, TrendingDown, Clock, Target, AlertCircle, ChevronRight, ShieldAlert } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { PerformanceAlert } from '@services/performanceService';
 import { Button } from '@shared/components/ui/button';
 
@@ -7,35 +9,40 @@ interface Props {
   readonly onRiderClick?: (riderId: string) => void;
 }
 
-function alertBadge(type: PerformanceAlert['alertType']) {
+/**
+ * One semantic colour per meaning (DESIGN.md §2): a falling delta is an error,
+ * every "needs attention" signal is a warning. The icon and label tell the
+ * warning kinds apart, so they no longer need orange/purple variants.
+ */
+function alertBadge(type: PerformanceAlert['alertType'], t: TFunction) {
   switch (type) {
     case 'declining':
       return {
-        label: 'هبوط في الإنتاجية',
+        label: t('dashAlertDeclining'),
         icon: TrendingDown,
-        color: 'text-rose-600 bg-rose-500/10 border-rose-500/20',
+        color: 'text-destructive bg-destructive/10 border-destructive/20',
       };
     case 'inactive_recently':
       return {
-        label: 'خامل مؤخراً',
+        label: t('dashAlertInactive'),
         icon: Clock,
-        color: 'text-amber-600 bg-amber-500/10 border-amber-500/20',
+        color: 'text-warning bg-warning/10 border-warning/20',
       };
     case 'below_target':
       return {
-        label: 'دون المستهدف',
+        label: t('dashAlertBelowTarget'),
         icon: Target,
-        color: 'text-orange-600 bg-orange-500/10 border-orange-500/20',
+        color: 'text-warning bg-warning/10 border-warning/20',
       };
     case 'low_consistency':
       return {
-        label: 'تذبذب في الالتزام',
+        label: t('dashAlertLowConsistency'),
         icon: AlertCircle,
-        color: 'text-purple-600 bg-purple-500/10 border-purple-500/20',
+        color: 'text-warning bg-warning/10 border-warning/20',
       };
     default:
       return {
-        label: 'تنبيه أداء',
+        label: t('dashAlertGeneric'),
         icon: AlertTriangle,
         color: 'text-muted-foreground bg-muted border-border',
       };
@@ -43,6 +50,7 @@ function alertBadge(type: PerformanceAlert['alertType']) {
 }
 
 export function DashboardPerformanceAlertsRadar({ alerts, onRiderClick }: Props) {
+  const { t } = useTranslation();
   if (!alerts || alerts.length === 0) {
     return null;
   }
@@ -53,41 +61,41 @@ export function DashboardPerformanceAlertsRadar({ alerts, onRiderClick }: Props)
   const highRiskCount = alerts.filter(a => a.severity === 'high').length;
 
   return (
-    <div className="bg-card shadow-card rounded-2xl p-5 border border-border/50 space-y-4">
+    <div className="bg-card shadow-card rounded-lg p-5 border border-border/50 space-y-4">
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-border/40">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600">
+          <div className="p-2 rounded-xl bg-destructive/10 text-destructive">
             <ShieldAlert className="w-5 h-5" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              رادار التنبيهات التشغيلية ومخاطر الأداء
+              {t('dashAlertsTitle')}
               {highRiskCount > 0 && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400">
-                  {highRiskCount} حالة حرجة
+                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-destructive/15 text-destructive">
+                  {t('dashAlertsCritical', { count: highRiskCount })}
                 </span>
               )}
             </h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              مناديب بحاجة لتدخل ميداني سريع لتفادي هبوط الإنتاجية أو الانقطاع
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {t('dashAlertsSubtitle')}
             </p>
           </div>
         </div>
         <span className="text-xs font-bold text-muted-foreground font-mono">
-          {alerts.length} تنبيه
+          {t('dashAlertsCount', { count: alerts.length })}
         </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
         {sortedAlerts.slice(0, 6).map((alert, idx) => {
-          const badge = alertBadge(alert.alertType);
+          const badge = alertBadge(alert.alertType, t);
           const Icon = badge.icon;
           const isHigh = alert.severity === 'high';
 
           return (
             <div
               key={`${alert.employeeId ?? idx}-${alert.alertType}`}
-              className={`p-3 rounded-xl border transition-all flex flex-col justify-between gap-2.5 ${isHigh ? 'bg-rose-500/[0.03] border-rose-500/30' : 'bg-muted/20 border-border/50'}`}
+              className={`p-3 rounded-xl border transition-colors flex flex-col justify-between gap-2.5 ${isHigh ? 'bg-destructive/[0.03] border-destructive/30' : 'bg-muted/20 border-border/50'}`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -96,38 +104,40 @@ export function DashboardPerformanceAlertsRadar({ alerts, onRiderClick }: Props)
                       variant="ghost"
                       size="sm"
                       onClick={() => alert.employeeId && onRiderClick?.(alert.employeeId)}
-                      className="h-auto p-0 text-xs font-bold text-foreground hover:text-primary transition-colors text-start truncate block max-w-[180px] justify-start"
+                      className="h-auto p-0 text-sm font-bold text-foreground hover:text-primary transition-colors text-start truncate block max-w-[180px] justify-start"
                     >
-                      {alert.employeeName || 'مندوب غير محدد'}
+                      {alert.employeeName || t('dashAlertUnknownRider')}
                     </Button>
                   ) : (
-                    <span className="text-xs font-bold text-foreground truncate block">
-                      {alert.employeeName || 'تنبيه أسطول عام'}
+                    <span className="text-sm font-bold text-foreground truncate block">
+                      {alert.employeeName || t('dashAlertFleetWide')}
                     </span>
                   )}
-                  <span className="text-[10px] text-muted-foreground mt-0.5 block">
-                    {alert.lastActiveDate ? `آخر نشاط: ${alert.lastActiveDate}` : `${alert.activeDays ?? 0} أيام عمل في الشهر`}
+                  <span className="text-xs text-muted-foreground mt-0.5 block">
+                    {alert.lastActiveDate
+                      ? t('dashAlertLastActive', { date: alert.lastActiveDate })
+                      : t('dashAlertWorkDaysInMonth', { count: alert.activeDays ?? 0 })}
                   </span>
                 </div>
 
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 shrink-0 ${badge.color}`}>
-                  <Icon size={11} />
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-md border flex items-center gap-1 shrink-0 ${badge.color}`}>
+                  <Icon size={11} aria-hidden />
                   {badge.label}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-border/30">
+              <div className="flex items-center justify-between text-xs pt-1.5 border-t border-border/30">
                 <div className="text-muted-foreground">
                   {alert.growthPct !== undefined && alert.growthPct !== null ? (
-                    <span className={alert.growthPct < 0 ? 'text-rose-500 font-bold font-mono' : 'text-foreground font-mono'}>
-                      تغير: {alert.growthPct.toFixed(1)}%
+                    <span className={alert.growthPct < 0 ? 'text-destructive font-bold font-mono' : 'text-foreground font-mono'}>
+                      {t('dashAlertChange', { value: alert.growthPct.toFixed(1) })}
                     </span>
                   ) : alert.targetAchievementPct !== undefined ? (
                     <span className="font-mono">
-                      إنجاز الهدف: {alert.targetAchievementPct.toFixed(0)}%
+                      {t('dashAlertTargetAchievement', { value: alert.targetAchievementPct.toFixed(0) })}
                     </span>
                   ) : (
-                    <span>إجمالي الطلبات: {alert.totalOrders ?? 0}</span>
+                    <span>{t('dashAlertTotalOrders', { count: alert.totalOrders ?? 0 })}</span>
                   )}
                 </div>
 
@@ -136,10 +146,11 @@ export function DashboardPerformanceAlertsRadar({ alerts, onRiderClick }: Props)
                     variant="ghost"
                     size="sm"
                     onClick={() => alert.employeeId && onRiderClick?.(alert.employeeId)}
-                    className="h-auto p-0 text-[10px] font-semibold text-primary hover:underline flex items-center gap-0.5 justify-end"
+                    className="h-auto p-0 text-xs font-semibold text-primary hover:underline flex items-center gap-0.5 justify-end"
                   >
-                    <span>فتح الملف</span>
-                    <ChevronLeft size={12} />
+                    <span>{t('dashAlertOpenProfile')}</span>
+                    {/* Forward chevron: right in LTR, mirrored to the left in RTL. */}
+                    <ChevronRight size={12} className="rtl:rotate-180" aria-hidden />
                   </Button>
                 )}
               </div>

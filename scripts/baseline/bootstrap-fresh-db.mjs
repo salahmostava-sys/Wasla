@@ -12,6 +12,7 @@ import {
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { listPendingLocalMigrations } from '../database/prepush-gate-lib.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BASELINE_DIR = path.join(REPO_ROOT, 'supabase', 'baseline');
@@ -530,7 +531,12 @@ async function main() {
   }
   const keepRunning = args.includes('--keep');
   const skipDocker = args.includes('--skip-docker');
-  const result = await bootstrapFreshDatabase({ keepRunning, skipDocker });
+  const policy = loadPolicy();
+  const extraMigrationFilenames = listPendingLocalMigrations(
+    path.join(REPO_ROOT, policy.migrationsDirectory),
+    policy.immutableThrough,
+  );
+  const result = await bootstrapFreshDatabase({ keepRunning, skipDocker, extraMigrationFilenames });
   if (result.skipped) {
     process.stdout.write(`Baseline bootstrap skipped (${result.reason}).\n`);
     return;

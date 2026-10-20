@@ -14,6 +14,7 @@ import {
   type TierImportColumns,
 } from '@shared/lib/employeeTierExcel';
 import type { AppRow, Employee, TierCreatePayload, TierRow, TierSortField } from '@modules/employees/types/tier.types';
+import { todayISO } from '@shared/lib/formatters';
 
 export const getTierFieldValue = (tier: TierRow, field: TierSortField): unknown => {
   return (tier as Record<string, unknown>)[field];
@@ -101,7 +102,7 @@ function validateTierImportRow(context: TierImportRowContext): ValidatedTierRow 
       delivery_status: parseTierDeliveryStatus(row.delivery_status),
       app_ids: mapPlatformNamesToIds(platformNames, context.apps),
       notes: toCellText(row.notes).trim() || null,
-      start_date: new Date().toISOString().slice(0, 10),
+      start_date: todayISO(),
     },
   };
 }

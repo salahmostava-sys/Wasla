@@ -5,9 +5,9 @@ export function UserStatusBadge({ isActive, t }: Readonly<{ isActive: boolean; t
   return (
     <span className={cn(
       'inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium',
-      isActive ? 'bg-green-500/10 text-green-700' : 'bg-destructive/10 text-destructive',
+      isActive ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive',
     )}>
-      <span className={cn('h-2 w-2 rounded-full', isActive ? 'bg-green-500' : 'bg-destructive')} />
+      <span className={cn('h-2 w-2 rounded-full', isActive ? 'bg-success' : 'bg-destructive')} />
       {isActive ? t('active') : t('inactive')}
     </span>
   );

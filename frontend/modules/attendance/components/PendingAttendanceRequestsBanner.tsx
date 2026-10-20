@@ -11,6 +11,8 @@ import {
   ExternalLink,
   Sparkles,
   RefreshCw,
+  PenLine,
+  AlertTriangle,
 } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Badge } from '@shared/components/ui/badge';
@@ -38,6 +40,8 @@ import {
   type TelegramRiderRequestItem,
 } from '@services/telegramService';
 import { getErrorMessage } from '@services/serviceError';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
+import { Skeleton } from '@shared/components/ui/skeleton';
 
 interface Props {
   canEdit: boolean;
@@ -184,7 +188,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
           title: t('attendanceApprovePartialTitle', { success: successCount, total: requests.length }),
           description: t('attendanceApprovePartialDescription', {
             count: failures.length,
-            names: new Intl.ListFormat(lang === 'ar' ? 'ar-SA' : 'en-US').format(
+            names: new Intl.ListFormat(lang === 'ar' ? ARABIC_LOCALE : 'en-US').format(
               failures.map((failure) => failure.riderName),
             ),
           }),
@@ -312,14 +316,14 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                 const isResolving = resolvingId === req.id;
                 const riderName = req.employees?.name ?? t('attendanceUnspecifiedRider');
                 const timeStr = req.created_at
-                  ? new Date(req.created_at).toLocaleTimeString(lang === 'ar' ? 'ar-SA' : 'en-US', { hour: '2-digit', minute: '2-digit' })
+                  ? new Date(req.created_at).toLocaleTimeString(lang === 'ar' ? ARABIC_LOCALE : 'en-US', { hour: '2-digit', minute: '2-digit' })
                   : '';
                 const dateStr = req.requested_date || (req.created_at ? req.created_at.slice(0, 10) : '');
 
                 return (
                   <div
                     key={req.id}
-                    className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-3 shadow-xs hover:border-amber-500/40 transition-colors gap-2.5"
+                    className="flex flex-col justify-between rounded-xl border border-border/70 bg-card p-3 shadow-xs hover:border-warning/40 transition-colors gap-2.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -330,7 +334,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                           <h4 className="text-xs font-bold text-foreground truncate" title={riderName}>
                             {riderName}
                           </h4>
-                          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground mt-0.5">
+                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
                             <Clock size={11} />
                             <span>{timeStr}</span>
                             <span>•</span>
@@ -340,24 +344,24 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                       </div>
 
                       {req.request_type === 'check_in' && (
-                        <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] shrink-0">
-                          {t('attendanceCheckIn')} 🟢
+                        <Badge className="bg-success/10 text-success text-xs shrink-0">
+                          <span className="inline-block size-2 rounded-full bg-success me-1" aria-hidden="true" />{t('attendanceCheckIn')}
                         </Badge>
                       )}
                       {req.request_type === 'check_out' && (
-                        <Badge className="bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 text-[10px] shrink-0">
-                          {t('attendanceCheckOut')} 🔴
+                        <Badge className="bg-destructive/10 text-destructive text-xs shrink-0">
+                          <span className="inline-block size-2 rounded-full bg-destructive me-1" aria-hidden="true" />{t('attendanceCheckOut')}
                         </Badge>
                       )}
                       {req.request_type === 'attendance_correction' && (
-                        <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 text-[10px] shrink-0">
-                          {t('attendanceCorrection')} ✍️
+                        <Badge className="bg-info/10 text-info text-xs shrink-0">
+                          <PenLine size={12} className="me-1 inline" aria-hidden="true" />{t('attendanceCorrection')}
                         </Badge>
                       )}
                     </div>
 
                     {req.description && (
-                      <p className="text-[11px] text-muted-foreground bg-muted/30 p-1.5 px-2 rounded-md line-clamp-2">
+                      <p className="text-xs text-muted-foreground bg-muted/30 p-1.5 px-2 rounded-md line-clamp-2">
                         {req.description}
                       </p>
                     )}
@@ -369,13 +373,13 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                           size="sm"
                           aria-label={t('attendanceViewPhoto')}
                           onClick={() => handleOpenPhoto(req.id, riderName)}
-                          className="h-7 px-2 text-[11px] font-semibold gap-1 text-amber-700 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20"
+                          className="h-7 px-2 text-xs font-semibold gap-1 text-foreground bg-warning/10 hover:bg-warning/20"
                         >
                           <ImageIcon size={12} />
-                          <span>{t('attendanceViewPhoto')} 📷</span>
+                          <span>{t('attendanceViewPhoto')}</span>
                         </Button>
                       ) : (
-                        <span className="text-[10px] text-muted-foreground italic">{t('attendanceWithoutPhoto')}</span>
+                        <span className="text-xs text-muted-foreground italic">{t('attendanceWithoutPhoto')}</span>
                       )}
 
                       {canEdit && (
@@ -385,7 +389,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                             size="sm"
                             disabled={isResolving || approvingAll}
                             onClick={() => handleResolve(req.id, 'approve')}
-                            className="h-7 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold gap-1"
+                            className="h-7 px-2.5 bg-success hover:bg-success/90 text-success-foreground text-xs font-bold gap-1"
                           >
                             {isResolving ? <Loader2 size={11} className="animate-spin" /> : <Check size={12} />}
                             <span>{t('attendanceApproveAction')}</span>
@@ -415,7 +419,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
                 type="button"
                 onClick={handleApproveAll}
                 disabled={approvingAll || loading}
-                className="w-full gap-2 bg-emerald-600 text-white hover:bg-emerald-700"
+                className="w-full gap-2 bg-success text-success-foreground hover:bg-success/90"
               >
                 {approvingAll ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
                 {t('attendanceApproveAllCount', { count: requests.length })}
@@ -430,7 +434,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
         <DialogContent className="max-w-md p-4">
           <DialogHeader>
             <DialogTitle className="text-sm font-bold flex items-center gap-2">
-              <Camera size={16} className="text-amber-500" />
+              <Camera size={16} className="text-warning" />
               <span>{t('attendanceProofTitle', { name: activeRiderName })}</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -440,9 +444,9 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
 
           <div className="flex items-center justify-center min-h-[260px] max-h-[420px] rounded-xl overflow-hidden bg-muted/40 border border-border/60 relative">
             {photoLoading && (
-              <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                <Loader2 size={24} className="animate-spin text-primary" />
-                <span className="text-xs">{t('attendancePhotoLoading')}</span>
+              <div role="status" aria-busy="true" className="absolute inset-0">
+                <span className="sr-only">{t('attendancePhotoLoading')}</span>
+                <Skeleton className="h-full w-full rounded-none" />
               </div>
             )}
 
@@ -456,7 +460,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
 
             {!photoLoading && !activePhotoUrl && (
               <div className="text-center p-4 text-xs text-muted-foreground">
-                ⚠️ {t('attendancePhotoUnavailable')}
+                <AlertTriangle size={14} className="me-1 inline text-warning" aria-hidden="true" />{t('attendancePhotoUnavailable')}
               </div>
             )}
           </div>

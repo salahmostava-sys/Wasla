@@ -17,6 +17,7 @@ import type { QiwaComponents } from '@modules/salaries/lib/qiwaContract';
 import type { MergedPdfComputed, SalaryRow } from '@modules/salaries/types/salary.types';
 import { logError } from '@shared/lib/logger';
 import type { toast as sonnerToast } from '@shared/components/ui/sonner';
+import { tl as tlNow } from '@app/i18n/literals';
 
 export type WpsFormat = 'mudad' | 'bank';
 
@@ -112,7 +113,7 @@ export function useWpsExport({ filtered, computeRow, selectedMonth, companyName,
       setPreview(buildWpsExport(inputs));
     } catch (err: unknown) {
       logError('[WPS] preview failed', err);
-      toast.error('تعذّر تجهيز معاينة حماية الأجور');
+      toast.error(tlNow('تعذّر تجهيز معاينة حماية الأجور'));
       setDialogOpen(false);
     } finally {
       setPreviewLoading(false);
@@ -124,8 +125,8 @@ export function useWpsExport({ filtered, computeRow, selectedMonth, companyName,
       if (!preview) return;
       // Fail closed: never export while any employee is missing Qiwa contract data.
       if (!canExportWps(preview)) {
-        toast.error('لا يمكن إنشاء ملف حماية الأجور.', {
-          description: `بيانات عقد قوى غير مكتملة لعدد ${preview.blocked.length} موظفين.`,
+        toast.error(tlNow('لا يمكن إنشاء ملف حماية الأجور.'), {
+          description: tlNow('بيانات عقد قوى غير مكتملة لعدد {{count}} موظفين.', { count: preview.blocked.length }),
         });
         return;
       }
@@ -140,11 +141,11 @@ export function useWpsExport({ filtered, computeRow, selectedMonth, companyName,
           const est = establishment ?? toEstablishment(null, companyName);
           await downloadAoaWorkbook(toBankWpsAoa(rows, est, selectedMonth), { sheetName: 'WPS', fileName: `WPS_Bank_${selectedMonth}.xlsx` });
         }
-        toast.success('تم تصدير ملف حماية الأجور', { description: `${rows.length} موظف` });
+        toast.success(tlNow('تم تصدير ملف حماية الأجور'), { description: tlNow('{{rowsCount}} موظف', { rowsCount: rows.length }) });
         setDialogOpen(false);
       } catch (err: unknown) {
         logError('[WPS] download failed', err);
-        toast.error('تعذّر تصدير ملف حماية الأجور');
+        toast.error(tlNow('تعذّر تصدير ملف حماية الأجور'));
       } finally {
         setDownloading(false);
       }

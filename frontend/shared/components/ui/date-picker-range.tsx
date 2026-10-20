@@ -202,7 +202,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
       data-testid="date-range-calendar"
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
-        "w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-border bg-popover p-3 font-sans text-popover-foreground shadow-lg select-none focus:outline-hidden",
+        "w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-border bg-popover p-3 font-sans text-popover-foreground shadow-lg select-none focus:outline-hidden",
         className
       )}
       tabIndex={0}
@@ -219,7 +219,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
         >
           {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
-        <span className="text-xs font-bold text-foreground">
+        <span className="text-sm font-bold text-foreground">
           {monthLabel}
         </span>
         <button
@@ -234,7 +234,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
       </div>
 
       {/* Weekday Labels Header */}
-      <div data-testid="date-range-weekdays" className="grid grid-cols-7 text-center text-[11px] font-semibold text-muted-foreground mb-1">
+      <div data-testid="date-range-weekdays" className="grid grid-cols-7 text-center text-xs font-semibold text-muted-foreground mb-1">
         {weekdayNames.map((day) => (
           <div key={day.long} role="columnheader" aria-label={day.long} className="min-w-0 overflow-hidden py-1">
             {day.short}
@@ -338,7 +338,7 @@ function EditableDateBounds({ value, onChange, isAr }: Readonly<{
       {(['start', 'end'] as const).map((bound) => (
         <div key={bound} className="min-w-0">
           <div className="flex min-w-0 items-center gap-1">
-            <label htmlFor={`${id}-${bound}`} className="shrink-0 text-xs font-medium">
+            <label id={`${id}-${bound}-label`} htmlFor={`${id}-${bound}`} className="shrink-0 text-xs font-medium">
               {bound === 'start' ? (isAr ? 'من' : 'From') : (isAr ? 'إلى' : 'To')}
             </label>
             <input
@@ -460,11 +460,11 @@ export function DateRangePickerPopover({
             <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs font-medium">
               <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
                 <span>{isAr ? 'من' : 'From'}</span>
-                <bdi dir="ltr" className="font-mono text-[11px] tabular-nums sm:text-xs">{value.start || '—'}</bdi>
+                <bdi dir="ltr" className="font-mono text-xs tabular-nums sm:text-xs">{value.start || '—'}</bdi>
               </span>
               <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
                 <span>{isAr ? 'إلى' : 'To'}</span>
-                <bdi dir="ltr" className="font-mono text-[11px] tabular-nums sm:text-xs">{value.end || '—'}</bdi>
+                <bdi dir="ltr" className="font-mono text-xs tabular-nums sm:text-xs">{value.end || '—'}</bdi>
               </span>
             </span>
           ) : <span className="min-w-0 flex-1 truncate text-xs font-medium">{placeholder}</span>)}

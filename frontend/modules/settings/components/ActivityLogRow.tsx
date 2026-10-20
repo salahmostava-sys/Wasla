@@ -17,6 +17,7 @@ import {
   payloadEntries,
   resolveUserLabel,
 } from '@modules/settings/lib/activityLog';
+import { useTl } from '@app/i18n/literals';
 
 type ActivityLogRowProps = {
   log: AuditLog;
@@ -38,7 +39,7 @@ export function ActivityLogRow({ log, referenceLabels, expanded, onToggle }: Act
           <p className="text-xs font-medium text-foreground" dir="ltr">
             {format(new Date(log.created_at), 'yyyy-MM-dd')}
           </p>
-          <p className="text-[10px] text-muted-foreground" dir="ltr">
+          <p className="text-xs text-muted-foreground" dir="ltr">
             {format(new Date(log.created_at), 'HH:mm:ss')}
           </p>
         </td>
@@ -51,7 +52,7 @@ export function ActivityLogRow({ log, referenceLabels, expanded, onToggle }: Act
         {/* Action badge */}
         <td className="min-w-0 md:p-3">
           <span
-            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getActionColor(log.action)}`}
+            className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${getActionColor(log.action)}`}
           >
             {getActionLabel(log.action)}
           </span>
@@ -89,10 +90,11 @@ function getTableLabel(table: string) {
 }
 
 function ActivityLogUser({ log }: Pick<ActivityLogRowProps, 'log'>) {
+  const tl = useTl();
   return log.profile ? (
     /* Known user with profile */
     <div className="flex items-center gap-2">
-      <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-primary/10 text-primary">
+      <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 bg-primary/10 text-primary">
         {avatarChar(log.profile)}
       </div>
       <div className="min-w-0">
@@ -100,7 +102,7 @@ function ActivityLogUser({ log }: Pick<ActivityLogRowProps, 'log'>) {
           {displayName(log.profile)}
         </p>
         {log.profile.email && (
-          <p className="text-[10px] truncate max-w-[120px] text-muted-foreground" dir="ltr">
+          <p className="text-xs truncate max-w-[120px] text-muted-foreground" dir="ltr">
             {log.profile.email}
           </p>
         )}
@@ -113,7 +115,7 @@ function ActivityLogUser({ log }: Pick<ActivityLogRowProps, 'log'>) {
         <User size={12} />
       </div>
       <div>
-        <p className="text-xs text-foreground">مستخدم محذوف</p>
+        <p className="text-xs text-foreground">{tl('مستخدم محذوف')}</p>
         <p className="text-xs font-mono text-muted-foreground">{log.user_id.slice(0, 8)}…</p>
       </div>
     </div>
@@ -123,7 +125,7 @@ function ActivityLogUser({ log }: Pick<ActivityLogRowProps, 'log'>) {
       <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-muted/60 text-muted-foreground">
         <Settings size={12} aria-hidden />
       </div>
-      <span className="text-xs text-muted-foreground">النظام</span>
+      <span className="text-xs text-muted-foreground">{tl('النظام')}</span>
     </div>
   );
 }
@@ -153,6 +155,7 @@ function ActivityLogDetails({
   log,
   referenceLabels,
 }: Pick<ActivityLogRowProps, 'log' | 'referenceLabels'>) {
+  const tl = useTl();
   function renderActivityDetails() {
     return (
       <div className="p-4 border-t border-border">
@@ -161,13 +164,13 @@ function ActivityLogDetails({
           <span className="font-semibold text-foreground">
             {resolveUserLabel(log.profile, log.user_id)}
           </span>
-          <span>قام بـ</span>
+          <span>{tl('قام بـ')}</span>
           <span
-            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getActionColor(log.action)}`}
+            className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold border ${getActionColor(log.action)}`}
           >
             {getActionLabel(log.action)}
           </span>
-          <span>في</span>
+          <span>{tl('في')}</span>
           <span className="font-semibold text-foreground">{getTableLabel(log.table_name)}</span>
           <span className="opacity-50 ms-1" dir="ltr">
             — {format(new Date(log.created_at), 'yyyy-MM-dd HH:mm:ss')}
@@ -180,7 +183,7 @@ function ActivityLogDetails({
 
         {log.record_id && (
           <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3">
-            <p className="text-[10px] text-muted-foreground">معرّف السجل الكامل</p>
+            <p className="text-xs text-muted-foreground">{tl('معرّف السجل الكامل')}</p>
             <p className="mt-1 text-xs font-mono text-foreground break-all" dir="ltr">
               {log.record_id}
             </p>
@@ -203,6 +206,7 @@ function ActivityLogChanges({
   log,
   referenceLabels,
 }: Pick<ActivityLogRowProps, 'log' | 'referenceLabels'>) {
+  const tl = useTl();
   function renderChangedEntries() {
     return (
       <tbody>
@@ -220,7 +224,7 @@ function ActivityLogChanges({
         {changedEntries(log, referenceLabels).length === 0 && (
           <tr>
             <td colSpan={3} className="p-4 text-center text-muted-foreground">
-              لا توجد تغييرات واضحة للعرض.
+              {tl('لا توجد تغييرات واضحة للعرض.')}
             </td>
           </tr>
         )}
@@ -232,9 +236,9 @@ function ActivityLogChanges({
     return (
       <thead className="bg-muted">
         <tr>
-          <th className="p-2 text-start font-semibold">البيان</th>
-          <th className="p-2 text-start font-semibold">قبل التعديل</th>
-          <th className="p-2 text-start font-semibold">بعد التعديل</th>
+          <th className="p-2 text-start font-semibold">{tl('البيان')}</th>
+          <th className="p-2 text-start font-semibold">{tl('قبل التعديل')}</th>
+          <th className="p-2 text-start font-semibold">{tl('بعد التعديل')}</th>
         </tr>
       </thead>
     );
@@ -256,12 +260,13 @@ function ActivityLogPayload({
   log,
   referenceLabels,
 }: Pick<ActivityLogRowProps, 'log' | 'referenceLabels'>) {
+  const tl = useTl();
   return (
     log.action !== 'UPDATE' && (
       <div>
-        <p className="text-[10px] font-semibold mb-1.5 flex items-center gap-1 text-foreground">
+        <p className="text-xs font-semibold mb-1.5 flex items-center gap-1 text-foreground">
           <span className={log.action === 'DELETE' ? 'text-destructive' : 'text-primary'}>●</span>
-          {log.action === 'DELETE' ? 'البيانات التي تم حذفها' : 'تفاصيل العملية كاملة'}
+          {log.action === 'DELETE' ? tl('البيانات التي تم حذفها') : tl('تفاصيل العملية كاملة')}
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {payloadEntries(log, referenceLabels).map((entry) => (
@@ -269,7 +274,7 @@ function ActivityLogPayload({
               key={entry.key}
               className="min-w-0 rounded-lg border border-border bg-muted/40 p-3"
             >
-              <p className="text-[10px] text-muted-foreground">{entry.label}</p>
+              <p className="text-xs text-muted-foreground">{entry.label}</p>
               <p
                 className="mt-1 text-xs font-medium text-foreground whitespace-pre-wrap break-all"
                 dir="auto"
@@ -280,7 +285,7 @@ function ActivityLogPayload({
           ))}
           {payloadEntries(log, referenceLabels).length === 0 && (
             <p className="text-xs text-muted-foreground">
-              لا توجد بيانات إضافية مسجلة لهذه العملية.
+              {tl('لا توجد بيانات إضافية مسجلة لهذه العملية.')}
             </p>
           )}
         </div>
@@ -294,6 +299,7 @@ function ActivityLogToggle({
   expanded,
   onToggle,
 }: Pick<ActivityLogRowProps, 'log' | 'expanded' | 'onToggle'>) {
+  const tl = useTl();
   return (
     hasPayload(log) && (
       <Button
@@ -306,7 +312,7 @@ function ActivityLogToggle({
         aria-controls={`activity-log-details-${log.id}`}
       >
         <Eye size={13} />
-        {expanded ? 'إخفاء' : 'عرض الكل'}
+        {expanded ? tl('إخفاء') : tl('عرض الكل')}
         {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
       </Button>
     )

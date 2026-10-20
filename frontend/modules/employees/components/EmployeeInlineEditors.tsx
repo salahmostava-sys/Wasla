@@ -309,7 +309,7 @@ export function InlineMultiSelectEditor({
     <InlineEditorPopover open={open} setOpen={setOpen} saving={saving} renderDisplay={renderDisplay} widthClass="w-52 p-2">
       <div className="space-y-1.5">
         {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-        <div className="flex items-center justify-between px-1 pb-1 border-b border-border/40 text-[11px] font-medium text-muted-foreground">
+        <div className="flex items-center justify-between px-1 pb-1 border-b border-border/40 text-xs font-medium text-muted-foreground">
           <span>{label ?? t('cities')} ({selectedValues.size})</span>
           {selectedValues.size > 0 && (
             <Button
@@ -318,7 +318,7 @@ export function InlineMultiSelectEditor({
               type="button"
               onClick={() => setSelectedValues(new Set())}
               disabled={saving}
-              className="h-11 px-2 text-[11px] text-muted-foreground hover:text-destructive hover:bg-transparent sm:h-5"
+              className="h-11 px-2 text-xs text-muted-foreground hover:text-destructive hover:bg-transparent sm:h-5"
             >
               {t('clear')}
             </Button>

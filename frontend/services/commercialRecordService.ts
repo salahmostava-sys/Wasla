@@ -1,8 +1,10 @@
 import { supabase } from '@services/supabase/client';
 import { ServiceError, toServiceError } from '@services/serviceError';
+import { tlKey } from '@app/i18n/literals';
 
-export const COMMERCIAL_RECORDS_MIGRATION_REQUIRED_MESSAGE =
-  'يلزم تطبيق migration السجلات التجارية أولاً حتى يمكن إدارة السجلات من الواجهة.';
+export const COMMERCIAL_RECORDS_MIGRATION_REQUIRED_MESSAGE = tlKey(
+  'يلزم تطبيق migration السجلات التجارية أولاً حتى يمكن إدارة السجلات من الواجهة.',
+);
 
 export type CommercialRecordItem = {
   id: string | null;

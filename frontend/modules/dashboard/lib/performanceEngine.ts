@@ -16,6 +16,7 @@ import type {
   PerformanceRankingEntry,
   RiderProfilePerformanceResponse,
 } from '@services/performanceService';
+import { tl } from '@app/i18n/literals';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -98,22 +99,22 @@ const SCORE_WEIGHTS = {
  */
 function computeGrowthRate(current: number, previous: number): GrowthResult {
   if (previous <= 0 && current <= 0) {
-    return { rate: 0, direction: '→', label: 'لا يوجد بيانات سابقة' };
+    return { rate: 0, direction: '→', label: tl('لا يوجد بيانات سابقة') };
   }
   if (previous <= 0) {
-    return { rate: 100, direction: '↑', label: 'جديد هذا الشهر' };
+    return { rate: 100, direction: '↑', label: tl('جديد هذا الشهر') };
   }
 
   const rate = ((current - previous) / previous) * 100;
   const rounded = Math.round(rate * 10) / 10;
 
   if (rounded > 2) {
-    return { rate: rounded, direction: '↑', label: `تحسّن ${rounded}%` };
+    return { rate: rounded, direction: '↑', label: tl('تحسّن {{rounded}}%', { rounded }) };
   }
   if (rounded < -2) {
-    return { rate: rounded, direction: '↓', label: `انخفاض ${Math.abs(rounded)}%` };
+    return { rate: rounded, direction: '↓', label: tl('انخفاض {{rounded}}%', { rounded: Math.abs(rounded) }) };
   }
-  return { rate: rounded, direction: '→', label: 'مستقر' };
+  return { rate: rounded, direction: '→', label: tl('مستقر') };
 }
 
 /**
@@ -186,10 +187,23 @@ export function classifyPerformance(score: number): PerformanceTier {
  */
 export function tierLabel(tier: PerformanceTier): string {
   switch (tier) {
-    case 'excellent': return 'ممتاز';
-    case 'good': return 'جيد';
-    case 'average': return 'متوسط';
-    case 'weak': return 'ضعيف';
+    case 'excellent': return tl('ممتاز');
+    case 'good': return tl('جيد');
+    case 'average': return tl('متوسط');
+    case 'weak': return tl('ضعيف');
+  }
+}
+
+/**
+ * Design-token tone for a performance tier: one semantic colour per grade
+ * (DESIGN.md §2), and the dark-mode pair comes from the token itself.
+ */
+export function tierTone(tier: PerformanceTier): 'success' | 'primary' | 'warning' | 'destructive' {
+  switch (tier) {
+    case 'excellent': return 'success';
+    case 'good': return 'primary';
+    case 'average': return 'warning';
+    case 'weak': return 'destructive';
   }
 }
 
@@ -198,10 +212,10 @@ export function tierLabel(tier: PerformanceTier): string {
  */
 export function tierColorClass(tier: PerformanceTier): string {
   switch (tier) {
-    case 'excellent': return 'text-emerald-600 dark:text-emerald-400';
-    case 'good': return 'text-blue-600 dark:text-blue-400';
-    case 'average': return 'text-amber-600 dark:text-amber-400';
-    case 'weak': return 'text-rose-600 dark:text-rose-400';
+    case 'excellent': return 'text-success';
+    case 'good': return 'text-primary';
+    case 'average': return 'text-warning';
+    case 'weak': return 'text-destructive';
   }
 }
 
@@ -210,10 +224,10 @@ export function tierColorClass(tier: PerformanceTier): string {
  */
 export function tierBgClass(tier: PerformanceTier): string {
   switch (tier) {
-    case 'excellent': return 'bg-emerald-50 dark:bg-emerald-950/40';
-    case 'good': return 'bg-blue-50 dark:bg-blue-950/40';
-    case 'average': return 'bg-amber-50 dark:bg-amber-950/40';
-    case 'weak': return 'bg-rose-50 dark:bg-rose-950/40';
+    case 'excellent': return 'bg-success/10';
+    case 'good': return 'bg-primary/10';
+    case 'average': return 'bg-warning/10';
+    case 'weak': return 'bg-destructive/10';
   }
 }
 
@@ -536,11 +550,11 @@ function getWeekIndex(dayNum: number): number {
 
 function groupOrdersByWeek(dailyTrend: Array<{ date: string; orders: number }>) {
   const weeksData = [
-    { weekNumber: 1, label: 'الأسبوع الأول', dayRangeLabel: '1 - 7', ordersList: [] as number[] },
-    { weekNumber: 2, label: 'الأسبوع الثاني', dayRangeLabel: '8 - 14', ordersList: [] as number[] },
-    { weekNumber: 3, label: 'الأسبوع الثالث', dayRangeLabel: '15 - 21', ordersList: [] as number[] },
-    { weekNumber: 4, label: 'الأسبوع الرابع', dayRangeLabel: '22 - 28', ordersList: [] as number[] },
-    { weekNumber: 5, label: 'الأسبوع الخامس', dayRangeLabel: '29 - النهاية', ordersList: [] as number[] },
+    { weekNumber: 1, label: tl('الأسبوع الأول'), dayRangeLabel: '1 - 7', ordersList: [] as number[] },
+    { weekNumber: 2, label: tl('الأسبوع الثاني'), dayRangeLabel: '8 - 14', ordersList: [] as number[] },
+    { weekNumber: 3, label: tl('الأسبوع الثالث'), dayRangeLabel: '15 - 21', ordersList: [] as number[] },
+    { weekNumber: 4, label: tl('الأسبوع الرابع'), dayRangeLabel: '22 - 28', ordersList: [] as number[] },
+    { weekNumber: 5, label: tl('الأسبوع الخامس'), dayRangeLabel: '29 - النهاية', ordersList: [] as number[] },
   ];
 
   for (const item of dailyTrend) {

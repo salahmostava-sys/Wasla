@@ -48,7 +48,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
 
   return (
     <div
-      className="min-h-screen relative"
+      className="min-h-dvh relative"
       dir={isRTL ? 'rtl' : 'ltr'}
       style={{ background: 'var(--ds-canvas)', '--app-sidebar-width': sidebarWidth } as CSSProperties}
     >

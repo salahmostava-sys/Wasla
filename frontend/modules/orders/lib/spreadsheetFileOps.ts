@@ -23,16 +23,17 @@ import {
 } from '@modules/orders/lib/spreadsheetImportModel';
 import { ImportFactory } from '@modules/orders/lib/import/importFactory';
 import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
-import { printInIframe } from '@shared/lib/printing';
+import { printInIframe, buildPrintCss } from '@shared/lib/printing';
 import { matchEmployeeNames, type UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import {
   buildDailyAppReportRows,
   getDailyAppReportName,
 } from '@modules/orders/lib/dailyAppReportModel';
+import { tl } from '@app/i18n/literals';
 
 function formatTargetExpectation(expected: boolean | null, projectedTotal: number | null): string {
   if (expected === null) return '—';
-  const label = expected ? 'متوقع' : 'غير متوقع';
+  const label = expected ? tl('متوقع') : tl('غير متوقع');
   return `${label} (${projectedTotal})`;
 }
 
@@ -107,17 +108,17 @@ function applyMatrixMappingAndNotify(params: {
     : 'التوزيع الذكي حسب تعيين الموظف';
 
   if (errors.length > 0) {
-    toast.warning(`تم الاستيراد مع تحذيرات`, {
-      description: `✅ نجح: ${imported} إدخال | ⚠️ تخطي: ${skipped} صف\n${errors.slice(0, 5).join('\n')}` + (errors.length > 5 ? `\n... و${errors.length - 5} أخطاء أخرى` : ''),
+    toast.warning(tl('تم الاستيراد مع تحذيرات'), {
+      description: `نجح: ${imported} إدخال | تخطي: ${skipped} صف\n${errors.slice(0, 5).join('\n')}` + (errors.length > 5 ? `\n... و${errors.length - 5} أخطاء أخرى` : ''),
       duration: 10000,
     });
   } else if (isClearAll) {
     toast.success(TOAST_SUCCESS_OPERATION, {
-      description: `تم مسح جميع طلبات الشهر - ${monthLabel(0, 0)}`
+      description: tl('تم مسح جميع طلبات الشهر - {{value}}', { value: monthLabel(0, 0) })
     });
   } else {
     toast.success(TOAST_SUCCESS_ACTION, {
-      description: `تم استيراد ${imported} إدخال إلى ${appName}`
+      description: tl('تم استيراد {{imported}} إدخال إلى {{appName}}', { imported, appName })
     });
   }
 
@@ -165,7 +166,7 @@ export async function exportDailyAppReportExcel(params: {
     year, month, startDay, endDay,
   });
 
-  const titleText = `تقرير تطبيق ${appName} من يوم ${startDay} إلى ${endDay} (${year}-${String(month).padStart(2, '0')})`;
+  const titleText = tl('تقرير تطبيق {{appName}} من يوم {{startDay}} إلى {{endDay}} ({{year}}-{{value}})', { appName, startDay, endDay, year, value: String(month).padStart(2, '0') });
   
   const rows: Array<Array<string | number>> = [
     [titleText],
@@ -211,20 +212,11 @@ export async function printDailyAppReportTable(params: {
     year, month, startDay, endDay,
   });
 
-  const titleText = `تقرير تطبيق ${appName} من يوم ${startDay} إلى ${endDay} (${year}-${String(month).padStart(2, '0')})`;
+  const titleText = tl('تقرير تطبيق {{appName}} من يوم {{startDay}} إلى {{endDay}} ({{year}}-{{value}})', { appName, startDay, endDay, year, value: String(month).padStart(2, '0') });
 
   printInIframe({
     title: titleText,
-    css: `
-    body { font-family: 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif; padding: 20px; }
-    h1 { text-align: center; margin-bottom: 20px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-    th, td { border: 1px solid #ccc; padding: 8px; text-align: right; }
-    th { background-color: #f1f5f9; }
-    @media print {
-      button { display: none; }
-    }
-  `,
+    css: buildPrintCss({ extra: 'body{padding:20px} th,td{border:1px solid #cbd5e1} @media print{button{display:none}}' }),
     printDelayMs: 500,
     render: (doc) => {
       const body = doc.body;
@@ -287,8 +279,8 @@ export async function runSpreadsheetImport(params: {
   try {
     // التحقق من نوع الملف
     if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
-      toast.error('نوع الملف غير صحيح', {
-        description: 'يرجى رفع ملف Excel بصيغة .xlsx أو .xls فقط'
+      toast.error(tl('نوع الملف غير صحيح'), {
+        description: tl('يرجى رفع ملف Excel بصيغة .xlsx أو .xls فقط')
       });
       return null;
     }
@@ -297,13 +289,13 @@ export async function runSpreadsheetImport(params: {
     try {
       matrix = await readExcelMatrix(await file.arrayBuffer());
     } catch {
-      toast.error('ملف غير صالح', { description: 'تعذر قراءة ملف Excel' });
+      toast.error(tl('ملف غير صالح'), { description: tl('تعذر قراءة ملف Excel') });
       return null;
     }
 
     if (matrix.length < 2) {
-      toast.error('ملف فارغ', {
-        description: 'الملف لا يحتوي على بيانات. يجب أن يحتوي على صف العناوين وصف واحد على الأقل من البيانات'
+      toast.error(tl('ملف فارغ'), {
+        description: tl('الملف لا يحتوي على بيانات. يجب أن يحتوي على صف العناوين وصف واحد على الأقل من البيانات')
       });
       return null;
     }
@@ -313,8 +305,8 @@ export async function runSpreadsheetImport(params: {
     const strategy = ImportFactory.detectStrategy(actualHeaders);
 
     if (!strategy) {
-      toast.error('هيكل الملف غير صحيح', {
-        description: `لم يتم التعرف على التنسيق. استخدم تنسيق الشبكة (المندوب + الأيام) أو تنسيق القائمة الطولية (الاسم، اليوم، العدد).`
+      toast.error(tl('هيكل الملف غير صحيح'), {
+        description: tl('لم يتم التعرف على التنسيق. استخدم تنسيق الشبكة (المندوب + الأيام) أو تنسيق القائمة الطولية (الاسم، اليوم، العدد).')
       });
       return null;
     }
@@ -327,8 +319,8 @@ export async function runSpreadsheetImport(params: {
     }).filter(item => item.name);
 
     if (importedNames.length === 0) {
-      toast.error('لا توجد بيانات للاستيراد', {
-        description: 'الملف لا يحتوي على أسماء موظفين في العمود الأول'
+      toast.error(tl('لا توجد بيانات للاستيراد'), {
+        description: tl('الملف لا يحتوي على أسماء موظفين في العمود الأول')
       });
       return null;
     }
@@ -380,9 +372,9 @@ export async function runSpreadsheetImport(params: {
     });
   } catch (err) {
     logError('[Orders] import spreadsheet failed', err);
-    const errorMsg = getErrorMessage(err, 'خطأ غير معروف');
-    toast.error('فشل استيراد الملف', {
-      description: `حدث خطأ أثناء قراءة الملف: ${errorMsg}`
+    const errorMsg = getErrorMessage(err, tl('خطأ غير معروف'));
+    toast.error(tl('فشل استيراد الملف'), {
+      description: tl('حدث خطأ أثناء قراءة الملف: {{errorMsg}}', { errorMsg })
     });
     return null;
   }
@@ -412,8 +404,8 @@ export function printSpreadsheetTable(params: {
   const { tableEl, year, month, filteredEmployeeCount } = params;
   if (!tableEl) return;
   printInIframe({
-    title: `طلبات ${month}/${year}`,
-    css: '*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Tajawal","IBM Plex Sans Arabic",sans-serif;font-size:10px;direction:rtl;color:#061735;background:#fff}h2{text-align:center;margin-bottom:8px;font-size:14px}p.sub{text-align:center;color:#061735;font-size:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse}th{background:#1f54ad;color:#fff;padding:5px 6px;text-align:right;font-size:9px;white-space:nowrap}td{padding:4px 6px;border-bottom:1px solid #e0e0e0;text-align:right;white-space:nowrap}tr:nth-child(even) td{background:#f9f9f9}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}',
+    title: tl('طلبات {{month}}/{{year}}', { month, year }),
+    css: buildPrintCss({ dense: true }),
     render: (doc) => {
       const title = doc.createElement('h2');
       title.textContent = `طلبات شهر ${month}/${year}`;
@@ -443,19 +435,19 @@ function buildRows(
     const day = Number.parseInt(dayStr, 10);
 
     if (!empId || !appId || !dayStr) {
-      invalidRows.push(`مفتاح غير صحيح: ${key}`);
+      invalidRows.push(tl('مفتاح غير صحيح: {{key}}', { key }));
       return;
     }
 
     const rowIdentity = `${employeeNames.get(empId) ?? empId} - ${appNames.get(appId) ?? appId}`;
 
     if (Number.isNaN(day) || day < 1 || day > days) {
-      invalidRows.push(`${rowIdentity}: يوم غير صحيح (${dayStr})`);
+      invalidRows.push(tl('{{rowIdentity}}: يوم غير صحيح ({{dayStr}})', { rowIdentity, dayStr }));
       return;
     }
 
     if (count <= 0 || count > MAX_ORDERS_PER_CELL) {
-      invalidRows.push(`${rowIdentity} - ${dateStr(year, month, day)}: عدد طلبات غير صحيح (${count})`);
+      invalidRows.push(tl('{{rowIdentity}} - {{year}}: عدد طلبات غير صحيح ({{count}})', { rowIdentity, year: dateStr(year, month, day), count }));
       return;
     }
 
@@ -503,8 +495,8 @@ export async function saveSpreadsheetMonth(params: {
 }): Promise<boolean> {
   const { isMonthLocked, year, month, days, data, originalData, setSaving, employees, apps, saveMeta: _saveMeta } = params;
   if (isMonthLocked) {
-    toast.error('الشهر مقفل', {
-      description: 'لا يمكن حفظ التغييرات في شهر مقفل'
+    toast.error(tl('الشهر مقفل'), {
+      description: tl('لا يمكن حفظ التغييرات في شهر مقفل')
     });
     return false;
   }
@@ -520,14 +512,14 @@ export async function saveSpreadsheetMonth(params: {
 
   if (invalidRows.length > 0) {
     logger.warn('تم تجاهل بيانات غير صحيحة', { meta: { invalidRows } });
-    toast.warning('تم تجاهل بعض البيانات قبل الحفظ', {
+    toast.warning(tl('تم تجاهل بعض البيانات قبل الحفظ'), {
       description: summarizeMessages(invalidRows)
     });
   }
 
   if (rows.length === 0 && !isClearingMonth) {
-    toast.error('لا توجد بيانات للحفظ', {
-      description: 'لم يتم العثور على أي طلبات صحيحة للحفظ'
+    toast.error(tl('لا توجد بيانات للحفظ'), {
+      description: tl('لم يتم العثور على أي طلبات صحيحة للحفظ')
     });
     setSaving(false);
     return false;
@@ -553,8 +545,8 @@ export async function saveSpreadsheetMonth(params: {
       const failedMessages = failed.map((failure) => (
         `${buildOrderIdentityLabel(failure.row, employeeNames, appNames)}: ${failure.error}`
       ));
-      toast.error('حفظ جزئي', {
-        description: `تم حفظ ${saved} إدخال بنجاح، وتعذر حفظ ${failed.length} إدخال. ${summarizeMessages(failedMessages)}`
+      toast.error(tl('حفظ جزئي'), {
+        description: tl('تم حفظ {{saved}} إدخال بنجاح، وتعذر حفظ {{failedCount}} إدخال. {{failedMessages}}', { saved, failedCount: failed.length, failedMessages: summarizeMessages(failedMessages) })
       });
     } else {
       let desc = `تم حفظ ${saved} إدخال`;
@@ -566,9 +558,9 @@ export async function saveSpreadsheetMonth(params: {
     }
     return isClearingMonth || saved > 0 || deletedCount > 0;
   } catch (e: unknown) {
-    const errorMsg = getErrorMessage(e, 'خطأ غير معروف');
-    toast.error('فشل عملية الحفظ', {
-      description: `حدث خطأ: ${errorMsg}`
+    const errorMsg = getErrorMessage(e, tl('خطأ غير معروف'));
+    toast.error(tl('فشل عملية الحفظ'), {
+      description: tl('حدث خطأ: {{errorMsg}}', { errorMsg })
     });
     logError('Orders.handleSave', e);
     return false;

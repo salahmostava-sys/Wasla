@@ -58,22 +58,22 @@ export function OfflineIndicator() {
       role="alert"
       aria-live="assertive"
       className={cn(
-        'offline-banner fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-2 text-center text-xs font-semibold shadow-card transition-all duration-500 ease-out',
+        'offline-banner fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 px-4 py-2 text-center text-sm font-semibold shadow-card transition-colors duration-500 ease-out',
         isOffline
           ? 'animate-in slide-in-from-top bg-destructive text-destructive-foreground'
-          : 'animate-in slide-in-from-top bg-emerald-600 text-white',
+          : 'animate-in slide-in-from-top bg-success text-success-foreground',
       )}
     >
       {isOffline ? (
         <>
-          <WifiOff size={14} className="shrink-0 animate-pulse" />
+          <WifiOff size={14} className="shrink-0 motion-safe:animate-pulse" />
           <span>{t('offlineMessage')}</span>
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={handleRetry}
-            className="mr-2 inline-flex items-center gap-1 rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-semibold transition-colors hover:bg-white/30"
+            className="ms-2 inline-flex items-center gap-1 rounded-md bg-white/20 px-2 py-0.5 text-sm font-semibold transition-colors hover:bg-white/30"
           >
             <RefreshCw size={11} />
             {t('retry')}

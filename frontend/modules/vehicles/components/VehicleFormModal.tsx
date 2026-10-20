@@ -144,9 +144,9 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
         <DialogHeader>
           <DialogTitle>{editVehicle ? t("formUiEditVehicle") : t("formUiNewVehicle")}</DialogTitle>
         </DialogHeader>
-        <div className="grid max-h-[70vh] grid-cols-2 gap-3 overflow-y-auto pe-1">
+        <div className="grid max-h-[70vh] grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pe-1">
           <div>
-            <label htmlFor="vehicle-plate-ar" className="mb-1 block text-sm font-medium">{t("formUiPlateAr")}</label>
+            <label id="vehicle-plate-ar-label" htmlFor="vehicle-plate-ar" className="mb-1 block text-sm font-medium">{t("formUiPlateAr")}</label>
             <Input
               id="vehicle-plate-ar"
               value={values.plate_number ?? ''}
@@ -156,7 +156,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             {errors.plate_number?.message && <p className="text-xs text-destructive mt-1">{errors.plate_number.message}</p>}
           </div>
           <div>
-            <label htmlFor="vehicle-plate-en" className="mb-1 block text-sm font-medium">{t("formUiPlateEn")}</label>
+            <label id="vehicle-plate-en-label" htmlFor="vehicle-plate-en" className="mb-1 block text-sm font-medium">{t("formUiPlateEn")}</label>
             <Input
               id="vehicle-plate-en"
               value={values.plate_number_en ?? ''}
@@ -166,7 +166,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-type" className="mb-1 block text-sm font-medium">{t("formUiType")}</label>
+            <label id="vehicle-type-label" htmlFor="vehicle-type" className="mb-1 block text-sm font-medium">{t("formUiType")}</label>
             <Select value={values.type} onValueChange={(value) => setValue('type', value as 'motorcycle' | 'car', { shouldDirty: true })}>
               <SelectTrigger id="vehicle-type"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -176,7 +176,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             </Select>
           </div>
           <div>
-            <label htmlFor="vehicle-status" className="mb-1 block text-sm font-medium">{t("formUiStatus")}</label>
+            <label id="vehicle-status-label" htmlFor="vehicle-status" className="mb-1 block text-sm font-medium">{t("formUiStatus")}</label>
             <Select value={values.status} onValueChange={(value) => setValue('status', value as VehicleStatus, { shouldDirty: true, shouldValidate: true })}>
               <SelectTrigger id="vehicle-status"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -189,13 +189,13 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
 
           {/* حقول الإيجار — تظهر فقط عند اختيار حالة إيجار */}
           {isRental && (
-            <div className="col-span-2 rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-800/50 dark:bg-blue-950/30">
-              <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-blue-400">
+            <div className="col-span-2 rounded-xl border border-info/30 bg-info/60 p-3 ">
+              <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-info ">
                 <Car size={15} aria-hidden /> {t("formUiRentalDetails")}
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="col-span-2">
-                  <label htmlFor="vehicle-rental-lessor" className="mb-1 block text-sm font-medium">
+                  <label id="vehicle-rental-lessor-label" htmlFor="vehicle-rental-lessor" className="mb-1 block text-sm font-medium">
                     {t("formUiLessor")}
                   </label>
                   <Input
@@ -207,7 +207,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                   {errors.rental_lessor_name?.message && <p className="mt-1 text-xs text-destructive">{errors.rental_lessor_name.message}</p>}
                 </div>
                 <div>
-                  <label htmlFor="vehicle-rental-start" className="mb-1 block text-sm font-medium">
+                  <label id="vehicle-rental-start-label" htmlFor="vehicle-rental-start" className="mb-1 block text-sm font-medium">
                     {t("formUiRentalStart")}
                   </label>
                   <Input
@@ -219,7 +219,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                   {errors.rental_start_date?.message && <p className="text-xs text-destructive mt-1">{errors.rental_start_date.message}</p>}
                 </div>
                 <div>
-                  <label htmlFor="vehicle-rental-amount" className="mb-1 block text-sm font-medium">
+                  <label id="vehicle-rental-amount-label" htmlFor="vehicle-rental-amount" className="mb-1 block text-sm font-medium">
                     {t("formUiMonthlyAmount")}
                   </label>
                   <Input
@@ -237,7 +237,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                 </div>
               </div>
               {nextRentalDueDate && (
-                <p className="mt-2 text-xs font-medium text-blue-700 dark:text-blue-300">
+                <p className="mt-2 text-xs font-medium text-info ">
                   {t('formUiNextRentalDue', { date: format(nextRentalDueDate, 'yyyy/MM/dd') })}
                 </p>
               )}
@@ -245,7 +245,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
           )}
 
           <div>
-            <label htmlFor="vehicle-brand" className="mb-1 block text-sm font-medium">{t("formUiBrand")}</label>
+            <label id="vehicle-brand-label" htmlFor="vehicle-brand" className="mb-1 block text-sm font-medium">{t("formUiBrand")}</label>
             <Input
               id="vehicle-brand"
               value={values.brand ?? ''}
@@ -254,7 +254,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-model" className="mb-1 block text-sm font-medium">{t("formUiModel")}</label>
+            <label id="vehicle-model-label" htmlFor="vehicle-model" className="mb-1 block text-sm font-medium">{t("formUiModel")}</label>
             <Input
               id="vehicle-model"
               value={values.model ?? ''}
@@ -263,7 +263,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-year" className="mb-1 block text-sm font-medium">{t("formUiYear")}</label>
+            <label id="vehicle-year-label" htmlFor="vehicle-year" className="mb-1 block text-sm font-medium">{t("formUiYear")}</label>
             <Input
               id="vehicle-year"
               type="number"
@@ -274,7 +274,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             {errors.year?.message && <p className="text-xs text-destructive mt-1">{errors.year.message}</p>}
           </div>
           <div>
-            <label htmlFor="vehicle-serial" className="mb-1 block text-sm font-medium">{t("formUiSerial")}</label>
+            <label id="vehicle-serial-label" htmlFor="vehicle-serial" className="mb-1 block text-sm font-medium">{t("formUiSerial")}</label>
             <Input
               id="vehicle-serial"
               value={values.serial_number ?? ''}
@@ -284,7 +284,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div className="col-span-2">
-            <label htmlFor="vehicle-chassis" className="mb-1 block text-sm font-medium">{t("formUiChassis")}</label>
+            <label id="vehicle-chassis-label" htmlFor="vehicle-chassis" className="mb-1 block text-sm font-medium">{t("formUiChassis")}</label>
             <Input
               id="vehicle-chassis"
               value={values.chassis_number ?? ''}
@@ -294,7 +294,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-insurance-expiry" className="mb-1 block text-sm font-medium">{t("formUiInsuranceExpiry")}</label>
+            <label id="vehicle-insurance-expiry-label" htmlFor="vehicle-insurance-expiry" className="mb-1 block text-sm font-medium">{t("formUiInsuranceExpiry")}</label>
             <Input
               id="vehicle-insurance-expiry"
               type="date"
@@ -303,7 +303,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-registration-expiry" className="mb-1 block text-sm font-medium">{t("formUiRegistrationExpiry")}</label>
+            <label id="vehicle-registration-expiry-label" htmlFor="vehicle-registration-expiry" className="mb-1 block text-sm font-medium">{t("formUiRegistrationExpiry")}</label>
             <Input
               id="vehicle-registration-expiry"
               type="date"
@@ -312,7 +312,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             />
           </div>
           <div>
-            <label htmlFor="vehicle-authorization-expiry" className="mb-1 block text-sm font-medium">{t("formUiAuthorizationExpiry")}</label>
+            <label id="vehicle-authorization-expiry-label" htmlFor="vehicle-authorization-expiry" className="mb-1 block text-sm font-medium">{t("formUiAuthorizationExpiry")}</label>
             <Input
               id="vehicle-authorization-expiry"
               type="date"

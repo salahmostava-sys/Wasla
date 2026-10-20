@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Trash2, UploadCloud, Send, FilterX } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
@@ -23,6 +25,7 @@ import {
 import { buildRentalPlateLookup, matchRentalPlate } from '@modules/violations/lib/rentalPlates';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { violationQueryKeys } from '@shared/lib/queryKeys/violations';
+import { useTl } from '@app/i18n/literals';
 
 const LESSOR_OPTION_VALUE = '__lessor__';
 
@@ -44,10 +47,13 @@ type Props = Readonly<{
  * has no row of its own, so the sentinel is what keeps the two apart.
  */
 export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferred }: Props) {
+  const tl = useTl();
   const queryClient = useQueryClient();
   const { userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deleteIds, setDeleteIds] = useState<string[]>([]);
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [columnFilters, setColumnFilters] = useState(EMPTY_REVIEW_FILTERS);
   const reviewsQuery = useQuery({
@@ -117,8 +123,8 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
     try {
       if (value === LESSOR_OPTION_VALUE) {
         if (!row.rental_lessor_name) {
-          toast.error('لا يمكن التحميل على التأجير', {
-            description: 'المركبة مسجلة إيجار بدون اسم الشركة المأجرة. أضف الاسم في بيانات المركبة أولاً.',
+          toast.error(tl('لا يمكن التحميل على التأجير'), {
+            description: tl('المركبة مسجلة إيجار بدون اسم الشركة المأجرة. أضف الاسم في بيانات المركبة أولاً.'),
           });
           return;
         }
@@ -128,22 +134,23 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
       }
       await refresh();
     } catch (error) {
-      toast.error('تعذّر تحديد المتسبب', { description: getErrorMessage(error) });
+      toast.error(tl('تعذّر تحديد المتسبب'), { description: getErrorMessage(error) });
     }
   };
 
   const deleteRows = async (ids: string[]) => {
-    if (ids.length === 0 || !globalThis.confirm(`حذف ${ids.length} مخالفة من جدول المراجعة؟`)) return;
+    if (ids.length === 0) return;
     setBusy(true);
     try {
       await violationService.deleteViolationReviews(ids);
       setSelectedIds(new Set());
       await refresh();
-      toast.success('تم حذف المخالفات المحددة');
+      toast.success(tl('تم حذف المخالفات المحددة'));
     } catch (error) {
-      toast.error('تعذّر الحذف', { description: getErrorMessage(error) });
+      toast.error(tl('تعذّر الحذف'), { description: getErrorMessage(error) });
     } finally {
       setBusy(false);
+      setDeleteIds([]);
     }
   };
 
@@ -158,9 +165,9 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
       setSelectedIds(new Set());
       await refresh();
       onTransferred();
-      toast.success('تم ترحيل المخالفات المسندة', { description: `${transferred} مخالفة` });
+      toast.success(tl('تم ترحيل المخالفات المسندة'), { description: tl('{{transferred}} مخالفة', { transferred }) });
     } catch (error) {
-      toast.error('تعذّر الترحيل', { description: getErrorMessage(error) });
+      toast.error(tl('تعذّر الترحيل'), { description: getErrorMessage(error) });
     } finally {
       setBusy(false);
     }
@@ -178,31 +185,31 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
   };
 
   return (
-    <section className="overflow-hidden rounded-lg border border-border/70 bg-card" aria-label="جدول مراجعة المخالفات">
+    <section className="overflow-hidden rounded-lg border border-border/70 bg-card" aria-label={tl('جدول مراجعة المخالفات')}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
         <div>
-          <h2 className="font-semibold">مراجعة وإسناد المخالفات</h2>
-          <p className="text-sm text-muted-foreground">يتم ترحيل المخالفات المسندة فقط، وتبقى غير المحسومة هنا.</p>
+          <h2 className="font-semibold">{tl('مراجعة وإسناد المخالفات')}</h2>
+          <p className="text-sm text-muted-foreground">{tl('يتم ترحيل المخالفات المسندة فقط، وتبقى غير المحسومة هنا.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={onImport} disabled={!canEdit}><UploadCloud size={15} /> استيراد Excel</Button>
-          <Button variant="outline" size="sm" onClick={exportRows} disabled={rows.length === 0}><Download size={15} /> تصدير</Button>
-          <Button variant="destructive" size="sm" onClick={() => deleteRows([...selectedIds])} disabled={!canDelete || selectedIds.size === 0 || busy}><Trash2 size={15} /> حذف المحدد ({selectedIds.size})</Button>
-          <Button size="sm" onClick={transferAssigned} disabled={!canEdit || assignedIds.length === 0 || busy}><Send size={15} /> ترحيل المسند ({assignedIds.length})</Button>
+          <Button variant="outline" size="sm" onClick={onImport} disabled={!canEdit}><UploadCloud size={15} />{' '}{tl('استيراد Excel')}</Button>
+          <Button variant="outline" size="sm" onClick={exportRows} disabled={rows.length === 0}><Download size={15} />{' '}{tl('تصدير')}</Button>
+          <Button variant="destructive" size="sm" onClick={() => setDeleteIds([...selectedIds])} disabled={!canDelete || selectedIds.size === 0 || busy}><Trash2 size={15} />{' '}{tl('حذف المحدد ({{size}})', { size: selectedIds.size })}</Button>
+          <Button size="sm" onClick={transferAssigned} disabled={!canEdit || assignedIds.length === 0 || busy}><Send size={15} />{' '}{tl('ترحيل المسند ({{assignedIdsCount}})', { assignedIdsCount: assignedIds.length })}</Button>
         </div>
       </div>
       {hasActiveFilters && (
         <div className="flex items-center justify-between gap-3 border-b px-3 py-1.5 text-xs">
-          <span className="font-medium">{visibleRows.length.toLocaleString('en-US')} من {rows.length.toLocaleString('en-US')} مخالفة</span>
+          <span className="font-medium">{tl('{{value}} من {{value2}} مخالفة', { value: visibleRows.length.toLocaleString('en-US'), value2: rows.length.toLocaleString('en-US') })}</span>
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => setColumnFilters(EMPTY_REVIEW_FILTERS)}>
-            <FilterX size={13} /> مسح فلاتر الأعمدة
+            <FilterX size={13} />{' '}{tl('مسح فلاتر الأعمدة')}
           </Button>
         </div>
       )}
       <div className="max-h-[58vh] overflow-auto">
         <table className="data-table data-table-compact w-full min-w-[1400px]">
           <thead className="sticky top-0 z-20"><tr>
-            <th><Checkbox checked={allSelected} onCheckedChange={(value) => toggleAll(value === true)} aria-label="تحديد كل المخالفات الظاهرة" /></th>
+            <th><Checkbox checked={allSelected} onCheckedChange={(value) => toggleAll(value === true)} aria-label={tl('تحديد كل المخالفات الظاهرة')} /></th>
             {REVIEW_FILTER_COLUMNS.filter((column) => column.key !== 'lessor').map((column) => <th key={column.key}>
               <div className="flex items-center justify-center gap-0.5">
                 <span>{column.label}</span>
@@ -220,9 +227,9 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
             </th>)}
           </tr></thead>
           <tbody>{visibleRows.map((row) => <tr key={row.id}>
-            <td><Checkbox checked={selectedIds.has(row.id)} onCheckedChange={(value) => toggleRow(row.id, value === true)} aria-label={`تحديد المخالفة ${row.violation_number ?? row.id}`} /></td>
+            <td><Checkbox checked={selectedIds.has(row.id)} onCheckedChange={(value) => toggleRow(row.id, value === true)} aria-label={tl('تحديد المخالفة {{value}}', { value: row.violation_number ?? row.id })} /></td>
             <td>{row.violation_number ?? '—'}</td><td>{row.incident_date}</td><td>{row.violation_time ?? '—'}</td>
-            <td>{row.violation_city ?? '—'}</td><td>{Number(row.amount).toLocaleString('en-US')} ر.س</td>
+            <td>{row.violation_city ?? '—'}</td><td>{tl('{{value}} ر.س', { value: Number(row.amount).toLocaleString('en-US') })}</td>
             <td className="max-w-72 truncate" title={row.violation_description ?? ''}>{row.violation_description ?? '—'}</td>
             <td>{row.violation_plate_number ?? '—'}</td><td>{row.violation_vehicle_brand ?? '—'}</td>
             <td><Select
@@ -232,14 +239,14 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
               onValueChange={(value) => setChargedParty(row, value)}
               disabled={!canEdit}
             >
-              <SelectTrigger className="h-8 min-w-52" aria-label={`المتسبب في المخالفة ${row.violation_number ?? row.id}`}><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 min-w-52" aria-label={tl('المتسبب في المخالفة {{value}}', { value: row.violation_number ?? row.id })}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="unassigned" disabled>غير محدد</SelectItem>
+                <SelectItem value="unassigned" disabled>{tl('غير محدد')}</SelectItem>
                 {/* Offered only for a rented plate: charging an owned vehicle to a
                     lessor would invent a debtor. */}
                 {row.is_rental_vehicle && (
                   <SelectItem value={LESSOR_OPTION_VALUE}>
-                    {`التأجير — ${row.rental_lessor_name ?? 'الشركة غير مسجلة'}`}
+                    {tl('التأجير — {{value}}', { value: row.rental_lessor_name ?? 'الشركة غير مسجلة' })}
                   </SelectItem>
                 )}
                 {(employeesQuery.data ?? []).map((employee) => <SelectItem key={employee.id} value={employee.id}>{employee.name}</SelectItem>)}
@@ -248,9 +255,18 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
           </tr>)}</tbody>
         </table>
         {!reviewsQuery.isLoading && visibleRows.length === 0 && <div className="p-10 text-center text-sm text-muted-foreground">
-          {rows.length === 0 ? 'لا توجد مخالفات قيد المراجعة.' : 'لا توجد مخالفات مطابقة للفلاتر.'}
+          {rows.length === 0 ? tl('لا توجد مخالفات قيد المراجعة.') : tl('لا توجد مخالفات مطابقة للفلاتر.')}
         </div>}
       </div>
+      <DestructiveConfirmDialog
+        open={deleteIds.length > 0}
+        title={t('confirmReviewDeleteTitle')}
+        description={t('confirmReviewDeleteDescription', { count: deleteIds.length })}
+        confirmLabel={t('confirmDeleteAction')}
+        pending={busy}
+        onOpenChange={(open) => { if (!open && !busy) setDeleteIds([]); }}
+        onConfirm={() => void deleteRows(deleteIds)}
+      />
     </section>
   );
 }

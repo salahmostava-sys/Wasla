@@ -49,17 +49,17 @@ function buildColumns(
         <div className="flex flex-col">
           <span className="font-semibold whitespace-nowrap text-foreground">{row.employee_name}</span>
           {row.is_terminated && row.settled_days !== 0 && (
-            <span className="mt-0.5 w-fit rounded-md border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+            <span className="mt-0.5 w-fit rounded-md border border-warning/30 bg-warning/15 px-1.5 py-0.5 text-xs font-bold text-foreground ">
               {t('leaveTerminated')}
             </span>
           )}
           {row.join_date ? (
-            <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1 mt-0.5">
+            <span className="text-xs text-muted-foreground font-mono flex items-center gap-1 mt-0.5">
               <Calendar size={10} className="text-muted-foreground/70" />
                {t('leaveJoined')} {row.join_date}
             </span>
           ) : (
-            <span className="text-[10px] text-muted-foreground/60">{t('leaveMissingJoinDate')}</span>
+            <span className="text-xs text-muted-foreground/60">{t('leaveMissingJoinDate')}</span>
           )}
         </div>
       ),
@@ -78,7 +78,7 @@ function buildColumns(
             <span className="text-xs font-bold text-foreground whitespace-nowrap">
               {tenure.formatted}
             </span>
-            <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
+            <span className="text-xs text-muted-foreground font-mono mt-0.5">
                {t('leaveArticle109')} {annualDays} {t('leaveDaysPerYear')} </span>
           </div>
         );
@@ -100,7 +100,7 @@ function buildColumns(
 
         return (
           <div className="flex flex-col gap-1">
-            <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border w-fit font-mono ${verdict.badgeClass}`}>
+            <span className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-lg border w-fit font-mono ${verdict.badgeClass}`}>
               {verdict.isEligible ? (
                 <CheckCircle2 size={11} className="shrink-0" />
               ) : (
@@ -109,7 +109,7 @@ function buildColumns(
               {verdict.statusLabel}
             </span>
             {row.last_leave_end_date && (
-              <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1">
+              <span className="text-xs text-muted-foreground font-mono flex items-center gap-1">
                 <Clock size={10} />
                  {t('leaveLastLeave')} {row.last_leave_end_date}
               </span>
@@ -132,12 +132,12 @@ function buildColumns(
 
         return (
           <div className="flex flex-col">
-            <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border w-fit font-mono ${ticketInfo.badgeClass}`}>
+            <span className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-lg border w-fit font-mono ${ticketInfo.badgeClass}`}>
               <Plane size={11} className="shrink-0" />
               {ticketInfo.statusLabel}
             </span>
             {ticketInfo.lastTicketDate && (
-              <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
+              <span className="text-xs text-muted-foreground font-mono mt-0.5">
                  {t('leaveTicketIssuedDate')} {ticketInfo.lastTicketDate}
               </span>
             )}
@@ -180,7 +180,7 @@ function buildColumns(
       title: t('leaveReserved'),
       numeric: true,
       render: (row) => (
-        <span className={`font-mono text-xs ${row.pending_days > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-muted-foreground'}`}>
+        <span className={`font-mono text-xs ${row.pending_days > 0 ? 'text-warning font-semibold' : 'text-muted-foreground'}`}>
           {formatDays(row.pending_days)}
         </span>
       ),
@@ -191,7 +191,7 @@ function buildColumns(
       numeric: true,
       render: (row) => (
         <span
-          className={`font-mono text-xs font-black ${row.available_days <= 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}
+          className={`font-mono text-xs font-black ${row.available_days <= 0 ? 'text-destructive ' : 'text-success '}`}
         >
           {formatDays(row.available_days)} {t('leaveDayUnit')} </span>
       ),

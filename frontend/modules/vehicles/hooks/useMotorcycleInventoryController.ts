@@ -5,6 +5,7 @@ import type { VehicleReportRow } from '@services/vehicleReportService';
 import { useToast } from '@shared/hooks/use-toast';
 import { logError } from '@shared/lib/logger';
 import type { Vehicle } from '@modules/vehicles/types';
+import { tl as tlNow } from '@app/i18n/literals';
 
 interface UseMotorcycleInventoryControllerOptions {
   vehicles: VehicleReportRow[];
@@ -58,13 +59,13 @@ export function useMotorcycleInventoryController({
     setDeletingVehicle(true);
     try {
       await vehicleService.delete(deleteVehicle.id);
-      toast({ title: 'تم حذف المركبة' });
+      toast({ title: tlNow('تم حذف المركبة') });
       refreshRows();
     } catch (error: unknown) {
       logError('[Motorcycles] delete failed', error);
       toast({
-        title: 'خطأ في الحذف',
-        description: getErrorMessage(error, 'حدث خطأ غير متوقع'),
+        title: tlNow('خطأ في الحذف'),
+        description: getErrorMessage(error, tlNow('حدث خطأ غير متوقع')),
         variant: 'destructive',
       });
     } finally {
@@ -83,14 +84,14 @@ export function useMotorcycleInventoryController({
     setRows((current) => current.map((row) => row.id === vehicle.id ? { ...row, ...patch } : row));
     try {
       await vehicleService.update(vehicle.id, patch);
-      toast({ title: 'تم التحديث', description: successMessage });
+      toast({ title: tlNow('تم التحديث'), description: successMessage });
       refreshRows();
     } catch (error: unknown) {
       setRows((current) => current.map((row) => row.id === vehicle.id ? vehicle : row));
       logError('[Motorcycles] quick vehicle update failed', error);
       toast({
-        title: 'تعذر تحديث المركبة',
-        description: getErrorMessage(error, 'تمت إعادة الحالة السابقة'),
+        title: tlNow('تعذر تحديث المركبة'),
+        description: getErrorMessage(error, tlNow('تمت إعادة الحالة السابقة')),
         variant: 'destructive',
       });
     } finally {

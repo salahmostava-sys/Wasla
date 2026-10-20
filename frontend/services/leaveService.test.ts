@@ -96,7 +96,7 @@ describe('leaveService', () => {
         data: [
           { employee_id: 'e-active', employee_name: 'نشط', available_days: '10' },
           { employee_id: 'e-absconded', employee_name: 'هارب', available_days: '5' },
-          { employee_id: 'e-ended-open', employee_name: 'منتهي وله رصيد', settled_days: '8', available_days: '8' },
+          { employee_id: 'e-ended-open', employee_name: 'منتهي وله رصيد', settled_days: '0', available_days: '8' },
           { employee_id: 'e-ended-zero', employee_name: 'منتهي ومصفى', settled_days: '0', available_days: '0' },
         ],
         error: null,

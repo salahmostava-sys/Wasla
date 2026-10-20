@@ -7,9 +7,10 @@
  */
 
 import type { SalaryRow, MergedPdfComputed } from '@modules/salaries/types/salary.types';
-import type { SlipTranslations } from '@shared/lib/salarySlipTranslations';
+import { getSlipTranslations, type SlipTranslations } from '@shared/lib/salarySlipTranslations';
 import type { SlipField, SlipPlatformRow, SlipEmployeeInfo } from './buildSalarySlipHTML';
 import { isAdministrativeJobTitle } from './salaryUtils';
+import { translateLiteral } from '@app/i18n/literals';
 
 // ─── Field Builder ───────────────────────────────────────────────────────────
 
@@ -19,18 +20,29 @@ function getStatusLabel(status: string, t: SlipTranslations): string {
   return t.statusPending;
 }
 
+/**
+ * Translator for the labels that have no entry in SlipTranslations. They follow the
+ * slip's own language (an Arabic slip printed from an English UI stays Arabic), not
+ * the UI language.
+ */
+function slipLiteral(t: SlipTranslations) {
+  const slipLanguage = t === getSlipTranslations('en') ? 'en' : 'ar';
+  return (arabic: string, vars?: Record<string, string>) => translateLiteral(slipLanguage, arabic, vars);
+}
+
 export function buildSlipFieldsFromRow(
   row: SalaryRow,
   computed: MergedPdfComputed,
   t: SlipTranslations,
 ): SlipField[] {
+  const tl = slipLiteral(t);
   const fields: SlipField[] = [];
 
   // ── Info fields ───────────────────────────────────────────────────────────
   fields.push(
     { key: 'name', label: t.name, value: row.employeeName, type: 'info' },
     { key: 'nationalId', label: t.nationalId, value: row.nationalId || '—', type: 'info' },
-    { key: 'jobTitle', label: 'المسمى الوظيفي', value: row.jobTitle || '—', type: 'info' },
+    { key: 'jobTitle', label: tl('المسمى الوظيفي'), value: row.jobTitle || '—', type: 'info' },
     { key: 'city', label: t.city, value: row.city || '—', type: 'info' },
     { key: 'month', label: t.month, value: '—', type: 'info' },
     { key: 'status', label: t.status, value: getStatusLabel(row.status, t), type: 'info' },
@@ -38,19 +50,19 @@ export function buildSlipFieldsFromRow(
   );
 
   if (row.phone) {
-    fields.push({ key: 'phone', label: 'الجوال', value: row.phone, type: 'info' });
+    fields.push({ key: 'phone', label: tl('الجوال'), value: row.phone, type: 'info' });
   }
 
   if (row.paymentMethod === 'bank' && row.bankAccount) {
-    fields.push({ key: 'bankAccount', label: 'الآيبان / الحساب', value: row.bankAccount, type: 'info' });
+    fields.push({ key: 'bankAccount', label: tl('الآيبان / الحساب'), value: row.bankAccount, type: 'info' });
   }
 
   // ── Earning fields ────────────────────────────────────────────────────────
   fields.push(
-    { key: 'workDays', label: 'أيام العمل', value: row.workDays ?? 0, type: 'info' },
-    { key: 'fuelCost', label: 'تكلفة البنزين', value: `${(row.fuelCost ?? 0).toLocaleString('en-US')} ${t.currency}`, type: 'info' },
-    { key: 'kilometers', label: 'الكيلومترات', value: `${(row.kilometers ?? 0).toLocaleString('en-US')} كم`, type: 'info' },
-    { key: 'platformIncome', label: 'دخل المنصات', value: `${(row.platformIncome ?? 0).toLocaleString('en-US')} ${t.currency}`, type: 'info' },
+    { key: 'workDays', label: tl('أيام العمل'), value: row.workDays ?? 0, type: 'info' },
+    { key: 'fuelCost', label: tl('تكلفة البنزين'), value: `${(row.fuelCost ?? 0).toLocaleString('en-US')} ${t.currency}`, type: 'info' },
+    { key: 'kilometers', label: tl('الكيلومترات'), value: tl('{{value}} كم', { value: (row.kilometers ?? 0).toLocaleString('en-US') }), type: 'info' },
+    { key: 'platformIncome', label: tl('دخل المنصات'), value: `${(row.platformIncome ?? 0).toLocaleString('en-US')} ${t.currency}`, type: 'info' },
     { key: 'baseSalary', label: t.platformTotal, value: computed.totalPlatformSalary, type: 'earning', color: 'blue' },
     ...(row.incentives > 0 ? [{ key: 'incentives', label: t.incentives, value: row.incentives, type: 'earning' as const, color: 'green' as const }] : []),
     ...(row.sickAllowance > 0 ? [{ key: 'sickAllowance', label: t.sickAllowance, value: row.sickAllowance, type: 'earning' as const, color: 'green' as const }] : []),
@@ -80,7 +92,7 @@ export function buildSlipFieldsFromRow(
     fields.push({ key: 'violations', label: t.violations, value: row.violations, type: 'deduction', color: 'red' });
   }
   if (!isAdministrativeJobTitle(row.jobTitle) && row.violationNotes?.length) {
-    fields.push({ key: 'violationNotes', label: 'ملاحظات المخالفات', value: row.violationNotes.join(' • '), type: 'info' });
+    fields.push({ key: 'violationNotes', label: tl('ملاحظات المخالفات'), value: row.violationNotes.join(' • '), type: 'info' });
   }
 
   // Custom columns (dynamic from DB — can be deductions or earnings)
@@ -153,7 +165,7 @@ export function buildSlipEmployeeInfo(
     city: row.city || '—',
     month: monthLabel,
     status: row.status,
-    paymentMethod: row.paymentMethod === 'bank' ? '🏦 تحويل بنكي' : '💵 نقدي',
+    paymentMethod: row.paymentMethod === 'bank' ? 'تحويل بنكي' : 'نقدي',
     phone: row.phone,
     bankAccount: row.bankAccount,
     companyName,

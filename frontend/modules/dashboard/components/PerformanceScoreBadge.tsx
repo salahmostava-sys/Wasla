@@ -2,12 +2,21 @@
  * PerformanceScoreBadge — Colored badge displaying a rider's performance score (0-100).
  */
 
+import { useTranslation } from 'react-i18next';
 import {
   classifyPerformance,
-  tierLabel,
   tierColorClass,
   tierBgClass,
+  type PerformanceTier,
 } from '@modules/dashboard/lib/performanceEngine';
+
+/** i18n keys for the tier names (the engine's `tierLabel` is Arabic-only). */
+const TIER_LABEL_KEYS: Record<PerformanceTier, string> = {
+  excellent: 'dashTierExcellent',
+  good: 'dashTierGood',
+  average: 'dashTierAverage',
+  weak: 'dashTierWeak',
+};
 
 interface PerformanceScoreBadgeProps {
   score: number;
@@ -20,10 +29,11 @@ export function PerformanceScoreBadge({
   size = 'md',
   showLabel = true,
 }: Readonly<PerformanceScoreBadgeProps>) {
+  const { t } = useTranslation();
   const tier = classifyPerformance(score);
   const color = tierColorClass(tier);
   const bg = tierBgClass(tier);
-  const label = tierLabel(tier);
+  const label = t(TIER_LABEL_KEYS[tier]);
 
   const sizeClasses = {
     sm: 'w-8 h-8 text-xs',
@@ -32,9 +42,9 @@ export function PerformanceScoreBadge({
   };
 
   const labelSize = {
-    sm: 'text-[10px]',
-    md: 'text-[11px]',
-    lg: 'text-xs',
+    sm: 'text-xs',
+    md: 'text-xs',
+    lg: 'text-sm',
   };
 
   return (

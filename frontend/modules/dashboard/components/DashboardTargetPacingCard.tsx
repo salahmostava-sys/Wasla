@@ -7,6 +7,9 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { ProgressFill } from '@shared/components/ui/progress-indicators';
 
 interface Props {
   readonly monthYear: string;
@@ -72,6 +75,7 @@ interface PacingStateParams {
   paceGap: number;
   dailyRunRate: number;
   requiredDailyRunRate: number;
+  t: TFunction;
 }
 
 function determinePacingState({
@@ -81,44 +85,45 @@ function determinePacingState({
   paceGap,
   dailyRunRate,
   requiredDailyRunRate,
+  t,
 }: PacingStateParams) {
   if (totalTargetOrders <= 0) {
     return {
-      label: 'لم يُحدد مستهدف لهذا الشهر',
+      label: t('dashPacingNoTarget'),
       variant: 'neutral',
       icon: Target,
-      detail: 'يرجى ضبط مستهدفات المنصات لحساب وتيرة الإنجاز بدقة',
+      detail: t('dashPacingNoTargetDetail'),
     };
   }
   if (totalOrders >= totalTargetOrders) {
     return {
-      label: 'تم تحقيق المستهدف بالكامل',
+      label: t('dashPacingTargetMet'),
       variant: 'success',
       icon: CheckCircle2,
-      detail: `تجاوز الأسطول الهدف بنسبة ${((totalOrders / totalTargetOrders) * 100).toFixed(0)}%`,
+      detail: t('dashPacingTargetMetDetail', { pct: ((totalOrders / totalTargetOrders) * 100).toFixed(0) }),
     };
   }
   if (remainingDays === 0) {
     return {
-      label: 'انتهت الفترة الزمنية للشهر',
+      label: t('dashPacingMonthEnded'),
       variant: 'neutral',
       icon: Clock,
-      detail: `تم إنجاز ${totalOrders.toLocaleString('en-US')} من أصل ${totalTargetOrders.toLocaleString('en-US')} طلب`,
+      detail: t('dashPacingMonthEndedDetail', { done: totalOrders.toLocaleString('en-US'), target: totalTargetOrders.toLocaleString('en-US') }),
     };
   }
   if (paceGap >= 0) {
     return {
-      label: `متقدم على الجدول الزمني (+${paceGap.toLocaleString('en-US')} طلب)`,
+      label: t('dashPacingAhead', { gap: paceGap.toLocaleString('en-US') }),
       variant: 'ahead',
       icon: TrendingUp,
-      detail: `الوتيرة الحالية (${dailyRunRate.toFixed(1)} طلب/يوم) تسبق المطلوب (${requiredDailyRunRate.toFixed(1)} طلب/يوم)`,
+      detail: t('dashPacingAheadDetail', { current: dailyRunRate.toFixed(1), required: requiredDailyRunRate.toFixed(1) }),
     };
   }
   return {
-    label: `متأخر عن الجدول الزمني (${paceGap.toLocaleString('en-US')} طلب)`,
+    label: t('dashPacingBehind', { gap: paceGap.toLocaleString('en-US') }),
     variant: 'behind',
     icon: TrendingDown,
-    detail: `تحتاج لرفع الوتيرة إلى ${requiredDailyRunRate.toFixed(1)} طلب/يوم لتغطية العجز قبل نهاية الشهر`,
+    detail: t('dashPacingBehindDetail', { required: requiredDailyRunRate.toFixed(1) }),
   };
 }
 
@@ -129,6 +134,7 @@ export function DashboardTargetPacingCard({
   dailyRunRate,
   projectedOrders,
 }: Props) {
+  const { t } = useTranslation();
   const timeline = calculatePacingTimeline(monthYear, totalOrders, totalTargetOrders);
   const {
     totalDays,
@@ -147,6 +153,7 @@ export function DashboardTargetPacingCard({
     paceGap: timeline.paceGap,
     dailyRunRate,
     requiredDailyRunRate,
+    t,
   });
 
   const StateIcon = pacingState.icon;
@@ -154,18 +161,18 @@ export function DashboardTargetPacingCard({
   const isBehind = pacingState.variant === 'behind';
 
   return (
-    <div className="bg-card shadow-card rounded-2xl p-5 border border-border/50 space-y-4">
+    <div className="bg-card shadow-card rounded-lg p-5 border border-border/50 space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/40">
         <div className="flex items-center gap-2.5">
-          <div className={`p-2 rounded-xl shrink-0 ${isAhead ? 'bg-emerald-500/10 text-emerald-600' : isBehind ? 'bg-amber-500/10 text-amber-600' : 'bg-primary/10 text-primary'}`}>
+          <div className={`p-2 rounded-xl shrink-0 ${isAhead ? 'bg-success/10 text-success' : isBehind ? 'bg-warning/10 text-warning' : 'bg-primary/10 text-primary'}`}>
             <Compass className="w-5 h-5" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              مؤشر وتيرة الهدف والتشغيل المتبقي (Target Pacing)
+              {t('dashPacingTitle')}
             </h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {pacingState.detail}
             </p>
           </div>
@@ -174,9 +181,9 @@ export function DashboardTargetPacingCard({
         {totalTargetOrders > 0 && (
           <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-xl self-start sm:self-center shrink-0 border font-mono ${
             isAhead
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+              ? 'bg-success/10 text-success border-success/20'
               : isBehind
-                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                ? 'bg-warning/10 text-warning border-warning/20'
                 : 'bg-muted text-muted-foreground border-border'
           }`}>
             <StateIcon size={14} />
@@ -186,66 +193,66 @@ export function DashboardTargetPacingCard({
       </div>
 
       {/* Grid of 4 Key Pacing Signals */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
         {/* 1. المعدل اليومي المطلوب لتحقيق الهدف */}
         <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
-          <div className="flex items-center justify-between gap-1 text-[11px] mb-1">
-            <span className="font-semibold text-foreground">المعدل اليومي المطلوب لتحقيق الهدف</span>
+          <div className="flex items-center justify-between gap-1 text-xs mb-1">
+            <span className="font-semibold text-foreground">{t('dashPacingRequiredRate')}</span>
             <Target size={13} className="text-primary" />
           </div>
           <p className="text-xl font-black text-foreground font-mono">
             {requiredDailyRunRate > 0 ? requiredDailyRunRate.toFixed(1) : '—'}
           </p>
-          <span className="text-[10px] text-muted-foreground block mt-1 font-mono">
+          <span className="text-xs text-muted-foreground block mt-1 font-mono">
             {requiredDailyRunRate > 0
-              ? `${remainingOrders.toLocaleString('en-US')} طلب متبقٍ ÷ ${remainingDays} يوم`
-              : 'تم تحقيق الهدف أو انتهى الشهر'}
+              ? t('dashPacingRemainingOverDays', { orders: remainingOrders.toLocaleString('en-US'), days: remainingDays })
+              : t('dashPacingTargetMetOrMonthEnded')}
           </span>
         </div>
 
         {/* 2. المعدل اليومي الفعلي */}
         <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
-          <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground mb-1">
-            <span>المعدل اليومي الفعلي</span>
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground mb-1">
+            <span>{t('dashPacingActualRate')}</span>
             {dailyRunRate >= requiredDailyRunRate && requiredDailyRunRate > 0 ? (
-              <TrendingUp size={13} className="text-emerald-600" />
+              <TrendingUp size={13} className="text-success" />
             ) : (
-              <TrendingDown size={13} className="text-amber-600" />
+              <TrendingDown size={13} className="text-warning" />
             )}
           </div>
           <p className="text-xl font-black text-foreground font-mono">
             {dailyRunRate.toFixed(1)}
           </p>
-          <span className="text-[10px] text-muted-foreground block mt-1">
-            طلب / يوم منجز حالياً
+          <span className="text-xs text-muted-foreground block mt-1">
+            {t('dashPacingOrdersPerDayNow')}
           </span>
         </div>
 
         {/* 3. الطلبات المتبقية */}
         <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
-          <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground mb-1">
-            <span>الطلبات المتبقية</span>
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground mb-1">
+            <span>{t('dashPacingRemainingOrders')}</span>
             <Clock size={13} className="text-muted-foreground" />
           </div>
           <p className="text-xl font-black text-foreground font-mono">
             {remainingOrders.toLocaleString('en-US')}
           </p>
-          <span className="text-[10px] text-muted-foreground block mt-1">
-            من إجمالي {totalTargetOrders.toLocaleString('en-US')} طلب
+          <span className="text-xs text-muted-foreground block mt-1">
+            {t('dashPacingOfTotalOrders', { total: totalTargetOrders.toLocaleString('en-US') })}
           </span>
         </div>
 
         {/* 4. الأيام المتبقية في الشهر */}
         <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
-          <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground mb-1">
-            <span>الأيام المتبقية</span>
+          <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground mb-1">
+            <span>{t('dashPacingRemainingDays')}</span>
             <Calendar size={13} className="text-muted-foreground" />
           </div>
           <p className="text-xl font-black text-foreground font-mono">
             {remainingDays}
           </p>
-          <span className="text-[10px] text-muted-foreground block mt-1">
-            أيام متبقية (منقضٍ {elapsedDays} من {totalDays})
+          <span className="text-xs text-muted-foreground block mt-1">
+            {t('dashPacingDaysRemainingDetail', { elapsed: elapsedDays, total: totalDays })}
           </span>
         </div>
       </div>
@@ -257,17 +264,14 @@ export function DashboardTargetPacingCard({
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground flex items-center gap-1.5">
                 <Target size={13} className="text-primary" />
-                نسبة إنجاز طلبات المستهدف
+                {t('dashPacingTargetProgress')}
               </span>
               <span className="font-bold text-foreground font-mono">
                 {targetProgressPct}% ({totalOrders.toLocaleString('en-US')} / {totalTargetOrders.toLocaleString('en-US')})
               </span>
             </div>
             <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${isAhead ? 'bg-emerald-500' : 'bg-primary'}`}
-                style={{ width: `${targetProgressPct}%` }}
-              />
+              <ProgressFill value={targetProgressPct} className={`rounded-full ${isAhead ? 'bg-success' : 'bg-primary'}`} />
             </div>
           </div>
 
@@ -275,25 +279,22 @@ export function DashboardTargetPacingCard({
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground flex items-center gap-1.5">
                 <Calendar size={13} className="text-muted-foreground" />
-                نسبة الأيام المنقضية من الشهر
+                {t('dashPacingCalendarProgress')}
               </span>
               <span className="font-bold text-muted-foreground font-mono">
-                {calendarProgressPct}% ({elapsedDays} / {totalDays} يوماً)
+                {t('dashPacingCalendarProgressValue', { pct: calendarProgressPct, elapsed: elapsedDays, total: totalDays })}
               </span>
             </div>
             <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-              <div
-                className="bg-muted-foreground/40 h-full rounded-full transition-all duration-500"
-                style={{ width: `${calendarProgressPct}%` }}
-              />
+              <ProgressFill value={calendarProgressPct} className="bg-muted-foreground/40 rounded-full" />
             </div>
           </div>
 
           {projectedOrders !== null && (
-            <p className="text-[11px] text-muted-foreground pt-1 flex items-center gap-1.5">
-              <span>التوقع بنهاية الشهر الحالي:</span>
-              <strong className="text-foreground font-mono">{projectedOrders.toLocaleString('en-US')} طلب</strong>
-              <span>({((projectedOrders / (totalTargetOrders || 1)) * 100).toFixed(0)}% من المستهدف)</span>
+            <p className="text-xs text-muted-foreground pt-1 flex items-center gap-1.5">
+              <span>{t('dashPacingProjectionLabel')}</span>
+              <strong className="text-foreground font-mono">{t('dashOrdersCount', { count: projectedOrders.toLocaleString('en-US') })}</strong>
+              <span>{t('dashPacingProjectionShare', { pct: ((projectedOrders / (totalTargetOrders || 1)) * 100).toFixed(0) })}</span>
             </p>
           )}
         </div>

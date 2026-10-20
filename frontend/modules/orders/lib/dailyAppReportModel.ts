@@ -1,4 +1,5 @@
 import type { App, DailyData, Employee } from '@modules/orders/types';
+import { tl } from '@app/i18n/literals';
 
 export const ALL_APPS_REPORT_ID = 'all';
 
@@ -206,5 +207,5 @@ export function buildDailyAppReportRows({
 
 export const getDailyAppReportName = (apps: App[], selectedAppId: string) =>
   selectedAppId === ALL_APPS_REPORT_ID
-    ? 'كل المنصات'
-    : apps.find((app) => app.id === selectedAppId)?.name ?? 'غير معروف';
+    ? tl('كل المنصات')
+    : apps.find((app) => app.id === selectedAppId)?.name ?? tl('غير معروف');

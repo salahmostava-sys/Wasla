@@ -10,22 +10,25 @@
  * character(s)".
  */
 
+import { tl as defaultTl, type Tl } from '@app/i18n/literals';
+
 /** BotFather issues `<numeric bot id>:<secret>` — the colon is the giveaway. */
 const BOT_TOKEN_PATTERN = /^\d{6,}:[A-Za-z0-9_-]{30,}$/u;
 
 /**
  * Returns null when the token is fine or intentionally left blank (blank means
- * "keep the stored one"), otherwise an Arabic explanation of what is wrong.
+ * "keep the stored one"), otherwise an explanation of what is wrong in the UI language.
+ * Components pass their `useTl()` so the message follows a language switch.
  */
-export function findBotTokenIssue(token: string): string | null {
+export function findBotTokenIssue(token: string, tl: Tl = defaultTl): string | null {
   const trimmed = token.trim();
   if (trimmed === '') return null;
 
   if (!trimmed.includes(':')) {
-    return 'ده مش شكل توكن بوت. التوكن بيبدأ بأرقام بعدها نقطتين، مثل 123456789:ABCdef... — لو مش عايز تغيّره سيب الخانة فاضية.';
+    return tl('ده مش شكل توكن بوت. التوكن بيبدأ بأرقام بعدها نقطتين، مثل 123456789:ABCdef... — لو مش عايز تغيّره سيب الخانة فاضية.');
   }
   if (!BOT_TOKEN_PATTERN.test(trimmed)) {
-    return 'صيغة التوكن غير صحيحة. المفروض أرقام، بعدها نقطتين، بعدها 30 حرف على الأقل من حروف وأرقام و _ و -.';
+    return tl('صيغة التوكن غير صحيحة. المفروض أرقام، بعدها نقطتين، بعدها 30 حرف على الأقل من حروف وأرقام و _ و -.');
   }
   return null;
 }

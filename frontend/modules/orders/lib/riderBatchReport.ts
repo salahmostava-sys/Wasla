@@ -1,14 +1,15 @@
 import type { RiderBatchResult, RiderSkipReason } from '@services/telegramService';
+import { tl } from '@app/i18n/literals';
 
 /** Arabic for each reason the server can hold a rider back for. */
 export const RIDER_SKIP_LABELS: Record<RiderSkipReason, string> = {
-  not_linked: 'غير مربوط بحساب تليجرام',
-  notifications_disabled: 'الإشعارات موقوفة له',
-  inactive: 'خارج الخدمة',
-  sponsorship_excluded: 'هارب أو منتهية خدمته',
-  warehouse_role: 'موظف مخزن',
-  no_target: 'لا يوجد تارجت محدد لمنصته هذا الشهر',
-  unknown_reason: 'سبب غير معروف — راجع سجل السيرفر',
+  get not_linked() { return tl('غير مربوط بحساب تليجرام'); },
+  get notifications_disabled() { return tl('الإشعارات موقوفة له'); },
+  get inactive() { return tl('خارج الخدمة'); },
+  get sponsorship_excluded() { return tl('هارب أو منتهية خدمته'); },
+  get warehouse_role() { return tl('موظف مخزن'); },
+  get no_target() { return tl('لا يوجد تارجت محدد لمنصته هذا الشهر'); },
+  get unknown_reason() { return tl('سبب غير معروف — راجع سجل السيرفر'); },
 };
 
 export type BatchNoticeKind =
@@ -51,7 +52,7 @@ export function describeRiderBatch(result: RiderBatchResult): BatchNotice[] {
     notices.push({
       kind: 'sent',
       tone: 'success',
-      message: `تم إرسال إشعارات التليجرام لـ ${result.sent} مندوب — أرقام يوم ${result.date}`,
+      message: tl('تم إرسال إشعارات التليجرام لـ {{sent}} مندوب — أرقام يوم {{date}}', { sent: result.sent, date: result.date }),
     });
   }
 
@@ -59,7 +60,7 @@ export function describeRiderBatch(result: RiderBatchResult): BatchNotice[] {
     notices.push({
       kind: 'failed',
       tone: 'error',
-      message: `تعذر إرسال الإشعارات (${result.failed} فشل)`,
+      message: tl('تعذر إرسال الإشعارات ({{failed}} فشل)', { failed: result.failed }),
       description: result.failure_reason ?? undefined,
     });
   }
@@ -68,8 +69,8 @@ export function describeRiderBatch(result: RiderBatchResult): BatchNotice[] {
     notices.push({
       kind: 'unformatted',
       tone: 'warning',
-      message: 'تم الإرسال بدون تنسيق',
-      description: 'قالب الرسالة فيه علامات * أو _ غير متوازنة. صححه من الإعدادات ← تليجرام.',
+      message: tl('تم الإرسال بدون تنسيق'),
+      description: tl('قالب الرسالة فيه علامات * أو _ غير متوازنة. صححه من الإعدادات ← تليجرام.'),
     });
   }
 
@@ -77,19 +78,19 @@ export function describeRiderBatch(result: RiderBatchResult): BatchNotice[] {
     notices.push({
       kind: 'already_sent',
       tone: 'warning',
-      message: `${result.already_sent} مندوب وصلته رسالة يوم ${result.date} بالفعل`,
-      description: 'لم يتم الإرسال مرة تانية. لو الأرقام اتصححت، أعد الإرسال.',
+      message: tl('{{already_sent}} مندوب وصلته رسالة يوم {{date}} بالفعل', { already_sent: result.already_sent, date: result.date }),
+      description: tl('لم يتم الإرسال مرة تانية. لو الأرقام اتصححت، أعد الإرسال.'),
     });
   }
 
   const skippedCount = totalSkipped(result.skipped) + result.unknown;
   if (skippedCount > 0) {
     const parts = [skipBreakdown(result.skipped)];
-    if (result.unknown > 0) parts.push(`${result.unknown}: غير موجود في سجل الموظفين`);
+    if (result.unknown > 0) parts.push(tl('{{unknown}}: غير موجود في سجل الموظفين', { unknown: result.unknown }));
     notices.push({
       kind: 'skipped',
       tone: 'warning',
-      message: `تم تخطي ${skippedCount} من ${result.requested} مندوب`,
+      message: tl('تم تخطي {{skippedCount}} من {{requested}} مندوب', { skippedCount, requested: result.requested }),
       description: parts.filter(Boolean).join(' · '),
     });
   }
@@ -98,8 +99,8 @@ export function describeRiderBatch(result: RiderBatchResult): BatchNotice[] {
     notices.push({
       kind: 'nothing',
       tone: 'warning',
-      message: 'لم يتم إرسال أي إشعار',
-      description: `لم يُرسل لأي من الـ ${result.requested} مندوب، ولم يُبلّغ السيرفر بسبب. راجع إعدادات تليجرام.`,
+      message: tl('لم يتم إرسال أي إشعار'),
+      description: tl('لم يُرسل لأي من الـ {{requested}} مندوب، ولم يُبلّغ السيرفر بسبب. راجع إعدادات تليجرام.', { requested: result.requested }),
     });
   }
 

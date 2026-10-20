@@ -2,6 +2,7 @@ import React, { Component, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { getErrorMessage } from '@services/serviceError';
 import { Button } from '@shared/components/ui/button';
+import { tl } from '@app/i18n/literals';
 
 interface Props {
   children: ReactNode;
@@ -44,10 +45,10 @@ export class CardErrorBoundary extends Component<Props, State> {
           </div>
           <div className="space-y-1">
             <h3 className="text-sm font-semibold text-foreground">
-              {this.props.title || 'تعذر تحميل هذا القسم'}
+              {this.props.title || tl('تعذر تحميل هذا القسم')}
             </h3>
             <p className="text-xs text-muted-foreground max-w-sm">
-              {getErrorMessage(this.state.error, 'حدث خطأ غير متوقع أثناء معالجة البيانات.')}
+              {getErrorMessage(this.state.error, tl('حدث خطأ غير متوقع أثناء معالجة البيانات.'))}
             </p>
           </div>
           {this.props.onRetry && (
@@ -56,7 +57,7 @@ export class CardErrorBoundary extends Component<Props, State> {
               className="inline-flex items-center gap-2 px-4 py-2 mt-2 text-xs font-medium text-destructive bg-destructive/10 hover:bg-destructive/20 rounded-lg transition-colors border border-destructive/20"
             >
               <RefreshCw className="h-3 w-3" />
-              إعادة المحاولة
+              {tl('إعادة المحاولة')}
             </Button>
           )}
         </div>

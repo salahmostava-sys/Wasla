@@ -89,7 +89,7 @@ export const BentoCard = React.forwardRef<HTMLDivElement, BentoCardProps>(
         data-col-span={colSpan}
         data-row-span={rowSpan}
         className={cn(
-          "group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-border/60 bg-card p-5 sm:p-6 text-card-foreground shadow-sm transition-all duration-300 hover:shadow-md hover:border-primary/40",
+          "group relative flex flex-col justify-between overflow-hidden rounded-lg border border-border/60 bg-card p-5 sm:p-6 text-card-foreground shadow-sm transition-[box-shadow,border-color] duration-300 hover:shadow-md hover:border-primary/40",
           colSpanClasses[colSpan],
           rowSpanClasses[rowSpan],
           className

@@ -83,10 +83,10 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
   return (
     <div className="border-b border-border/50 bg-primary/5 rounded-lg animate-in fade-in duration-150 px-3 py-3">
       <p className="text-xs font-medium text-foreground mb-3">{t('advanceAdd')}</p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div>
           <label
-            htmlFor="quick-advance-amount"
+            id="quick-advance-amount-label" htmlFor="quick-advance-amount"
             className="text-xs text-muted-foreground mb-1 block"
           >
             {t('advanceAmount', { currency: t('currencySar') })} *
@@ -101,7 +101,7 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
           />
         </div>
         <div>
-          <label htmlFor="quick-advance-date" className="text-xs text-muted-foreground mb-1 block">
+          <label id="quick-advance-date-label" htmlFor="quick-advance-date" className="text-xs text-muted-foreground mb-1 block">
             {t('advanceDisbursementDate')} *
           </label>
           <Input
@@ -113,7 +113,7 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
           />
         </div>
         <div>
-          <label htmlFor="quick-advance-month" className="text-xs text-muted-foreground mb-1 block">
+          <label id="quick-advance-month-label" htmlFor="quick-advance-month" className="text-xs text-muted-foreground mb-1 block">
             {t('advanceFirstDeductionMonth')} *
           </label>
           <Input
@@ -126,7 +126,7 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
           />
         </div>
         <div className="sm:col-span-3">
-          <label htmlFor="quick-advance-note" className="text-xs text-muted-foreground mb-1 block">
+          <label id="quick-advance-note-label" htmlFor="quick-advance-note" className="text-xs text-muted-foreground mb-1 block">
             {t('notes')}
           </label>
           <Input
@@ -138,7 +138,7 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
           />
         </div>
         <div className="sm:col-span-3">
-          <label htmlFor="quick-advance-file" className="text-xs text-muted-foreground mb-1 block">
+          <label id="quick-advance-file-label" htmlFor="quick-advance-file" className="text-xs text-muted-foreground mb-1 block">
             {t('advanceAttachmentOptional')}
           </label>
           <Input

@@ -159,7 +159,7 @@ export const StepsItem = React.forwardRef<HTMLLIElement, StepsItemProps>(
           }
         }}
         className={cn(
-          "group relative flex flex-1 items-center gap-3 sm:gap-4 transition-all duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg p-1",
+          "group relative flex flex-1 items-center gap-3 sm:gap-4 transition-[opacity,box-shadow] duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg p-1",
           isClickable ? "cursor-pointer select-none" : "cursor-default",
           isUpcoming && !allowJumpAhead && "opacity-75",
           className
@@ -195,7 +195,7 @@ export const StepsIndicator = React.forwardRef<HTMLDivElement, StepsIndicatorPro
       <div
         ref={ref}
         className={cn(
-          "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-all duration-300 shadow-sm",
+          "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-[background-color,border-color,color,box-shadow,transform] duration-300 shadow-sm",
           // Completed state: checkmark icon, solid primary background
           isCompleted &&
             "border-primary bg-primary text-primary-foreground shadow-primary/20",
@@ -274,10 +274,10 @@ export const StepsContent = React.forwardRef<HTMLDivElement, StepsContentProps>(
     const isCurrent = stepIndex === activeStep;
 
     return (
-      <div ref={ref} className={cn("hidden sm:flex flex-col min-w-0 text-left", className)} {...props}>
+      <div ref={ref} className={cn("hidden sm:flex flex-col min-w-0 text-start", className)} {...props}>
         <span
           className={cn(
-            "text-xs font-semibold leading-none transition-colors duration-200 truncate",
+            "text-sm font-semibold leading-none transition-colors duration-200 truncate",
             isCurrent && "text-primary font-bold",
             isCompleted && "text-foreground font-medium",
             !isCompleted && !isCurrent && "text-muted-foreground/60"
@@ -288,7 +288,7 @@ export const StepsContent = React.forwardRef<HTMLDivElement, StepsContentProps>(
         {description && (
           <span
             className={cn(
-              "mt-1 text-[11px] leading-tight transition-colors duration-200 truncate",
+              "mt-1 text-xs leading-tight transition-colors duration-200 truncate",
               isCurrent && "text-muted-foreground font-normal",
               !isCurrent && "text-muted-foreground/50"
             )}

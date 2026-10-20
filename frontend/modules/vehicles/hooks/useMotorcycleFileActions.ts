@@ -16,6 +16,7 @@ import {
   type MotorcycleImportPayload,
 } from '@modules/vehicles/lib/import';
 import { statusLabels, typeLabels, type Vehicle } from '@modules/vehicles/types';
+import { useTl } from '@app/i18n/literals';
 
 export interface MotorcycleFileHint {
   kind: 'ok' | 'err';
@@ -74,6 +75,7 @@ export function useMotorcycleFileActions({
   rows,
   refetch,
 }: Readonly<UseMotorcycleFileActionsOptions>) {
+  const tl = useTl();
   const { toast } = useToast();
   const [hint, setHint] = useState<MotorcycleFileHint | null>(null);
   const tableRef = useRef<HTMLTableElement>(null);
@@ -95,8 +97,8 @@ export function useMotorcycleFileActions({
   const printTable = () => {
     if (!tableRef.current) return;
     printHtmlTable(tableRef.current, {
-      title: 'بيانات الدبابات',
-      subtitle: `المجموع: ${rows.length} مركبة — ${formatStandardDateTime()}`,
+      title: tl('بيانات الدبابات'),
+      subtitle: tl('المجموع: {{rowsCount}} مركبة — {{value}}', { rowsCount: rows.length, value: formatStandardDateTime() }),
     });
   };
 
@@ -105,15 +107,15 @@ export function useMotorcycleFileActions({
     try {
       const matrix = await readExcelMatrix(await file.arrayBuffer());
       if (matrix.length < 2) {
-        const message = 'الملف لا يحتوي صف عناوين وصف بيانات.';
-        toast({ title: 'ملف غير صالح', description: message, variant: 'destructive' });
+        const message = tl('الملف لا يحتوي صف عناوين وصف بيانات.');
+        toast({ title: tl('ملف غير صالح'), description: message, variant: 'destructive' });
         setHint({ kind: 'err', message });
         return;
       }
       const headers = (matrix[0] || []).map((cell) => toCellText(cell).trim());
       const columnMap = buildMotorcycleImportColumnMap(headers);
       if ('error' in columnMap) {
-        toast({ title: 'تعذّر قراءة الأعمدة', description: columnMap.error, variant: 'destructive' });
+        toast({ title: tl('تعذّر قراءة الأعمدة'), description: columnMap.error, variant: 'destructive' });
         setHint({ kind: 'err', message: columnMap.error });
         return;
       }
@@ -121,12 +123,12 @@ export function useMotorcycleFileActions({
       const { payloads, skippedRows } = collectMotorcycleImportPayloads(parsedRows);
       const imported = await upsertMotorcyclePayloads(payloads);
       const skipped = skippedRows + imported.failed;
-      const skippedMessage = skipped > 0 ? ` (تُرك ${skipped} صفاً بلا لوحة صالحة)` : '';
+      const skippedMessage = skipped > 0 ? tl(' (تُرك {{skipped}} صفاً بلا لوحة صالحة)', { skipped }) : '';
       const message = imported.success > 0
-        ? `تم استيراد ${imported.success} مركبة بنجاح${skippedMessage}.`
-        : 'لم يُستورد أي صف — تأكد من وجود أرقام لوحات في العمود.';
+        ? tl('تم استيراد {{success}} مركبة بنجاح{{skippedMessage}}.', { success: imported.success, skippedMessage })
+        : tl('لم يُستورد أي صف — تأكد من وجود أرقام لوحات في العمود.');
       toast({
-        title: imported.success > 0 ? `تم استيراد ${imported.success} مركبة بنجاح` : 'لم يُستورد شيء',
+        title: imported.success > 0 ? tl('تم استيراد {{success}} مركبة بنجاح', { success: imported.success }) : tl('لم يُستورد شيء'),
         description: skipped > 0 || imported.success === 0 ? message : undefined,
       });
       setHint({ kind: imported.success > 0 ? 'ok' : 'err', message });
@@ -135,8 +137,8 @@ export function useMotorcycleFileActions({
       });
     } catch (error: unknown) {
       logError('[Motorcycles] import failed', error);
-      const message = getErrorMessage(error, 'فشل قراءة الملف أو الاتصال بالخادم');
-      toast({ title: 'فشل الاستيراد', description: message, variant: 'destructive' });
+      const message = getErrorMessage(error, tl('فشل قراءة الملف أو الاتصال بالخادم'));
+      toast({ title: tl('فشل الاستيراد'), description: message, variant: 'destructive' });
       setHint({ kind: 'err', message });
     }
   };

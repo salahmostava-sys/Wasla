@@ -31,6 +31,7 @@ import { prepareSalaryState, loadSalaryPreparationData } from '@modules/salaries
 import { useRealtimePostgresChanges } from '@shared/hooks/useRealtimePostgresChanges';
 import type { SalaryBaseContextData, PreparedSalaryState } from '@modules/salaries/types/salary.types';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
+import { tl } from '@app/i18n/literals';
 
 interface UseSalaryDataParams {
   selectedMonth: string;
@@ -40,6 +41,7 @@ interface UseSalaryDataParams {
 export interface SalaryDataResult extends PreparedSalaryState {
   /** True while Phase 1 is loading (table not ready) */
   isLoading: boolean;
+  hasHydratedData: boolean;
   /**
    * True when switching months and Phase 1 is in-flight,
    * but only after the very first load has completed.
@@ -128,7 +130,7 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
         const normalized = raw.startsWith('PREVIEW_BACKEND:')
           ? raw.replaceAll('PREVIEW_BACKEND:', '').trim()
           : raw;
-        previewBackendError = normalized || 'تعذر تحميل معاينة الرواتب من الخادم';
+        previewBackendError = normalized || tl('تعذر تحميل معاينة الرواتب من الخادم');
       }
       return { previewData: previewData || [], previewBackendError };
     },
@@ -227,6 +229,7 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
     ...(fullDataQuery.data ?? EMPTY_STATE),
     previewBackendError: phase2.data?.previewBackendError ?? null,
     isLoading,
+    hasHydratedData: fullDataQuery.data !== undefined,
     isShowingPlaceholder,
     isRefreshingPreview,
     error: phase1.error ? (phase1.error as Error) : null,

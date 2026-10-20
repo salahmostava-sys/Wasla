@@ -55,8 +55,8 @@ type StatusVisual = {
 
 /**
  * The single source of truth for how a status looks. The totals columns used to
- * hardcode their own shades (`text-green-600 bg-green-500/5` against the cells'
- * `text-green-700 bg-green-100/50`), so the same status was drawn two ways in one
+ * hardcode their own shades (`text-success bg-success/5` against the cells'
+ * `text-success bg-success/50`), so the same status was drawn two ways in one
  * row. `present`/`absent`/`leave` now sit on the semantic success/destructive/warning
  * tokens; `sick` and `late` have no semantic token yet and stay on the palette with
  * explicit dark variants (see the deferred design-system note).
@@ -78,13 +78,13 @@ const STATUS_MAP: Record<AttendanceStatus, StatusVisual> = {
     labelKey: 'leave', arChar: 'ج', enChar: 'L',
   },
   sick: {
-    color: 'text-purple-700 bg-purple-100/50 dark:text-purple-300 dark:bg-purple-950/40',
-    totalColor: 'text-purple-700 bg-purple-500/5 dark:text-purple-300',
+    color: 'text-primary bg-primary/50 ',
+    totalColor: 'text-primary bg-primary/5 ',
     labelKey: 'sick', arChar: 'م', enChar: 'S',
   },
   late: {
-    color: 'text-orange-700 bg-orange-100/50 dark:text-orange-300 dark:bg-orange-950/40',
-    totalColor: 'text-orange-700 bg-orange-500/5 dark:text-orange-300',
+    color: 'text-foreground bg-warning/50 ',
+    totalColor: 'text-foreground bg-warning/5 ',
     labelKey: 'late', arChar: 'ت', enChar: 'T',
   },
   none: {
@@ -155,7 +155,7 @@ const CellEditorDialog = ({
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>{t('checkInTime')}</Label>
               <Input type="time" value={checkIn} onChange={e => setCheckIn(e.target.value)} />

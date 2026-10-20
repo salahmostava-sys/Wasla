@@ -40,6 +40,7 @@ _logger = logging.getLogger("wasla.ai_backend")
 
 from fastapi import FastAPI, Depends, Request, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.responses import JSONResponse
 from datetime import date as _date
 
 from pydantic import BaseModel, Field, field_validator
@@ -252,10 +253,14 @@ app = FastAPI(
 )
 
 # Get allowed origins from environment or use safe defaults
-ALLOWED_ORIGINS = os.getenv(
+def parse_allowed_origins(value: str) -> list[str]:
+    return [origin for item in value.split(",") if (origin := item.strip())]
+
+
+ALLOWED_ORIGINS = parse_allowed_origins(os.getenv(
     "CORS_ALLOWED_ORIGINS",
     "http://localhost:3000,http://localhost:5173,http://localhost:5000" # NOSONAR
-).split(",")
+))
 
 app.add_middleware(
     CORSMiddleware,
@@ -265,6 +270,31 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-Requested-With", "X-Internal-Key"],
     max_age=600,
 )
+
+
+@app.middleware("http")
+async def limit_predict_orders_body(request: Request, call_next):
+    if request.url.path == "/predict-orders" and request.method == "POST":
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                declared_length = int(content_length)
+            except ValueError:
+                return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length"})
+            if declared_length < 0:
+                return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length"})
+            if declared_length > 100_000:
+                return JSONResponse(status_code=413, content={"detail": "Payload too large"})
+        chunks = []
+        received = 0
+        async for chunk in request.stream():
+            received += len(chunk)
+            if received > 100_000:
+                return JSONResponse(status_code=413, content={"detail": "Payload too large"})
+            chunks.append(chunk)
+        # Starlette replays the cached body to FastAPI's JSON parser.
+        request._body = b"".join(chunks)
+    return await call_next(request)
 
 
 # ─── Request / Response schemas ───────────────────────────────────────────────
@@ -474,10 +504,6 @@ def health():
     responses={413: {"description": "Payload or input history exceeds the allowed size limit."}},
 )
 def api_predict_orders(request: Request, req: PredictOrdersRequest):
-    content_length = request.headers.get('content-length')
-    if content_length and int(content_length) > 100_000:
-        raise HTTPException(status_code=413, detail="Payload too large")
-
     total_chars = sum(len(str(r.model_dump())) for r in req.history)
     if total_chars > 50_000:
         raise HTTPException(status_code=413, detail="Input history too large")

@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { salaryService, type SalaryPreviewRow } from '@services/salaryService';
+import { tl } from '@app/i18n/literals';
 
 export type TransactionType = 'revenue' | 'expense';
 
@@ -156,6 +157,15 @@ function buildPlatformStats(
 }
 
 export const financeService = {
+  carryOverExpenses: async (sourceMonth: string, monthLabel: string): Promise<number> => {
+    const { data, error } = await supabase.rpc('carry_over_finance_expenses', {
+      p_source_month: sourceMonth,
+      p_month_label: monthLabel,
+    });
+    if (error) handleSupabaseError(error, 'financeService.carryOverExpenses');
+    return data;
+  },
+
   getByMonth: async (monthYear: string) => {
     const { data, error } = await supabase
       .from('finance_transactions')
@@ -227,7 +237,7 @@ export const financeService = {
       .upsert({
         type: 'expense' as const,
         category: 'رواتب',
-        description: `إجمالي رواتب شهر ${monthYear}`,
+        description: tl('إجمالي رواتب شهر {{monthYear}}', { monthYear }),
         amount: totalSalaries,
         month_year: monthYear,
         date: `${monthYear}-28`,
@@ -253,7 +263,7 @@ export const financeService = {
         .insert({
           type: 'expense',
           category: 'رواتب',
-          description: `إجمالي رواتب شهر ${monthYear}`,
+          description: tl('إجمالي رواتب شهر {{monthYear}}', { monthYear }),
           amount: totalSalaries,
           month_year: monthYear,
           date: `${monthYear}-28`,

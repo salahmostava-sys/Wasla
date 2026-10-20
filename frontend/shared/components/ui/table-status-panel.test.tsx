@@ -26,4 +26,15 @@ describe('TableStatusPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent('لا توجد سجلات');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
+
+  it('draws loading as shimmer rows, not a spinner, and still announces the title', () => {
+    const { container } = render(<TableStatusPanel status="loading" title="جاري التحميل..." />);
+
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-busy', 'true');
+    expect(status).toHaveTextContent('جاري التحميل...');
+    expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThanOrEqual(3);
+    expect(container.querySelector('.animate-spin')).toBeNull();
+    expect(container.querySelector('.lucide-loader-circle, .lucide-loader2')).toBeNull();
+  });
 });

@@ -5,6 +5,7 @@ import type {
   AppEmployeeIdsMap,
   SpreadsheetMergeResult,
 } from './import/sharedTypes';
+import { tl } from '@app/i18n/literals';
 
 export type {
   AppEmployeeIdsMap,
@@ -38,7 +39,7 @@ export function mergeImportedOrdersFromMatrixWithMapping(params: {
   const newData = { ...prev };
 
   if (apps.length === 0) {
-    errors.push('لا توجد منصات طلبات نشطة');
+    errors.push(tl('لا توجد منصات طلبات نشطة'));
     return { newData, imported, skipped, errors };
   }
 

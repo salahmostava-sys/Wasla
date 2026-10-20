@@ -99,9 +99,9 @@ export function NameMappingDialog({ open, unmatched, onConfirm, onCancel }: Read
 }
 
 const getSimilarityColor = (similarity: number) => {
-  if (similarity >= 80) return 'bg-green-500';
-  if (similarity >= 60) return 'bg-yellow-500';
-  return 'bg-red-500';
+  if (similarity >= 80) return 'bg-success';
+  if (similarity >= 60) return 'bg-warning';
+  return 'bg-destructive';
 };
 
 function NameMappingRow({
@@ -149,12 +149,12 @@ function NameMappingRow({
         <ImportedNameDetails item={item} />
         {matched ? (
           <Badge variant="outline" className="gap-1">
-            <Check size={12} className="text-green-600" />
+            <Check size={12} className="text-success" />
             {t('importNamesMatched')}
           </Badge>
         ) : (
           <Badge variant="outline" className="gap-1">
-            <X size={12} className="text-red-600" />
+            <X size={12} className="text-destructive" />
             {t('importNamesUnmatched')}
           </Badge>
         )}

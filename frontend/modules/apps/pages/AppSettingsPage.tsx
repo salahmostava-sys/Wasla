@@ -55,6 +55,7 @@ export function AppSettingsPage() {
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('workTypeUpdateError'));
       toast.error(message);
+      throw err;
     } finally {
       setWorkTypeUpdating(false);
     }

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { useTranslation } from 'react-i18next';
+import { toast } from '@shared/components/ui/sonner';
 import { Search, RefreshCw, X, Activity, User } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
@@ -43,11 +45,13 @@ import {
   tableLabels,
 } from '@modules/settings/lib/activityLog';
 import { ActivityLogRow } from './ActivityLogRow';
+import { useTl } from '@app/i18n/literals';
 
 const SKELETON_ROWS = Array.from({ length: 6 }, (_, i) => `skeleton-row-${i}`);
 
 export default function ActivityLogContent() {
   const { isRTL } = useLanguage();
+  const { t } = useTranslation();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const [page, setPage] = useState(0);
@@ -205,15 +209,18 @@ export default function ActivityLogContent() {
 
   const handleExport = async () => {
     try {
-      const data = await settingsHubService.getAuditLogsForExport();
+      // Same filters as the visible table (including the debounced search it queried with).
+      const { rows: data, truncated } = await settingsHubService.getAuditLogsForExport(filterAction, filterTable, debouncedSearch, filterUserId);
       if (!data.length) return;
       const rows = data.map(auditExportRow);
       await downloadJsonWorkbook(rows, {
         sheetName: 'سجل النشاطات',
         fileName: `سجل_النشاطات_${format(new Date(), 'yyyy-MM-dd')}.xlsx`,
       });
+      if (truncated) toast.warning(t('activityExportTruncated', { count: data.length }));
     } catch (err) {
       logError('[ActivityLog] export failed', err);
+      toast.error(t('activityExportError'));
     }
   };
 
@@ -309,7 +316,7 @@ function auditRowsWithProfiles(
 }
 
 function auditExportRow(
-  l: Awaited<ReturnType<typeof settingsHubService.getAuditLogsForExport>>[number],
+  l: Awaited<ReturnType<typeof settingsHubService.getAuditLogsForExport>>['rows'][number],
 ) {
   const entry = {
     ...l,
@@ -357,15 +364,16 @@ function ActivityLogFilters({
   activeFilters: number;
   resetFilters: () => void;
 }>) {
+  const tl = useTl();
   function renderAuditUserFilter() {
     return (
       <Select value={filterUserId} onValueChange={handleSetFilterUserId}>
-        <SelectTrigger aria-label="المستخدم" className="h-8 text-xs w-44">
+        <SelectTrigger aria-label={tl('المستخدم')} className="h-8 text-xs w-44">
           <User size={11} className="me-1 text-muted-foreground flex-shrink-0" />
-          <SelectValue placeholder="كل المستخدمين" />
+          <SelectValue placeholder={tl('كل المستخدمين')} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">كل المستخدمين</SelectItem>
+          <SelectItem value="all">{tl('كل المستخدمين')}</SelectItem>
           {auditUsers.map((u) => (
             <SelectItem key={u.id} value={u.id}>
               {u.name || u.email?.split('@')[0] || u.id.slice(0, 8)}
@@ -387,8 +395,8 @@ function ActivityLogFilters({
         <Input
           value={search}
           onChange={(e) => handleSetSearch(e.target.value)}
-          aria-label="البحث في سجل النشاط"
-          placeholder="بحث بالاسم أو رقم السجل..."
+          aria-label={tl('البحث في سجل النشاط')}
+          placeholder={tl('بحث بالاسم أو رقم السجل...')}
           className={`h-8 text-sm ${isRTL ? 'pr-8' : 'pl-8'}`}
         />
       </div>
@@ -398,11 +406,11 @@ function ActivityLogFilters({
 
       {/* Action filter */}
       <Select value={filterAction} onValueChange={handleSetFilterAction}>
-        <SelectTrigger aria-label="العملية" className="h-8 text-xs w-44">
+        <SelectTrigger aria-label={tl('العملية')} className="h-8 text-xs w-44">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">كل العمليات</SelectItem>
+          <SelectItem value="all">{tl('كل العمليات')}</SelectItem>
           {Object.entries(actionLabels).map(([action, label]) => (
             <SelectItem key={action} value={action}>
               {label.ar}
@@ -413,11 +421,11 @@ function ActivityLogFilters({
 
       {/* Table filter */}
       <Select value={filterTable} onValueChange={handleSetFilterTable}>
-        <SelectTrigger aria-label="الوحدة" className="h-8 text-xs w-44">
+        <SelectTrigger aria-label={tl('الوحدة')} className="h-8 text-xs w-44">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">كل الوحدات</SelectItem>
+          <SelectItem value="all">{tl('كل الوحدات')}</SelectItem>
           {Object.entries(tableLabels).map(([key, label]) => (
             <SelectItem key={key} value={key}>
               {label.ar}
@@ -434,7 +442,7 @@ function ActivityLogFilters({
           onClick={resetFilters}
           className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
         >
-          <X size={12} /> مسح
+          <X size={12} />{' '}{tl('مسح')}
           <Badge
             variant="secondary"
             className="h-4 w-4 p-0 flex items-center justify-center text-xs"
@@ -547,6 +555,7 @@ function ActivityLogErrorRows({
   isFetching,
   refetchLogs,
 }: Pick<ActivityLogTableProps, 'isError' | 'isFetching' | 'refetchLogs'>) {
+  const tl = useTl();
   return (
     isError && (
       <tr>
@@ -555,7 +564,7 @@ function ActivityLogErrorRows({
             role="alert"
             className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
           >
-            <span>تعذر تحميل سجل النشاط. أعد المحاولة لعرض أحدث التغييرات.</span>
+            <span>{tl('تعذر تحميل سجل النشاط. أعد المحاولة لعرض أحدث التغييرات.')}</span>
             <Button
               variant="outline"
               size="sm"
@@ -564,7 +573,7 @@ function ActivityLogErrorRows({
                 refetchLogs().catch((error) => logError('[ActivityLog] refresh failed', error))
               }
             >
-              إعادة المحاولة
+              {tl('إعادة المحاولة')}
             </Button>
           </div>
         </td>
@@ -578,13 +587,14 @@ function ActivityLogEmptyRows({
   activeFilters,
   resetFilters,
 }: Pick<ActivityLogTableProps, 'activeFilters' | 'resetFilters'> & { visible: boolean }) {
+  const tl = useTl();
   return (
     visible && (
       <tr>
         <td colSpan={5} className="ta-td p-12">
           <Activity size={32} className="mx-auto mb-3 opacity-20 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
-            {activeFilters > 0 ? 'لا توجد نتائج مطابقة' : 'لا توجد سجلات'}
+            {activeFilters > 0 ? tl('لا توجد نتائج مطابقة') : tl('لا توجد سجلات')}
           </p>
           {activeFilters > 0 && (
             <Button
@@ -594,7 +604,7 @@ function ActivityLogEmptyRows({
               className="mt-3"
               onClick={resetFilters}
             >
-              مسح الفلاتر
+              {tl('مسح الفلاتر')}
             </Button>
           )}
         </td>
@@ -616,20 +626,21 @@ function ActivityLogHeader({
   refetchLogs: () => Promise<unknown>;
   handleExport: () => Promise<void>;
 }>) {
+  const tl = useTl();
   return (
     <div className="flex flex-wrap items-center gap-3 pb-4 border-b border-border">
       <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-primary/10 text-primary">
         <Activity size={20} />
       </div>
       <div className="min-w-0 flex-1 basis-36">
-        <h2 className="text-lg font-bold text-foreground">سجل النشاط</h2>
+        <h2 className="text-lg font-bold text-foreground">{tl('سجل النشاط')}</h2>
         <p className="text-xs text-muted-foreground">
           {activeFilters > 0
-            ? `${totalCount.toLocaleString('en-US')} نتيجة مطابقة`
-            : `${totalCount.toLocaleString('en-US')} سجل محفوظ`}
+            ? tl('{{value}} نتيجة مطابقة', { value: totalCount.toLocaleString('en-US') })
+            : tl('{{value}} سجل محفوظ', { value: totalCount.toLocaleString('en-US') })}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          من قام بالتغيير، وماذا تغيّر • آخر شهرين
+          {tl('من قام بالتغيير، وماذا تغيّر • آخر شهرين')}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2 ms-auto">
@@ -642,7 +653,7 @@ function ActivityLogHeader({
             refetchLogs().catch((error) => logError('[ActivityLog] refresh failed', error))
           }
         >
-          <RefreshCw size={13} /> تحديث
+          <RefreshCw size={13} />{' '}{tl('تحديث')}
         </Button>
         <FileActionsMenu onExport={handleExport} />
       </div>

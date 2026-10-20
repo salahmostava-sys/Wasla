@@ -27,7 +27,9 @@ export function parseExcelDate(val: unknown): string | null {
   if (typeof val === 'number') {
     const date = parseExcelSerialDate(val);
     if (!date) return null;
-    return toIsoDate(new Date(date.y, date.m - 1, date.d));
+    // Format the calendar fields directly. Building a LOCAL Date and calling
+    // toISOString() shifted every serial date back one day in UTC+3 (Saudi).
+    return `${String(date.y).padStart(4, '0')}-${String(date.m).padStart(2, '0')}-${String(date.d).padStart(2, '0')}`;
   }
 
   if (typeof val === 'string') {

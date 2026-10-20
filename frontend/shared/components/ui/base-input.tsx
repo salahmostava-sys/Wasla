@@ -28,7 +28,11 @@ export const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
 
     return (
       <div className={`space-y-2 ${containerClassName}`}>
-        <Label htmlFor={inputId} className={`text-sm font-medium ${error ? 'text-destructive' : 'text-foreground'}`}>
+        <Label
+          htmlFor={inputId}
+          required={props.required}
+          className={`text-sm font-medium ${error ? 'text-destructive' : 'text-foreground'}`}
+        >
           {label}
         </Label>
         <Input
@@ -43,7 +47,7 @@ export const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
           {...props}
         />
         {error && (
-          <p id={`${inputId}-error`} className="text-[13px] text-destructive animate-in slide-in-from-top-1">
+          <p id={`${inputId}-error`} className="text-sm text-destructive animate-in slide-in-from-top-1">
             {error}
           </p>
         )}

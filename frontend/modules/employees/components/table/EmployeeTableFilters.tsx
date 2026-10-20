@@ -15,6 +15,7 @@ import { ColumnTextFilter } from "@shared/components/table/ColumnFilterPopover";
 import { type ColumnDef } from "@modules/employees/types/employee.types";
 import { cn } from "@shared/lib/utils";
 import type { TFunction } from "i18next";
+import { ColorBadge } from '@shared/components/ui/ColorBadge';
 
 export const DATE_FILTER_KEYS = new Set([
   "join_date",
@@ -46,7 +47,7 @@ export type FilterContext = {
   col: ColumnDef;
   colFilters: Record<string, string>;
   cityOptions: { value: string; label: string }[];
-  availableApps: { id: string; name: string; brand_color?: string | null }[];
+  availableApps: { id: string; name: string; brand_color?: string | null; text_color?: string | null }[];
   commercialRecordNames: string[];
   uniqueVals: {
     city: string[];
@@ -131,15 +132,8 @@ export function buildPlatformAppsFilter(ctx: FilterContext): React.ReactNode {
           checked={selected.includes(app.id)}
           onCheckedChange={() => toggleApp(app.id)}
         >
-          <span
-            className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-medium"
-            style={{
-              backgroundColor: app.brand_color || "#1f54ad",
-              color: getContrastTextColor(app.brand_color || "#1f54ad"),
-            }}
-          >
-            {app.name}
-          </span>
+          {/* Platform identity comes from apps.brand_color / text_color (DESIGN.md §2). */}
+          <ColorBadge label={app.name} bg={app.brand_color} fg={app.text_color ?? (app.brand_color ? getContrastTextColor(app.brand_color) : null)} className="rounded" />
         </Checkbox>
       ))}
     </div>
@@ -193,11 +187,11 @@ export function buildDateRangeFilter(ctx: FilterContext): React.ReactNode {
   return (
     <fieldset className="space-y-1.5" aria-label={t('dateRange')}>
       <div className="flex items-center gap-1">
-        <span className="text-[10px] text-muted-foreground w-6">{t('from')}</span>
+        <span className="text-xs text-muted-foreground w-6">{t('from')}</span>
         <Input aria-label={`${t('from')} ${t(col.labelKey)}`} type="date" className="h-11 text-xs px-1.5 flex-1 sm:h-7" value={rangeFrom} onChange={(event) => updateRange(normalizeArabicDigits(event.target.value), rangeTo)} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} />
       </div>
       <div className="flex items-center gap-1">
-        <span className="text-[10px] text-muted-foreground w-6">{t('to')}</span>
+        <span className="text-xs text-muted-foreground w-6">{t('to')}</span>
         <Input aria-label={`${t('to')} ${t(col.labelKey)}`} type="date" className="h-11 text-xs px-1.5 flex-1 sm:h-7" value={rangeTo} onChange={(event) => updateRange(rangeFrom, normalizeArabicDigits(event.target.value))} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} />
       </div>
     </fieldset>

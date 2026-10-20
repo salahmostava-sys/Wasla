@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 export type SalaryMonth = { v: string; l: string };
 
@@ -8,7 +9,7 @@ export function generateMonths(): SalaryMonth[] {
   for (let i = 0; i < 6; i++) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const v = format(d, 'yyyy-MM');
-    const l = d.toLocaleDateString('ar-SA', { month: 'long', year: 'numeric' });
+    const l = d.toLocaleDateString(ARABIC_LOCALE, { month: 'long', year: 'numeric' });
     result.push({ v, l });
   }
   return result;

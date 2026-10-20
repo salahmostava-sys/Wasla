@@ -47,7 +47,7 @@ export const AppCard = ({
 
   return (
     <Card
-      className={`group relative cursor-pointer overflow-hidden rounded-2xl border text-center transition-all ${
+      className={`group relative cursor-pointer overflow-hidden rounded-lg border text-center transition-[transform,box-shadow,filter,opacity,border-color] ${
         isActiveInMonth
           ? 'border-white/20 shadow-sm hover:scale-[1.01] hover:shadow-card-hover'
           : 'border-white/20 opacity-50 grayscale hover:grayscale-0'
@@ -60,12 +60,12 @@ export const AppCard = ({
         aria-label={app.name}
         disabled={!isActiveInMonth}
         onClick={() => onSelect(app)}
-        className="absolute inset-0 z-0 h-full w-full rounded-2xl bg-transparent p-0 hover:bg-white/5"
+        className="absolute inset-0 z-0 h-full w-full rounded-lg bg-transparent p-0 hover:bg-white/5"
       />
       <div className="pointer-events-none relative z-10 h-full p-5">
         {canEdit && (
           <div
-            className="pointer-events-auto absolute left-2 top-2 z-10 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
+            className="pointer-events-auto absolute end-2 top-2 z-10 flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity"
           >
             <Button variant="ghost"
               onClick={(event) => {
@@ -82,8 +82,8 @@ export const AppCard = ({
               onClick={(event) => onToggleActive(app, event)}
               className={`flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-sm transition-colors ${
                 isActiveInMonth
-                  ? 'bg-white/20 hover:bg-rose-500 hover:text-white'
-                  : 'bg-white/20 hover:bg-emerald-500 hover:text-white'
+                  ? 'bg-white/20 hover:bg-destructive hover:text-destructive-foreground'
+                  : 'bg-white/20 hover:bg-success hover:text-success-foreground'
               }`}
               title={isActiveInMonth ? t('disablePlatformForMonth') : t('enablePlatformForMonth')}
               type="button"
@@ -92,7 +92,7 @@ export const AppCard = ({
             </Button>
             <Button variant="ghost"
               onClick={(event) => onDelete(app, event)}
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-rose-600 hover:text-white"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm transition-colors hover:bg-destructive hover:text-destructive-foreground"
               title={t('archivePermanently')}
               type="button"
             >
@@ -101,7 +101,7 @@ export const AppCard = ({
           </div>
         )}
 
-        <div className={`mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-2xl ${app.logo_url ? 'bg-white' : 'bg-white/20'} text-3xl font-bold shadow-sm overflow-hidden`}>
+        <div className={`mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-lg ${app.logo_url ? 'bg-white' : 'bg-white/20'} text-3xl font-bold shadow-sm overflow-hidden`}>
           {app.logo_url ? (
             <img src={app.logo_url} alt={app.name} width={80} height={80} className="w-full h-full object-contain p-1" />
           ) : (
@@ -136,15 +136,15 @@ export const AppCard = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="orders" className="flex flex-row items-center gap-2 text-right justify-start"><Package size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeOrders')}</span></SelectItem>
-                <SelectItem value="shift" className="flex flex-row items-center gap-2 text-right justify-start"><Clock size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeShift')}</span></SelectItem>
-                <SelectItem value="hybrid" className="flex flex-row items-center gap-2 text-right justify-start"><RefreshCw size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeHybrid')}</span></SelectItem>
+                <SelectItem value="orders" className="flex flex-row items-center gap-2 text-start justify-start"><Package size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeOrders')}</span></SelectItem>
+                <SelectItem value="shift" className="flex flex-row items-center gap-2 text-start justify-start"><Clock size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeShift')}</span></SelectItem>
+                <SelectItem value="hybrid" className="flex flex-row items-center gap-2 text-start justify-start"><RefreshCw size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeHybrid')}</span></SelectItem>
               </SelectContent>
             </Select>
             </div>
           ) : (
             <span
-              className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+              className="rounded-full px-2 py-0.5 text-xs font-semibold"
               style={{ backgroundColor: 'rgba(255,255,255,0.18)', color: app.text_color }}
             >
               {workTypeLabel}
@@ -169,7 +169,7 @@ export const AppCard = ({
 
         {!isActiveInMonth && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[1px]">
-            <span className="rounded-lg border border-white/20 bg-black/50 px-2 py-1 text-[10px] font-bold text-white">
+            <span className="rounded-lg border border-white/20 bg-black/50 px-2 py-1 text-xs font-bold text-white">
               {t('platformInactiveForMonth')}
             </span>
           </div>
@@ -185,13 +185,13 @@ export const AddAppCard = ({ onClick }: { onClick: () => void }) => {
   return (
     <Button variant="ghost"
       onClick={onClick}
-      className="group flex min-h-[160px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border p-5 text-center transition-all hover:border-primary/50 hover:bg-primary/5"
+      className="group flex min-h-[160px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-border p-5 text-center transition-colors hover:border-primary/50 hover:bg-primary/5"
       type="button"
     >
       <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-muted transition-colors group-hover:bg-primary/10">
         <Plus size={20} className="text-muted-foreground group-hover:text-primary" />
       </div>
-      <p className="text-xs font-medium text-muted-foreground group-hover:text-primary">{t('addNewPlatform')}</p>
+      <p className="text-sm font-medium text-muted-foreground group-hover:text-primary">{t('addNewPlatform')}</p>
     </Button>
   );
 };

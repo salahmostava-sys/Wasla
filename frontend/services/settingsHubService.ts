@@ -194,16 +194,22 @@ export const settingsHubService = {
   },
 
   /**
-   * Export all audit logs (up to 2000 rows) with resolved user names.
+   * Export up to 2000 matching audit logs with resolved user names and a truncation flag.
    */
-  getAuditLogsForExport: async () => {
+  getAuditLogsForExport: async (filterAction = 'all', filterTable = 'all', search = '', filterUserId = 'all') => {
     const retentionCutoff = subMonths(new Date(), 2).toISOString();
-    const { data, error } = await supabase
+    let query = supabase
       .from('audit_log')
-      .select('*')
+      .select('*', { count: 'exact' })
       .gte('created_at', retentionCutoff)
       .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
       .limit(2000);
+    if (filterAction !== 'all') query = query.eq('action', filterAction);
+    if (filterTable !== 'all') query = query.eq('table_name', filterTable);
+    if (filterUserId !== 'all') query = query.eq('user_id', filterUserId);
+    if (search.trim()) query = query.or(auditSearchFilter(search));
+    const { data, error, count } = await query;
     if (error) throw toServiceError(error, 'settingsHubService.getAuditLogsForExport');
     const rows = data ?? [];
 
@@ -218,11 +224,14 @@ export const settingsHubService = {
       (profiles ?? []).forEach(p => { profileMap[p.id] = { name: p.name, email: p.email }; });
     }
 
-    return rows.map(row => ({
-      ...row,
-      user_name:  row.user_id ? (profileMap[row.user_id]?.name  ?? 'غير معروف') : 'النظام',
-      user_email: row.user_id ? (profileMap[row.user_id]?.email ?? '')          : '',
-    }));
+    return {
+      rows: rows.map(row => ({
+        ...row,
+        user_name: row.user_id ? (profileMap[row.user_id]?.name ?? 'غير معروف') : 'النظام',
+        user_email: row.user_id ? (profileMap[row.user_id]?.email ?? '') : '',
+      })),
+      truncated: (count ?? rows.length) > rows.length,
+    };
   },
 
   getProfileByUserId: async (userId: string) => {

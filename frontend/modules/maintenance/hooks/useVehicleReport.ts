@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
 import { getVehicleReport, type VehicleReportFilters, type VehicleReportRow } from '@services/vehicleReportService';
+import { todayISO, daysFromTodayISO } from '@shared/lib/formatters';
 
 export type SortKey = 'maintenance_cost' | 'maintenance_count' | 'fuel_cost' | 'km' | 'plate';
 
@@ -86,8 +87,8 @@ export function useVehicleReportKPIs(data: VehicleReportRow[] | undefined) {
       null
     );
 
-    const today = new Date().toISOString().split('T')[0];
-    const soon = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const today = todayISO();
+    const soon = daysFromTodayISO(30);
     const expiringDocs = rows.filter(
       (v) =>
         (v.insurance_expiry && v.insurance_expiry <= soon) ||

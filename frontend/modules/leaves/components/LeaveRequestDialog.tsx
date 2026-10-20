@@ -214,7 +214,7 @@ export function LeaveRequestDialog({
           {renderLeaveTypeSelector()}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <DateField label={t('leaveFrom')} value={startDate} onChange={setStartDate} isRequired />
           <DateField
             label={t('leaveTo')}

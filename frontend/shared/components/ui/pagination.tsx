@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { cn } from "@shared/lib/utils";
+import { TOUCH_TARGET } from "@shared/components/ui/touch-target";
 import { useTranslation } from "react-i18next";
 
 // ─── Custom Hook: usePagination ───────────────────────────────────────────────
@@ -146,7 +147,9 @@ export const PaginationLink = React.forwardRef<HTMLButtonElement, PaginationLink
       type="button"
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "inline-flex items-center justify-center rounded-lg text-xs font-semibold transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed select-none",
+        // < sm already gets 44px below; TOUCH_TARGET also covers touch tablets at sm+.
+        TOUCH_TARGET,
+        "inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed select-none",
         isActive
           ? "bg-primary text-primary-foreground font-bold shadow-sm"
           : "hover:bg-accent hover:text-accent-foreground text-foreground border border-input bg-background",
@@ -177,10 +180,10 @@ export const PaginationPrevious = React.forwardRef<HTMLButtonElement, Pagination
       aria-label={t('previousPage')}
       disabled={disabled}
       size="sm"
-      className={cn("gap-1 pl-2.5", className)}
+      className={cn("gap-1 ps-2.5", className)}
       {...props}
     >
-      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+      <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
       <span>{children || t('previousPage')}</span>
     </PaginationLink>;
   }
@@ -195,11 +198,11 @@ export const PaginationNext = React.forwardRef<HTMLButtonElement, PaginationButt
       aria-label={t('nextPageLabel')}
       disabled={disabled}
       size="sm"
-      className={cn("gap-1 pr-2.5", className)}
+      className={cn("gap-1 pe-2.5", className)}
       {...props}
     >
       <span>{children || t('nextPageLabel')}</span>
-      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+      <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
     </PaginationLink>;
   }
 );

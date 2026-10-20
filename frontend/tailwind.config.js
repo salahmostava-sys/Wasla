@@ -80,6 +80,20 @@ const config = {
       textColor: {
         slate: neutralText, gray: neutralText, zinc: neutralText,
         neutral: neutralText, stone: neutralText,
+        // Role colours as TEXT use the darker `--*-text` shade (AA on white and on
+        // the role's own tint); bg-/border-/ring-/fill- keep the mid-tone fill below.
+        success: {
+          DEFAULT: "hsl(var(--success-text))",
+          foreground: "hsl(var(--success-foreground))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning-text))",
+          foreground: "hsl(var(--warning-foreground))",
+        },
+        info: {
+          DEFAULT: "hsl(var(--info-text))",
+          foreground: "hsl(var(--info-foreground))",
+        },
       },
       backgroundColor: {
         slate: neutralSurface, gray: neutralSurface, zinc: neutralSurface,

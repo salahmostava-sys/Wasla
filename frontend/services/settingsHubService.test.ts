@@ -153,7 +153,10 @@ describe('settingsHubService', () => {
              select: vi.fn().mockReturnThis(),
              gte: vi.fn().mockReturnThis(),
              order: vi.fn().mockReturnThis(),
-             limit: vi.fn().mockResolvedValue({ data: [{ id: 1, user_id: 'user-1' }], error: null })
+             limit: vi.fn().mockReturnThis(),
+              eq: vi.fn().mockReturnThis(),
+              or: vi.fn().mockReturnThis(),
+              then: (resolve: (value: unknown) => void) => resolve({ data: [{ id: 1, user_id: 'user-1' }], count: 1, error: null })
           };
         }
         return {
@@ -162,8 +165,25 @@ describe('settingsHubService', () => {
         };
       });
       const res = await settingsHubService.getAuditLogsForExport();
-      expect(res[0].user_name).toBe('Admin');
+      expect(res.rows[0].user_name).toBe('Admin');
+       expect(res.truncated).toBe(false);
     });
+  });
+
+  it('applies every export filter and reports when more than 2000 results match', async () => {
+    const query = {
+      select: vi.fn().mockReturnThis(), gte: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(), or: vi.fn().mockReturnThis(),
+      then: (resolve: (value: unknown) => void) => resolve({ data: [{ id: 1, user_id: null }], count: 2001, error: null }),
+    };
+    fromMock.mockReturnValue(query);
+    const exported = await settingsHubService.getAuditLogsForExport('INSERT', 'employees', 'rider', 'user-1');
+    expect(query.eq).toHaveBeenCalledWith('action', 'INSERT');
+    expect(query.eq).toHaveBeenCalledWith('table_name', 'employees');
+    expect(query.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(query.or).toHaveBeenCalledWith(expect.stringContaining('rider'));
+    expect(exported.truncated).toBe(true);
   });
 
   describe('getProfileByUserId', () => {

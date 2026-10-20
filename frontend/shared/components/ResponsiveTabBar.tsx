@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { cn } from '@shared/lib/utils';
+import { tl } from '@app/i18n/literals';
 
 export type ResponsiveTabOption = {
   value: string;
@@ -29,7 +30,7 @@ export function ResponsiveTabBar({
   options,
   tabsListClassName,
   selectClassName,
-  selectAriaLabel = 'اختر القسم',
+  selectAriaLabel = tl('اختر القسم'),
 }: Readonly<ResponsiveTabBarProps>) {
   return (
     <>

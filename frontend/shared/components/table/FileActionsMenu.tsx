@@ -165,19 +165,19 @@ export function FileActionsMenu({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {onExport && (
-            <DropdownMenuItem onClick={() => { run(onExport); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+            <DropdownMenuItem onClick={() => { run(onExport); }} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
               <Download size={14} className="text-muted-foreground shrink-0" />
               <span>{labels.export}</span>
             </DropdownMenuItem>
           )}
           {onDownloadTemplate && (
-            <DropdownMenuItem onClick={() => { run(onDownloadTemplate); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+            <DropdownMenuItem onClick={() => { run(onDownloadTemplate); }} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
               <FileSpreadsheet size={14} className="text-muted-foreground shrink-0" />
               <span>{labels.template}</span>
             </DropdownMenuItem>
           )}
           {showImportItem && (
-            <DropdownMenuItem onClick={handleImportPick} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+            <DropdownMenuItem onClick={handleImportPick} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
               <Upload size={14} className="text-muted-foreground shrink-0" />
               <span>{labels.import}</span>
             </DropdownMenuItem>
@@ -186,7 +186,7 @@ export function FileActionsMenu({
           {onPrint && (
             <>
               {(onExport || onDownloadTemplate || showImportItem || extraMenuItems) && <DropdownMenuSeparator />}
-              <DropdownMenuItem onClick={() => { run(onPrint); }} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+              <DropdownMenuItem onClick={() => { run(onPrint); }} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                 <Printer size={14} className="text-muted-foreground shrink-0" />
                 <span>{labels.print}</span>
               </DropdownMenuItem>

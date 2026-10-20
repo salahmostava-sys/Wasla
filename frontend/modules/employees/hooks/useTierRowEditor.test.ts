@@ -107,6 +107,34 @@ describe('useTierRowEditor', () => {
     expect(mocks.deleteTiers).toHaveBeenCalledWith(expect.arrayContaining(['tier-1', 'tier-2']));
     expect(result.current.selectedIds.size).toBe(0);
   });
+
+  it('bulk delete goes through the dialog state and never calls native confirm', async () => {
+    const confirmSpy = vi.spyOn(globalThis, 'confirm');
+    mocks.deleteTiers.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useTierRowEditor({
+      canEdit: true,
+      canDelete: true,
+      refetch: vi.fn().mockResolvedValue(undefined),
+    }));
+
+    act(() => result.current.setSelectedIds(new Set(['tier-1', 'tier-2'])));
+    act(() => result.current.requestBulkDelete());
+    expect(result.current.bulkDeleteConfirmOpen).toBe(true);
+    expect(mocks.deleteTiers).not.toHaveBeenCalled();
+
+    act(() => result.current.cancelBulkDelete());
+    expect(result.current.bulkDeleteConfirmOpen).toBe(false);
+    expect(mocks.deleteTiers).not.toHaveBeenCalled();
+
+    act(() => result.current.requestBulkDelete());
+    await act(async () => result.current.bulkDelete());
+
+    expect(mocks.deleteTiers).toHaveBeenCalledTimes(1);
+    expect(mocks.deleteTiers).toHaveBeenCalledWith(expect.arrayContaining(['tier-1', 'tier-2']));
+    expect(result.current.bulkDeleteConfirmOpen).toBe(false);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
 });
 
 describe('visible tier selection', () => {

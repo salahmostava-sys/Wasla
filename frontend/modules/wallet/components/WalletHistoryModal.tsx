@@ -2,7 +2,7 @@ import React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
-import { Loader2, ArrowUpRight, ArrowDownRight, Trash2, Eraser } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, Trash2, Eraser } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import {
   AlertDialog,
@@ -22,6 +22,7 @@ import { walletQueryKeys } from '@shared/lib/queryKeys/wallet';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 
 interface Props {
   open: boolean;
@@ -52,9 +53,7 @@ function renderHistoryContent(
 ) {
   if (isLoading) {
     return (
-      <div className="flex justify-center p-8">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-      </div>
+      <SkeletonPage label={t('loading')} variant="section" />
     );
   }
 
@@ -301,15 +300,15 @@ function walletTransactionAppearance(isCollection: boolean) {
   if (isCollection)
     return {
       Icon: ArrowUpRight,
-      iconColor: 'bg-orange-100 text-orange-600 dark:bg-orange-900/30',
-      amountColor: 'text-orange-600',
+      iconColor: 'bg-warning/10 text-warning ',
+      amountColor: 'text-warning',
       label: 'walletCashCollection',
       sign: '+',
     };
   return {
     Icon: ArrowDownRight,
-    iconColor: 'bg-green-100 text-green-600 dark:bg-green-900/30',
-    amountColor: 'text-green-600',
+    iconColor: 'bg-success/10 text-success ',
+    amountColor: 'text-success',
     label: 'walletDepositPaid',
     sign: '-',
   };

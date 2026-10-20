@@ -3655,6 +3655,10 @@ export type Database = {
       }
     }
     Functions: {
+      carry_over_finance_expenses: {
+        Args: { p_source_month: string; p_month_label: string }
+        Returns: number
+      }
       create_advance_with_installments: {
         Args: { p_request_id: string; p_payload: Json }
         Returns: number

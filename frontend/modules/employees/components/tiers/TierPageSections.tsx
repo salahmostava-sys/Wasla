@@ -68,11 +68,6 @@ export function TierEmptyState({
   );
 }
 
-export function TierLoadingState() {
-  const { t } = useTranslation();
-  return <TableStatusPanel status="loading" title={t('communicationsLoading')} className="flex-1" />;
-}
-
 export function TierPageHeader({
   addingRow,
   canEdit,
@@ -148,7 +143,7 @@ export function TierStats({ tiers, referenceDate = new Date() }: Readonly<{ tier
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label={t('communicationsStatsLabel')}>
+    <dl className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label={t('communicationsStatsLabel')}>
       {stats.map(({ label, value, icon: Icon, iconClass, surface, valueClass }) => (
         <div key={label} className="flex items-center justify-between rounded-2xl border border-border/50 bg-card p-4">
           <div>
@@ -187,7 +182,7 @@ export function TierToolbar(props: Readonly<TierToolbarProps>) {
   return (
     <TableToolbar ariaLabel={t('communicationsToolbar')}>
       <TableToolbarPrimary className="relative isolate w-full sm:w-72 sm:flex-none">
-        <Search size={14} className="pointer-events-none absolute inset-inline-start-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Search size={14} className="pointer-events-none absolute start-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input
           type="search"
           aria-label={t('communicationsSearchLabel')}

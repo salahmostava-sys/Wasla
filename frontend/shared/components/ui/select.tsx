@@ -158,6 +158,11 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
 
   const { className: triggerClassName, children: _triggerChildren, ...triggerRest } = trigger ?? {};
   const items = collectItems(content?.children);
+  // HeroUI's trigger is a button: an external <label htmlFor> does not reach its
+  // accessible name, and HeroUI warns once per render. A trigger with an id is
+  // named by the label whose id is `${id}-label` (set by the shared Label).
+  const labelledBy = triggerRest["aria-labelledby"]
+    ?? (!triggerRest["aria-label"] && triggerRest.id ? `${triggerRest.id}-label` : undefined);
 
   return (
     <HeroSelect
@@ -193,6 +198,7 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
         popoverContent: cn("min-w-[8rem] rounded-md border bg-popover p-1 text-popover-foreground", content?.className),
       }}
       {...triggerRest}
+      aria-labelledby={labelledBy}
     >
       {items.map((item) => (
         <HeroSelectItem

@@ -1,10 +1,11 @@
 import React, { useCallback } from 'react';
-import { Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { ColorDot } from '@shared/components/ui/ColorDot';
 import { Button } from '@shared/components/ui/button';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 
 function getDayHeaderClass(isToday: boolean, isWeekend: boolean, isThursday: boolean): string {
   const base = 'text-xs font-bold text-foreground';
@@ -124,9 +125,7 @@ export const OrdersGridTable = React.memo(({
   return (
     <div className="bg-card shadow-card overflow-x-auto w-full rounded-2xl">
       {loading ? (
-        <div className="flex items-center justify-center py-20 gap-2 text-muted-foreground">
-          <Loader2 size={20} className="animate-spin" aria-hidden /> {t('loading')}
-        </div>
+        <SkeletonPage label={t('loading')} variant="section" />
       ) : (
         <table ref={tableRef} aria-label={t('ordersGridLabel')} className="dense-grid-table leading-tight" style={{ minWidth: `${seqColMin + repColMin + days * DAY_COLUMN_MIN_WIDTH + TOTAL_COLUMN_MIN_WIDTH}px`, width: '100%' }}>
           <thead className="sticky top-0 z-20">
@@ -308,7 +307,7 @@ export const OrdersGridTable = React.memo(({
                         <td className="ta-td sticky z-10 px-1.5 border-e-2 border-border bg-[var(--rowbg)] shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]" style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
                           <div className="flex items-center gap-1.5 ps-5 pe-2">
                             <span className="text-muted-foreground/40 font-mono text-xs select-none" aria-hidden>↳</span>
-                            <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} className="text-[10px]" />
+                            <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} className="text-xs" />
                           </div>
                         </td>
                         {dayArr.map(d => {
@@ -319,13 +318,13 @@ export const OrdersGridTable = React.memo(({
                           const isToday = d === today;
                           return (
                             <td key={d} className={`text-center p-0 border-e border-border/20 ${getExpandedDayCellBg(isToday, isWeekend, isThursday)}`} style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}>
-                              <div className={`h-6 flex items-center justify-center font-medium text-[10px] ${val > 0 ? 'text-foreground' : ''}`}>
+                              <div className={`h-6 flex items-center justify-center font-medium text-xs ${val > 0 ? 'text-foreground' : ''}`}>
                                 {val > 0 ? val : <span className="text-muted-foreground/20">·</span>}
                               </div>
                             </td>
                           );
                         })}
-                        <td className="ta-td sticky end-0 z-10 font-bold border-s-2 border-border text-[10px] bg-muted text-foreground" style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}>
+                        <td className="ta-td sticky end-0 z-10 font-bold border-s-2 border-border text-xs bg-muted text-foreground" style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}>
                           {appTotal > 0 ? appTotal : '—'}
                         </td>
                       </tr>

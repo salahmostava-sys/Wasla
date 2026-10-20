@@ -12,6 +12,7 @@ import { appService } from '@services/appService';
 import { createPagedResult } from '@shared/types/pagination';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
+import { tl } from '@app/i18n/literals';
 
 export type DailyOrderUpsertRow = {
   employee_id: string;
@@ -82,7 +83,7 @@ function safeUnknownText(value: unknown): string {
   try {
     return JSON.stringify(value);
   } catch {
-    return 'خطأ غير معروف';
+    return tl('خطأ غير معروف');
   }
 }
 
@@ -102,7 +103,7 @@ function getBulkUpsertErrorMessage(error: unknown): string {
   }
 
   const text = safeUnknownText(error).trim();
-  return text || 'خطأ غير معروف';
+  return text || tl('خطأ غير معروف');
 }
 
 function upsertDailyOrderRows(rows: DailyOrderUpsertRow[]) {

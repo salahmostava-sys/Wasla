@@ -1,6 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import type { Database } from '@services/supabase/types';
-import { toServiceError } from '@services/serviceError';
+import { ServiceError, toServiceError } from '@services/serviceError';
 
 export type PagePermissionRow = {
   permission_key: string;
@@ -88,8 +88,9 @@ export const userPermissionService = {
       .maybeSingle();
     if (existingError) throw toServiceError(existingError, 'userPermissionService.upsertRole.select');
     if (existing?.id) {
-      const { error } = await supabase.from('user_roles').update({ role: typedRole }).eq('id', existing.id);
+      const { data, error } = await supabase.from('user_roles').update({ role: typedRole }).eq('id', existing.id).select('id');
       if (error) throw toServiceError(error, 'userPermissionService.upsertRole.update');
+      if (!data?.length) throw new ServiceError('Role change not permitted');
       return;
     }
     const { error } = await supabase.from('user_roles').insert({ user_id: userId, role: typedRole });

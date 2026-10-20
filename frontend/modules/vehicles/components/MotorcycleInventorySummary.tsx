@@ -29,7 +29,7 @@ export function MotorcycleInventorySummary({ summary }: Readonly<{ summary: Moto
   return (
     <section aria-labelledby="motorcycle-inventory-summary">
       <h2 id="motorcycle-inventory-summary" className="sr-only">{t('pageUiInventorySummary')}</h2>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <SummaryMetricCard icon={Bike} label={t('pageUiTotalVehicles')} value={summary.total} tone="primary" />
         {statusMetrics.map(({ key, label, icon, tone }) => (
           <SummaryMetricCard key={key} icon={icon} label={t(label)} value={summary[key]} tone={tone} />

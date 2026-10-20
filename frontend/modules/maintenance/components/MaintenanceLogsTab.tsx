@@ -1,7 +1,7 @@
-import { formatCurrency } from '@shared/lib/formatters';
+import { formatCurrency, ARABIC_LOCALE } from '@shared/lib/formatters';
 
 import { useState, useMemo } from 'react';
-import { Plus, Trash2, Search, Wrench, Calendar, Car, Banknote, Edit2, X } from 'lucide-react';
+import { Plus, Trash2, Search, Wrench, Calendar, Car, Banknote, Pencil, X } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { DateRangeField } from '@shared/components/DateRangeField';
@@ -27,14 +27,15 @@ import { AddMaintenanceModal } from '@modules/maintenance/components/AddMaintena
 import { useQuery } from '@tanstack/react-query';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
+import { useTl } from '@app/i18n/literals';
 
 const TYPE_COLORS: Record<string, string> = {
-  'غيار زيت':    'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-  'صيانة دورية': 'bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
-  'إطارات':      'bg-slate-100 text-foreground dark:bg-slate-800',
-  'بطارية':      'bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300',
-  'فرامل':       'bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300',
-  'أعطال':       'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
+  'غيار زيت':    'bg-warning/10 text-foreground',
+  'صيانة دورية': 'bg-info/10 text-info',
+  'إطارات':      'bg-muted text-foreground',
+  'بطارية':      'bg-primary/10 text-primary',
+  'فرامل':       'bg-warning/10 text-foreground',
+  'أعطال':       'bg-destructive/10 text-destructive',
   'أخرى':        'bg-muted text-muted-foreground',
 };
 
@@ -45,9 +46,10 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
   onEdit: (log: MaintenanceLogWithDetails) => void;
   onDelete: (log: MaintenanceLogWithDetails) => void;
 }>) {
+  const tl = useTl();
   const colorClass = TYPE_COLORS[log.type] ?? TYPE_COLORS['أخرى'];
   const dateFormatted = log.maintenance_date
-    ? new Date(log.maintenance_date).toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE, { year: 'numeric', month: 'long', day: 'numeric' })
     : '—';
 
   return (
@@ -58,7 +60,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
             {log.type}
           </span>
           {log.status && log.status !== 'مكتملة' && (
-            <span className="text-xs px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-warning/10 text-foreground ">
               {log.status}
             </span>
           )}
@@ -68,16 +70,16 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
             <Button variant="ghost" type="button"
               onClick={() => onEdit(log)}
               className="text-muted-foreground hover:text-primary p-1 rounded"
-              title="تعديل"
+              title={tl('تعديل')}
             >
-              <Edit2 size={15} />
+              <Pencil size={15} />
             </Button>
           )}
           {canDelete && (
             <Button variant="ghost" type="button"
               onClick={() => onDelete(log)}
               className="text-muted-foreground hover:text-destructive p-1 rounded"
-              title="حذف"
+              title={tl('حذف')}
             >
               <Trash2 size={15} className="text-destructive" />
             </Button>
@@ -85,7 +87,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-y-2 gap-x-4 text-sm">
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <Car size={13} className="shrink-0" />
           <span className="font-semibold text-foreground">{log.vehicles?.plate_number ?? '—'}</span>
@@ -109,7 +111,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
 
       {log.maintenance_parts && log.maintenance_parts.length > 0 && (
         <div className="mt-3 space-y-1">
-          <p className="text-xs font-semibold text-muted-foreground mb-1.5">قطع الغيار المستخدمة:</p>
+          <p className="text-xs font-semibold text-muted-foreground mb-1.5">{tl('قطع الغيار المستخدمة:')}</p>
           {log.maintenance_parts.map(p => (
             <div key={p.id} className="flex items-center justify-between text-xs bg-muted/30 rounded px-2.5 py-1.5">
               <span>{p.spare_parts?.name_ar ?? '—'}</span>
@@ -125,6 +127,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
 }
 
 export function MaintenanceLogsTab() {
+  const tl = useTl();
   const { permissions } = usePermissions('maintenance');
   const { toast } = useToast();
   const invalidate = useInvalidateMaintenanceQueries();
@@ -187,10 +190,10 @@ export function MaintenanceLogsTab() {
     setDeleting(true);
     try {
       await maintenanceService.deleteMaintenanceLog(deleteTarget.id);
-      toast({ title: 'تم حذف سجل الصيانة' });
+      toast({ title: tl('تم حذف سجل الصيانة') });
       invalidate();
     } catch (err) {
-      toast({ title: 'خطأ في الحذف', description: (err as Error).message, variant: 'destructive' });
+      toast({ title: tl('خطأ في الحذف'), description: (err as Error).message, variant: 'destructive' });
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
@@ -213,8 +216,8 @@ export function MaintenanceLogsTab() {
             error={logsQ.error}
             isFetching={logsQ.isFetching}
             onRetry={() => logsQ.refetch().catch(() => {})}
-            title="تعذر تحميل سجلات الصيانة"
-            hint="تحقق من الاتصال بالإنترنت أو أعد المحاولة."
+            title={tl('تعذر تحميل سجلات الصيانة')}
+            hint={tl('تحقق من الاتصال بالإنترنت أو أعد المحاولة.')}
           />
         )}
         {partsQ.isError && (
@@ -222,8 +225,8 @@ export function MaintenanceLogsTab() {
             error={partsQ.error}
             isFetching={partsQ.isFetching}
             onRetry={() => partsQ.refetch().catch(() => {})}
-            title="تعذر تحميل قطع الغيار"
-            hint="تحقق من الاتصال بالإنترنت أو أعد المحاولة."
+            title={tl('تعذر تحميل قطع الغيار')}
+            hint={tl('تحقق من الاتصال بالإنترنت أو أعد المحاولة.')}
           />
         )}
       </div>
@@ -236,23 +239,23 @@ export function MaintenanceLogsTab() {
       <div className="flex flex-col gap-3 items-start">
         <div className="flex gap-4">
           <div className="text-center">
-            <p className="text-2xl font-bold text-foreground">{logs.length}</p>
-            <p className="text-xs text-muted-foreground">إجمالي السجلات</p>
+            <p className="text-2xl font-bold font-mono tabular-nums text-foreground">{logs.length}</p>
+            <p className="text-xs text-muted-foreground">{tl('إجمالي السجلات')}</p>
           </div>
-          <div className="border-r border-border/50" />
+          <div className="border-s border-border/50" />
           <div className="text-center">
-            <p className="text-2xl font-bold text-primary">{totalCost.toLocaleString('en-US')}</p>
-            <p className="text-xs text-muted-foreground">إجمالي التكاليف (ر.س)</p>
+            <p className="text-2xl font-bold font-mono tabular-nums text-primary">{totalCost.toLocaleString('en-US')}</p>
+            <p className="text-xs text-muted-foreground">{tl('إجمالي التكاليف (ر.س)')}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full min-w-0">
           <div className="relative flex-1 min-w-[min(100%,16rem)]">
-            <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="بحث باللوحة أو نوع الصيانة..."
+              placeholder={tl('بحث باللوحة أو نوع الصيانة...')}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="pr-8"
+              className="ps-8"
             />
           </div>
           <DateRangeField
@@ -263,15 +266,15 @@ export function MaintenanceLogsTab() {
           />
           {hasActiveFilters && (
             <Button type="button" variant="ghost" size="sm" className="gap-1.5 shrink-0" onClick={resetFilters}>
-              <X size={14} /> مسح
+              <X size={14} />{' '}{tl('مسح')}
             </Button>
           )}
           <span className="text-xs font-medium text-foreground whitespace-nowrap">
-            {filtered.length.toLocaleString('en-US')} من {logs.length.toLocaleString('en-US')}
+            {tl('{{value}} من {{value2}}', { value: filtered.length.toLocaleString('en-US'), value2: logs.length.toLocaleString('en-US') })}
           </span>
           {permissions.can_edit && (
             <Button onClick={() => setAddOpen(true)} className="gap-1.5 shrink-0">
-              <Plus size={16} /> إضافة صيانة
+              <Plus size={16} />{' '}{tl('إضافة صيانة')}
             </Button>
           )}
         </div>
@@ -281,14 +284,14 @@ export function MaintenanceLogsTab() {
       {filtered.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Wrench size={40} className="mx-auto mb-3 opacity-30" />
-          <p className="font-semibold">{hasActiveFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد سجلات صيانة'}</p>
+          <p className="font-semibold">{hasActiveFilters ? tl('لا توجد نتائج مطابقة') : tl('لا توجد سجلات صيانة')}</p>
           {hasActiveFilters && (
             <Button type="button" variant="outline" size="sm" className="mt-2" onClick={resetFilters}>
-              مسح الفلاتر
+              {tl('مسح الفلاتر')}
             </Button>
           )}
           {!hasActiveFilters && permissions.can_edit && (
-            <p className="text-sm mt-1">اضغط "إضافة صيانة" لتسجيل أول عملية</p>
+            <p className="text-sm mt-1">{tl('اضغط "إضافة صيانة" لتسجيل أول عملية')}</p>
           )}
         </div>
       ) : (
@@ -322,20 +325,19 @@ export function MaintenanceLogsTab() {
       <AlertDialog open={!!deleteTarget} onOpenChange={v => !v && setDeleteTarget(null)}>
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
-            <AlertDialogTitle>حذف سجل الصيانة</AlertDialogTitle>
+            <AlertDialogTitle>{tl('حذف سجل الصيانة')}</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف صيانة "{deleteTarget?.type}" للمركبة "{deleteTarget?.vehicles?.plate_number}"؟
-              لا يمكن التراجع عن هذا الإجراء.
+              {tl('هل أنت متأكد من حذف صيانة "')}{deleteTarget?.type}{tl('" للمركبة "')}{deleteTarget?.vehicles?.plate_number}{tl('"؟ لا يمكن التراجع عن هذا الإجراء.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogCancel>{tl('إلغاء')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleting ? 'جاري الحذف...' : 'نعم، احذف'}
+              {deleting ? tl('جاري الحذف...') : tl('نعم، احذف')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

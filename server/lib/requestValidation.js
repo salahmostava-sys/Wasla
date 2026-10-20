@@ -4,7 +4,8 @@ import bodyLimits from '../../api/_requestBodyLimits.js';
 const uuidSchema = z.string().uuid();
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const roleSchema = z.enum(['admin', 'hr', 'finance', 'operations', 'viewer']);
-const passwordSchema = z.string().min(8).max(128);
+const passwordSchema = z.string().min(8).max(128)
+  .refine((value) => value.trim().length >= 8, { message: 'Password must contain at least 8 non-space characters' });
 const emailSchema = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
 const nameSchema = z.string().trim().min(1).max(150);
 const noteSchema = z.string().trim().max(500).nullable().optional();
@@ -93,9 +94,14 @@ const chatMessageSchema = z.object({
 
 const messagesSchema = z.array(chatMessageSchema).min(1).max(100);
 
+const allowedGroqModels = [
+  'llama-3.1-8b-instant',
+  ...(process.env.GROQ_MODEL ? [process.env.GROQ_MODEL] : []),
+];
+
 const groqRequestSchema = z.object({
   messages: messagesSchema,
-  model: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9._:/-]+$/).optional(),
+  model: z.enum(allowedGroqModels).optional(),
   temperature: z.number().finite().min(0).max(2).optional(),
   max_tokens: z.number().int().min(1).max(4096).optional(),
 }).strict();
@@ -289,7 +295,7 @@ const telegramRequestSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('alert_config_update'),
     is_enabled: z.boolean(),
-    thresholds: z.array(z.enum([120, 90, 60, 45, 30, 21, 15, 14, 7, 3, 1, 0, -1])).min(1).max(10),
+    thresholds: z.array(z.number().refine(value => [120, 90, 60, 45, 30, 21, 15, 14, 7, 3, 1, 0, -1].includes(value))).min(1).max(10),
   }).strict(),
   z.object({
     action: z.literal('employee_test'),

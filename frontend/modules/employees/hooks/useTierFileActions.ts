@@ -5,7 +5,7 @@ import {
   EMPLOYEE_TIER_TEMPLATE_HEADERS,
   EMPLOYEE_TIER_TEMPLATE_HEADERS_EN,
 } from '@shared/lib/employeeTierExcel';
-import { formatStandardDateTime } from '@shared/lib/formatters';
+import { formatStandardDateTime, todayISO } from '@shared/lib/formatters';
 import { logError } from '@shared/lib/logger';
 import { printHtmlTable } from '@shared/lib/printTable';
 import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
@@ -99,7 +99,7 @@ export function useTierFileActions({
       const rows = buildTierSpreadsheetRows(tiers, apps, employeeMap, i18n.language);
       await downloadAoaWorkbook([templateHeaders, ...rows], {
         sheetName: t('communications'),
-        fileName: `${isArabic ? 'الاتصالات' : 'communications'}_${new Date().toISOString().slice(0, 10)}.xlsx`,
+        fileName: `${isArabic ? 'الاتصالات' : 'communications'}_${todayISO()}.xlsx`,
       });
       toast({ title: t('communicationsExported') });
     } catch (e) {

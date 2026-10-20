@@ -71,7 +71,9 @@ async function handleUpdatePassword(supabaseAdmin, user_id, password) {
 async function updateAuthLayer(supabaseAdmin, user_id, { email, password }) {
   const authUpdates = {};
   if (email !== undefined) authUpdates.email = email.toLowerCase().trim();
-  if (password !== undefined && password.trim() !== '') authUpdates.password = password;
+  // '' means "leave the password unchanged"; whitespace-only passwords are
+  // rejected by the request schema rather than silently dropped here.
+  if (password !== undefined && password !== '') authUpdates.password = password;
   
   if (Object.keys(authUpdates).length === 0) return;
 
@@ -124,7 +126,15 @@ async function dispatchAction(supabaseAdmin, normalizedAction, { user_id, passwo
   throw new Error('Unsupported action');
 }
 
-function classifyAdminError(message) {
+// Supabase Auth's wording for an e-mail that already has an account. It matched
+// none of the client phrases below, so creating a duplicate user surfaced as a
+// generic 500 "Internal server error".
+const DUPLICATE_EMAIL_PATTERN = /already (?:been )?registered|already exists|email_exists|user_already_exists/iu;
+
+export function classifyAdminError(message) {
+  if (DUPLICATE_EMAIL_PATTERN.test(message)) {
+    return { status: 409, safeMessage: 'A user with this email already exists' };
+  }
   const clientPhrases = ['Invalid', 'required', 'must be', 'cannot delete', 'email is required', 'password is required', 'name is required', 'action is required'];
   const isClient = clientPhrases.some(p => message.toLowerCase().includes(p.toLowerCase()));
   const isAuthError = message.includes('Only admins') || message.includes('Not authenticated');
@@ -181,12 +191,18 @@ async function assertSuperAdminTargetProtected(supabaseAdmin, user_id) {
   }
 }
 
-// Guardrail: a delegated (non-admin) user manager must NOT be able to grant the
-// admin role or touch an existing admin account — otherwise "settings" delegation
-// silently becomes full admin (privilege escalation / account takeover).
-async function assertDelegateAllowed(supabaseAdmin, action, { user_id, role }) {
-  if ((action === 'create_user' || action === 'update_user') && role === 'admin') {
-    throw new Error('Only admins can assign the admin role');
+// Roles a settings delegate may grant or manage. Mirrored by the user_roles RLS
+// policies (supabase/migrations/20261018160000_restrict_delegate_role_management.sql).
+const DELEGATE_MANAGEABLE_ROLES = ['operations', 'viewer'];
+
+// Delegates may grant only regular roles, manage only regular accounts and cannot
+// modify their own account.
+async function assertDelegateAllowed(supabaseAdmin, action, { user_id, role }, callerId) {
+  if ((action === 'create_user' || action === 'update_user') && role !== undefined && !DELEGATE_MANAGEABLE_ROLES.includes(role)) {
+    throw new Error('Only admins can assign privileged roles');
+  }
+  if (action !== 'create_user' && user_id === callerId) {
+    throw new Error('Only admins can modify their own account');
   }
   const targetsExistingUser = ['update_user', 'update_password', 'delete_user', 'revoke_session'].includes(action);
   if (targetsExistingUser && user_id) {
@@ -196,8 +212,10 @@ async function assertDelegateAllowed(supabaseAdmin, action, { user_id, role }) {
       .select('role')
       .eq('user_id', user_id);
     if (error) throw new Error(error.message);
-    if ((targetRoles ?? []).some(r => r.role === 'admin')) {
-      throw new Error('Only admins can modify an admin account');
+    // A finance/hr/admin account is as sensitive as the role itself: resetting its
+    // password or e-mail would hand the delegate that role's access.
+    if ((targetRoles ?? []).some(r => !DELEGATE_MANAGEABLE_ROLES.includes(r.role))) {
+      throw new Error('Only admins can modify a privileged account');
     }
   }
 }
@@ -227,10 +245,9 @@ export async function adminUpdateUserHandler(req, res) {
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const { user_id, password, email, name, role, is_active, action: normalizedAction } = validation.value;
 
-    // Delegated (non-admin) managers may only manage regular users — never grant
-    // the admin role or modify an admin account (prevents privilege escalation).
+    // Delegated managers may only grant regular roles or manage regular accounts.
     if (!access.isSuperAdmin && !access.isAdmin) {
-      await assertDelegateAllowed(supabaseAdmin, normalizedAction, { user_id, role });
+      await assertDelegateAllowed(supabaseAdmin, normalizedAction, { user_id, role }, callerUser.id);
     } else if (!access.isSuperAdmin && access.isAdmin) {
       const targetsExistingUser = ['update_user', 'update_password', 'delete_user', 'revoke_session'].includes(normalizedAction);
       if (targetsExistingUser && user_id) {

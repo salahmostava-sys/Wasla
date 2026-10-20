@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { toast } from '@shared/components/ui/sonner';
+import { tl as tlNow } from '@app/i18n/literals';
 
 export type UndoAction = {
   id: string;
@@ -32,7 +33,7 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
         duration: 6000,
         position: 'bottom-left',
         action: {
-          label: 'تراجع (Ctrl+Z)',
+          label: tlNow('تراجع (Ctrl+Z)'),
           onClick: () => {
             void handleUndoRef.current?.(newAction.id);
           },
@@ -61,13 +62,13 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
     if (!actionToUndo) return;
 
     setIsUndoing(true);
-    const toastId = toast.loading('جاري التراجع...');
+    const toastId = toast.loading(tlNow('جاري التراجع...'));
     try {
       await actionToUndo.undoCommand();
-      toast.success(`تم التراجع: ${actionToUndo.description}`, { id: toastId });
+      toast.success(tlNow('تم التراجع: {{description}}', { description: actionToUndo.description }), { id: toastId });
     } catch (error) {
       console.error('Undo failed:', error);
-      toast.error('فشل التراجع عن العملية', { id: toastId });
+      toast.error(tlNow('فشل التراجع عن العملية'), { id: toastId });
       // Put it back in stack if it failed? Let's just leave it out to avoid infinite loops
     } finally {
       setIsUndoing(false);

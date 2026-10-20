@@ -160,6 +160,31 @@ async function callGroqChat(groqApiKey, groqBaseUrl, msgs, tools, model, options
 // ─── Individual tool handlers ─────────────────────────────────────────────────
 
 /**
+ * Reads every matching row, one page at a time.
+ *
+ * PostgREST caps a single response at the project's max_rows (1,000 by default)
+ * and does it silently, so an unpaged select — or a .limit() above that cap —
+ * made the assistant report totals over the first 1,000 rows as if they were
+ * the whole table. `truncated` is set only when MAX_TOOL_ROWS is reached.
+ */
+const TOOL_PAGE_SIZE = 1000;
+const MAX_TOOL_ROWS = 50_000;
+
+async function fetchAllRows(buildQuery) {
+  const rows = [];
+  for (let from = 0; from < MAX_TOOL_ROWS; from += TOOL_PAGE_SIZE) {
+    const { data, error } = await buildQuery()
+      .order('id', { ascending: true })
+      .range(from, from + TOOL_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < TOOL_PAGE_SIZE) return { rows, truncated: false };
+  }
+  return { rows, truncated: true };
+}
+
+/**
  * The business operates on Riyadh time (UTC+3) and the UI is ar-SA, but this code
  * runs on a UTC server. Deriving dates from getFullYear()/toISOString() therefore
  * produced the WRONG day between 00:00 and 03:00 Riyadh time — "how many orders
@@ -206,12 +231,9 @@ async function _toolEmployeeStats(sb) {
     .select('*', { count: 'exact', head: true });
   if (countError) throw countError;
 
-  const { data, error } = await sb
+  const { rows } = await fetchAllRows(() => sb
     .from('employees')
-    .select('sponsorship_status, status')
-    .limit(2000);
-  if (error) throw error;
-  const rows = data ?? [];
+    .select('id, sponsorship_status, status'));
   const by_sponsorship = {};
   for (const r of rows) {
     const s = r.sponsorship_status ?? 'unknown';
@@ -222,92 +244,83 @@ async function _toolEmployeeStats(sb) {
     active_employees_count: rows.filter(r => r.status === 'active').length,
     by_sponsorship,
   };
-  if ((total ?? 0) > rows.length) {
-    result.note = 'by_sponsorship breakdown based on first 2000 rows; total count is exact';
-  }
   return result;
 }
 
 async function _toolVehicleStatus(sb) {
-  const { data, error } = await sb.from('vehicles').select('status');
-  if (error) throw error;
+  const { rows: data } = await fetchAllRows(() => sb.from('vehicles').select('id, status'));
   const by_status = {};
-  for (const r of (data ?? [])) {
+  for (const r of data) {
     const s = r.status ?? 'unknown';
     by_status[s] = (by_status[s] ?? 0) + 1;
   }
-  return { total: (data ?? []).length, by_status };
+  return { total: data.length, by_status };
 }
 
 async function _toolOrdersSummary(sb, args, ctx) {
   const period = args.period || 'today';
   const from = period === 'this_month' ? ctx.monthFrom : ctx.today;
   const to = period === 'this_month' ? ctx.monthTo : ctx.today;
-  const { data, error } = await sb.from('daily_orders')
-    .select('orders_count, apps(name)')
+  const { rows: data, truncated } = await fetchAllRows(() => sb.from('daily_orders')
+    .select('id, orders_count, apps(name)')
     .gte('date', from)
-    .lte('date', to)
-    .limit(5000);
-  if (error) throw error;
+    .lte('date', to));
   let total = 0;
   const by_platform = {};
-  for (const r of (data ?? [])) {
+  for (const r of data) {
     const count = r.orders_count ?? 0;
     total += count;
     const appName = r.apps?.name ?? 'أخرى';
     by_platform[appName] = (by_platform[appName] ?? 0) + count;
   }
   const result = { total, period: period === 'this_month' ? 'الشهر الحالي' : 'اليوم', by_platform };
-  if ((data ?? []).length >= 5000) result.truncated = true;
+  if (truncated) result.truncated = true;
   return result;
 }
 
 async function _toolSalarySummary(sb, ctx) {
   const monthYear = `${ctx.y}-${ctx.m}`;
-  const { data, error } = await sb.from('salary_records').select('is_approved, net_salary').eq('month_year', monthYear);
-  if (error) throw error;
+  const { rows: data } = await fetchAllRows(() => sb.from('salary_records')
+    .select('id, is_approved, net_salary')
+    .eq('month_year', monthYear));
   let paid = 0, pending = 0, totalAmount = 0;
-  for (const r of (data ?? [])) {
-    totalAmount += r.net_salary ?? 0;
+  for (const r of data) {
+    totalAmount += Number(r.net_salary ?? 0);
     if (r.is_approved) paid++; else pending++;
   }
-  return { month: monthYear, paid, pending, total_records: (data ?? []).length, total_amount: totalAmount };
+  return { month: monthYear, paid, pending, total_records: data.length, total_amount: totalAmount };
 }
 
 async function _toolAdvancesSummary(sb) {
-  const { data, error } = await sb.from('advances').select('id, amount').eq('status', 'active');
-  if (error) throw error;
-  return { count: (data ?? []).length, total_amount: (data ?? []).reduce((s, r) => s + (r.amount ?? 0), 0) };
+  const { rows: data } = await fetchAllRows(() => sb.from('advances').select('id, amount').eq('status', 'active'));
+  return { count: data.length, total_amount: data.reduce((s, r) => s + Number(r.amount ?? 0), 0) };
 }
 
 async function _toolAttendanceSummary(sb, args, ctx) {
   const period = args.period || 'today';
   const from = period === 'this_month' ? ctx.monthFrom : ctx.today;
   const to = period === 'this_month' ? ctx.monthTo : ctx.today;
-  const { data, error } = await sb.from('attendance')
-    .select('status')
+  const { rows: data, truncated } = await fetchAllRows(() => sb.from('attendance')
+    .select('id, status')
     .gte('date', from)
-    .lte('date', to)
-    .limit(5000);
-  if (error) throw error;
+    .lte('date', to));
   const by_status = {};
-  for (const r of (data ?? [])) {
+  for (const r of data) {
     const s = r.status ?? 'unknown';
     by_status[s] = (by_status[s] ?? 0) + 1;
   }
-  const result = { period: period === 'this_month' ? 'الشهر الحالي' : 'اليوم', total_records: (data ?? []).length, by_status };
-  if ((data ?? []).length >= 5000) result.truncated = true;
+  const result = { period: period === 'this_month' ? 'الشهر الحالي' : 'اليوم', total_records: data.length, by_status };
+  if (truncated) result.truncated = true;
   return result;
 }
 
 async function _toolAlertsSummary(sb, ctx) {
-  const { data, error } = await sb.from('employees')
+  const { rows: data } = await fetchAllRows(() => sb.from('employees')
     .select('id, name, residency_expiry')
     .eq('status', 'active')
     .not('residency_expiry', 'is', null)
-    .lte('residency_expiry', ctx.monthTo);
-  if (error) throw error;
-  const expiring = (data ?? []).map(e => ({
+    .lte('residency_expiry', ctx.monthTo));
+  const expiring = data.map(e => ({
     name: e.name,
     expiry: e.residency_expiry,
     days_left: Math.round((new Date(e.residency_expiry).getTime() - ctx.now.getTime()) / 86400000),
@@ -347,28 +360,28 @@ async function _toolEmployeeDetails(sb, args, userRole) {
 }
 
 async function _toolPlatformAccounts(sb) {
-  const { data, error } = await sb.from('platform_accounts').select('status, app_id, apps(name)').eq('status', 'active');
-  if (error) throw error;
+  const { rows: data } = await fetchAllRows(() => sb.from('platform_accounts')
+    .select('id, status, app_id, apps(name)')
+    .eq('status', 'active'));
   const by_platform = {};
-  for (const r of (data ?? [])) {
+  for (const r of data) {
     const name = r.apps?.name ?? 'أخرى';
     by_platform[name] = (by_platform[name] ?? 0) + 1;
   }
-  return { total_active: (data ?? []).length, by_platform };
+  return { total_active: data.length, by_platform };
 }
 
 async function _toolMaintenanceSummary(sb, ctx) {
-  const { data, error } = await sb.from('maintenance_logs')
-    .select('cost, status, type')
-    .gte('date', ctx.monthFrom)
-    .lte('date', ctx.monthTo);
-  if (error) throw error;
+  const { rows: data } = await fetchAllRows(() => sb.from('maintenance_logs')
+    .select('id, total_cost, status, type')
+    .gte('maintenance_date', ctx.monthFrom)
+    .lte('maintenance_date', ctx.monthTo));
   const by_status = {};
-  for (const r of (data ?? [])) {
+  for (const r of data) {
     const s = r.status ?? 'unknown';
     by_status[s] = (by_status[s] ?? 0) + 1;
   }
-  return { month: `${ctx.y}-${ctx.m}`, records: (data ?? []).length, total_cost: (data ?? []).reduce((s, r) => s + (r.cost ?? 0), 0), by_status };
+  return { month: `${ctx.y}-${ctx.m}`, records: data.length, total_cost: data.reduce((s, r) => s + Number(r.total_cost ?? 0), 0), by_status };
 }
 
 // ─── Dispatcher ───────────────────────────────────────────────────────────────

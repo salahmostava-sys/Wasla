@@ -20,6 +20,7 @@ import { useToast } from '@shared/hooks/use-toast';
 import * as maintenanceService from '@services/maintenanceService';
 import type { SparePart } from '@services/maintenanceService';
 import { useInvalidateMaintenanceQueries } from '@modules/maintenance/hooks/useMaintenanceData';
+import { useTl } from '@app/i18n/literals';
 
 const MAINT_TYPES = [
   'غيار زيت',
@@ -47,6 +48,7 @@ function newPartRow(): PartRow {
 }
 
 export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, editLog }: Props) {
+  const tl = useTl();
   const formId = useId();
   const { toast } = useToast();
   const invalidate = useInvalidateMaintenanceQueries();
@@ -124,27 +126,27 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
 
   const handleSave = async () => {
     if (saving) return;
-    if (!vehicleId) { toast({ title: 'اختر المركبة', variant: 'destructive' }); return; }
-    if (!maintenanceDate) { toast({ title: 'اختر التاريخ', variant: 'destructive' }); return; }
+    if (!vehicleId) { toast({ title: tl('اختر المركبة'), variant: 'destructive' }); return; }
+    if (!maintenanceDate) { toast({ title: tl('اختر التاريخ'), variant: 'destructive' }); return; }
 
     const validParts = rows.filter(r => r.part_id && Number.parseFloat(r.quantity_used) > 0);
     const hasInvalidPart = validParts.some(r => Number.parseFloat(r.cost_at_time) <= 0);
     if (hasInvalidPart) {
-      toast({ title: 'أدخل سعر الشراء لكل قطعة', variant: 'destructive' });
+      toast({ title: tl('أدخل سعر الشراء لكل قطعة'), variant: 'destructive' });
       return;
     }
 
     const partIds = validParts.map(r => r.part_id);
     const uniquePartIds = new Set(partIds);
     if (partIds.length !== uniquePartIds.size) {
-      toast({ title: 'لا يمكن إضافة نفس القطعة أكثر من مرة', variant: 'destructive' });
+      toast({ title: tl('لا يمكن إضافة نفس القطعة أكثر من مرة'), variant: 'destructive' });
       return;
     }
 
     setSaving(true);
     try {
       if (validParts.length === 0 && !totalCostOverride) {
-        toast({ title: 'أدخل التكلفة أو أضف قطع غيار', variant: 'destructive' });
+        toast({ title: tl('أدخل التكلفة أو أضف قطع غيار'), variant: 'destructive' });
         setSaving(false);
         return;
       }
@@ -169,11 +171,11 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
         await maintenanceService.createMaintenanceLog(logData, parts);
       }
 
-      toast({ title: 'تم تسجيل الصيانة بنجاح' });
+      toast({ title: tl('تم تسجيل الصيانة بنجاح') });
       invalidate();
       onOpenChange(false);
     } catch (err) {
-      toast({ title: 'خطأ', description: (err as Error).message, variant: 'destructive' });
+      toast({ title: tl('خطأ'), description: (err as Error).message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -185,25 +187,25 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Wrench size={18} className="text-primary" />
-            {editLog ? 'تعديل عملية صيانة' : 'تسجيل عملية صيانة'}
+            {editLog ? tl('تعديل عملية صيانة') : tl('تسجيل عملية صيانة')}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
           {/* Vehicle + Date */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor={`${formId}-vehicle`}>المركبة <span className="text-destructive">*</span></Label>
+              <Label htmlFor={`${formId}-vehicle`}>{tl('المركبة')}{' '}<span className="text-destructive">*</span></Label>
               <Combobox
                 id={`${formId}-vehicle`}
                 options={vehicleOptions}
                 value={vehicleId}
                 onChange={setVehicleId}
-                placeholder="ابحث عن المركبة..."
+                placeholder={tl('ابحث عن المركبة...')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor={`${formId}-date`}>التاريخ <span className="text-destructive">*</span></Label>
+              <Label htmlFor={`${formId}-date`}>{tl('التاريخ')}{' '}<span className="text-destructive">*</span></Label>
               <Input
                 id={`${formId}-date`}
                 type="date"
@@ -214,12 +216,12 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           </div>
 
           {/* Type + Total Cost */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label id={`${formId}-type-label`}>نوع الصيانة <span className="text-destructive">*</span></Label>
+              <Label id={`${formId}-type-label`}>{tl('نوع الصيانة')}{' '}<span className="text-destructive">*</span></Label>
               <Select value={maintType} onValueChange={setMaintType}>
                 <SelectTrigger aria-labelledby={`${formId}-type-label`} className="h-10 w-full text-sm">
-                  <SelectValue placeholder="نوع الصيانة" />
+                  <SelectValue placeholder={tl('نوع الصيانة')} />
                 </SelectTrigger>
                 <SelectContent dir="rtl">
                   {MAINT_TYPES.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
@@ -228,10 +230,10 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
             </div>
             <div className="space-y-1.5">
               <Label htmlFor={`${formId}-cost`}>
-                التكلفة الكلية (ر.س)
+                {tl('التكلفة الكلية (ر.س)')}
                 {rows.length > 0 && partsTotalCost > 0 && (
-                  <span className="text-xs text-muted-foreground mr-1">
-                    — محسوبة تلقائياً: {partsTotalCost.toLocaleString('en-US')}
+                  <span className="text-xs text-muted-foreground ms-1">
+                    {tl('— محسوبة تلقائياً: {{value}}', { value: partsTotalCost.toLocaleString('en-US') })}
                   </span>
                 )}
               </Label>
@@ -239,7 +241,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                 id={`${formId}-cost`}
                 type="number"
                 min="0"
-                placeholder={rows.length > 0 ? String(partsTotalCost) : 'أدخل التكلفة'}
+                placeholder={rows.length > 0 ? String(partsTotalCost) : tl('أدخل التكلفة')}
                 value={totalCostOverride}
                 onChange={e => setTotalCostOverride(e.target.value)}
               />
@@ -247,8 +249,8 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           </div>
 
           <ResizableTextarea
-            label="ملاحظات"
-            placeholder="مثال: تم استبدال فلتر الزيت وزيت المحرك، كيلومتراج 85,000"
+            label={tl('ملاحظات')}
+            placeholder={tl('مثال: تم استبدال فلتر الزيت وزيت المحرك، كيلومتراج 85,000')}
             value={notes}
             onChange={e => setNotes(e.target.value)}
             resizeMode="vertical"
@@ -258,7 +260,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           {/* Spare Parts Used */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>قطع الغيار المستخدمة (اختياري)</Label>
+              <Label>{tl('قطع الغيار المستخدمة (اختياري)')}</Label>
               <Button
                 type="button"
                 variant="outline"
@@ -266,7 +268,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                 onClick={() => setRows(prev => [...prev, newPartRow()])}
                 className="gap-1 text-xs"
               >
-                <Plus size={14} /> إضافة قطعة
+                <Plus size={14} />{' '}{tl('إضافة قطعة')}
               </Button>
             </div>
 
@@ -275,9 +277,9 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                 <table className="data-table data-table-compact w-full text-sm">
                   <thead className="bg-muted/50">
                     <tr>
-                      <th className="text-right p-2.5 font-medium">القطعة</th>
-                      <th className="text-right p-2.5 font-medium w-24">الكمية</th>
-                      <th className="text-right p-2.5 font-medium w-32">سعر الشراء/قطعة</th>
+                      <th className="text-start p-2.5 font-medium">{tl('القطعة')}</th>
+                      <th className="text-start p-2.5 font-medium w-24">{tl('الكمية')}</th>
+                      <th className="text-start p-2.5 font-medium w-32">{tl('سعر الشراء/قطعة')}</th>
                       <th className="p-2.5 w-10" />
                     </tr>
                   </thead>
@@ -289,13 +291,13 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                             value={row.part_id}
                             onValueChange={value => handlePartChange(row.id, 'part_id', value)}
                           >
-                            <SelectTrigger aria-label={`القطعة ${index + 1}`} className="h-9 w-full text-sm">
-                              <SelectValue placeholder="اختر القطعة..." />
+                            <SelectTrigger aria-label={tl('القطعة {{value}}', { value: index + 1 })} className="h-9 w-full text-sm">
+                              <SelectValue placeholder={tl('اختر القطعة...')} />
                             </SelectTrigger>
                             <SelectContent dir="rtl">
                               {spareParts.map(part => (
                                 <SelectItem key={part.id} value={part.id}>
-                                  {part.name_ar} (رصيد: {part.stock_quantity} {part.unit})
+                                  {tl('{{name_ar}} (رصيد: {{stock_quantity}} {{unit}})', { name_ar: part.name_ar, stock_quantity: part.stock_quantity, unit: part.unit })}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -303,7 +305,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                         </td>
                         <td className="p-2">
                           <Input
-                            aria-label={`كمية القطعة ${index + 1}`}
+                            aria-label={tl('كمية القطعة {{value}}', { value: index + 1 })}
                             type="number"
                             min="0.1"
                             step="0.1"
@@ -313,7 +315,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                         </td>
                         <td className="p-2">
                           <Input
-                            aria-label={`سعر القطعة ${index + 1}`}
+                            aria-label={tl('سعر القطعة {{value}}', { value: index + 1 })}
                             type="number"
                             min="0"
                             placeholder="0.00"
@@ -325,7 +327,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                           <Button type="button"
                             variant="ghost"
                             size="icon"
-                            aria-label="حذف القطعة"
+                            aria-label={tl('حذف القطعة')}
                             onClick={() => removePartRow(row.id)}
                             className="h-8 w-8 text-muted-foreground hover:text-destructive"
                           >
@@ -338,8 +340,8 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                   {rows.length > 0 && partsTotalCost > 0 && (
                     <tfoot className="bg-muted/30">
                       <tr>
-                        <td colSpan={2} className="p-2.5 text-right text-sm font-semibold">
-                          إجمالي قطع الغيار:
+                        <td colSpan={2} className="p-2.5 text-start text-sm font-semibold">
+                          {tl('إجمالي قطع الغيار:')}
                         </td>
                         <td colSpan={2} className="p-2.5 text-sm font-bold text-primary">
                           {formatCurrency(partsTotalCost)}
@@ -355,8 +357,8 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
           {/* Summary */}
           {finalTotalCost > 0 && (
             <div className="bg-primary/5 border border-primary/20 rounded-lg px-4 py-3 flex items-center justify-between">
-              <span className="text-sm font-medium">إجمالي تكلفة الصيانة:</span>
-              <span className="text-lg font-bold text-primary">
+              <span className="text-sm font-medium">{tl('إجمالي تكلفة الصيانة:')}</span>
+              <span className="text-lg font-bold font-mono tabular-nums text-primary">
                 {formatCurrency(finalTotalCost)}
               </span>
             </div>
@@ -364,9 +366,9 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
         </div>
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tl('إلغاء')}</Button>
           <Button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5">
-            {saving ? 'جاري الحفظ...' : <><Save size={14} aria-hidden /> حفظ الصيانة</>}
+            {saving ? tl('جاري الحفظ...') : <><Save size={14} aria-hidden />{' '}{tl('حفظ الصيانة')}</>}
           </Button>
         </DialogFooter>
       </DialogContent>

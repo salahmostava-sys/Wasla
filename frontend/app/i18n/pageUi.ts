@@ -49,6 +49,7 @@ export const PAGE_UI_TRANSLATIONS = [
   ["pageUiRevenueDescription","وصف الإيراد...","Revenue description..."],
   ["pageUiExpenseDescription","وصف المصروف...","Expense description..."],
   ["pageUiAmountSar","المبلغ (ر.س)","Amount (SAR)"],
+  ["pageUiPositiveAmountRequired","أدخل مبلغًا أكبر من صفر","Enter an amount greater than zero"],
   ["pageUiDescription","الوصف","Description"],
   ["pageUiLoading","جاري التحميل...","Loading..."],
   ["pageUiAutoSyncHint","هذا السجل يتم مزامنته تلقائياً، ولكن يمكنك تعديله. عند إعادة المزامنة سيتم استرجاع القيمة التلقائية.","This entry is synced automatically. You can edit it; syncing again restores the automatic value."],

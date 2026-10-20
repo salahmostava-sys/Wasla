@@ -5,6 +5,8 @@ import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/lib/employeeColumns';
 import type { Employee, SalaryRecord } from './employeeProfile.types';
 import { ProfileInfoField } from './EmployeeProfileComponents';
 import { monthLabel } from './employeeProfile.utils';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
+import { useTl } from '@app/i18n/literals';
 
 interface EmployeeSalaryHistorySectionProps {
   employee: Employee;
@@ -24,6 +26,7 @@ export function EmployeeSalaryHistorySection({
   salaries,
   loading,
 }: Readonly<EmployeeSalaryHistorySectionProps>) {
+  const tl = useTl();
   const { t } = useTranslation();
   const totalNet = salaries.reduce((sum, salary) => sum + salary.net_salary, 0);
   const totalBase = salaries.reduce((sum, salary) => sum + salary.base_salary, 0);
@@ -35,16 +38,16 @@ export function EmployeeSalaryHistorySection({
     <section className="space-y-4" aria-labelledby="employee-salary-heading">
       <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-2xs sm:p-5">
         <h3 id="employee-salary-heading" className="mb-4 text-base font-bold text-foreground">
-          نظام وتفاصيل الراتب
+          {tl('نظام وتفاصيل الراتب')}
         </h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <ProfileInfoField
-            label="نوع نظام الراتب"
+            label={tl('نوع نظام الراتب')}
             value={employee.salary_type === 'orders' ? 'طلبات حسب الإنجاز (Orders)' : 'دوام ثابت براتب (Shift)'}
           />
           {employee.salary_type === 'shift' && (
             <ProfileInfoField
-              label="الراتب الشهري الأساسي"
+              label={tl('الراتب الشهري الأساسي')}
               value={formatCurrency(employee.base_salary)}
               dir="ltr"
             />
@@ -53,41 +56,41 @@ export function EmployeeSalaryHistorySection({
       </div>
 
       <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-2xs sm:p-6">
-        <h3 className="mb-1 text-lg font-bold text-foreground">سجل الرواتب الشهرية</h3>
-        <p className="mb-5 text-xs text-muted-foreground">تفصيل كشوفات الرواتب المدفوعة والمعتمدة لكل شهر</p>
+        <h3 className="mb-1 text-lg font-bold text-foreground">{tl('سجل الرواتب الشهرية')}</h3>
+        <p className="mb-5 text-xs text-muted-foreground">{tl('تفصيل كشوفات الرواتب المدفوعة والمعتمدة لكل شهر')}</p>
         {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
-        {!loading && salaries.length === 0 && <p className="text-sm text-muted-foreground">لا يوجد سجل رواتب</p>}
+        {!loading && salaries.length === 0 && <TableStatusPanel status="empty" title={tl('لا يوجد سجل رواتب')} description={tl('تظهر هنا الرواتب المعتمدة لهذا الموظف بعد اعتماد أول مسيّر.')} className="min-h-32 py-6" />}
         {!loading && salaries.length > 0 && (
           <div className="space-y-5">
-            <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <dl className="grid grid-cols-1 gap-3 md:grid-cols-4">
               <div className="rounded-xl bg-success/10 p-3 text-center">
-                <dt className="mb-1 text-xs text-muted-foreground">إجمالي الصافي</dt>
+                <dt className="mb-1 text-xs text-muted-foreground">{tl('إجمالي الصافي')}</dt>
                 <dd className="font-mono text-lg font-bold text-success">{formatCurrency(totalNet)}</dd>
               </div>
               <div className="rounded-xl bg-primary/10 p-3 text-center">
-                <dt className="mb-1 text-xs text-muted-foreground">إجمالي الأساسي</dt>
+                <dt className="mb-1 text-xs text-muted-foreground">{tl('إجمالي الأساسي')}</dt>
                 <dd className="font-mono text-lg font-bold text-primary">{formatCurrency(totalBase)}</dd>
               </div>
               <div className="rounded-xl bg-destructive/10 p-3 text-center">
-                <dt className="mb-1 text-xs text-muted-foreground">إجمالي الخصومات</dt>
+                <dt className="mb-1 text-xs text-muted-foreground">{tl('إجمالي الخصومات')}</dt>
                 <dd className="font-mono text-lg font-bold text-destructive">{formatCurrency(totalDeducted)}</dd>
               </div>
               <div className="rounded-xl bg-muted/60 p-3 text-center">
-                <dt className="mb-1 text-xs text-muted-foreground">شهور معتمدة</dt>
+                <dt className="mb-1 text-xs text-muted-foreground">{tl('شهور معتمدة')}</dt>
                 <dd className="font-mono text-lg font-bold text-foreground">{approvedCount}/{salaries.length}</dd>
               </div>
             </dl>
 
-            <TableScrollRegion ariaLabel="سجل الرواتب الشهرية">
+            <TableScrollRegion ariaLabel={tl('سجل الرواتب الشهرية')}>
               <table className="data-table w-full text-sm">
                 <thead>
                   <tr>
-                    <th scope="col">الشهر</th>
-                    <th scope="col">الأساسي</th>
-                    <th scope="col">البدلات</th>
-                    <th scope="col">الخصومات</th>
-                    <th scope="col">الصافي</th>
-                    <th scope="col">الحالة</th>
+                    <th scope="col">{tl('الشهر')}</th>
+                    <th scope="col">{tl('الأساسي')}</th>
+                    <th scope="col">{tl('البدلات')}</th>
+                    <th scope="col">{tl('الخصومات')}</th>
+                    <th scope="col">{tl('الصافي')}</th>
+                    <th scope="col">{tl('الحالة')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -106,7 +109,7 @@ export function EmployeeSalaryHistorySection({
                         <td className="data-table-numeric font-bold text-success">{formatCurrency(salary.net_salary)}</td>
                         <td>
                           <span className={salary.is_approved ? 'badge-success' : 'badge-warning'}>
-                            {salary.is_approved ? 'معتمد' : 'معلق'}
+                            {salary.is_approved ? tl('معتمد') : tl('معلق')}
                           </span>
                         </td>
                       </tr>
@@ -115,14 +118,14 @@ export function EmployeeSalaryHistorySection({
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-border/60 bg-muted/40 font-semibold">
-                    <td>الإجمالي</td>
+                    <td>{tl('الإجمالي')}</td>
                     <td className="data-table-numeric">{formatCurrency(totalBase)}</td>
                     <td className="data-table-numeric text-success">
                       {totalAllowances > 0 ? `+${formatCurrency(totalAllowances)}` : EMPTY_DATA_PLACEHOLDER}
                     </td>
                     <td className="data-table-numeric text-destructive">-{formatCurrency(totalDeducted)}</td>
                     <td className="data-table-numeric text-base text-success">{formatCurrency(totalNet)}</td>
-                    <td className="text-muted-foreground">{approvedCount}/{salaries.length} معتمد</td>
+                    <td className="text-muted-foreground">{tl('{{approvedCount}}/{{salariesCount}} معتمد', { approvedCount, salariesCount: salaries.length })}</td>
                   </tr>
                 </tfoot>
               </table>

@@ -7,6 +7,7 @@ import { Badge } from '@shared/components/ui/badge';
 import { useToast } from '@shared/hooks/use-toast';
 import { inspectTelegramBot, type TelegramBotInspectionResult } from '@services/telegramService';
 import { getErrorMessage } from '@services/serviceError';
+import { useTl } from '@app/i18n/literals';
 
 interface Props {
   open: boolean;
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export default function TelegramBotInspectorModal({ open, onOpenChange }: Props) {
+  const tl = useTl();
   const { toast } = useToast();
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,8 +25,8 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
     const clean = username.trim().replace(/^@/u, '');
     if (!clean) {
       toast({
-        title: 'تنبيه',
-        description: 'يرجى إدخال اسم المندوب أو معرف البوت (مثال: @BotFather).',
+        title: tl('تنبيه'),
+        description: tl('يرجى إدخال اسم المندوب أو معرف البوت (مثال: @BotFather).'),
         variant: 'destructive',
       });
       return;
@@ -37,8 +39,8 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
       setResult(data);
     } catch (err) {
       toast({
-        title: 'لم يتم العثور على البوت',
-        description: getErrorMessage(err, 'تأكد من كتابة اسم المستخدم بشكل صحيح.'),
+        title: tl('لم يتم العثور على البوت'),
+        description: getErrorMessage(err, tl('تأكد من كتابة اسم المستخدم بشكل صحيح.')),
         variant: 'destructive',
       });
     } finally {
@@ -52,10 +54,10 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
         <DialogHeader>
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
             <Search className="h-5 w-5 text-primary" />
-            أداة فحص واستعلام أي بوت (Bot Inspector)
+            {tl('أداة فحص واستعلام أي بوت (Bot Inspector)')}
           </DialogTitle>
           <DialogDescription>
-            استعلام البيانات العامة، معرف البوت (ID)، والتحقق من نشاطه في منصة التليجرام.
+            {tl('استعلام البيانات العامة، معرف البوت (ID)، والتحقق من نشاطه في منصة التليجرام.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -66,7 +68,7 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
               <Input
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="أدخل اسم البوت (مثال: BotFather أو Muhimmatbot)"
+                placeholder={tl('أدخل اسم البوت (مثال: BotFather أو Muhimmatbot)')}
                 className="ps-9 pe-3 text-sm"
                 onKeyDown={(e) => e.key === 'Enter' && handleInspect()}
               />
@@ -74,7 +76,7 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
             </div>
             <Button onClick={handleInspect} disabled={loading} className="gap-1.5 font-bold">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-              فحص البوت
+              {tl('فحص البوت')}
             </Button>
           </div>
 
@@ -91,21 +93,21 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
                     <p className="text-xs text-muted-foreground font-mono">@{result.username}</p>
                   </div>
                 </div>
-                <Badge className="bg-emerald-500 text-white gap-1">
-                  <CheckCircle2 className="h-3 w-3" /> نشط وجاهز
+                <Badge className="bg-success text-success-foreground gap-1">
+                  <CheckCircle2 className="h-3 w-3" />{' '}{tl('نشط وجاهز')}
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 <div className="bg-white dark:bg-slate-800 p-2.5 rounded-lg border">
-                  <span className="text-muted-foreground block text-[11px]">معرف البوت (ID)</span>
+                  <span className="text-muted-foreground block text-xs">{tl('معرف البوت (ID)')}</span>
                   <span className="font-mono font-bold text-sm text-slate-800 dark:text-slate-200">
                     {result.id}
                   </span>
                 </div>
 
                 <div className="bg-white dark:bg-slate-800 p-2.5 rounded-lg border">
-                  <span className="text-muted-foreground block text-[11px]">نوع المحادثة</span>
+                  <span className="text-muted-foreground block text-xs">{tl('نوع المحادثة')}</span>
                   <span className="font-bold text-sm text-slate-800 dark:text-slate-200 capitalize">
                     {result.type}
                   </span>
@@ -114,7 +116,7 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
 
               {result.description && (
                 <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border text-xs">
-                  <span className="text-muted-foreground block text-[11px] mb-1">الوصف المكتوب في البوت:</span>
+                  <span className="text-muted-foreground block text-xs mb-1">{tl('الوصف المكتوب في البوت:')}</span>
                   <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
                     {result.description}
                   </p>
@@ -128,7 +130,7 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
                 >
-                  فتح المحادثة في التليجرام <ExternalLink className="h-3.5 w-3.5" />
+                  {tl('فتح المحادثة في التليجرام')}{' '}<ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
             </div>

@@ -2,6 +2,7 @@ import { toast } from '@shared/components/ui/sonner';
 import { TOAST_ERROR_GENERIC } from '@shared/lib/toastMessages';
 import { getErrorMessage } from '@services/serviceError';
 import { safeRetry } from '@shared/lib/reactQuerySafety';
+import { tl } from '@app/i18n/literals';
 // Re-export so existing consumers don't break
 export { getErrorMessage } from '@services/serviceError';
 
@@ -20,7 +21,7 @@ export type ToastQueryErrorOptions = {
 
 export function toastQueryError(
   err: unknown,
-  _title = 'تعذر تحميل البيانات',
+  _title = tl('تعذر تحميل البيانات'),
   options?: ToastQueryErrorOptions,
 ): void {
   const onRetry = options?.onRetry;
@@ -29,7 +30,7 @@ export function toastQueryError(
     description,
     ...(onRetry && {
       action: {
-        label: 'إعادة المحاولة',
+        label: tl('إعادة المحاولة'),
         onClick: () => {
           onRetry();
         },
@@ -38,7 +39,7 @@ export function toastQueryError(
   });
 }
 
-export function toastMutationError(err: unknown, _title = 'تعذر تنفيذ العملية'): void {
+export function toastMutationError(err: unknown, _title = tl('تعذر تنفيذ العملية')): void {
   toast.error(TOAST_ERROR_GENERIC, { description: getErrorMessage(err) });
 }
 

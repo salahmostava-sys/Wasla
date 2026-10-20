@@ -1,4 +1,4 @@
-import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
+import { formatCurrency, formatStandardDateTime, ARABIC_LOCALE } from '@shared/lib/formatters';
 
 import { useState, useMemo, useEffect } from 'react';
 import { Search, Car, Banknote, Wrench, Calendar, Printer, FileText, ChevronDown, X } from 'lucide-react';
@@ -20,15 +20,16 @@ import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentSt
 import { DateRangeField } from '@shared/components/DateRangeField';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { buildInvoiceReportOptions } from '@modules/maintenance/lib/invoiceReportOptions';
+import { useTl } from '@app/i18n/literals';
 
 
 const TYPE_COLORS: Record<string, string> = {
-  'غيار زيت':    'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-  'صيانة دورية': 'bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
-  'إطارات':      'bg-slate-100 text-foreground dark:bg-slate-800',
-  'بطارية':      'bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300',
-  'فرامل':       'bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300',
-  'أعطال':       'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300',
+  'غيار زيت':    'bg-warning/10 text-foreground',
+  'صيانة دورية': 'bg-info/10 text-info',
+  'إطارات':      'bg-muted text-foreground',
+  'بطارية':      'bg-primary/10 text-primary',
+  'فرامل':       'bg-warning/10 text-foreground',
+  'أعطال':       'bg-destructive/10 text-destructive',
   'أخرى':        'bg-muted text-muted-foreground',
 };
 
@@ -53,6 +54,7 @@ interface VehicleGroupCardProps {
 }
 
 function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
+  const tl = useTl();
   const uniqueTypes = useMemo(() => Array.from(new Set(group.logs.map(l => l.type))), [group.logs]);
   
   const uniqueParts = useMemo(() => {
@@ -63,39 +65,39 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
     return Array.from(new Set(parts));
   }, [group.logs]);
 
-  const typesText = uniqueTypes.join('، ') || 'صيانة عامة';
+  const typesText = uniqueTypes.join('، ') || tl('صيانة عامة');
 
   return (
     <details className="group bg-card border border-border/60 rounded-xl overflow-hidden">
       <summary className="px-4 py-4 hover:bg-muted/50 transition-colors cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between w-full pr-2 gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between w-full ps-2 gap-4">
           
           {/* Right side: Vehicle plate number & icon */}
           <div className="flex items-center gap-3 min-w-[180px] shrink-0">
-            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-full bg-info/10 text-info flex items-center justify-center shrink-0">
               <Car size={20} />
             </div>
-            <div className="flex flex-col items-start text-right min-w-0">
+            <div className="flex flex-col items-start text-start min-w-0">
               <span className="font-bold text-base truncate">{group.plate_number}</span>
-              <span className="text-xs text-muted-foreground">{group.type} • {group.logs.length} عمليات صيانة</span>
+              <span className="text-xs text-muted-foreground">{tl('{{type}} • {{count}} عمليات صيانة', { type: group.type, count: group.logs.length })}</span>
             </div>
           </div>
 
           {/* Middle side: Repairs and parts summary */}
-          <div className="flex-1 min-w-0 text-right md:px-4">
+          <div className="flex-1 min-w-0 text-start md:px-4">
             <span className="text-sm font-semibold text-foreground truncate block">
               {typesText}
             </span>
             {uniqueParts.length > 0 && (
               <span className="text-xs text-muted-foreground truncate block mt-0.5" title={uniqueParts.join('، ')}>
-                قطع: {uniqueParts.join('، ')}
+                {tl('قطع:')}{' '}{uniqueParts.join('، ')}
               </span>
             )}
           </div>
 
           {/* Left side: Cost & Expand Indicator */}
           <div className="flex items-center justify-between md:justify-end gap-4 shrink-0 border-t md:border-t-0 pt-2 md:pt-0 border-border/30">
-            <div className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
+            <div className="flex items-center gap-1.5 text-destructive ">
               <Banknote size={16} className="shrink-0" />
               <span className="font-bold text-lg">{formatCurrency(group.total_cost)}</span>
             </div>
@@ -109,14 +111,14 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
           {group.logs.map(log => {
             const colorClass = TYPE_COLORS[log.type] ?? TYPE_COLORS['أخرى'];
             const dateFormatted = log.maintenance_date
-              ? new Date(log.maintenance_date).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' })
+              ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE, { year: 'numeric', month: 'short', day: 'numeric' })
               : '—';
             
             return (
               <div key={log.id} className="bg-background border border-border/60 rounded-lg p-3 shadow-sm">
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${colorClass}`}>
+                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${colorClass}`}>
                       {log.type}
                     </span>
                     <div className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -135,13 +137,13 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
                 )}
                 {invoiceNumbersForLog(log).length > 0 && (
                   <p className="text-xs text-muted-foreground mb-2">
-                    الفاتورة: <span className="font-medium text-foreground">{invoiceNumbersForLog(log).join('، ')}</span>
+                    {tl('الفاتورة:')}{' '}<span className="font-medium text-foreground">{invoiceNumbersForLog(log).join('، ')}</span>
                   </p>
                 )}
                 {(log.employees?.name || log.odometer_reading != null) && (
                   <p className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground">
-                    {log.employees?.name && <span>السائق: {log.employees.name}</span>}
-                    {log.odometer_reading != null && <span>قراءة العداد: {log.odometer_reading.toLocaleString('en-US')} كم</span>}
+                    {log.employees?.name && <span>{tl('السائق: {{name}}', { name: log.employees.name })}</span>}
+                    {log.odometer_reading != null && <span>{tl('قراءة العداد: {{value}} كم', { value: log.odometer_reading.toLocaleString('en-US') })}</span>}
                   </p>
                 )}
                 {log.maintenance_parts && log.maintenance_parts.length > 0 && (
@@ -169,6 +171,7 @@ function VehicleGroupCard({ group }: Readonly<VehicleGroupCardProps>) {
 }
 
 export function VehicleReportsTab() {
+  const tl = useTl();
   const logsQ = useMaintenanceLogs();
   const { branding } = useCompanyBranding();
   const [search, setSearch] = usePersistentState('report:vehicles:search:v1', '', isStringValue);
@@ -230,9 +233,9 @@ export function VehicleReportsTab() {
     () => vehicleGroups.map(g => ({
       value: g.vehicle_id,
       label: g.plate_number,
-      description: `${g.logs.length} عملية`,
+      description: tl('{{count}} عملية', { count: g.logs.length }),
     })),
-    [vehicleGroups],
+    [vehicleGroups, tl],
   );
 
   const selectedVehicleIds = useMemo(() => [...activeSelection], [activeSelection]);
@@ -279,7 +282,7 @@ export function VehicleReportsTab() {
             rows.push({
               'رقم اللوحة': group.plate_number,
               'نوع المركبة': group.type,
-              'التاريخ': log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : '',
+              'التاريخ': log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE) : '',
               'نوع الصيانة': log.type,
               'رقم الفاتورة': invoiceNumbersForLog(log).join('، '),
               'التكلفة': Number(log.total_cost) || 0,
@@ -309,7 +312,7 @@ export function VehicleReportsTab() {
                 <td colspan="8" style="text-align: center; color: #061735;">لا توجد صيانات مسجلة</td>
               </tr>` : g.logs.map(log => `
               <tr>
-                <td>${log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : ''}</td>
+                <td>${log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE) : ''}</td>
                 <td>${escapeHtml(log.type)}</td>
                 <td>${escapeHtml(log.employees?.name || '—')}</td>
                 <td>${log.odometer_reading != null ? log.odometer_reading.toLocaleString('en-US') : '—'}</td>
@@ -361,7 +364,7 @@ export function VehicleReportsTab() {
         return g.logs.map((log) => `
           <tr>
             <td><strong>${escapeHtml(g.type)}<br/><span style="direction: ltr; display: inline-block;">${escapeHtml(g.plate_number)}</span></strong></td>
-            <td>${log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString('ar-SA') : ''}</td>
+            <td>${log.maintenance_date ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE) : ''}</td>
             <td>${escapeHtml(log.type)}</td>
             <td>${escapeHtml(log.employees?.name || '—')}</td>
             <td>${log.odometer_reading != null ? log.odometer_reading.toLocaleString('en-US') : '—'}</td>
@@ -413,12 +416,12 @@ export function VehicleReportsTab() {
       h1 { text-align: center; margin-bottom: 5px; color: #0f172a; font-size: 18px; }
       .header-info { text-align: center; margin-bottom: 20px; font-size: 13px; color: #061735; }
       @page { size: A4 landscape; margin: 10mm; }
-      table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 10px; text-align: right; font-size: 12px; }
+      table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 10px; text-align: start; font-size: 12px; }
       th, td { border: 1px solid #cbd5e1; padding: 8px; overflow-wrap: anywhere; vertical-align: top; }
       thead { display: table-header-group; }
       th { background-color: #f8fafc; font-weight: bold; color: #334155; }
       tr:nth-child(even) { background-color: #f8fafc; }
-      .totals { text-align: left; margin-top: 12px; font-size: 13px; font-weight: bold; color: #0f172a; }
+      .totals { text-align: end; margin-top: 12px; font-size: 13px; font-weight: bold; color: #0f172a; }
       @media print {
         body { -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 0; margin: 0; }
         tr { break-inside: avoid; }
@@ -427,7 +430,7 @@ export function VehicleReportsTab() {
     `;
 
     printHtmlDocument({
-      title: 'تقرير صيانة المركبات',
+      title: tl('تقرير صيانة المركبات'),
       css,
       bodyHtml: bodyHtml + buildCompanyFooterHtml(branding),
       printDelayMs: 500,
@@ -440,8 +443,8 @@ export function VehicleReportsTab() {
         error={logsQ.error}
         isFetching={logsQ.isFetching}
         onRetry={() => logsQ.refetch().catch(() => {})}
-        title="تعذر تحميل تقارير الصيانة"
-        hint="تحقق من الاتصال بالإنترنت أو أعد المحاولة."
+        title={tl('تعذر تحميل تقارير الصيانة')}
+        hint={tl('تحقق من الاتصال بالإنترنت أو أعد المحاولة.')}
       />
     );
   }
@@ -461,11 +464,11 @@ export function VehicleReportsTab() {
           <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
             <Car className="text-muted-foreground" size={24} />
           </div>
-          <h3 className="text-sm font-semibold mb-1">لا توجد بيانات</h3>
-          <p className="text-xs text-muted-foreground">لم يتم العثور على مركبات مطابقة.</p>
+          <h3 className="text-sm font-semibold mb-1">{tl('لا توجد بيانات')}</h3>
+          <p className="text-xs text-muted-foreground">{tl('لم يتم العثور على مركبات مطابقة.')}</p>
           {hasActiveFilters && (
             <Button type="button" variant="outline" size="sm" className="mt-3" onClick={resetFilters}>
-              مسح الفلاتر
+              {tl('مسح الفلاتر')}
             </Button>
           )}
         </div>
@@ -487,7 +490,7 @@ export function VehicleReportsTab() {
       <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-start">
         <div className="bg-card border border-border/60 rounded-xl px-4 py-2 flex flex-col justify-center h-16 min-w-[170px] shrink-0">
           <span className="text-xs text-muted-foreground mb-1 whitespace-nowrap">
-            {invoiceNumber.trim() ? 'المركبات التي خدمتها الفاتورة' : 'المركبات التي تمت صيانتها'}
+            {invoiceNumber.trim() ? tl('المركبات التي خدمتها الفاتورة') : tl('المركبات التي تمت صيانتها')}
           </span>
           <span className="text-lg font-bold text-foreground">
             {logsQ.isLoading ? <Skeleton className="h-6 w-12" /> : vehicleGroups.length}
@@ -501,10 +504,10 @@ export function VehicleReportsTab() {
               options={vehicleOptions}
               value={selectedVehicleIds}
               onChange={(ids) => setSelectedIds(new Set(ids))}
-              placeholder="اختر المركبات…"
-              searchPlaceholder="ابحث عن رقم لوحة…"
-              emptyText="لا توجد نتائج"
-              bulkActions={{ selectAll: 'تحديد الكل', clear: 'إلغاء التحديد' }}
+              placeholder={tl('اختر المركبات…')}
+              searchPlaceholder={tl('ابحث عن رقم لوحة…')}
+              emptyText={tl('لا توجد نتائج')}
+              bulkActions={{ selectAll: tl('تحديد الكل'), clear: tl('إلغاء التحديد') }}
               monoLabels
               // The filter starts with every vehicle selected, so chips would fill the
               // toolbar with the fleet before the user has filtered anything.
@@ -523,21 +526,21 @@ export function VehicleReportsTab() {
         />
 
         <div className="relative min-w-0 w-full">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
           <Input
-            placeholder="بحث برقم اللوحة..."
+            placeholder={tl('بحث برقم اللوحة...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pr-9 h-10 rounded-xl bg-card border-border/60"
+            className="ps-9 h-10 rounded-xl bg-card border-border/60"
           />
         </div>
 
         <Select value={invoiceNumber || '__all__'} onValueChange={(value) => setInvoiceNumber(value === '__all__' ? '' : value)}>
-          <SelectTrigger aria-label="تقرير حسب رقم الفاتورة" className="h-10 w-full min-w-0 rounded-xl bg-card border-border/60">
-            <SelectValue placeholder="تقرير برقم الفاتورة" />
+          <SelectTrigger aria-label={tl('تقرير حسب رقم الفاتورة')} className="h-10 w-full min-w-0 rounded-xl bg-card border-border/60">
+            <SelectValue placeholder={tl('تقرير برقم الفاتورة')} />
           </SelectTrigger>
           <SelectContent dir="rtl">
-            <SelectItem value="__all__">كل الفواتير</SelectItem>
+            <SelectItem value="__all__">{tl('كل الفواتير')}</SelectItem>
             {invoiceOptions.map(({ invoiceNumber: number, invoiceDate }) => (
               <SelectItem
                 key={number}
@@ -546,7 +549,7 @@ export function VehicleReportsTab() {
               >
                 <span className="inline-flex items-center gap-2">
                   <span className="font-medium" dir="ltr">{number}</span>
-                  <span className="text-xs text-muted-foreground" dir="ltr">{invoiceDate ?? 'بدون تاريخ'}</span>
+                  <span className="text-xs text-muted-foreground" dir="ltr">{invoiceDate ?? tl('بدون تاريخ')}</span>
                 </span>
               </SelectItem>
             ))}
@@ -557,29 +560,29 @@ export function VehicleReportsTab() {
           <div className="flex flex-wrap items-center gap-2">
             {hasActiveFilters && (
               <Button type="button" variant="ghost" size="sm" className="h-10 gap-1.5 shrink-0" onClick={resetFilters}>
-                <X size={14} /> مسح
+                <X size={14} />{' '}{tl('مسح')}
               </Button>
             )}
             <span className="text-xs font-medium text-foreground whitespace-nowrap">
-              {filteredGroups.length.toLocaleString('en-US')} من {vehicleGroups.length.toLocaleString('en-US')}
+              {tl('{{value}} من {{value2}}', { value: filteredGroups.length.toLocaleString('en-US'), value2: vehicleGroups.length.toLocaleString('en-US') })}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" onClick={() => printReport('combined')} disabled={logsQ.isLoading || filteredGroups.length === 0} className="h-11 gap-1.5 sm:h-10">
-              <Printer size={16} aria-hidden /> طباعة التقارير
+              <Printer size={16} aria-hidden />{' '}{tl('طباعة التقارير')}
             </Button>
             <FileActionsMenu
               onExport={exportToExcel}
               disabled={logsQ.isLoading || filteredGroups.length === 0}
               extraMenuItems={
                 <>
-                  <DropdownMenuItem onClick={() => printReport('combined')} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                  <DropdownMenuItem onClick={() => printReport('combined')} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                     <FileText size={14} className="text-muted-foreground shrink-0" />
-                    <span>طباعة مجمعة للمركبات</span>
+                    <span>{tl('طباعة مجمعة للمركبات')}</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => printReport('separated')} className="flex flex-row items-center gap-2 text-right justify-start cursor-pointer">
+                  <DropdownMenuItem onClick={() => printReport('separated')} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                     <Printer size={14} className="text-muted-foreground shrink-0" />
-                    <span>طباعة كل مركبة في صفحة مستقلة</span>
+                    <span>{tl('طباعة كل مركبة في صفحة مستقلة')}</span>
                   </DropdownMenuItem>
                 </>
               }

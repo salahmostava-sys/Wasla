@@ -4,6 +4,8 @@
  */
 import type { PresenceUser } from '@shared/hooks/usePagePresence';
 import { getRouteByPathname } from '@app/routesManifest';
+import { useTl } from '@app/i18n/literals';
+import i18n from '@app/i18n';
 
 type Props = {
   users: PresenceUser[];
@@ -12,6 +14,7 @@ type Props = {
 };
 
 export function PresenceAvatars({ users, maxVisible = 5, isAdmin = false }: Readonly<Props>) {
+  const tl = useTl();
   if (users.length === 0) return null;
 
   const visible = users.slice(0, maxVisible);
@@ -23,11 +26,11 @@ export function PresenceAvatars({ users, maxVisible = 5, isAdmin = false }: Read
         const route = u.currentPath ? getRouteByPathname(u.currentPath) : null;
         let pageTitle = '';
         if (route) {
-          pageTitle = route.titleAr;
+          pageTitle = i18n.language?.startsWith('en') ? route.titleEn : route.titleAr;
         } else if (u.currentPath && u.currentPath !== '/') {
-          pageTitle = 'صفحة أخرى';
+          pageTitle = tl('صفحة أخرى');
         }
-        const title = isAdmin && pageTitle ? `${u.name} (في صفحة: ${pageTitle})` : u.name;
+        const title = isAdmin && pageTitle ? tl('{{name}} (في صفحة: {{pageTitle}})', { name: u.name, pageTitle }) : u.name;
 
         return (
           <div
@@ -38,13 +41,13 @@ export function PresenceAvatars({ users, maxVisible = 5, isAdmin = false }: Read
           >
             {u.name.charAt(0)}
             {u.activeRowId && (
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-success border border-card" />
+              <span className="absolute -bottom-0.5 -start-0.5 h-2.5 w-2.5 rounded-full bg-success border border-card" />
             )}
           </div>
         );
       })}
       {overflow > 0 && (
-        <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-muted text-[10px] font-semibold text-muted-foreground">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-muted text-xs font-semibold text-muted-foreground">
           +{overflow}
         </div>
       )}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { tlKey } from '@app/i18n/literals';
 
 const optionalMoneyStringSchema = z
   .string()
@@ -9,10 +10,10 @@ const optionalMoneyStringSchema = z
     if (!value) return true;
     const normalized = value.replaceAll(',', '');
     return Number.isFinite(Number(normalized)) && Number(normalized) >= 0;
-  }, 'تكلفة التجديد يجب أن تكون رقماً موجباً أو صفراً');
+  }, tlKey('تكلفة التجديد يجب أن تكون رقماً موجباً أو صفراً'));
 
 export const commercialRecordFormSchema = z.object({
-  name: z.string().trim().min(1, 'اسم السجل التجاري مطلوب'),
+  name: z.string().trim().min(1, tlKey('اسم السجل التجاري مطلوب')),
   registrationNumber: z.string().trim().optional().or(z.literal('')),
   residencyRenewalMonthlyCost: optionalMoneyStringSchema,
   residencyRenewalCostPeriod: z.enum(['monthly', 'yearly']),

@@ -23,6 +23,7 @@ import {
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { cn } from '@shared/lib/utils';
+import { usePermissions } from '@shared/hooks/usePermissions';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 
 type TabKey = 'general' | 'company' | 'schemes' | 'payslip' | 'users' | 'activity' | 'profile' | 'telegram';
@@ -109,6 +110,8 @@ export default function SettingsHub() {
   const { isRTL } = useLanguage();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { permissions: settingsPermissions, loading: settingsLoading } = usePermissions('settings');
+  const visibleTabs = settingsPermissions.can_view ? TABS : TABS.filter((tab) => tab.key === 'schemes');
 
   const tabParam = searchParams.get('tab') as TabKey | null;
   const validTab = TABS.find((tab) => tab.key === tabParam)?.key ?? 'general';
@@ -135,6 +138,8 @@ export default function SettingsHub() {
   const title = TAB_TITLES[active];
   const ActiveContent = tabComponents[active];
 
+  if (settingsLoading) return <SettingsContentFallback />;
+
   return (
     <div className="flex flex-col gap-0 animate-fade-in" dir={isRTL ? 'rtl' : 'ltr'}>
       <PageHeader
@@ -156,7 +161,7 @@ export default function SettingsHub() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {TABS.map((tab) => (
+            {visibleTabs.map((tab) => (
               <SelectItem key={tab.key} value={tab.key}>
                 {isRTL ? tab.labelAr : tab.labelEn}
               </SelectItem>
@@ -181,7 +186,7 @@ export default function SettingsHub() {
           }}
         >
           <nav className="flex-1 space-y-1" aria-label={isRTL ? 'أقسام الإعدادات' : 'Settings sections'}>
-            {TABS.map((tab) => {
+            {visibleTabs.map((tab) => {
               const isActive = active === tab.key;
 
               return (

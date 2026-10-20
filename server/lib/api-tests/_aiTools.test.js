@@ -35,6 +35,8 @@ function makeSb(rows) {
     not() { return builder; },
     order() { return builder; },
     limit() { return Promise.resolve({ data: rows, error: null }); },
+    // Paged reads: hand back the requested slice, like PostgREST does.
+    range(from, to) { calls.ranges = [...(calls.ranges ?? []), [from, to]]; return Promise.resolve({ data: rows.slice(from, to + 1), error: null }); },
     then(resolve) { return Promise.resolve({ data: rows, error: null }).then(resolve); },
   };
   return {
@@ -327,4 +329,26 @@ test('Groq calls abort at the deadline and open the circuit after repeated failu
     Date.now = realNow;
     globalThis.fetch = realFetch;
   }
+});
+
+// ─── Silent 1,000-row cap ────────────────────────────────────────────────────
+
+test('summaries read past the 1,000-row response cap instead of under-counting', async () => {
+  const rows = Array.from({ length: 2_500 }, (_, i) => ({ id: `s${i}`, is_approved: i % 2 === 0, net_salary: 10 }));
+  const sb = makeSb(rows);
+  const result = await executeAiTool(sb, 'admin', 'get_salary_summary', {});
+  assert.equal(result.total_records, 2_500);
+  assert.equal(result.total_amount, 25_000);
+  assert.equal(result.paid, 1_250);
+  assert.deepEqual(sb.calls.ranges, [[0, 999], [1000, 1999], [2000, 2999]]);
+});
+
+test('maintenance summary filters on maintenance_date and sums total_cost', async () => {
+  const sb = makeSb([{ id: 'm1', total_cost: '150.5', status: 'done' }, { id: 'm2', total_cost: 49.5, status: 'open' }]);
+  const result = await executeAiTool(sb, 'admin', 'get_maintenance_summary', {});
+  assert.match(sb.calls.selected, /total_cost/);
+  assert.ok(sb.calls.filters.some(([op, col]) => op === 'gte' && col === 'maintenance_date'));
+  assert.ok(!sb.calls.filters.some(([, col]) => col === 'date'));
+  assert.equal(result.total_cost, 200);
+  assert.equal(result.records, 2);
 });

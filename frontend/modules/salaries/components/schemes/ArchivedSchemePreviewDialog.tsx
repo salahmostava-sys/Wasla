@@ -57,7 +57,7 @@ export function ArchivedSchemePreviewDialog({
             aria-label={t('formUiMonthlySalaryValue')}
           >
             <p className="text-xs text-muted-foreground">{t('formUiFullMonthlySalaryPlain')}</p>
-            <p className="mt-1 text-xl font-bold text-primary">
+            <p className="mt-1 text-xl font-bold font-mono tabular-nums text-primary">
               {t('formUiCurrencyAmount', {
                 amount: (scheme.monthly_amount ?? 0).toLocaleString('en-US'),
               })}

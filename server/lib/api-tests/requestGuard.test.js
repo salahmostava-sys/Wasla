@@ -46,6 +46,18 @@ test('only Vercel-trusted forwarding headers supply a client IP', () => {
   assert.equal(getClientIp(req, true), 'unknown');
 });
 
+test('configured proxy hops use the trusted boundary, not spoofed prefixes', () => {
+  const req = request('192.0.2.4');
+  req.headers['x-forwarded-for'] = '203.0.113.99, 198.51.100.8';
+  assert.equal(getClientIp(req, false, '0'), '192.0.2.4');
+  assert.equal(getClientIp(req, false, '1'), '198.51.100.8');
+  assert.equal(getClientIp(req, false, '2'), '203.0.113.99');
+  assert.equal(getClientIp(req, false, '3'), '203.0.113.99');
+  req.headers['x-forwarded-for'] = '203.0.113.99, invalid';
+  assert.equal(getClientIp(req, false, '1'), 'unknown');
+  assert.throws(() => getClientIp(req, false, 'true'), /TRUSTED_PROXY_HOPS/);
+});
+
 test('IPv6 addresses in the same subnet share the burst limit', async () => {
   const guard = createRequestGuard({ burstLimit: 1, checkSharedLimit: async () => ({ allowed: true }) });
   const first = response();

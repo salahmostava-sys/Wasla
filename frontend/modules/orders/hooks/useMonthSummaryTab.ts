@@ -15,6 +15,7 @@ import { getDaysInMonth, monthYear } from '@modules/orders/lib/dateMonth';
 import { ordersQueryKeys } from '@modules/orders/hooks/ordersQueryKeys';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { getErrorMessage } from '@services/serviceError';
+import { tl as tlNow } from '@app/i18n/literals';
 
 const EMPTY_RAW_DATA: Record<string, number> = {};
 
@@ -139,7 +140,7 @@ export function useMonthSummaryTab() {
   useEffect(() => {
     const error = summaryBaseError || summaryMonthMetaError || summaryMonthError;
     if (!error) return;
-    const message = getErrorMessage(error, 'فشل تحميل ملخص الشهر');
+    const message = getErrorMessage(error, tlNow('فشل تحميل ملخص الشهر'));
     toast.error(TOAST_ERROR_GENERIC, { description: message });
   }, [summaryBaseError, summaryMonthMetaError, summaryMonthError]);
 
