@@ -19,6 +19,7 @@ import { logError } from '@shared/lib/logger';
 import { normalizeEmployeeBankAccount, normalizeEmployeeEmail } from '@shared/lib/employeeContactFormatting';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
 import type { TablesInsert, TablesUpdate } from '@services/supabase/types';
+import { tlKey } from '@app/i18n/literals';
 
 export type EmployeeAppOption = {
   id: string;
@@ -128,8 +129,9 @@ function buildInlineEmployeePatch(
 }
 
 /** رسالة موحّدة عند محاولة حذف مندوب له سجل طلبات/عمليات (تُعرض في الواجهة). */
-export const EMPLOYEE_DELETE_BLOCKED_MESSAGE =
-  'لا يمكن حذف المندوب لوجود طلبات أو عمليات مسجلة باسمه. يمكنك فقط تغيير حالته إلى (إنهاء خدمات / هروب).';
+export const EMPLOYEE_DELETE_BLOCKED_MESSAGE = tlKey(
+  'لا يمكن حذف المندوب لوجود طلبات أو عمليات مسجلة باسمه. يمكنك فقط تغيير حالته إلى (إنهاء خدمات / هروب).',
+);
 
 async function employeeHasBlockingOperationalRecords(employeeId: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('check_employee_operational_records', {

@@ -149,7 +149,7 @@ function PurchaseModal({
 
   let saveButtonLabel: ReactNode;
   if (saving) {
-    saveButtonLabel = 'جاري الحفظ...';
+    saveButtonLabel = tl('جاري الحفظ...');
   } else if (isEdit) {
     saveButtonLabel = <><Save size={14} aria-hidden />{' '}{tl('حفظ التعديلات')}</>;
   } else {

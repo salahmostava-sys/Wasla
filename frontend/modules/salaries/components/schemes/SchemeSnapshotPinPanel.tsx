@@ -10,6 +10,7 @@ import { Pin, Lock, Loader2 } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { Tier } from '@modules/salaries/types/scheme.ui.types';
+import { tl } from '@app/i18n/literals';
 
 export const arabicMonths: Record<string, string> = {
   '01': 'يناير',
@@ -27,12 +28,12 @@ export const arabicMonths: Record<string, string> = {
 };
 export const monthLabel = (my: string) => {
   const [yr, mo] = my.split('-');
-  return `${arabicMonths[mo] || mo} ${yr}`;
+  return `${arabicMonths[mo] ? tl(arabicMonths[mo]) : mo} ${yr}`;
 };
 
 export const monthNameOnly = (my: string) => {
   const mo = my.split('-')[1];
-  return arabicMonths[mo] || my;
+  return arabicMonths[mo] ? tl(arabicMonths[mo]) : my;
 };
 
 export const buildMonthsOfYear = (year: number) =>

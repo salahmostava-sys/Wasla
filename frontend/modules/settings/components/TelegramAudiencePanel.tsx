@@ -60,9 +60,9 @@ const usageDateFormatter = new Intl.DateTimeFormat(ARABIC_LOCALE, {
 });
 
 function formatUsageDate(value: string | null) {
-  if (!value) return 'لم يستخدم البوت بعد';
+  if (!value) return tl('لم يستخدم البوت بعد');
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'غير متاح' : usageDateFormatter.format(date);
+  return Number.isNaN(date.getTime()) ? tl('غير متاح') : usageDateFormatter.format(date);
 }
 
 function usageLabel(row: TelegramAudienceRow) {

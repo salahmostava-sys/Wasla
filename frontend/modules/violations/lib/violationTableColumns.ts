@@ -61,10 +61,10 @@ export function buildViolationCellText(v: ViolationRecord): Record<ViolationColu
     description: description || parsed.remainder,
     plate: v.violation_plate_number ?? parsed.plateNumber ?? '',
     brand: v.is_rental_vehicle
-      ? [v.violation_vehicle_brand, v.rental_lessor_name ? `إيجار: ${v.rental_lessor_name}` : 'إيجار'].filter(Boolean).join(' — ')
+      ? [v.violation_vehicle_brand, v.rental_lessor_name ? tl('إيجار: {{name}}', { name: v.rental_lessor_name }) : tl('إيجار')].filter(Boolean).join(' — ')
       : (v.violation_vehicle_brand ?? ''),
     employee_name: v.employee_name ?? '',
-    status: v.payment_status === 'paid' ? 'تم السداد' : 'لم يتم السداد',
+    status: v.payment_status === 'paid' ? tl('تم السداد') : tl('لم يتم السداد'),
     month: v.apply_month,
     // Avoid printing the same text twice when it already filled the description column.
     notes: v.payroll_note ?? '',

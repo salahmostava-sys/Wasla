@@ -20,8 +20,8 @@ import { getShiftDayHeaderClass, ShiftRow, ShiftGrid, getDaysInMonth, processImp
 const ATTENDANCE_LABELS: Record<number, string> = {
   get 1() { return tl('حاضر'); },
   get 0() { return tl('غائب'); },
-  [-1]: 'إجازة براتب',
-  [-2]: 'إجازة مرضى',
+  get [-1]() { return tl('إجازة براتب'); },
+  get [-2]() { return tl('إجازة مرضى'); },
 };
 
 type Props = {

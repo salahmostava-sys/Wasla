@@ -31,6 +31,7 @@ import { prepareSalaryState, loadSalaryPreparationData } from '@modules/salaries
 import { useRealtimePostgresChanges } from '@shared/hooks/useRealtimePostgresChanges';
 import type { SalaryBaseContextData, PreparedSalaryState } from '@modules/salaries/types/salary.types';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
+import { tl } from '@app/i18n/literals';
 
 interface UseSalaryDataParams {
   selectedMonth: string;
@@ -129,7 +130,7 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
         const normalized = raw.startsWith('PREVIEW_BACKEND:')
           ? raw.replaceAll('PREVIEW_BACKEND:', '').trim()
           : raw;
-        previewBackendError = normalized || 'تعذر تحميل معاينة الرواتب من الخادم';
+        previewBackendError = normalized || tl('تعذر تحميل معاينة الرواتب من الخادم');
       }
       return { previewData: previewData || [], previewBackendError };
     },

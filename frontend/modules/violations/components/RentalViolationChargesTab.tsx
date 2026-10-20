@@ -22,17 +22,17 @@ import {
   type RentalChargeStatus,
   type RentalViolationCharge,
 } from '@modules/violations/lib/rentalCharges';
-import { useTl } from '@app/i18n/literals';
+import { useTl, tl } from '@app/i18n/literals';
 
 type Props = Readonly<{
   canEdit: boolean;
   canDelete: boolean;
 }>;
 
-const riyals = (amount: number) => `${amount.toLocaleString('en-US', {
+const riyals = (amount: number) => tl('{{value}} ر.س', { value: amount.toLocaleString('en-US', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-})} ر.س`;
+}) });
 
 const statusClassName = (status: RentalChargeStatus) => {
   if (status === 'settled') return 'border-success/30 bg-success/10 text-success ';

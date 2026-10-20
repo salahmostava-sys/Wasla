@@ -178,9 +178,9 @@ export function TreasuryTab() {
     });
     return Object.entries(sums).map(([id, amt]) => {
       const app = apps.find(a => a.id === id);
-      return { id, name: app?.name || 'منصة غير معروفة', amount: amt };
+      return { id, name: app?.name || tl('منصة غير معروفة'), amount: amt };
     }).sort((a, b) => b.amount - a.amount);
-  }, [transactions, apps]);
+  }, [transactions, apps, tl]);
 
   // ── Edit Row Renderer ──────────────────────────────────────────
   const renderEditRow = (transaction: TreasuryTransaction) => (

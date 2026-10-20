@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import i18n from '@app/i18n';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { buildBatchSlipHTML } from './buildBatchSlipHTML';
 
@@ -43,5 +44,23 @@ describe('buildBatchSlipHTML', () => {
 
     expect(html).toContain('>0 ر.س');
     expect(html).not.toContain('>-250 ر.س');
+  });
+
+  describe('labels without a SlipTranslations entry', () => {
+    afterEach(async () => {
+      await i18n.changeLanguage('ar');
+    });
+
+    it('follow the slip language, not the UI language', async () => {
+      await i18n.changeLanguage('ar');
+      const englishSlip = buildBatchSlipHTML({ ...row, preferredLanguage: 'en' }, 'August 2026', 'Wasla');
+      expect(englishSlip).toContain('Working days');
+      expect(englishSlip).not.toContain('أيام العمل');
+
+      await i18n.changeLanguage('en');
+      const arabicSlip = buildBatchSlipHTML(row, 'أغسطس 2026', 'وصلة');
+      expect(arabicSlip).toContain('أيام العمل');
+      expect(arabicSlip).not.toContain('Working days');
+    });
   });
 });

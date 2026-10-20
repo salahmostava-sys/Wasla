@@ -7,10 +7,10 @@
  */
 
 import type { SalaryRow, MergedPdfComputed } from '@modules/salaries/types/salary.types';
-import type { SlipTranslations } from '@shared/lib/salarySlipTranslations';
+import { getSlipTranslations, type SlipTranslations } from '@shared/lib/salarySlipTranslations';
 import type { SlipField, SlipPlatformRow, SlipEmployeeInfo } from './buildSalarySlipHTML';
 import { isAdministrativeJobTitle } from './salaryUtils';
-import { tl } from '@app/i18n/literals';
+import { translateLiteral } from '@app/i18n/literals';
 
 // ─── Field Builder ───────────────────────────────────────────────────────────
 
@@ -20,11 +20,22 @@ function getStatusLabel(status: string, t: SlipTranslations): string {
   return t.statusPending;
 }
 
+/**
+ * Translator for the labels that have no entry in SlipTranslations. They follow the
+ * slip's own language (an Arabic slip printed from an English UI stays Arabic), not
+ * the UI language.
+ */
+function slipLiteral(t: SlipTranslations) {
+  const slipLanguage = t === getSlipTranslations('en') ? 'en' : 'ar';
+  return (arabic: string, vars?: Record<string, string>) => translateLiteral(slipLanguage, arabic, vars);
+}
+
 export function buildSlipFieldsFromRow(
   row: SalaryRow,
   computed: MergedPdfComputed,
   t: SlipTranslations,
 ): SlipField[] {
+  const tl = slipLiteral(t);
   const fields: SlipField[] = [];
 
   // ── Info fields ───────────────────────────────────────────────────────────
@@ -50,7 +61,7 @@ export function buildSlipFieldsFromRow(
   fields.push(
     { key: 'workDays', label: tl('أيام العمل'), value: row.workDays ?? 0, type: 'info' },
     { key: 'fuelCost', label: tl('تكلفة البنزين'), value: `${(row.fuelCost ?? 0).toLocaleString('en-US')} ${t.currency}`, type: 'info' },
-    { key: 'kilometers', label: tl('الكيلومترات'), value: `${(row.kilometers ?? 0).toLocaleString('en-US')} كم`, type: 'info' },
+    { key: 'kilometers', label: tl('الكيلومترات'), value: tl('{{value}} كم', { value: (row.kilometers ?? 0).toLocaleString('en-US') }), type: 'info' },
     { key: 'platformIncome', label: tl('دخل المنصات'), value: `${(row.platformIncome ?? 0).toLocaleString('en-US')} ${t.currency}`, type: 'info' },
     { key: 'baseSalary', label: t.platformTotal, value: computed.totalPlatformSalary, type: 'earning', color: 'blue' },
     ...(row.incentives > 0 ? [{ key: 'incentives', label: t.incentives, value: row.incentives, type: 'earning' as const, color: 'green' as const }] : []),

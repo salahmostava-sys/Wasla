@@ -30,10 +30,10 @@ import {
   formatViolationFormDateDisplay,
   getViolationSortValue,
 } from '@modules/violations/lib/violationUtils';
-import { useTl } from '@app/i18n/literals';
+import { useTl, tlKey } from '@app/i18n/literals';
 
-const VIOLATION_DATE_REQUIRED_TITLE = 'أدخل تاريخ المخالفة';
-const VIOLATION_DATE_REQUIRED_DESC = 'تاريخ المخالفة مطلوب';
+const VIOLATION_DATE_REQUIRED_TITLE = tlKey('أدخل تاريخ المخالفة');
+const VIOLATION_DATE_REQUIRED_DESC = tlKey('تاريخ المخالفة مطلوب');
 // Stable reference: a fresh `[]` default each render re-triggers the sync effect forever while data is undefined.
 const NO_VIOLATIONS: ViolationRecord[] = [];
 

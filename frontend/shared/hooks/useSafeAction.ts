@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast as sonnerToast } from '@shared/components/ui/sonner';
 import { getErrorMessage } from '@services/serviceError';
+import { tl } from '@app/i18n/literals';
 
 /**
  * Options for configuring a safe action.
@@ -56,7 +57,7 @@ export interface SafeActionResult {
  * ```
  */
 export function useSafeAction(options: SafeActionOptions): SafeActionResult {
-  const { toast, errorTitle = 'حدث خطأ', trackLoading = true } = options;
+  const { toast, errorTitle = tl('حدث خطأ'), trackLoading = true } = options;
   const [loading, setLoading] = useState(false);
   const mountedRef = useRef(true);
 

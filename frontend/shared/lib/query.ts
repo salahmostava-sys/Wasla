@@ -21,7 +21,7 @@ export type ToastQueryErrorOptions = {
 
 export function toastQueryError(
   err: unknown,
-  _title = 'تعذر تحميل البيانات',
+  _title = tl('تعذر تحميل البيانات'),
   options?: ToastQueryErrorOptions,
 ): void {
   const onRetry = options?.onRetry;
@@ -39,7 +39,7 @@ export function toastQueryError(
   });
 }
 
-export function toastMutationError(err: unknown, _title = 'تعذر تنفيذ العملية'): void {
+export function toastMutationError(err: unknown, _title = tl('تعذر تنفيذ العملية')): void {
   toast.error(TOAST_ERROR_GENERIC, { description: getErrorMessage(err) });
 }
 

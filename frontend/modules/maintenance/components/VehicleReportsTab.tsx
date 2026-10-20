@@ -507,7 +507,7 @@ export function VehicleReportsTab() {
               placeholder={tl('اختر المركبات…')}
               searchPlaceholder={tl('ابحث عن رقم لوحة…')}
               emptyText={tl('لا توجد نتائج')}
-              bulkActions={{ selectAll: 'تحديد الكل', clear: 'إلغاء التحديد' }}
+              bulkActions={{ selectAll: tl('تحديد الكل'), clear: tl('إلغاء التحديد') }}
               monoLabels
               // The filter starts with every vehicle selected, so chips would fill the
               // toolbar with the fleet before the user has filtered anything.

@@ -363,7 +363,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                   searchPlaceholder={tl('ابحث باسم الموظف')}
                   emptyText={tl('لا توجد نتائج')}
                   disabled={employeesLoading}
-                  bulkActions={{ selectAll: 'تحديد الكل', clear: 'مسح التحديد' }}
+                  bulkActions={{ selectAll: tl('تحديد الكل'), clear: tl('مسح التحديد') }}
                 />
               </div>
             )}

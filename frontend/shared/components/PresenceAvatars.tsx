@@ -5,6 +5,7 @@
 import type { PresenceUser } from '@shared/hooks/usePagePresence';
 import { getRouteByPathname } from '@app/routesManifest';
 import { useTl } from '@app/i18n/literals';
+import i18n from '@app/i18n';
 
 type Props = {
   users: PresenceUser[];
@@ -25,9 +26,9 @@ export function PresenceAvatars({ users, maxVisible = 5, isAdmin = false }: Read
         const route = u.currentPath ? getRouteByPathname(u.currentPath) : null;
         let pageTitle = '';
         if (route) {
-          pageTitle = route.titleAr;
+          pageTitle = i18n.language?.startsWith('en') ? route.titleEn : route.titleAr;
         } else if (u.currentPath && u.currentPath !== '/') {
-          pageTitle = 'صفحة أخرى';
+          pageTitle = tl('صفحة أخرى');
         }
         const title = isAdmin && pageTitle ? tl('{{name}} (في صفحة: {{pageTitle}})', { name: u.name, pageTitle }) : u.name;
 

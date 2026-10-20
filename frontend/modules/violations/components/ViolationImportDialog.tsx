@@ -47,9 +47,9 @@ function summarizeIssues(issues: ViolationImportIssue[]): string[] {
     grouped.set(issue.reason, [...(grouped.get(issue.reason) ?? []), issue]);
   });
   return [...grouped.entries()].map(([reason, list]) => {
-    const sample = list.slice(0, 4).map((i) => i.plate || i.employeeName || `صف ${i.row}`).join('، ');
-    const more = list.length > 4 ? ` و${list.length - 4} غيرها` : '';
-    return `${ISSUE_LABEL[reason]} — ${list.length} صف (${sample}${more}).`;
+    const sample = list.slice(0, 4).map((i) => i.plate || i.employeeName || tl('صف {{row}}', { row: i.row })).join(tl('، '));
+    const more = list.length > 4 ? tl(' و{{count}} غيرها', { count: list.length - 4 }) : '';
+    return tl('{{label}} — {{count}} صف ({{sample}}{{more}}).', { label: ISSUE_LABEL[reason], count: list.length, sample, more });
   });
 }
 

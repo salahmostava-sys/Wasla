@@ -58,7 +58,7 @@ const toCommercialRecordForm = (record: CommercialRecordItem): CommercialRecordF
 });
 
 const formatOptionalMoney = (value: number | null) =>
-  value === null ? 'غير محدد' : `${moneyFormatter.format(value)} ر.س`;
+  value === null ? tl('غير محدد') : tl('{{value}} ر.س', { value: moneyFormatter.format(value) });
 
 const getRenewalCostPerEmployee = (record: CommercialRecordItem) => {
   if (record.residency_renewal_monthly_cost === null) return null;
