@@ -7,7 +7,7 @@ import { onAuthFailure } from '@shared/lib/auth/authFailureBus';
 import { logError } from '@shared/lib/logger';
 import { useSessionManager } from '@shared/hooks/useSessionManager';
 import { getErrorMessage } from '@services/serviceError';
-import { useTl } from '@app/i18n/literals';
+import { tl as tlNow } from '@app/i18n/literals';
 
 type AppRole = 'admin' | 'hr' | 'finance' | 'operations' | 'viewer';
 
@@ -59,7 +59,6 @@ const fetchRole = (userId: string): Promise<AppRole | null> => {
 };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const tl = useTl();
   const navigate = useNavigate();
   const location = useLocation();
   const [user, setUser] = useState<User | null>(null);
@@ -386,19 +385,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         );
         if (!active) {
           await authService.signOut();
-          return { error: { message: tl('هذا الحساب معطّل. تواصل مع المسؤول.') } };
+          return { error: { message: tlNow('هذا الحساب معطّل. تواصل مع المسؤول.') } };
         }
       }
 
       return { error: null };
     } catch (e) {
-      const msg = getErrorMessage(e, tl('تعذر تسجيل الدخول'));
+      const msg = getErrorMessage(e, tlNow('تعذر تسجيل الدخول'));
       if (msg.includes(':timeout')) {
-        return { error: { message: tl('انتهت مهلة الاتصال بالخادم. تحقّق من الإنترنت وإعدادات Supabase ثم حاول مجددًا.') } };
+        return { error: { message: tlNow('انتهت مهلة الاتصال بالخادم. تحقّق من الإنترنت وإعدادات Supabase ثم حاول مجددًا.') } };
       }
       return { error: { message: msg } };
     }
-  }, [tl]);
+  }, []);
 
   // ── Sign out ──────────────────────────────────────────────────────────────
   const signOut = useCallback(async () => {

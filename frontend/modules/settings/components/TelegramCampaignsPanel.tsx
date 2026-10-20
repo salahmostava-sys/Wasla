@@ -32,7 +32,7 @@ import {
 } from '@services/telegramService';
 import { cn } from '@shared/lib/utils';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
-import { tl, useTl } from '@app/i18n/literals';
+import { tl, useTl, tl as tlNow } from '@app/i18n/literals';
 
 interface Props {
   canEdit: boolean;
@@ -124,11 +124,11 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
       const data = await getTelegramCampaigns();
       setCampaigns(data);
     } catch (err) {
-      setLoadError(getErrorMessage(err, tl('تعذر تحميل الحملات.')));
+      setLoadError(getErrorMessage(err, tlNow('تعذر تحميل الحملات.')));
     } finally {
       setLoading(false);
     }
-  }, [tl]);
+  }, []);
 
   useEffect(() => {
     if (canView) void loadCampaigns();

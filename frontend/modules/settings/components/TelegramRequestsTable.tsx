@@ -37,7 +37,7 @@ import {
 import { getErrorMessage } from '@services/serviceError';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
 import { Skeleton, SkeletonPage } from '@shared/components/ui/skeleton';
-import { tl, useTl } from '@app/i18n/literals';
+import { tl, useTl, tl as tlNow } from '@app/i18n/literals';
 
 /** The four T3 request types that carry a document (photo or PDF) instead of plain text. */
 const DOCUMENT_REQUEST_TYPES = new Set([
@@ -320,14 +320,14 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
     } catch (err) {
       setLoadError(getErrorMessage(err));
       toast({
-        title: tl('خطأ في تحميل الطلبات'),
+        title: tlNow('خطأ في تحميل الطلبات'),
         description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
       setLoading(false);
     }
-  }, [onPendingCountChange, statusFilter, toast, tl]);
+  }, [onPendingCountChange, statusFilter, toast]);
 
   useEffect(() => {
     fetchRequests();

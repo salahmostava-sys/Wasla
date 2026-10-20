@@ -24,6 +24,7 @@ import type {
 import { Button } from '@shared/components/ui/button';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { withLiteralLanguage } from '@app/i18n/literals';
 
 interface Props {
   readonly riders: RiderPerformanceProfile[];
@@ -95,15 +96,18 @@ export function DashboardAIInsightsBanner({
   fleetSummary,
   onRiderClick,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const [isExpanded, setIsExpanded] = useState(true);
 
   const { insights, recommendations, summaryText } = useMemo(() => {
     if (!riders || riders.length === 0 || !fleetSummary) {
       return { insights: [], recommendations: [], summaryText: '' };
     }
-    return generateFleetInsights(riders, fleetSummary);
-  }, [riders, fleetSummary]);
+    // The engine writes its copy in the UI language; rebuilding per language keeps the
+    // insight text in step with the headings around it after a language switch.
+    return withLiteralLanguage(language, () => generateFleetInsights(riders, fleetSummary));
+  }, [riders, fleetSummary, language]);
 
   const { rewardRec, actionRecs } = useMemo(() => {
     const reward = recommendations.find((r) => r.type === 'reward');

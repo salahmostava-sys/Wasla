@@ -28,7 +28,25 @@ export function translateLiteral(language: string | undefined, arabic: string, v
   );
 }
 
-export const tl: Tl = (arabic, vars) => translateLiteral(i18n.language, arabic, vars);
+let languageOverride: string | null = null;
+
+export const tl: Tl = (arabic, vars) => translateLiteral(languageOverride ?? i18n.language, arabic, vars);
+
+/**
+ * Runs `build` with every plain `tl()` inside it answering in `language`. For memoised
+ * values built by helpers that use the plain `tl` (the insights engine, say): passing
+ * the current language makes it a real dependency of the memo, so a language switch
+ * rebuilds the text instead of leaving it in the previous language.
+ */
+export function withLiteralLanguage<T>(language: string, build: () => T): T {
+  const previous = languageOverride;
+  languageOverride = language;
+  try {
+    return build();
+  } finally {
+    languageOverride = previous;
+  }
+}
 
 /**
  * Marks Arabic text that is created once, before any language is known — zod

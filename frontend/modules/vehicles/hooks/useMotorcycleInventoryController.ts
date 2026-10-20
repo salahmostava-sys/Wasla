@@ -5,7 +5,7 @@ import type { VehicleReportRow } from '@services/vehicleReportService';
 import { useToast } from '@shared/hooks/use-toast';
 import { logError } from '@shared/lib/logger';
 import type { Vehicle } from '@modules/vehicles/types';
-import { useTl } from '@app/i18n/literals';
+import { tl as tlNow } from '@app/i18n/literals';
 
 interface UseMotorcycleInventoryControllerOptions {
   vehicles: VehicleReportRow[];
@@ -22,7 +22,6 @@ export function useMotorcycleInventoryController({
   refetch,
   prefetchForm,
 }: Readonly<UseMotorcycleInventoryControllerOptions>) {
-  const tl = useTl();
   const { toast } = useToast();
   const [rows, setRows] = useState(vehicles);
   const [showForm, setShowForm] = useState(false);
@@ -60,20 +59,20 @@ export function useMotorcycleInventoryController({
     setDeletingVehicle(true);
     try {
       await vehicleService.delete(deleteVehicle.id);
-      toast({ title: tl('تم حذف المركبة') });
+      toast({ title: tlNow('تم حذف المركبة') });
       refreshRows();
     } catch (error: unknown) {
       logError('[Motorcycles] delete failed', error);
       toast({
-        title: tl('خطأ في الحذف'),
-        description: getErrorMessage(error, tl('حدث خطأ غير متوقع')),
+        title: tlNow('خطأ في الحذف'),
+        description: getErrorMessage(error, tlNow('حدث خطأ غير متوقع')),
         variant: 'destructive',
       });
     } finally {
       setDeletingVehicle(false);
       setDeleteVehicle(null);
     }
-  }, [deleteVehicle, refreshRows, toast, tl]);
+  }, [deleteVehicle, refreshRows, toast]);
 
   const updateVehicle = useCallback(async (
     vehicle: VehicleReportRow,
@@ -85,20 +84,20 @@ export function useMotorcycleInventoryController({
     setRows((current) => current.map((row) => row.id === vehicle.id ? { ...row, ...patch } : row));
     try {
       await vehicleService.update(vehicle.id, patch);
-      toast({ title: tl('تم التحديث'), description: successMessage });
+      toast({ title: tlNow('تم التحديث'), description: successMessage });
       refreshRows();
     } catch (error: unknown) {
       setRows((current) => current.map((row) => row.id === vehicle.id ? vehicle : row));
       logError('[Motorcycles] quick vehicle update failed', error);
       toast({
-        title: tl('تعذر تحديث المركبة'),
-        description: getErrorMessage(error, tl('تمت إعادة الحالة السابقة')),
+        title: tlNow('تعذر تحديث المركبة'),
+        description: getErrorMessage(error, tlNow('تمت إعادة الحالة السابقة')),
         variant: 'destructive',
       });
     } finally {
       setUpdatingVehicleId(null);
     }
-  }, [canEdit, refreshRows, toast, updatingVehicleId, tl]);
+  }, [canEdit, refreshRows, toast, updatingVehicleId]);
 
   return {
     rows,

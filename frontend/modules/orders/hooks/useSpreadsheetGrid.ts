@@ -20,7 +20,7 @@ import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/ord
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
-import { useTl } from '@app/i18n/literals';
+import { useTl, tl as tlNow } from '@app/i18n/literals';
 
 export function useSpreadsheetGrid() {
   const tl = useTl();
@@ -87,14 +87,14 @@ export function useSpreadsheetGrid() {
 
   useEffect(() => {
     if (isDirty) {
-      toast.error(tl('تم تجاهل تعديلات غير محفوظة'), { description: tl('تم التنقل قبل حفظ تعديلات الشهر السابق.') });
+      toast.error(tlNow('تم تجاهل تعديلات غير محفوظة'), { description: tlNow('تم التنقل قبل حفظ تعديلات الشهر السابق.') });
     }
     setData(sq.spreadsheetMonthData);
     setIsDirty(false);
     // Only the server data identity should re-run this sync; isDirty is read, not depended on,
     // so a local edit doesn't itself re-trigger (and immediately clear) this effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sq.spreadsheetMonthData, tl]);
+  }, [sq.spreadsheetMonthData]);
 
   useEffect(() => {
     setIsMonthLocked(sq.spreadsheetMonthLock);
@@ -103,9 +103,9 @@ export function useSpreadsheetGrid() {
   useEffect(() => {
     const error = sq.spreadsheetBaseError || sq.spreadsheetMonthError || sq.spreadsheetLockError;
     if (!error) return;
-    const message = getErrorMessage(error, tl('فشل تحميل بيانات الطلبات'));
+    const message = getErrorMessage(error, tlNow('فشل تحميل بيانات الطلبات'));
     toast.error(TOAST_ERROR_GENERIC, { description: message });
-  }, [sq.spreadsheetBaseError, sq.spreadsheetMonthError, sq.spreadsheetLockError, tl]);
+  }, [sq.spreadsheetBaseError, sq.spreadsheetMonthError, sq.spreadsheetLockError]);
 
   const employeeIdsWithOrdersOnFilteredPlatform = useMemo(() => {
     if (platformFilter === 'all') return new Set<string>();
@@ -419,13 +419,13 @@ export function useSpreadsheetGrid() {
   const handleDeleteImportBatch = useCallback(async (batchId: string) => {
     try {
       await performanceService.deleteImportBatch(batchId);
-      toast.success(tl('تم حذف سجل الاستيراد'));
+      toast.success(tlNow('تم حذف سجل الاستيراد'));
       await queryClient.invalidateQueries({ queryKey: importHistoryQueryKey });
     } catch (e: unknown) {
-      const message = getErrorMessage(e, tl('فشل حذف السجل'));
+      const message = getErrorMessage(e, tlNow('فشل حذف السجل'));
       toast.error(TOAST_ERROR_GENERIC, { description: message });
     }
-  }, [importHistoryQueryKey, queryClient, tl]);
+  }, [importHistoryQueryKey, queryClient]);
 
   const seqColMin = 36;
   const repColMin = 132;

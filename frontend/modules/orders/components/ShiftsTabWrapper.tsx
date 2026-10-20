@@ -12,14 +12,13 @@ import type { ShiftRow } from '@modules/orders/lib/shiftsGrid';
 import { shiftMonth } from '@modules/orders/lib/dateMonth';
 import { getErrorMessage } from '@services/serviceError';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
-import { useTl } from '@app/i18n/literals';
+import { tl as tlNow } from '@app/i18n/literals';
 
 function toShiftDate(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
 export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLElement | null }>) {
-  const tl = useTl();
   const { actionsContainer } = props ?? {};
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
@@ -117,14 +116,14 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
           queryClient.invalidateQueries({ queryKey: salaryQueryKeys.context(uid, globalMonth) }),
           queryClient.invalidateQueries({ queryKey: salaryQueryKeys.preview(uid, globalMonth) }),
         ]);
-        toast.success(tl('تم حفظ بيانات الدوام بنجاح'));
+        toast.success(tlNow('تم حفظ بيانات الدوام بنجاح'));
       } catch (error) {
-        const message = getErrorMessage(error, tl('فشل حفظ البيانات'));
-        toast.error(tl('خطأ'), { description: message });
+        const message = getErrorMessage(error, tlNow('فشل حفظ البيانات'));
+        toast.error(tlNow('خطأ'), { description: message });
         throw error;
       }
     },
-    [globalMonth, queryClient, uid, shiftAppId, year, month, tl],
+    [globalMonth, queryClient, uid, shiftAppId, year, month],
   );
 
   return (

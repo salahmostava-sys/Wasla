@@ -33,7 +33,7 @@ import {
 } from '@services/telegramService';
 import { cn } from '@shared/lib/utils';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
-import { tl, useTl } from '@app/i18n/literals';
+import { tl, useTl, tl as tlNow } from '@app/i18n/literals';
 
 const EMPLOYEE_NAME_PLACEHOLDER = '{EMPLOYEE_NAME}';
 const DEFAULT_BROADCAST = `مرحبًا ${EMPLOYEE_NAME_PLACEHOLDER}،\n`;
@@ -118,12 +118,12 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
         return new Set([...current].filter((id) => availableIds.has(id)));
       });
     } catch (error) {
-      setLoadError(getErrorMessage(error, tl('تعذر تحميل مستخدمي بوت التليجرام.')));
+      setLoadError(getErrorMessage(error, tlNow('تعذر تحميل مستخدمي بوت التليجرام.')));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [tl]);
+  }, []);
 
   useEffect(() => {
     void loadAudience();

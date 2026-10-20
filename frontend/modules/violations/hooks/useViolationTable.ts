@@ -30,7 +30,7 @@ import {
   formatViolationFormDateDisplay,
   getViolationSortValue,
 } from '@modules/violations/lib/violationUtils';
-import { useTl, tlKey } from '@app/i18n/literals';
+import { useTl, tlKey, tl as tlNow } from '@app/i18n/literals';
 
 const VIOLATION_DATE_REQUIRED_TITLE = tlKey('أدخل تاريخ المخالفة');
 const VIOLATION_DATE_REQUIRED_DESC = tlKey('تاريخ المخالفة مطلوب');
@@ -149,9 +149,9 @@ export function useViolationTable() {
     const message =
       violationsError instanceof Error
         ? violationsError.message
-        : tl('تعذر تحميل سجل المخالفات');
-    toast({ title: tl('خطأ في التحميل'), description: message, variant: 'destructive' });
-  }, [violationsError, toast, tl]);
+        : tlNow('تعذر تحميل سجل المخالفات');
+    toast({ title: tlNow('خطأ في التحميل'), description: message, variant: 'destructive' });
+  }, [violationsError, toast]);
 
 
   // ── Vehicle autocomplete ──────────────────────────────────────────────────

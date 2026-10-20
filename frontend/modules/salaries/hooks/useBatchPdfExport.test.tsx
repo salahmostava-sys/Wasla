@@ -117,4 +117,46 @@ describe('useBatchPdfExport', () => {
       variant: 'destructive',
     });
   });
+
+  it('does not duplicate or skip an employee when the effect re-runs mid-slip', async () => {
+    const second: SalaryRow = { ...row, id: 'employee-2', employeeId: 'employee-2', employeeName: 'سالم علي' };
+    // Each slip takes 400ms to render, so a re-render lands while the first is in flight.
+    vi.mocked(generateSalarySlipBlob).mockImplementation(
+      (r: SalaryRow) => new Promise((resolve) => setTimeout(() => resolve(new Blob([r.employeeName])), 400)),
+    );
+    const zipFiles: Record<string, unknown> = {};
+    const zip = {
+      file: vi.fn((name: string, content: Blob) => { zipFiles[name] = content; }),
+      generateAsync: vi.fn(async () => new Blob(['zip'])),
+      files: zipFiles,
+    } as unknown as JSZip;
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:zip');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const toast = vi.fn(); // stable, as useToast's is
+    const { rerender } = renderHook(({ projectName }: { projectName: string }) => {
+      const [batchQueue, setBatchQueue] = useState([row, second]);
+      const [batchIndex, setBatchIndex] = useState(0);
+      const [batchZip, setBatchZip] = useState<JSZip | null>(zip);
+      useBatchPdfExport({
+        batchQueue, batchIndex, batchZip, selectedMonth: '2026-09', projectName, template: null,
+        setBatchQueue, setBatchIndex, setBatchZip, toast,
+      });
+    }, { initialProps: { projectName: 'وصلة' } });
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    // A dependency changes while the first slip is still rendering.
+    rerender({ projectName: 'Wasla' });
+    // Each state update schedules the next slip, so step the clock until the queue drains.
+    for (let step = 0; step < 10; step++) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(600); });
+    }
+
+    const names = vi.mocked(zip.file).mock.calls.map(([name]) => name);
+    expect(new Set(names)).toEqual(new Set([
+      'كشف_راتب_أحمد_محمد_09_2026.pdf',
+      'كشف_راتب_سالم_علي_09_2026.pdf',
+    ]));
+  });
 });

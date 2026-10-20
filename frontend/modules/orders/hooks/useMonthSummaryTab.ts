@@ -15,12 +15,11 @@ import { getDaysInMonth, monthYear } from '@modules/orders/lib/dateMonth';
 import { ordersQueryKeys } from '@modules/orders/hooks/ordersQueryKeys';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { getErrorMessage } from '@services/serviceError';
-import { useTl } from '@app/i18n/literals';
+import { tl as tlNow } from '@app/i18n/literals';
 
 const EMPTY_RAW_DATA: Record<string, number> = {};
 
 export function useMonthSummaryTab() {
-  const tl = useTl();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { permissions } = usePermissions('orders');
@@ -141,9 +140,9 @@ export function useMonthSummaryTab() {
   useEffect(() => {
     const error = summaryBaseError || summaryMonthMetaError || summaryMonthError;
     if (!error) return;
-    const message = getErrorMessage(error, tl('فشل تحميل ملخص الشهر'));
+    const message = getErrorMessage(error, tlNow('فشل تحميل ملخص الشهر'));
     toast.error(TOAST_ERROR_GENERIC, { description: message });
-  }, [summaryBaseError, summaryMonthMetaError, summaryMonthError, tl]);
+  }, [summaryBaseError, summaryMonthMetaError, summaryMonthError]);
 
   const saveTargets = async (appId: string, appTargetValue: string, employeeTargetValue: string) => {
     if (isMonthLocked) return;

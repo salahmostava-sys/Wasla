@@ -30,7 +30,7 @@ import {
   describeViolationNoticeBatch,
   VIOLATION_NOTICE_STATUS_LABELS,
 } from '@modules/violations/lib/violationNoticeReport';
-import { tl, useTl } from '@app/i18n/literals';
+import { tl, useTl, tl as tlNow } from '@app/i18n/literals';
 
 type Props = Readonly<{
   open: boolean;
@@ -157,12 +157,12 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
       .catch((error: unknown) => {
         if (requestVersion !== requestVersionRef.current) return;
         logError('[SendUnpaidViolationsDialog] eligibility preview failed', error);
-        toast.error(tl('تعذر قراءة حالة المناديب'), { description: getErrorMessage(error) });
+        toast.error(tlNow('تعذر قراءة حالة المناديب'), { description: getErrorMessage(error) });
       })
       .finally(() => {
         if (requestVersion === requestVersionRef.current) setLoadingEligibility(false);
       });
-  }, [open, riderIds, tl]);
+  }, [open, riderIds]);
 
   const toggleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -213,7 +213,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
           ? {
             description: notice.description,
             action: {
-              label: tl('إعادة الإرسال'),
+              label: tlNow('إعادة الإرسال'),
               onClick: () => { void executeSend(employeeIds, note, true); },
             },
           }
@@ -223,12 +223,12 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
       if (result.sent > 0) onOpenChange(false);
     } catch (error) {
       logError('[SendUnpaidViolationsDialog] send failed', error);
-      toast.error(tl('تعذر إرسال الإشعارات عبر تليجرام'), { description: getErrorMessage(error) });
+      toast.error(tlNow('تعذر إرسال الإشعارات عبر تليجرام'), { description: getErrorMessage(error) });
     } finally {
       sendInFlightRef.current = false;
       setSendingTelegram(false);
     }
-  }, [onOpenChange, tl]);
+  }, [onOpenChange]);
 
   const handleSendTelegram = () => {
     if (selectedEmpIds.size === 0) {

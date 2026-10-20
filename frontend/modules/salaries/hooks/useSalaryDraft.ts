@@ -16,7 +16,7 @@ import { salaryDraftService } from '@services/salaryDraftService';
 import { buildSalaryDraftPatch } from '@modules/salaries/lib/salaryDomain';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { runSerializedOperation } from '@shared/lib/serializedOperations';
-import { useTl } from '@app/i18n/literals';
+import { tl as tlNow } from '@app/i18n/literals';
 
 const DRAFT_DEBOUNCE_MS = 2_000;
 
@@ -47,7 +47,6 @@ export function useSalaryDraft({
   salariesDraftKey,
   userId,
 }: UseSalaryDraftParams): void {
-  const tl = useTl();
   const skipNextDraftSaveRef = useRef(true);
   const lastDraftSignatureRef = useRef<string | null>(null);
   const draftOperationKey = `salaryDraft:${userId ?? 'anonymous'}:${selectedMonth}`;
@@ -106,7 +105,7 @@ export function useSalaryDraft({
           );
         } catch (e) {
           logError('[SalaryDraft] Failed to clear server drafts after approve', e, { level: 'warn' });
-          toast.error(tl('فشل مسح المسودات من الخادم بعد الاعتماد'));
+          toast.error(tlNow('فشل مسح المسودات من الخادم بعد الاعتماد'));
         }
       })().catch((e) => { logError('[SalaryDraft] Unexpected error clearing server drafts', e, { level: 'warn' }); });
       return;
@@ -123,11 +122,11 @@ export function useSalaryDraft({
           lastDraftSignatureRef.current = serializedDraft;
         } catch (e) {
           logError('[SalaryDraft] Failed to auto-save drafts to server', e, { level: 'warn' });
-          toast.error(tl('فشل حفظ المسودات تلقائياً — سيتم إعادة المحاولة'));
+          toast.error(tlNow('فشل حفظ المسودات تلقائياً — سيتم إعادة المحاولة'));
         }
       })().catch((e) => { logError('[SalaryDraft] Unexpected error during debounced sync', e, { level: 'warn' }); });
     }, DRAFT_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [rows, loadingData, rowsMonth, salariesDraftKey, selectedMonth, userId, draftOperationKey, tl]);
+  }, [rows, loadingData, rowsMonth, salariesDraftKey, selectedMonth, userId, draftOperationKey]);
 }

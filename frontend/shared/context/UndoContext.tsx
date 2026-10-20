@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { toast } from '@shared/components/ui/sonner';
-import { useTl } from '@app/i18n/literals';
+import { tl as tlNow } from '@app/i18n/literals';
 
 export type UndoAction = {
   id: string;
@@ -18,7 +18,6 @@ interface UndoContextType {
 const UndoContext = createContext<UndoContextType | null>(null);
 
 export function UndoProvider({ children }: Readonly<{ children: React.ReactNode }>) {
-  const tl = useTl();
   const [actionStack, setActionStack] = useState<UndoAction[]>([]);
   const [isUndoing, setIsUndoing] = useState(false);
 
@@ -34,14 +33,14 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
         duration: 6000,
         position: 'bottom-left',
         action: {
-          label: tl('تراجع (Ctrl+Z)'),
+          label: tlNow('تراجع (Ctrl+Z)'),
           onClick: () => {
             void handleUndoRef.current?.(newAction.id);
           },
         },
       });
     }
-  }, [tl]);
+  }, []);
 
   const handleUndo = useCallback(async (actionId?: string) => {
     if (isUndoing) return;
@@ -63,18 +62,18 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
     if (!actionToUndo) return;
 
     setIsUndoing(true);
-    const toastId = toast.loading(tl('جاري التراجع...'));
+    const toastId = toast.loading(tlNow('جاري التراجع...'));
     try {
       await actionToUndo.undoCommand();
-      toast.success(tl('تم التراجع: {{description}}', { description: actionToUndo.description }), { id: toastId });
+      toast.success(tlNow('تم التراجع: {{description}}', { description: actionToUndo.description }), { id: toastId });
     } catch (error) {
       console.error('Undo failed:', error);
-      toast.error(tl('فشل التراجع عن العملية'), { id: toastId });
+      toast.error(tlNow('فشل التراجع عن العملية'), { id: toastId });
       // Put it back in stack if it failed? Let's just leave it out to avoid infinite loops
     } finally {
       setIsUndoing(false);
     }
-  }, [actionStack, isUndoing, tl]);
+  }, [actionStack, isUndoing]);
 
   useEffect(() => {
     handleUndoRef.current = handleUndo;

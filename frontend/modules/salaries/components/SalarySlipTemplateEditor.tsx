@@ -17,7 +17,7 @@ import { salarySlipTemplateService, SalarySlipTemplate } from '@services/salaryS
 import { buildSalarySlipHTML } from '../lib/buildSalarySlipHTML';
 import { previewSlipInIframe } from '../lib/salarySlipActions';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
-import { tl, useTl } from '@app/i18n/literals';
+import { tl, useTl, tl as tlNow } from '@app/i18n/literals';
 
 const MOCK_PREVIEW_DATA = {
   employee: {
@@ -109,13 +109,13 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
           setCurrentTemplate(def);
         }
       } catch {
-        if (!cancelled) toast.error(tl('فشل تحميل القوالب'));
+        if (!cancelled) toast.error(tlNow('فشل تحميل القوالب'));
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, [tl]);
+  }, []);
 
   const loadTemplates = async (preferredTemplateId?: string) => {
     try {

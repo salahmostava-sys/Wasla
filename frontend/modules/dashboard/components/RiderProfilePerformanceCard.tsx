@@ -25,6 +25,7 @@ import {
 import { PerformanceScoreBadge } from './PerformanceScoreBadge';
 import { ProgressFill } from '@shared/components/ui/progress-indicators';
 import { useTranslation } from 'react-i18next';
+import { withLiteralLanguage } from '@app/i18n/literals';
 
 interface RiderProfilePerformanceCardProps {
   data: RiderProfilePerformanceResponse;
@@ -145,11 +146,12 @@ function MonthRow({
 }
 
 export function RiderProfilePerformanceCard({ data }: Readonly<RiderProfilePerformanceCardProps>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const profile = useMemo(() => buildRiderDetailProfile(data), [data]);
   const analysis = useMemo(
-    () => (profile ? analyzeRider(profile) : null),
-    [profile],
+    () => (profile ? withLiteralLanguage(language, () => analyzeRider(profile)) : null),
+    [profile, language],
   );
 
   if (!profile || !analysis) {

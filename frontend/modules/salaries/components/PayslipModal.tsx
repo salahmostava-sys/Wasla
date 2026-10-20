@@ -17,7 +17,7 @@ import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService';
 import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
 import { calculateCanonicalPayrollTotals } from '@modules/salaries/lib/salaryDomain';
-import { useTl } from '@app/i18n/literals';
+import { useTl, tl as tlNow } from '@app/i18n/literals';
 
 export type PayslipModalProps = Readonly<{
   row: SalaryRow;
@@ -104,8 +104,8 @@ export function PayslipModal({
         if (cancelled) return;
         setAnalysis(res);
         if (res.risk === 'underpaid') {
-          toast.warning(tl('تنبيه المحلل الذكي: ملاحظة انخفاض في المستحقات الحالية مقارنة بالأداء'), {
-            description: tl('الراتب المتوقع بناءً على المعايير: {{expected_salary}} ر.س', { expected_salary: res.expected_salary }),
+          toast.warning(tlNow('تنبيه المحلل الذكي: ملاحظة انخفاض في المستحقات الحالية مقارنة بالأداء'), {
+            description: tlNow('الراتب المتوقع بناءً على المعايير: {{expected_salary}} ر.س', { expected_salary: res.expected_salary }),
             duration: 6000,
           });
         }
@@ -119,7 +119,7 @@ export function PayslipModal({
     return () => {
       cancelled = true;
     };
-  }, [row.id, totalBonus, totalOrders, totalPlatformSalary, tl]);
+  }, [row.id, totalBonus, totalOrders, totalPlatformSalary]);
 
   const slipHTML = buildSalarySlipHTML({
     employee: employeeInfo,

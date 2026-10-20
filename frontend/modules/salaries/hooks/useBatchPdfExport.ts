@@ -6,7 +6,7 @@ import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 import { generateSalarySlipBlob } from '@modules/salaries/lib/generateSalarySlipBlob';
 import { logError } from '@shared/lib/logger';
-import { useTl } from '@app/i18n/literals';
+import { tl as tlNow } from '@app/i18n/literals';
 
 /**
  * Manages sequential batch PDF generation for salary slips.
@@ -24,17 +24,18 @@ export function useBatchPdfExport(params: {
   setBatchZip: React.Dispatch<React.SetStateAction<JSZip | null>>;
   toast: (opts: { title: string; variant?: 'default' | 'destructive' | 'warning' }) => unknown;
 }) {
-  const tl = useTl();
   const {
     batchQueue, batchIndex, batchZip, selectedMonth, projectName, template,
     setBatchQueue, setBatchIndex, setBatchZip, toast,
   } = params;
   const { branding } = useCompanyBranding();
-  const batchAbortRef = useRef(false);
   const failedSlipCountRef = useRef(0);
 
   useEffect(() => {
-    batchAbortRef.current = false;
+    // Cancellation is per run. A shared ref reset to false at the start of each run let a
+    // slip still rendering from the previous run see "not aborted", add itself and bump
+    // the index a second time — duplicating one employee and skipping the next.
+    let cancelled = false;
 
     if (batchQueue.length === 0 || !batchZip) return;
 
@@ -46,15 +47,15 @@ export function useBatchPdfExport(params: {
     if (batchIndex >= batchQueue.length) {
       const generatedSlipCount = Object.keys(batchZip.files).length;
       if (generatedSlipCount === 0) {
-        toast({ title: tl('تعذر إنشاء كشوف الرواتب. لم يتم تنزيل ملف ZIP فارغ.'), variant: 'destructive' });
+        toast({ title: tlNow('تعذر إنشاء كشوف الرواتب. لم يتم تنزيل ملف ZIP فارغ.'), variant: 'destructive' });
         setBatchQueue([]);
         setBatchIndex(0);
         setBatchZip(null);
         return;
       }
       const [y, m] = selectedMonth.split('-');
-      batchZip.generateAsync({ type: 'blob' }).then(blob => {
-        if (batchAbortRef.current) return;
+      void batchZip.generateAsync({ type: 'blob' }).then(blob => {
+        if (cancelled) return;
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -63,33 +64,35 @@ export function useBatchPdfExport(params: {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         const failedCount = failedSlipCountRef.current;
         const message = failedCount > 0
-          ? tl('تم تحميل {{generatedSlipCount}} كشف وتعذر إنشاء {{failedCount}}', { generatedSlipCount, failedCount })
-          : tl('تم تحميل {{generatedSlipCount}} كشف راتب في ملف ZIP', { generatedSlipCount });
+          ? tlNow('تم تحميل {{generatedSlipCount}} كشف وتعذر إنشاء {{failedCount}}', { generatedSlipCount, failedCount })
+          : tlNow('تم تحميل {{generatedSlipCount}} كشف راتب في ملف ZIP', { generatedSlipCount });
         // Some slips failed: still a download, but not an all-clear.
         toast(failedCount > 0 ? { title: message, variant: 'warning' } : { title: message });
         setBatchQueue([]);
         setBatchIndex(0);
         setBatchZip(null);
       });
-      return;
+      return () => {
+        cancelled = true;
+      };
     }
 
     // Process one slip at a time
     const timer = setTimeout(async () => {
-      if (batchAbortRef.current) return;
+      if (cancelled) return;
 
       try {
         const row = batchQueue[batchIndex];
         const monthLabel = months.find(m => m.v === selectedMonth)?.l || selectedMonth;
         const pdfBlob = await generateSalarySlipBlob(row, monthLabel, projectName, branding, template);
-        if (batchAbortRef.current) return;
+        if (cancelled) return;
         if (pdfBlob.size === 0) throw new Error('Generated salary slip PDF is empty');
         const safeName = row.employeeName.replaceAll(/\s+/g, '_');
         const [y, m] = selectedMonth.split('-');
         batchZip.file(`كشف_راتب_${safeName}_${m}_${y}.pdf`, pdfBlob);
         setBatchIndex(i => i + 1);
       } catch (error) {
-        if (!batchAbortRef.current) {
+        if (!cancelled) {
           failedSlipCountRef.current += 1;
           logError('[Salaries] Batch salary slip generation failed', error, { level: 'warn' });
           setBatchIndex(i => i + 1);
@@ -98,8 +101,8 @@ export function useBatchPdfExport(params: {
     }, 150);
 
     return () => {
-      batchAbortRef.current = true;
+      cancelled = true;
       clearTimeout(timer);
     };
-  }, [batchIndex, batchQueue, batchZip, selectedMonth, toast, projectName, branding, template, setBatchQueue, setBatchIndex, setBatchZip, tl]);
+  }, [batchIndex, batchQueue, batchZip, selectedMonth, toast, projectName, branding, template, setBatchQueue, setBatchIndex, setBatchZip]);
 }
