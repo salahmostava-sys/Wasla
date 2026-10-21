@@ -101,6 +101,17 @@
       "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1",
       "classification": "EXPECTED_T4_APPLIED_STATE",
       "reason": "T4-created mirror routine production ACL is explicit while disposable replay retains owner-default ACL."
+    },
+    {
+      "throughMigration": "20261011000000",
+      "section": "routines",
+      "id": "public|carry_over_finance_expenses(text,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70",
+      "classification": "EXPECTED_T4_APPLIED_STATE",
+      "reason": "The applied finance RPC retains the Production default EXECUTE grant for service_role; disposable replay grants only authenticated and owner. The migration explicitly revokes PUBLIC and anon, does not revoke service_role, and its active-user/finance-role checks still apply. Match only these exact ACL fingerprints."
     }
   ],
   "pendingConflictAllowances": [
