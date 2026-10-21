@@ -1,7 +1,7 @@
 {
-  "immutableThrough": "20261010095904",
+  "immutableThrough": "20261019120200",
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261011-postdeploy.json",
+  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261021-postdeploy.json",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
   "baselineSqlFiles": [
@@ -61,7 +61,12 @@
     "20261003205350_protect_data_api_gateway.sql",
     "20261004114426_account_session_and_order_month_guards.sql",
     "20261005211219_restore_business_activity_audit.sql",
-    "20261010095904_advance_atomic_workflows.sql"
+    "20261010095904_advance_atomic_workflows.sql",
+    "20261011000000_finance_carry_over_atomic.sql",
+    "20261018160000_restrict_delegate_role_management.sql",
+    "20261019120000_restrict_delegate_user_permissions.sql",
+    "20261019120100_attendance_employee_projection.sql",
+    "20261019120200_reject_svg_image_uploads.sql"
   ],
   "appliedStateExceptions": [
     {
