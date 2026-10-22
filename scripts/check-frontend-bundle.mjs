@@ -17,7 +17,11 @@ const budgets = {
   // Raised from 1600 KB → 1650 KB to accommodate production Sentry release/debug-id
   // instrumentation and telemetry injected by @sentry/vite-plugin in Vercel builds,
   // alongside legitimate Telegram feature additions (T2a/T2b management & rider experience).
-  totalJavaScriptGzipBytes: 1650 * 1024,
+  // The audit now supplies valid Supabase placeholders so startup code stays in
+  // the measured bundle. After removing duplicate Aria/theme code and repeated
+  // release metadata, the complete monitored client is ~1652 KB. Allow 5 KB over
+  // the former cap; the initial-load and individual-chunk limits stay unchanged.
+  totalJavaScriptGzipBytes: 1655 * 1024,
 };
 
 const formatKilobytes = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;

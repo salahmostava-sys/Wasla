@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "build:instrumented": "cross-env BUNDLE_AUDIT=true VITE_SENTRY_DSN=https://public@example.invalid/1 vite build",
+    "build:instrumented": "cross-env BUNDLE_AUDIT=true SENTRY_RELEASE=bundle-audit VITE_SENTRY_DSN=https://public@example.invalid/1 VITE_SUPABASE_URL=https://placeholder.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=placeholder-key-for-ci-only vite build",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc -b --force",
     "lint": "eslint .",
@@ -57,6 +57,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.4",
     "@playwright/test": "^1.58.2",
+    "@react-aria/optimize-locales-plugin": "2.1.0",
     "@sentry/vite-plugin": "^5.4.0",
     "@tailwindcss/postcss": "4.3.3",
     "@testing-library/dom": "^10.4.1",
