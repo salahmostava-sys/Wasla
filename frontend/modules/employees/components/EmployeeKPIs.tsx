@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
 import { ProgressFill } from '@shared/components/ui/progress-indicators';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
+import { tl } from '@app/i18n/literals';
 
 interface Props {
   allEmployees: Employee[];
@@ -45,10 +47,13 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
 
   if (allEmployees.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 text-muted-foreground gap-3">
-        <Users size={40} className="opacity-30" aria-hidden="true" />
-        <p className="text-sm">{t('noEmployeeData')}</p>
-      </div>
+      <TableStatusPanel
+        status="empty"
+        icon={<Users aria-hidden="true" className="size-5" />}
+        title={t('noEmployeeData')}
+        description={tl('أضف أول موظف لتظهر هنا مؤشرات الإقامات والرخص والحالات.')}
+        className="py-24"
+      />
     );
   }
 

@@ -46,7 +46,7 @@ export function ResolveAlertDialog({
         </div>
         <DialogFooter className="gap-2">
           <Button variant="outline" className="h-11 sm:h-10" onClick={onClose} disabled={saving}>{t('cancel')}</Button>
-          <Button className="h-11 sm:h-10 bg-success hover:bg-success/90" onClick={onConfirm} disabled={saving}>
+          <Button className="h-11 sm:h-10 bg-success text-success-foreground hover:bg-success/90" onClick={onConfirm} disabled={saving}>
             {saving ? <Loader2 className="animate-spin" /> : <CheckCircle />} {t('alertsConfirmResolve')}
           </Button>
         </DialogFooter>

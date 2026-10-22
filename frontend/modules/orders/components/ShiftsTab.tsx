@@ -311,7 +311,7 @@ export function ShiftsTab({
                 <th className="ta-th sticky start-0 z-40 bg-muted px-0.5 border-e border-border" style={{ minWidth: 36, width: 36 }}>
                   #
                 </th>
-                <th className="ta-th sticky z-30 bg-muted text-start px-1.5 text-foreground border-e-2 border-border shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]" style={{ insetInlineStart: 36, minWidth: 132 }}>
+                <th className="ta-th sticky z-30 bg-muted text-start px-1.5 text-foreground border-e-2 border-border shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]" style={{ insetInlineStart: 36, minWidth: 132 }}>
                   {tl('الموظف')}
                 </th>
                 {dayArr.map((d) => {
@@ -364,7 +364,7 @@ export function ShiftsTab({
                         {idx + 1}
                       </td>
                       <td
-                        className="ta-td sticky z-10 px-1.5 border-e-2 border-border shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]"
+                        className="ta-td sticky z-10 px-1.5 border-e-2 border-border shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]"
                         style={{ backgroundColor: rowBg, insetInlineStart: 36, minWidth: 132 }}
                       >
                         <span className="font-medium text-foreground truncate max-w-[7.5rem] block" title={emp.name}>
@@ -421,7 +421,7 @@ export function ShiftsTab({
                                 {display ? (
                                   <span className={display.colorClass}>{display.label}</span>
                                 ) : (
-                                  <span className="text-muted-foreground/20">·</span>
+                                  <span className="text-muted-foreground/60">·</span>
                                 )}
                               </Button>
                             )}
@@ -443,7 +443,7 @@ export function ShiftsTab({
                                 <span className="text-info font-bold text-xs">{tl('{{leaveTotal}}ج', { leaveTotal })}</span>
                               </>
                             )}
-                            <span className="text-muted-foreground/50 text-xs">/{days}</span>
+                            <span className="text-muted-foreground/60 text-xs">/{days}</span>
                           </div>
                         </div>
                       </td>
@@ -458,7 +458,7 @@ export function ShiftsTab({
                   <td className="ta-td sticky start-0 z-20 px-0.5 border-e border-border text-muted-foreground bg-muted" style={{ minWidth: 36, width: 36 }}>
                     —
                   </td>
-                  <td className="ta-td sticky z-10 px-1.5 font-bold border-e-2 border-border text-foreground bg-muted shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]" style={{ insetInlineStart: 36, minWidth: 132 }}>
+                  <td className="ta-td sticky z-10 px-1.5 font-bold border-e-2 border-border text-foreground bg-muted shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]" style={{ insetInlineStart: 36, minWidth: 132 }}>
                     {tl('الإجمالي')}
                   </td>
                   {dayArr.map((d) => {
@@ -475,7 +475,7 @@ export function ShiftsTab({
                           {presentCount > 0 ? (
                             <span className="font-bold text-success text-xs">{presentCount}</span>
                           ) : (
-                            <span className="text-muted-foreground/30 text-xs">0</span>
+                            <span className="text-muted-foreground/60 text-xs">0</span>
                           )}
                           {leaveCount > 0 && (
                             <span className="text-info text-xs">{tl('{{leaveCount}}ج', { leaveCount })}</span>

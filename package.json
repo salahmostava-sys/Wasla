@@ -1,5 +1,8 @@
 {
   "private": true,
+  "engines": {
+    "node": "^22.22.1 || >=24.0.0"
+  },
   "workspaces": [
     "frontend",
     "server"
@@ -33,6 +36,9 @@
     "db:validate-backup-restore": "node scripts/database/validate-backup-restore.mjs",
     "db:backup:evidence:t4": "node scripts/database/create-t4-schema-only-evidence.mjs",
     "audit:supabase-usage": "node scripts/audit-supabase-usage.mjs",
+    "audit:ui": "node scripts/ui-audit/ui-audit.mjs",
+    "test:ui-audit": "node --test scripts/ui-audit/ui-audit.test.mjs",
+    "test:ui-review": "npm run test:ui-review -w frontend",
     "dev": "concurrently -n api,web -c cyan,green \"npm run dev -w server\" \"npm run dev -w frontend -- --host 0.0.0.0 --port 5173\"",
     "dev:server": "npm run dev -w server",
     "dev:frontend": "npm run dev -w frontend -- --host 0.0.0.0 --port 5173",

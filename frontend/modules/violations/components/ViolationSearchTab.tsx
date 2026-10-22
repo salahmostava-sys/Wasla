@@ -90,9 +90,10 @@ export default function ViolationSearchTab({
           {/* 1. Plate number with autocomplete */}
           <div className="relative" ref={suggRef}>
             <div className="flex items-center justify-between mb-1.5 h-6">
-              <Label className="text-xs font-semibold whitespace-nowrap">{tl('رقم لوحة المركبة')}{' '}<span className="text-destructive">*</span></Label>
+              <Label htmlFor="violation-plate" className="text-xs font-semibold whitespace-nowrap">{tl('رقم لوحة المركبة')}{' '}<span className="text-destructive">*</span></Label>
             </div>
             <Input
+              id="violation-plate"
               value={form.plate_number}
               onChange={e => {
                 setForm(f => ({ ...f, plate_number: e.target.value, selected_vehicle_id: null }));
@@ -136,7 +137,7 @@ export default function ViolationSearchTab({
           {/* 2. Date / datetime toggle */}
           <div>
             <div className="flex items-center justify-between mb-1.5 h-6">
-              <Label className="text-xs font-semibold whitespace-nowrap">{tl('تاريخ المخالفة')}{' '}<span className="text-destructive">*</span></Label>
+              <Label htmlFor="violation-date" className="text-xs font-semibold whitespace-nowrap">{tl('تاريخ المخالفة')}{' '}<span className="text-destructive">*</span></Label>
               <Button variant="ghost"
                 type="button"
                 onClick={() => setForm(f => ({ ...f, use_time: !f.use_time }))}
@@ -147,6 +148,7 @@ export default function ViolationSearchTab({
             </div>
             {form.use_time ? (
               <Input
+                id="violation-date"
                 type="datetime-local"
                 value={form.violation_datetime}
                 onChange={e => setForm(f => ({ ...f, violation_datetime: e.target.value }))}
@@ -154,6 +156,7 @@ export default function ViolationSearchTab({
               />
             ) : (
               <Input
+                id="violation-date"
                 type="date"
                 value={form.violation_date_only}
                 onChange={e => setForm(f => ({ ...f, violation_date_only: e.target.value }))}
@@ -165,9 +168,10 @@ export default function ViolationSearchTab({
           {/* 3. Place */}
           <div>
             <div className="flex items-center justify-between mb-1.5 h-6">
-              <Label className="text-xs font-semibold whitespace-nowrap">{tl('مكان المخالفة')}</Label>
+              <Label htmlFor="violation-location" className="text-xs font-semibold whitespace-nowrap">{tl('مكان المخالفة')}</Label>
             </div>
             <Input
+              id="violation-location"
               value={form.place}
               onChange={e => setForm(f => ({ ...f, place: e.target.value }))}
               placeholder={tl('مثال: طريق الملك - جدة')}
@@ -178,9 +182,10 @@ export default function ViolationSearchTab({
           {/* 4. Amount */}
           <div>
             <div className="flex items-center justify-between mb-1.5 h-6">
-              <Label className="text-xs font-semibold whitespace-nowrap">{tl('المبلغ (ر.س)')}</Label>
+              <Label htmlFor="violation-amount" className="text-xs font-semibold whitespace-nowrap">{tl('المبلغ (ر.س)')}</Label>
             </div>
             <Input
+              id="violation-amount"
               type="number"
               min={0}
               value={form.amount}
@@ -193,9 +198,10 @@ export default function ViolationSearchTab({
           {/* 5. Violation details */}
           <div>
             <div className="flex items-center justify-between mb-1.5 h-6">
-              <Label className="text-xs font-semibold whitespace-nowrap">{tl('تفاصيل المخالفة')}</Label>
+              <Label htmlFor="violation-details" className="text-xs font-semibold whitespace-nowrap">{tl('تفاصيل المخالفة')}</Label>
             </div>
             <Input
+              id="violation-details"
               value={form.note}
               onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
               placeholder={tl('أدخل تفاصيل المخالفة...')}

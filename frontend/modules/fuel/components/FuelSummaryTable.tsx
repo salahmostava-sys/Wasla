@@ -10,6 +10,8 @@ import {
   isWeekendDay,
   type OrderRowLike,
 } from '@modules/fuel/lib/fuelAggregation';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
+import { tl } from '@app/i18n/literals';
 
 type Props = Readonly<{
   monthly: MonthlyRow[];
@@ -68,7 +70,7 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
   );
 
   if (monthly.length === 0) {
-    return <div className="text-center py-16 text-muted-foreground text-sm">{t('fuelNoDataThisMonth')}</div>;
+    return <TableStatusPanel status="empty" title={t('fuelNoDataThisMonth')} description={tl('استورد ملف استهلاك هذا الشهر من زر الاستيراد، أو اختر شهراً آخر.')} />;
   }
 
   const grandCostPerOrder = grandOrders > 0 ? grandFuel / grandOrders : 0;
@@ -126,13 +128,13 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
                   return (
                     <React.Fragment key={d}>
                       <td className={`${DATA_CELL} border-e border-border/20 ${bgClass}`}>
-                        {fuel > 0 ? <span className="font-medium text-warning ">{formatFuelNumber(fuel)}</span> : <span className="text-muted-foreground/30">·</span>}
+                        {fuel > 0 ? <span className="font-medium text-warning ">{formatFuelNumber(fuel)}</span> : <span className="text-muted-foreground/60">·</span>}
                       </td>
                       <td className={`${DATA_CELL} border-e border-border/20 ${bgClass}`}>
-                        {orders > 0 ? <span className="font-medium text-info">{orders}</span> : <span className="text-muted-foreground/30">·</span>}
+                        {orders > 0 ? <span className="font-medium text-info">{orders}</span> : <span className="text-muted-foreground/60">·</span>}
                       </td>
                       <td className={`${DATA_CELL} border-e-2 border-border/40 ${bgClass}`}>
-                        {km > 0 ? <span className="font-medium text-foreground">{formatFuelNumber(km)}</span> : <span className="text-muted-foreground/30">·</span>}
+                        {km > 0 ? <span className="font-medium text-foreground">{formatFuelNumber(km)}</span> : <span className="text-muted-foreground/60">·</span>}
                       </td>
                     </React.Fragment>
                   );
@@ -158,13 +160,13 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
               return (
                 <React.Fragment key={`tot-${d}`}>
                   <td className={`${DATA_CELL} border-e border-primary/20 ${bgClass}`}>
-                    {totals.fuel > 0 ? <span className="font-bold text-warning ">{formatFuelNumber(totals.fuel)}</span> : <span className="text-muted-foreground/40">·</span>}
+                    {totals.fuel > 0 ? <span className="font-bold text-warning ">{formatFuelNumber(totals.fuel)}</span> : <span className="text-muted-foreground/60">·</span>}
                   </td>
                   <td className={`${DATA_CELL} border-e border-primary/20 ${bgClass}`}>
-                    {totals.orders > 0 ? <span className="font-bold text-info">{totals.orders.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/40">·</span>}
+                    {totals.orders > 0 ? <span className="font-bold text-info">{totals.orders.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/60">·</span>}
                   </td>
                   <td className={`${DATA_CELL} border-e-2 border-primary/40 ${bgClass}`}>
-                    {totals.km > 0 ? <span className="font-bold text-foreground">{formatFuelNumber(totals.km)}</span> : <span className="text-muted-foreground/40">·</span>}
+                    {totals.km > 0 ? <span className="font-bold text-foreground">{formatFuelNumber(totals.km)}</span> : <span className="text-muted-foreground/60">·</span>}
                   </td>
                 </React.Fragment>
               );

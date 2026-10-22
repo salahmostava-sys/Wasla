@@ -247,13 +247,16 @@ export function AbscondedTierAlertDialog({
           <AlertDialogTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle size={18} aria-hidden /> {t('communicationsAbscondedTitle')}
           </AlertDialogTitle>
-          <AlertDialogDescription className="space-y-1.5 text-sm leading-relaxed">
-            <p>{t('communicationsAbscondedDescription', { name: alert?.name })}</p>
-            <div className="mt-2 space-y-1 rounded-lg bg-muted p-3 text-foreground">
-              <p className="flex items-center gap-1.5"><Hash size={13} aria-hidden /> {t('communicationsSimNumber')}: <span className="font-mono font-semibold">{alert?.simNumber}</span></p>
-              <p className="flex items-center gap-1.5"><Car size={13} aria-hidden /> {t('communicationsLastVehicle')}: <span className="font-semibold">{alert?.vehiclePlate}</span></p>
+          {/* asChild: the body holds paragraphs and a block, which is invalid inside the default <p>. */}
+          <AlertDialogDescription asChild>
+            <div className="space-y-1.5 text-sm leading-relaxed">
+              <p>{t('communicationsAbscondedDescription', { name: alert?.name })}</p>
+              <div className="mt-2 space-y-1 rounded-lg bg-muted p-3 text-foreground">
+                <p className="flex items-center gap-1.5"><Hash size={13} aria-hidden /> {t('communicationsSimNumber')}: <span className="font-mono font-semibold">{alert?.simNumber}</span></p>
+                <p className="flex items-center gap-1.5"><Car size={13} aria-hidden /> {t('communicationsLastVehicle')}: <span className="font-semibold">{alert?.vehiclePlate}</span></p>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">{t('communicationsAbscondedQuestion')}</p>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">{t('communicationsAbscondedQuestion')}</p>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

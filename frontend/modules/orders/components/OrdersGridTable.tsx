@@ -10,22 +10,22 @@ import { SkeletonPage } from '@shared/components/ui/skeleton';
 function getDayHeaderClass(isToday: boolean, isWeekend: boolean, isThursday: boolean): string {
   const base = 'text-xs font-bold text-foreground';
   if (isToday) return `${base} bg-primary/20 !text-primary`;
-  if (isWeekend) return `${base} bg-muted/40 shadow-[inset_0_0_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_0_8px_rgba(0,0,0,0.2)]`;
-  if (isThursday) return `${base} bg-muted/20 shadow-[inset_0_0_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_0_8px_rgba(0,0,0,0.2)]`;
+  if (isWeekend) return `${base} bg-muted/40 shadow-[inset_0_0_8px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_0_8px_rgba(2,6,23,0.35)]`;
+  if (isThursday) return `${base} bg-muted/20 shadow-[inset_0_0_8px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_0_8px_rgba(2,6,23,0.35)]`;
   return base;
 }
 
 function getDayCellBg(isToday: boolean, isWeekend: boolean, isThursday: boolean): string {
   if (isToday) return 'bg-primary/10';
-  if (isWeekend) return 'bg-muted/20 shadow-[inset_0_0_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_0_8px_rgba(0,0,0,0.2)]';
-  if (isThursday) return 'bg-muted/10 shadow-[inset_0_0_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_0_8px_rgba(0,0,0,0.2)]';
+  if (isWeekend) return 'bg-muted/20 shadow-[inset_0_0_8px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_0_8px_rgba(2,6,23,0.35)]';
+  if (isThursday) return 'bg-muted/10 shadow-[inset_0_0_8px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_0_8px_rgba(2,6,23,0.35)]';
   return '';
 }
 
 function getExpandedDayCellBg(isToday: boolean, isWeekend: boolean, isThursday: boolean): string {
   if (isToday) return 'bg-primary/5';
-  if (isWeekend) return 'bg-muted/20 opacity-70 shadow-[inset_0_0_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_0_8px_rgba(0,0,0,0.2)]';
-  if (isThursday) return 'bg-muted/10 shadow-[inset_0_0_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_0_8px_rgba(0,0,0,0.2)]';
+  if (isWeekend) return 'bg-muted/20 opacity-70 shadow-[inset_0_0_8px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_0_8px_rgba(2,6,23,0.35)]';
+  if (isThursday) return 'bg-muted/10 shadow-[inset_0_0_8px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_0_8px_rgba(2,6,23,0.35)]';
   return '';
 }
 
@@ -138,7 +138,7 @@ export const OrdersGridTable = React.memo(({
               </th>
               <th
                 scope="col"
-                className="ta-th sticky z-30 bg-muted text-start px-1.5 text-foreground border-e-2 border-border shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]"
+                className="ta-th sticky z-30 bg-muted text-start px-1.5 text-foreground border-e-2 border-border shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]"
                 style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
                 {t('ordersRiderPlatformColumn')}
               </th>
@@ -200,7 +200,7 @@ export const OrdersGridTable = React.memo(({
                     </td>
                     <th
                       scope="row"
-                      className="ta-td sticky z-10 p-0 border-e-2 border-border font-normal shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]"
+                      className="ta-td sticky z-10 p-0 border-e-2 border-border font-normal shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]"
                       style={{
                         backgroundColor: isExpanded ? 'hsl(var(--muted))' : rowBg,
                         insetInlineStart: seqColMin,
@@ -278,7 +278,7 @@ export const OrdersGridTable = React.memo(({
                                 )}
                               </>
                             ) : (
-                              <span className="text-muted-foreground/20">·</span>
+                              <span className="text-muted-foreground/60">·</span>
                             )}
                           </Button>
                         </td>
@@ -289,7 +289,7 @@ export const OrdersGridTable = React.memo(({
                       className="ta-td sticky end-0 z-10 font-bold text-primary border-s-2 border-border bg-muted"
                       style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}
                     >
-                      {total > 0 ? total : <span className="text-muted-foreground/30">0</span>}
+                      {total > 0 ? total : <span className="text-muted-foreground/60">0</span>}
                     </td>
                   </tr>
 
@@ -304,7 +304,7 @@ export const OrdersGridTable = React.memo(({
                         style={rowStyle}
                       >
                         <td className="sticky start-0 z-20 border-e border-border bg-[var(--rowbg)]" style={{ minWidth: seqColMin, width: seqColMin }} aria-hidden tabIndex={-1} />
-                        <td className="ta-td sticky z-10 px-1.5 border-e-2 border-border bg-[var(--rowbg)] shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]" style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
+                        <td className="ta-td sticky z-10 px-1.5 border-e-2 border-border bg-[var(--rowbg)] shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]" style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
                           <div className="flex items-center gap-1.5 ps-5 pe-2">
                             <span className="text-muted-foreground/40 font-mono text-xs select-none" aria-hidden>↳</span>
                             <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} className="text-xs" />
@@ -319,7 +319,7 @@ export const OrdersGridTable = React.memo(({
                           return (
                             <td key={d} className={`text-center p-0 border-e border-border/20 ${getExpandedDayCellBg(isToday, isWeekend, isThursday)}`} style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}>
                               <div className={`h-6 flex items-center justify-center font-medium text-xs ${val > 0 ? 'text-foreground' : ''}`}>
-                                {val > 0 ? val : <span className="text-muted-foreground/20">·</span>}
+                                {val > 0 ? val : <span className="text-muted-foreground/60">·</span>}
                               </div>
                             </td>
                           );
@@ -340,7 +340,7 @@ export const OrdersGridTable = React.memo(({
                 aria-hidden>
                 —
               </td>
-              <th scope="row" className="ta-td sticky z-10 px-1.5 font-bold border-e-2 border-border text-foreground bg-muted shadow-[4px_0_12px_-2px_rgba(0,0,0,0.06)] dark:shadow-[4px_0_12px_-2px_rgba(0,0,0,0.25)]"
+              <th scope="row" className="ta-td sticky z-10 px-1.5 font-bold border-e-2 border-border text-foreground bg-muted shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]"
                 style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
                 {t('total')}
               </th>
@@ -352,9 +352,9 @@ export const OrdersGridTable = React.memo(({
                 const isThursday = dow === 4;
                 const hasShadow = isWeekend || isThursday;
                 return (
-                  <td key={d} className={`text-center px-0.5 py-1.5 font-bold border-e border-border/40 ${isToday ? 'bg-primary/10 text-primary' : 'text-foreground'} ${hasShadow ? 'shadow-[inset_0_0_8px_rgba(0,0,0,0.04)] dark:shadow-[inset_0_0_8px_rgba(0,0,0,0.2)]' : ''}`}
+                  <td key={d} className={`text-center px-0.5 py-1.5 font-bold border-e border-border/40 ${isToday ? 'bg-primary/10 text-primary' : 'text-foreground'} ${hasShadow ? 'shadow-[inset_0_0_8px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_0_8px_rgba(2,6,23,0.35)]' : ''}`}
                     style={{ minWidth: DAY_COLUMN_MIN_WIDTH, backgroundColor: isToday ? undefined : 'hsl(var(--muted) / 0.4)' }}>
-                    {dayTotal > 0 ? dayTotal : <span className="text-muted-foreground/30">—</span>}
+                    {dayTotal > 0 ? dayTotal : <span className="text-muted-foreground/60">—</span>}
                   </td>
                 );
               })}

@@ -112,7 +112,7 @@ function PasswordField({
           variant="ghost"
           type="button"
           onClick={() => setShowPw((value) => !value)}
-          className="absolute right-0 top-0 h-14 min-w-12 rounded-xl px-4 text-foreground hover:text-primary"
+          className="absolute end-0 top-0 h-14 min-w-12 rounded-xl px-4 text-foreground hover:text-primary"
           aria-label={showPw ? t('hidePassword') : t('showPassword')}
         >
           {showPw ? <EyeOff size={18} /> : <Eye size={18} />}

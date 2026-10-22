@@ -163,7 +163,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                             {val > 0 ? (
                               <span className="font-semibold text-primary">{val}</span>
                             ) : (
-                              <span className="text-muted-foreground/30">-</span>
+                              <span className="text-muted-foreground/60">-</span>
                             )}
                           </td>
                         ))}
@@ -182,12 +182,12 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                               {row.remaining <= 0 ? <><Check size={12} aria-hidden />{' '}{tl('مكتمل')}</> : row.remaining}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/30">-</span>
+                            <span className="text-muted-foreground/60">-</span>
                           )}
                         </td>
                         <td className="p-3 text-center">
                           {row.expectedToReachTarget === null ? (
-                            <span className="text-muted-foreground/40">-</span>
+                            <span className="text-muted-foreground/60">-</span>
                           ) : (
                             <span className={cn(
                               'inline-flex rounded-full px-2 py-1 text-xs font-semibold',
@@ -201,7 +201,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                           )}
                         </td>
                         <td className="p-3 text-muted-foreground">
-                          {row.note || <span className="text-muted-foreground/30">--</span>}
+                          {row.note || <span className="text-muted-foreground/60">--</span>}
                         </td>
                       </tr>
                     ))

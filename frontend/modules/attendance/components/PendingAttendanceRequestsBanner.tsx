@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Camera,
@@ -40,8 +40,11 @@ import {
   type TelegramRiderRequestItem,
 } from '@services/telegramService';
 import { getErrorMessage } from '@services/serviceError';
+import { ServerFunctionError } from '@services/serverFunction';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
 import { Skeleton } from '@shared/components/ui/skeleton';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
+import { tl } from '@app/i18n/literals';
 
 interface Props {
   canEdit: boolean;
@@ -75,7 +78,7 @@ function RequestsFeedback({ loading, loadError, onRetry }: Pick<RequestsSectionB
       </div>
     );
   }
-  return <div role="status" className="py-10 text-center text-sm text-muted-foreground">{t('attendanceRequestsEmpty')}</div>;
+  return <TableStatusPanel status="empty" title={t('attendanceRequestsEmpty')} description={tl('تصل هنا طلبات الحضور والانصراف وتصحيح الحضور التي يرسلها المناديب عبر بوت تيليجرام.')} />;
 }
 
 function RequestsSectionBody({ hasRequests, loading, loadError, onRetry, children }: RequestsSectionBodyProps) {
@@ -90,6 +93,10 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
   const [requests, setRequests] = useState<TelegramRiderRequestItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // The Telegram server checks explicit per-user permissions, so a user who can see
+  // this page may still be refused (403). That is not an error to retry: hide the feature.
+  const [forbidden, setForbidden] = useState(false);
+  const forbiddenRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [approvingAll, setApprovingAll] = useState(false);
@@ -101,6 +108,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
   const [activeRiderName, setActiveRiderName] = useState<string>('');
 
   const fetchAttendanceRequests = useCallback(async () => {
+    if (forbiddenRef.current) return;
     setLoading(true);
     setLoadError(null);
     try {
@@ -111,6 +119,12 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
       );
       setRequests(attendanceOnly);
     } catch (err) {
+      if (err instanceof ServerFunctionError && err.status === 403) {
+        forbiddenRef.current = true;
+        setForbidden(true);
+        setRequests([]);
+        return;
+      }
       setLoadError(getErrorMessage(err));
     } finally {
       setLoading(false);
@@ -236,6 +250,8 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
       setPhotoLoading(false);
     }
   };
+
+  if (forbidden) return null;
 
   return (
     <>

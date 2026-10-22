@@ -54,6 +54,7 @@ const RadioGroupItem = React.forwardRef<HTMLInputElement, RadioGroupItemProps>(
         wrapper: cn("border border-primary group-data-[selected=true]:border-primary", classNames?.wrapper),
         // HeroUI reserves `ml-1` for its own label spacing; the call sites space the
         // label from the control with the parent's `gap-*` instead.
+        // ui-audit-ignore-next-line physical-direction -- cancels HeroUI's own physical ml-1
         labelWrapper: cn("ms-0 ml-0", classNames?.labelWrapper),
       }}
       {...props}

@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@shared/lib/utils';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
+import { Skeleton } from '@shared/components/ui/skeleton';
 
 type TabKey = 'general' | 'company' | 'schemes' | 'payslip' | 'users' | 'activity' | 'profile' | 'telegram';
 
@@ -89,18 +90,18 @@ const SECTION_SKELETON_KEYS = ['sk-1', 'sk-2', 'sk-3', 'sk-4'] as const;
 
 function SettingsContentFallback() {
   return (
-    <div className="space-y-5 animate-pulse">
-      <div className="h-7 w-56 rounded-xl bg-muted/40" />
-      <div className="h-4 w-80 max-w-full rounded-lg bg-muted/30" />
+    <div className="space-y-5" aria-busy="true">
+      <Skeleton className="h-7 w-56 rounded-xl bg-muted/40" />
+      <Skeleton className="h-4 w-80 max-w-full rounded-lg bg-muted/30" />
       <div className="border border-border/50 bg-card p-5 space-y-4 rounded-2xl">
-        <div className="h-4 w-32 rounded bg-muted/40" />
+        <Skeleton className="h-4 w-32 rounded bg-muted/40" />
         {SECTION_SKELETON_KEYS.map((key) => (
-          <div key={key} className="h-11 rounded-xl bg-muted/40" />
+          <Skeleton key={key} className="h-11 rounded-xl bg-muted/40" />
         ))}
       </div>
       <div className="border border-border/50 bg-card p-5 space-y-4 rounded-2xl">
-        <div className="h-4 w-40 rounded bg-muted/40" />
-        <div className="h-32 rounded-xl bg-muted/30" />
+        <Skeleton className="h-4 w-40 rounded bg-muted/40" />
+        <Skeleton className="h-32 rounded-xl bg-muted/30" />
       </div>
     </div>
   );

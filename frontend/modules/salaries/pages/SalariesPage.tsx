@@ -45,6 +45,7 @@ import {
   getSalarySlipPayrollStatus,
   type SalarySlipPayrollDeliveryStatus,
 } from '@services/telegramService';
+import { ServerFunctionError } from '@services/serverFunction';
 
 const PayslipModal = lazy(() =>
   import('@modules/salaries/components/PayslipModal').then((module) => ({
@@ -130,7 +131,16 @@ const Salaries = () => {
 
   const { data: telegramSlipStatuses, refetch: refetchTelegramSlipStatuses } = useQuery({
     queryKey: ['salary-slip-telegram-status', uid, selectedMonth],
-    queryFn: () => getSalarySlipPayrollStatus({ monthYear: selectedMonth }),
+    // A 403 means this user lacks the explicit Telegram permission the server checks;
+    // treat it as "no delivery status" rather than an error that refetches on every focus.
+    queryFn: async () => {
+      try {
+        return await getSalarySlipPayrollStatus({ monthYear: selectedMonth });
+      } catch (err) {
+        if (err instanceof ServerFunctionError && err.status === 403) return null;
+        throw err;
+      }
+    },
     enabled: _enabled && permissions.can_view,
     staleTime: 5 * 60_000,
   });

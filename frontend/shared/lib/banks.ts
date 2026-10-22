@@ -23,6 +23,7 @@ export const SAUDI_BANKS: Record<string, string> = {
   '05': 'يور باي (Urpay)',
 };
 
+/* ui-audit-ignore-file raw-palette -- categorical bank identity (one hue per bank), not decoration */
 export const SAUDI_BANK_COLORS: Record<string, string> = {
   '10': 'text-emerald-600',
   '15': 'text-amber-700',

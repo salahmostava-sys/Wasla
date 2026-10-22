@@ -189,6 +189,10 @@
     --chart-4: 280 65% 55%;   /* purple */
     --chart-5: 199 89% 48%;   /* sky    */
 
+    /* Platform identity: Telegram's dark chat surface, used only by the message previews
+       in Settings → Telegram so admins see the message as riders will. #17212b. */
+    --telegram-chat: 210 30% 13%;
+
     /* ── Header glass background ─────────────────────────────── */
     --header-glass-bg: rgba(255, 255, 255, 0.92);
 

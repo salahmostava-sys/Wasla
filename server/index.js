@@ -24,6 +24,12 @@ app.set('trust proxy', trustedProxyHops(process.env.TRUSTED_PROXY_HOPS));
 const require = createRequire(import.meta.url);
 const { enforceEarlyRequest } = require('../api/_lib.js');
 const { getRequestBodyLimit } = require('../api/_requestBodyLimits.js');
+const {
+  ALLOWED_REQUEST_HEADERS,
+  EXPOSED_RESPONSE_HEADERS,
+  buildAllowedOrigins,
+  evaluateOrigin,
+} = require('../api/_originPolicy.js');
 app.disable('x-powered-by'); // Fix: javascript:S5689 - Disable Express version disclosure
 const PORT = process.env.SERVER_PORT || 3001;
 
@@ -34,27 +40,22 @@ const AI_INTERNAL_KEY = process.env.AI_INTERNAL_KEY;
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
-// Allowed CORS origins — comma-separated list via env var
-const defaultOrigins = IS_PRODUCTION ? '' : 'http://localhost:5173,http://localhost:5000,http://localhost:3000';
-const ALLOWED_ORIGINS = new Set((
-  process.env.ALLOWED_ORIGINS || defaultOrigins // NOSONAR
-)
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean));
+// CORS: the trust rule (allowlist, same-origin, headers) is api/_originPolicy.js,
+// shared with the Vercel functions. Enforcement differs on purpose: here an
+// untrusted origin just gets no CORS headers (see _originPolicy.js for why).
+const ALLOWED_ORIGINS = buildAllowedOrigins(process.env, { devDefaults: true });
 
-app.use(cors({
-  origin: (origin, callback) => {
-    // Allow server-to-server calls (no Origin header) and listed origins
-    if (!origin || ALLOWED_ORIGINS.has(origin)) return callback(null, true);
-    // FIX #10: Return false (silent deny) instead of throwing an Error.
-    // callback(new Error(...)) causes Express to emit a 500 with stack trace in logs.
-    // The browser will see a network error, which is the correct CORS behavior.
-    return callback(null, false);
-  },
-  credentials: true,
-  allowedHeaders: ['Authorization', 'Content-Type', 'x-client-info', 'apikey'],
-  exposedHeaders: ['X-Request-ID'],
+app.use(cors((req, callback) => {
+  const { decision } = evaluateOrigin(req, { allowedOrigins: ALLOWED_ORIGINS, isProduction: IS_PRODUCTION });
+  callback(null, {
+    // `true` reflects the request Origin; `false` omits the CORS headers so the
+    // browser blocks the response. FIX #10: never callback(new Error(...)) — that
+    // made Express emit a 500 with a stack trace.
+    origin: decision === 'allow' || decision === 'no-origin',
+    credentials: true,
+    allowedHeaders: [...ALLOWED_REQUEST_HEADERS],
+    exposedHeaders: [...EXPOSED_RESPONSE_HEADERS],
+  });
 }));
 // FIX #11: helmet sets secure HTTP headers: X-Frame-Options, X-Content-Type-Options,
 // Referrer-Policy, Strict-Transport-Security, and basic CSP.

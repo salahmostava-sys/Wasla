@@ -81,7 +81,7 @@ export const ResizableTextarea = React.forwardRef<
           {showCustomGripIcon && resizeMode !== "none" && !disabled && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-1.5 right-1.5 flex flex-col items-end gap-0.5 opacity-40 text-muted-foreground"
+              className="pointer-events-none absolute bottom-1.5 end-1.5 flex flex-col items-end gap-0.5 opacity-40 text-muted-foreground"
             >
               <div className="h-0.5 w-3 bg-current rotate-[-45deg] origin-bottom-right rounded-full" />
               <div className="h-0.5 w-2 bg-current rotate-[-45deg] origin-bottom-right rounded-full" />

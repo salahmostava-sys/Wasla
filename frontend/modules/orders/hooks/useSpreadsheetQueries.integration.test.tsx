@@ -48,3 +48,20 @@ describe('monthly app visibility in the orders grid', () => {
     await waitFor(() => expect(result.current.apps.map((app) => app.id)).toEqual(['hybrid']));
   });
 });
+
+describe('orders month data while unavailable', () => {
+  it('keeps the same empty object across renders, so the grid sync effect cannot loop', () => {
+    // Disabled = data undefined, the same state as loading or a failed request.
+    // A fresh `{}` per render made useSpreadsheetGrid's setData effect re-fire forever
+    // ("Maximum update depth exceeded" on /orders).
+    const { result, rerender } = renderHook(
+      () => useSpreadsheetQueries('user-1', false, 2026, 10, undefined),
+      { wrapper: createQueryClientWrapper() },
+    );
+    const first = result.current.spreadsheetMonthData;
+    rerender();
+    rerender();
+    expect(result.current.spreadsheetMonthData).toBe(first);
+    expect(result.current.spreadsheetMonthData).toEqual({});
+  });
+});

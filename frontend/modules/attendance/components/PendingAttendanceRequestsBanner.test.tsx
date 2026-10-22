@@ -4,6 +4,7 @@ import i18n from '@app/i18n';
 import { APP_LANGUAGE_STORAGE_KEY } from '@app/i18n/language';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import type { TelegramRiderRequestItem } from '@services/telegramService';
+import { ServerFunctionError } from '@services/serverFunction';
 import PendingAttendanceRequestsBanner from './PendingAttendanceRequestsBanner';
 
 const telegramMocks = vi.hoisted(() => ({
@@ -181,5 +182,20 @@ describe('PendingAttendanceRequestsBanner', () => {
     fireEvent.click(screen.getByRole('button', { name: 'عرض الصورة' }));
 
     expect(await screen.findByRole('img', { name: 'إثبات حضور أحمد محمد' })).toBeInTheDocument();
+  });
+
+  it('hides itself without retrying on focus when the Telegram server refuses (403)', async () => {
+    telegramMocks.getTelegramRiderRequests.mockRejectedValue(
+      new ServerFunctionError('You do not have permission to use this Telegram action', 403),
+    );
+
+    const { container } = renderBanner();
+
+    await waitFor(() => expect(telegramMocks.getTelegramRiderRequests).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(screen.queryByText(/permission/i)).not.toBeInTheDocument();
+
+    fireEvent.focus(window);
+    expect(telegramMocks.getTelegramRiderRequests).toHaveBeenCalledTimes(1);
   });
 });

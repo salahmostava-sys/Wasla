@@ -36,6 +36,7 @@ import { DashboardAIInsightsBanner } from './DashboardAIInsightsBanner';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { ProgressBar, ProgressFill } from '@shared/components/ui/progress-indicators';
 import { useTranslation } from 'react-i18next';
+import { readablePlatformText } from '@shared/lib/colorContrast';
 
 function targetTier(pct: number): 'excellent' | 'good' | 'average' {
   if (pct >= 100) return 'excellent';
@@ -70,7 +71,7 @@ function AppCard(props: Readonly<{
         <div className="flex items-center justify-between gap-2 mb-3">
           <span
             className="text-xs font-bold px-2.5 py-1 rounded-lg"
-            style={{ backgroundColor: brandColor, color: textColor }}
+            style={{ backgroundColor: brandColor, color: readablePlatformText(brandColor, textColor) }}
           >
             {appName}
           </span>
@@ -205,7 +206,9 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
           delta={fleetSummary.totalOrdersDelta}
           sub={t('dashCompletedOrders')}
           icon={Target}
-          tier="excellent"
+          // No tier: a raw count is not a grade. It was pinned to "excellent", so the
+          // card stayed green even beside a red month-over-month drop. Grading is the
+          // target-attainment card's job.
         />
 
         <EnrichedStatCard

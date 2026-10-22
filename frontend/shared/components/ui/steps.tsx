@@ -198,7 +198,7 @@ export const StepsIndicator = React.forwardRef<HTMLDivElement, StepsIndicatorPro
           "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-[background-color,border-color,color,box-shadow,transform] duration-300 shadow-sm",
           // Completed state: checkmark icon, solid primary background
           isCompleted &&
-            "border-primary bg-primary text-primary-foreground shadow-primary/20",
+            "border-primary bg-primary text-primary-foreground",
           // Current state: active ring, prominent number
           isCurrent &&
             "border-primary bg-background text-primary ring-4 ring-primary/20 dark:ring-primary/30 font-black scale-105",

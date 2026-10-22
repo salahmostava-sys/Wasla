@@ -46,11 +46,21 @@ export default defineConfig({
     { name: 'setup', testMatch: /\.setup\.ts$/ },
     {
       name: 'chromium',
-      testIgnore: ['login.spec.ts', 'auth.spec.ts'],
+      testIgnore: ['login.spec.ts', 'auth.spec.ts', 'ui-review.spec.ts'],
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
       },
+      dependencies: ['setup'],
+    },
+    {
+      // DESIGN.md review of every route at phone / tablet / desktop widths.
+      // Kept out of the default run (it screenshots ~70 page×viewport pairs);
+      // run it with `npm run test:ui-review`. Viewports and auth are set per test
+      // inside the spec, so this project only supplies the browser.
+      name: 'ui-review',
+      testMatch: 'ui-review.spec.ts',
+      use: { ...devices['Desktop Chrome'] },
       dependencies: ['setup'],
     },
   ],

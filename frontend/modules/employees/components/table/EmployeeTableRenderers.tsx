@@ -30,11 +30,11 @@ import {
 } from "@modules/employees/lib/employeeDates";
 import { EMPTY_DATA_PLACEHOLDER } from "@modules/employees/lib/employeeColumns";
 import type { Employee, ColumnDef } from "@modules/employees/types/employee.types";
-import { getContrastTextColor } from "./EmployeeTableFilters";
 import type { TFunction } from "i18next";
 import type { EmployeeAppOption, InlineEmployeeFieldUpdate } from "@services/employeeService";
 import type { EmployeeTableContextValue } from '@modules/employees/context/EmployeeTableContext';
 import { ColorBadge } from '@shared/components/ui/ColorBadge';
+import { readablePlatformText } from '@shared/lib/colorContrast';
 
 export type CellContext = {
   col: ColumnDef;
@@ -103,7 +103,7 @@ function renderPlatformAppsCell(ctx: CellContext): React.ReactNode {
                 key={app.id}
                 label={app.name}
                 bg={app.brand_color}
-                fg={app.text_color ?? (app.brand_color ? getContrastTextColor(app.brand_color) : null)}
+                fg={app.brand_color ? readablePlatformText(app.brand_color, app.text_color) : app.text_color}
                 className="rounded px-1.5 py-0 leading-tight"
               />
             ))

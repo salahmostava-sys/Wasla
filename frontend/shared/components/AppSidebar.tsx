@@ -229,7 +229,7 @@ const AppSidebar = () => {
       {/* Backdrop — mobile only. See MOBILE_DRAWER_Z for why this level and no other. */}
       {isOpen && (
         <div
-          className={cn('fixed inset-0 bg-black/45 lg:hidden', MOBILE_DRAWER_Z)}
+          className={cn('fixed inset-0 bg-secondary/45 lg:hidden', MOBILE_DRAWER_Z)}
           onClick={close}
           aria-hidden="true"
         />
@@ -246,7 +246,7 @@ const AppSidebar = () => {
           'fixed top-0 h-dvh flex flex-col',
           MOBILE_DRAWER_Z,
           DESKTOP_RAIL_Z,
-          'transition-[transform,width] duration-300 ease-in-out',
+          'transition-transform duration-300 ease-in-out',
           // The drawer is sized for the viewport on mobile; the 64/260px rail is a
           // desktop concern, so both widths are lg:-scoped.
           'w-[min(86vw,320px)]',

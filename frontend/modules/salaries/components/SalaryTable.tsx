@@ -367,7 +367,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
         ref={scrollContainerRef}
         className="salary-table-scroll-container overflow-auto custom-scrollbar"
         style={{
-          maxHeight: `calc((100vh - 130px) / ${effectiveZoom})`,
+          maxHeight: `calc((100dvh - 130px) / ${effectiveZoom})`,
           minHeight: '520px',
           contain: 'layout paint',
         }}

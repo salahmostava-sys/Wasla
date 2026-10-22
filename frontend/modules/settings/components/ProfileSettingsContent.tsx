@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useState, useRef, useEffect } from 'react';
-import { Camera, Eye, EyeOff, Check, AlertCircle, User, Loader2 } from 'lucide-react';
+import { Camera, Eye, EyeOff, Check, AlertCircle, User } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
@@ -14,6 +14,7 @@ import { validateUploadFile } from '@shared/lib/validation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { useTranslation } from 'react-i18next';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 
@@ -203,11 +204,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
   const avatarSrc = previewUrl || profile.avatar_url || null;
   const initial = getInitials(profile.name || user?.email || 'U');
 
-  if (profileLoading) return (
-    <div className="flex items-center justify-center py-20">
-      <Loader2 size={28} className="animate-spin text-primary" />
-    </div>
-  );
+  if (profileLoading) return <SkeletonPage label={t('loading')} />;
 
   if (profileError) return (
     <QueryErrorRetry
@@ -271,12 +268,12 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
           {t('profilePersonalInfo')}
         </p>
         <div>
-          <Label className="text-sm mb-1.5 block text-foreground/80">{t('fullName')}</Label>
-          <Input value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} placeholder={t('profileNamePlaceholder')} />
+          <Label htmlFor="profile-name" className="text-sm mb-1.5 block text-foreground/80">{t('fullName')}</Label>
+          <Input id="profile-name" value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} placeholder={t('profileNamePlaceholder')} />
         </div>
         <div>
-          <Label className="text-sm mb-1.5 block text-foreground/80">{t('email')}</Label>
-          <Input value={user?.email ?? ''} readOnly dir="ltr" className="bg-muted/40 text-muted-foreground cursor-default" />
+          <Label htmlFor="profile-email" className="text-sm mb-1.5 block text-foreground/80">{t('email')}</Label>
+          <Input id="profile-email" value={user?.email ?? ''} readOnly dir="ltr" className="bg-muted/40 text-muted-foreground cursor-default" />
           <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
             <AlertCircle size={11} />
             {t('profileEmailChangeHint')}

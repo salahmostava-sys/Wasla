@@ -26,6 +26,7 @@ import { buildRentalPlateLookup, matchRentalPlate } from '@modules/violations/li
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { violationQueryKeys } from '@shared/lib/queryKeys/violations';
 import { useTl } from '@app/i18n/literals';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 
 const LESSOR_OPTION_VALUE = '__lessor__';
 
@@ -254,9 +255,13 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
             </Select></td>
           </tr>)}</tbody>
         </table>
-        {!reviewsQuery.isLoading && visibleRows.length === 0 && <div className="p-10 text-center text-sm text-muted-foreground">
-          {rows.length === 0 ? tl('لا توجد مخالفات قيد المراجعة.') : tl('لا توجد مخالفات مطابقة للفلاتر.')}
-        </div>}
+        {!reviewsQuery.isLoading && visibleRows.length === 0 && (
+          <TableStatusPanel
+            status="empty"
+            title={rows.length === 0 ? tl('لا توجد مخالفات قيد المراجعة.') : tl('لا توجد مخالفات مطابقة للفلاتر.')}
+            description={rows.length === 0 ? tl('عند استيراد مخالفات تحتاج مراجعة تظهر هنا.') : tl('غيّر الفلاتر لعرض مخالفات أخرى.')}
+          />
+        )}
       </div>
       <DestructiveConfirmDialog
         open={deleteIds.length > 0}

@@ -27,6 +27,18 @@ export function quickAdvanceValidationError(form: AdvanceFormValues): string | n
   return null;
 }
 
+/** Per-field version of quickAdvanceValidationError, so each message can sit under its field. */
+export type QuickAdvanceFieldErrors = Partial<Record<'amount' | 'disbursement_date' | 'first_deduction_month', 'required' | 'invalid'>>;
+
+export function quickAdvanceFieldErrors(form: AdvanceFormValues): QuickAdvanceFieldErrors {
+  const errors: QuickAdvanceFieldErrors = {};
+  if (!form.amount) errors.amount = 'required';
+  else if (!isValidAdvanceAmount(form.amount, Number.parseFloat(form.amount))) errors.amount = 'invalid';
+  if (!form.disbursement_date) errors.disbursement_date = 'required';
+  if (!form.first_deduction_month) errors.first_deduction_month = 'required';
+  return errors;
+}
+
 export async function uploadAdvanceAttachment(employeeId: string, file: File | null, existing: string | null | undefined): Promise<string | null> {
   if (!file) return existing ?? null;
   const extension = file.name.split('.').pop();

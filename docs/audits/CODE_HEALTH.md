@@ -1,6 +1,27 @@
 # حالة مراجعة الكود والواجهة
 
-آخر تحديث: 2026-10-03.
+آخر تحديث: 2026-10-21.
+
+## دفعة 2026-10-21
+
+- أداة مراجعة الواجهة: `npm run audit:ui` (فحص الكود مقابل DESIGN.md) و`npm run test:ui-review` (فحص المتصفح على 375/768/1440). الشرح في `docs/UI_REVIEW.md`. أُصلحت كل مخالفاتها (0 error و0 warning).
+- CORS: قاعدة الأصول الموثوقة صارت في ملف واحد `api/_originPolicy.js` يستخدمه Vercel (`api/_lib.js`) وخادم Express (`server/index.js`)، مع `server/lib/api-tests/originPolicy.test.js` الذي يفشل إن عاد أحدهما لنسخته الخاصة. التنفيذ يبقى مختلفًا عن قصد: Vercel يرد 403، وExpress المحلي يحجب الترويسات فقط (السبب موثق في رأس الملف).
+- `engines` في `package.json`: `^22.22.1 || >=24.0.0`، مأخوذة من أشد متطلبات الاعتماديات في `package-lock.json` (lint-staged 17.3 يتطلب 22.22.1).
+- خدمات الصلاحيات الثلاث (`permissionsService` / `userPermissionService` / `permissionService`) بقيت كما هي، مع تعليق في رأس كل ملف يحدد دوره. دمجها يمس مسارات `vi.mock` في الاختبارات ولا يستحق المخاطرة الآن.
+
+## آثار تاريخية معروفة (لا تُعدّل)
+
+ملفات الترحيل المطبقة على Production غير قابلة للتعديل (`immutableThrough` في `supabase/migration-policy.json`)، لذلك تُوثق هنا بدل إصلاحها:
+
+- `20260706131331_fix_supabase_linter_warnings.sql` ملف فارغ (0 بايت). الترحيل الفعلي بنفس الاسم هو `20260706161417`.
+- `20260606000009_index_foreign_keys.sql` يكرر `idx_maintenance_logs_legacy_pre_fleet_created_by` أربع مرات في آخره. غير ضار لأن كل سطر `IF NOT EXISTS`.
+- قرابة 30 ترحيلًا قديمًا (فبراير–مارس 2026) أسماؤها UUID بدل وصف. الترحيلات الجديدة تستخدم وصفًا بعد الطابع الزمني.
+
+## ما بقي مفتوحًا
+
+- اختبار pgTAP لسياسات `daily_orders`: الجدول تغطيه حاليًا صلاحيات الجدول فقط (`production_table_acl_hardening.test.sql`). سياساته تعتمد `is_internal_user` و`has_permission('work_orders', …)` وقوالب الأدوار، فالاختبار يجب أن يُكتب ويُشغَّل مع `npm run db:baseline-reset` على Docker محلي، لا أن يُكتب دون تشغيل.
+- التحقق من استرجاع النسخ الاحتياطية (`npm run db:validate-backup-restore`) يدوي ويحتاج Docker Desktop وملفات `.backups` المحلية، فلا يصلح workflow على GitHub (الفوترة متوقفة أيضًا). شغّله أول كل شهر وسجّل التاريخ هنا. آخر تشغيل مسجّل: —
+- `server/lib/telegramRiderSelfService.js` (2047 سطرًا): مرشح للتقسيم إلى `server/lib/telegram/rider/` مع إبقاء الملف الحالي barrel يعيد التصدير، بشرط نجاح `npm run test:server` قبل وبعد.
 
 ## الإصلاحات المنفذة
 

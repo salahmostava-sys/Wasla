@@ -5,10 +5,19 @@ import { ordersSpreadsheetService } from '@services/ordersSpreadsheetService';
 import { filterEmployeesForOrdersMonth } from '@shared/lib/employeeVisibility';
 import { isOrderCapableApp } from '@shared/lib/workType';
 import { defaultQueryRetry } from '@shared/lib/query';
-import type { App, Employee } from '@modules/orders/types';
+import type { App, DailyData, Employee } from '@modules/orders/types';
 import { buildAppEmployeeIdsMap, buildDailyDataMap, filterDailyDataByAppIds } from '@modules/orders/lib/gridHelpers';
 import { monthYear } from '@modules/orders/lib/dateMonth';
 import { ordersQueryKeys } from '@modules/orders/hooks/ordersQueryKeys';
+
+/**
+ * The value used while the month's orders are unavailable (loading, disabled, failed).
+ * It must be ONE object: a `= {}` default in the destructuring below is a new object on
+ * every render, which rebuilt `spreadsheetMonthData` every render and drove
+ * useSpreadsheetGrid's sync effect (setData → render → new `{}` → setData …) into
+ * React's "Maximum update depth exceeded" loop on /orders.
+ */
+const NO_MONTH_DATA: DailyData = Object.freeze({});
 
 export function useSpreadsheetQueries(
   uid: string,
@@ -46,7 +55,7 @@ export function useSpreadsheetQueries(
   });
 
   const {
-    data: spreadsheetMonthRawData = {},
+    data: spreadsheetMonthRawData = NO_MONTH_DATA,
     error: spreadsheetMonthError,
     isLoading: spreadsheetMonthLoading,
   } = useQuery({

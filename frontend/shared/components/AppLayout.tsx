@@ -60,7 +60,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
       </ErrorBoundary>
 
       <main className={cn(
-        'flex flex-col transition-[margin,padding,width] duration-300',
+        'flex flex-col',
         // h-dvh, not h-screen — the same correction the sidebar already carries. On mobile
         // browsers `100vh` measures past the address bar, so the last rows of every page
         // sat under it and the page itself could not scroll to reach them (`main` is the

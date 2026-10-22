@@ -35,6 +35,7 @@ import {
   type SortDir,
   type TierRow,
 } from '@modules/employees/types/tier.types';
+import { readablePlatformText } from '@shared/lib/colorContrast';
 
 interface TierEditableTableProps {
   loading: boolean;
@@ -61,7 +62,7 @@ function PlatformList({ tier, apps }: Readonly<{ tier: TierRow; apps: AppRow[] }
           key={app.id}
           variant="outline"
           className="border-transparent"
-          style={{ backgroundColor: app.brand_color, color: app.text_color }}
+          style={{ backgroundColor: app.brand_color, color: readablePlatformText(app.brand_color, app.text_color) }}
         >
           {app.name}
         </Badge>

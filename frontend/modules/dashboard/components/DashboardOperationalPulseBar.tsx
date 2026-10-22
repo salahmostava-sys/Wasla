@@ -30,11 +30,11 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       {/* 1. نجم اليوم */}
       <div data-summary-tone="primary" className="summary-tone-card bg-card p-3.5 shadow-card rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3 group">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
             <Flame className="w-5 h-5" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <span className="text-xs font-semibold text-muted-foreground block">
               {t('dashPulseStarToday')}
             </span>
@@ -43,9 +43,13 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
                 variant="ghost"
                 size="sm"
                 onClick={() => onRiderClick?.(topPerformerToday.employeeId)}
-                className="h-auto p-0 text-sm font-bold text-foreground truncate hover:text-primary transition-colors block text-start justify-start"
+                // A Button is inline-flex and sizes to its content, so `truncate` on it never
+                // engaged: long names ran over the order count. Cap the button at its column
+                // and truncate the text inside it instead.
+                className="h-auto max-w-full p-0 text-sm font-bold text-foreground hover:text-primary transition-colors text-start justify-start"
+                title={topPerformerToday.employeeName}
               >
-                {topPerformerToday.employeeName}
+                <span className="block min-w-0 truncate">{topPerformerToday.employeeName}</span>
               </Button>
             ) : (
               <span className="text-sm font-medium text-muted-foreground">{t('dashPulseAwaitingToday')}</span>

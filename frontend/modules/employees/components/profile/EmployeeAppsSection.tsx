@@ -1,5 +1,6 @@
 import type { EmployeeApp } from './employeeProfile.types';
 import { useTranslation } from 'react-i18next';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 
 interface EmployeeAppsSectionProps {
   employeeApps: EmployeeApp[];
@@ -18,7 +19,7 @@ export function EmployeeAppsSection({ employeeApps, loading }: Readonly<Employee
       </h3>
       {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
       {!loading && employeeApps.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t('noLinkedApplications')}</p>
+        <TableStatusPanel status="empty" title={t('noLinkedApplications')} className="min-h-0 py-6" />
       )}
       {!loading && employeeApps.length > 0 && (
         <ul className="space-y-2">

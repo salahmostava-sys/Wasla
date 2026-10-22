@@ -8,6 +8,7 @@ import type { DailyOrder } from './employeeProfile.types';
 import { groupOrdersByMonth } from './employeeProfile.utils';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
 import { useTl } from '@app/i18n/literals';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 
 interface EmployeeOrdersSectionProps {
   dailyOrders: DailyOrder[];
@@ -37,10 +38,12 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
       <p className="mb-5 text-xs text-muted-foreground">{t('monthlyOrdersDescription')}</p>
       {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
       {!loading && dailyOrders.length === 0 && (
-        <div className="py-12 text-center">
-          <TrendingUp size={36} className="mx-auto mb-3 text-muted-foreground/30" aria-hidden />
-          <p className="text-sm text-muted-foreground">{t('noOrdersForEmployee')}</p>
-        </div>
+        <TableStatusPanel
+          status="empty"
+          icon={<TrendingUp aria-hidden className="size-5" />}
+          title={t('noOrdersForEmployee')}
+          description={tl('تظهر هنا طلبات المندوب بعد إدخالها أو استيرادها من صفحة الطلبات.')}
+        />
       )}
       {!loading && dailyOrders.length > 0 && bestMonth && (
         <div className="space-y-5">

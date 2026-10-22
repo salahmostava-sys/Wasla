@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -147,7 +148,7 @@ export function TelegramSentHistoryPanel({ canEdit }: Readonly<{ canEdit: boolea
       </div>
       <HistoryFilterFields filters={filters} setFilters={setFilters} />
       <Button className="mb-3" size="sm" variant="secondary" onClick={applyFilters}>{t('telegramApplyFilters')}</Button>
-      {loading ? <Loader2 className="mx-auto my-8 size-5 animate-spin" aria-label={t('loading')} /> : history.rows.length === 0
+      {loading ? <SkeletonPage label={t('loading')} variant="section" className="px-0" /> : history.rows.length === 0
         ? <p className="py-8 text-center text-sm text-muted-foreground">{t('telegramNoDeliveries')}</p>
         : <div className="overflow-x-auto"><table className="w-full text-xs"><thead><tr className="border-b text-muted-foreground">
           <th className="p-2 text-start">{t('telegramHistoryTime')}</th><th className="p-2 text-start">{t('telegramHistoryBot')}</th><th className="p-2 text-start">{t('telegramHistoryRecipientSource')}</th><th className="p-2 text-start">{t('telegramHistorySafePreview')}</th><th className="p-2 text-start">{t('telegramHistoryStatus')}</th><th className="p-2" />

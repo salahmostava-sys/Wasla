@@ -13,6 +13,7 @@ import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { useTranslation } from 'react-i18next';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { deriveSaudiBankCode, isValidSaudiIban, normalizeIban, saudiBankName } from '@shared/lib/saudiBank';
 import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 
@@ -111,11 +112,7 @@ export default function CompanySettingsContent() {
     setSaving(false);
   };
 
-  if (loading || permsLoading) return (
-    <div className="flex items-center justify-center py-20">
-      <Loader2 size={28} className="animate-spin text-primary" />
-    </div>
-  );
+  if (loading || permsLoading) return <SkeletonPage label={t('loading')} />;
 
   if (!permissions.can_view) return (
     <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">

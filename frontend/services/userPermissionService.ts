@@ -1,3 +1,8 @@
+/**
+ * Raw Supabase access behind the Users & Permissions admin screen: profiles,
+ * user_roles and user_permissions rows. No business rules here.
+ * See permissionsService.ts for how this differs from the two similarly named services.
+ */
 import { supabase } from '@services/supabase/client';
 import type { Database } from '@services/supabase/types';
 import { ServiceError, toServiceError } from '@services/serviceError';

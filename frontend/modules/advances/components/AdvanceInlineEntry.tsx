@@ -5,12 +5,15 @@ import { Check, X } from 'lucide-react';
 import { advanceService } from '@services/advanceService';
 import {
   quickAdvancePayload,
-  quickAdvanceValidationError,
+  quickAdvanceFieldErrors,
+  type QuickAdvanceFieldErrors,
   uploadAdvanceAttachment,
 } from '../lib/advanceForms';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { toast } from '@shared/components/ui/sonner';
+import { FieldError, fieldErrorProps } from '@shared/components/ui/field-error';
+import { useTl } from '@app/i18n/literals';
 import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import type { InlineRowProps } from '@modules/advances/types/advance.types';
@@ -35,6 +38,16 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
     note: '',
   });
   const [file, setFile] = useState<File | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<QuickAdvanceFieldErrors>({});
+  const tl = useTl();
+  const fieldMessage = (key: keyof QuickAdvanceFieldErrors, required: string) => {
+    if (!fieldErrors[key]) return null;
+    return fieldErrors[key] === 'invalid' ? t('advanceInvalidAmount') : required;
+  };
+  const amountError = fieldMessage('amount', tl('أدخل مبلغ السلفة'));
+  const dateError = fieldMessage('disbursement_date', tl('اختر تاريخ الصرف'));
+  const monthError = fieldMessage('first_deduction_month', tl('اختر شهر أول خصم'));
+  const clearFieldError = (key: keyof QuickAdvanceFieldErrors) => setFieldErrors((prev) => ({ ...prev, [key]: undefined }));
 
   const reportSaveFailure = (error: unknown, submitted: boolean) => {
     logError('[Advances] create advance failed', error);
@@ -54,11 +67,9 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
 
   const saveAdvance = async () => {
     if (savingRef.current || needsReview) return;
-    const validationError = quickAdvanceValidationError(form);
-    if (validationError) {
-      toast.error(t(validationError), QUICK_TOAST_OPTIONS);
-      return;
-    }
+    const errors = quickAdvanceFieldErrors(form);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
     const amount = Number.parseFloat(form.amount);
     savingRef.current = true;
     setSaving(true);
@@ -96,9 +107,11 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
             type="number"
             className="h-7 text-xs"
             value={form.amount}
-            onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))}
+            onChange={(e) => { setForm((p) => ({ ...p, amount: e.target.value })); clearFieldError('amount'); }}
             placeholder="0"
+            {...fieldErrorProps('quick-advance-amount', amountError)}
           />
+          <FieldError id="quick-advance-amount" message={amountError} />
         </div>
         <div>
           <label id="quick-advance-date-label" htmlFor="quick-advance-date" className="text-xs text-muted-foreground mb-1 block">
@@ -109,8 +122,10 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
             type="date"
             className="h-7 text-xs"
             value={form.disbursement_date}
-            onChange={(e) => setForm((p) => ({ ...p, disbursement_date: e.target.value }))}
+            onChange={(e) => { setForm((p) => ({ ...p, disbursement_date: e.target.value })); clearFieldError('disbursement_date'); }}
+            {...fieldErrorProps('quick-advance-date', dateError)}
           />
+          <FieldError id="quick-advance-date" message={dateError} />
         </div>
         <div>
           <label id="quick-advance-month-label" htmlFor="quick-advance-month" className="text-xs text-muted-foreground mb-1 block">
@@ -121,9 +136,11 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
             type="month"
             className="h-7 text-xs"
             value={form.first_deduction_month}
-            onChange={(e) => setForm((p) => ({ ...p, first_deduction_month: e.target.value }))}
+            onChange={(e) => { setForm((p) => ({ ...p, first_deduction_month: e.target.value })); clearFieldError('first_deduction_month'); }}
             dir="ltr"
+            {...fieldErrorProps('quick-advance-month', monthError)}
           />
+          <FieldError id="quick-advance-month" message={monthError} />
         </div>
         <div className="sm:col-span-3">
           <label id="quick-advance-note-label" htmlFor="quick-advance-note" className="text-xs text-muted-foreground mb-1 block">
