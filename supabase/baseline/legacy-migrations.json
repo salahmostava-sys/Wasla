@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-21T07:27:03.208Z",
+  "generatedAt": "2026-10-23T01:30:33.244Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261019120200",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 37,
-  "totalMigrationCount": 321,
+  "forwardAfterCutoffCount": 39,
+  "totalMigrationCount": 323,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261019120200",
+  "latestVersion": "20261023010000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1946,6 +1946,18 @@
       "filename": "20261019120200_reject_svg_image_uploads.sql",
       "relativePath": "supabase/migrations/20261019120200_reject_svg_image_uploads.sql",
       "sha256": "4b81df8279036286f68a7233cb0cbdbe6a38227a58dee2dc5d35885f5b719a23"
+    },
+    {
+      "version": "20261021131717",
+      "filename": "20261021131717_review_followup_delegate_downgrade_svg_allowlist.sql",
+      "relativePath": "supabase/migrations/20261021131717_review_followup_delegate_downgrade_svg_allowlist.sql",
+      "sha256": "dfea09ab83894b40b267b5789a8e20759b8cf306817b5984b253e11cfde60b89"
+    },
+    {
+      "version": "20261023010000",
+      "filename": "20261023010000_schedule_monthly_leave_accrual.sql",
+      "relativePath": "supabase/migrations/20261023010000_schedule_monthly_leave_accrual.sql",
+      "sha256": "86546b2e322fd13f156114768b76ef3e639459a59ec902fd8adbc7faf736dd8c"
     }
   ]
 }
