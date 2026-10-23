@@ -12,8 +12,7 @@ const alert: Alert = {
 vi.mock('@app/providers/LanguageContext', () => ({ useLanguage: () => ({ isRTL: true }) }));
 vi.mock('@app/providers/AuthContext', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
 vi.mock('@shared/hooks/useAlerts', () => ({
-  useAlerts: () => ({ data: [alert], isLoading: false, isFetching: false, isSuccess: true }),
-  useAlertSummary: () => ({ data: undefined }),
+  useOpenAlerts: () => ({ openAlerts: [alert], isLoading: false, isFetching: false, isSuccess: true }),
 }));
 vi.mock('@shared/lib/logger', () => ({ logError: vi.fn() }));
 
@@ -42,5 +41,10 @@ describe('B-L5 NotificationCenter dismissed storage', () => {
     fireEvent.click(screen.getByTitle('إخفاء'));
     expect(screen.queryByText('دباب 1234')).not.toBeInTheDocument();
     expect(screen.getByText('لا توجد تنبيهات نشطة')).toBeInTheDocument();
+  });
+
+  it('shows the same count as the alerts page on the closed bell', () => {
+    render(<MemoryRouter><NotificationCenter /></MemoryRouter>);
+    expect(screen.getByText('1')).toBeInTheDocument();
   });
 });

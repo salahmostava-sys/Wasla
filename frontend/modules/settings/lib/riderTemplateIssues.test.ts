@@ -56,7 +56,7 @@ describe('findRiderTemplateIssues', () => {
 
   it('rejects an empty template', () => {
     expect(findRiderTemplateIssues('   ')).toHaveLength(1);
-    expect(findRiderTemplateIssues('   ')[0].message).toContain('فاضي');
+    expect(findRiderTemplateIssues('   ')[0].message).toContain('فارغ');
   });
 
   it('rejects a template past the Telegram length limit', () => {

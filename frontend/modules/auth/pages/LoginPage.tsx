@@ -40,11 +40,11 @@ function EmailField({ email, setEmail, invalid, errorId }: Readonly<{ email: str
 
   return (
     <div className="space-y-2">
-      <label id="login-email-label" htmlFor="login-email" className="block text-sm font-bold text-foreground text-start">
+      <label id="login-email-label" htmlFor="login-email" className="block text-sm font-semibold text-foreground text-start">
         {t('email')}
       </label>
       <div className="relative group" dir="ltr">
-        <span className="pointer-events-none absolute left-0 top-0 flex h-14 items-center pl-4 text-primary">
+        <span className="pointer-events-none absolute left-0 top-0 flex h-12 items-center pl-4 text-muted-foreground">
           <Mail size={18} aria-hidden />
         </span>
         <Input
@@ -60,7 +60,7 @@ function EmailField({ email, setEmail, invalid, errorId }: Readonly<{ email: str
           aria-label={t('email')}
           aria-describedby={errorId}
           aria-invalid={invalid}
-          className="h-14 w-full rounded-xl border-primary/25 bg-background pl-12 pr-4 text-base text-left shadow-none"
+          className="h-12 w-full rounded-lg bg-card pl-12 pr-4 text-base text-left shadow-none"
           inputClassName="text-[1rem] text-foreground placeholder:text-foreground md:text-[1rem]"
         />
       </div>
@@ -84,11 +84,11 @@ function PasswordField({
 
   return (
     <div className="space-y-2">
-      <label id="login-password-label" htmlFor="login-password" className="block text-sm font-bold text-foreground text-start">
+      <label id="login-password-label" htmlFor="login-password" className="block text-sm font-semibold text-foreground text-start">
         {t('password')}
       </label>
       <div className="relative group" dir="ltr">
-        <span className="pointer-events-none absolute left-0 top-0 flex h-14 items-center pl-4 text-primary">
+        <span className="pointer-events-none absolute left-0 top-0 flex h-12 items-center pl-4 text-muted-foreground">
           <Lock size={18} aria-hidden />
         </span>
         <Input
@@ -105,14 +105,14 @@ function PasswordField({
           aria-label={t('password')}
           aria-describedby={errorId}
           aria-invalid={invalid}
-          className="h-14 w-full rounded-xl border-primary/25 bg-background pl-12 pr-12 text-base text-left shadow-none"
+          className="h-12 w-full rounded-lg bg-card pl-12 pr-12 text-base text-left shadow-none"
           inputClassName={`text-foreground placeholder:text-foreground ${showPw ? 'text-[1.25rem] tracking-normal md:text-[1.25rem]' : 'font-mono text-[1.5rem] tracking-[0.08em] md:text-[1.5rem]'}`}
         />
         <Button
           variant="ghost"
           type="button"
           onClick={() => setShowPw((value) => !value)}
-          className="absolute right-0 top-0 h-14 min-w-12 rounded-xl px-4 text-foreground hover:text-primary"
+          className="absolute end-0 top-0 h-12 min-w-12 rounded-lg px-4 text-muted-foreground hover:text-foreground"
           aria-label={showPw ? t('hidePassword') : t('showPassword')}
         >
           {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -171,19 +171,19 @@ export default function LoginPage() {
   const DirectionArrow = isRtl ? ArrowLeft : ArrowRight;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-background text-foreground" dir={isRtl ? 'rtl' : 'ltr'}>
-      <header className="border-b border-primary/15">
+    <div className="flex min-h-[100dvh] flex-col bg-[var(--ds-canvas)] text-foreground" dir={isRtl ? 'rtl' : 'ltr'}>
+      <header className="border-b border-border bg-card">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 py-5 sm:px-8 lg:px-12">
           <div className="flex min-w-0 items-center gap-3">
             <LoginBrandMark settings={settings} projectName={projectName} />
             <div className="min-w-0">
-              <p className="truncate text-lg font-extrabold text-foreground">{projectName}</p>
-              <p className="mt-0.5 truncate text-xs text-foreground sm:text-sm">{projectSubtitle}</p>
+              <p className="truncate text-base font-semibold text-foreground">{projectName}</p>
+              <p className="mt-0.5 truncate text-xs text-muted-foreground sm:text-sm">{projectSubtitle}</p>
             </div>
           </div>
           <div className="flex shrink-0 gap-2">
-            <ThemeToggle className="rounded-xl border-primary/20 bg-background text-foreground" />
-            <LanguageToggle className="rounded-xl border-primary/20 bg-background text-foreground" />
+            <ThemeToggle />
+            <LanguageToggle />
           </div>
         </div>
       </header>
@@ -194,8 +194,8 @@ export default function LoginPage() {
             <span className="mb-6 hidden h-12 w-12 items-center justify-center rounded-xl border border-primary/20 text-primary sm:inline-flex" aria-hidden>
               <LogIn size={24} strokeWidth={1.8} />
             </span>
-            <h1 id="login-title" className="text-3xl font-extrabold leading-tight text-foreground sm:text-4xl">{t('login')}</h1>
-            <p className="mt-3 max-w-sm text-base leading-7 text-foreground">{t('welcomeBack')}</p>
+            <h1 id="login-title" className="font-display text-3xl font-semibold leading-tight text-foreground sm:text-4xl">{t('login')}</h1>
+            <p className="mt-3 max-w-sm text-base leading-7 text-muted-foreground">{t('welcomeBack')}</p>
           </div>
 
           <form onSubmit={onSubmit} className="space-y-4 sm:space-y-5" noValidate={false}>
@@ -226,7 +226,7 @@ export default function LoginPage() {
               type="submit"
               disabled={loading}
               aria-busy={loading}
-              className="group h-14 w-full rounded-xl text-base font-bold shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-70"
+              className="group h-12 w-full rounded-lg text-base font-semibold shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-70"
             >
               {loading ? (
                 <>
@@ -250,7 +250,7 @@ export default function LoginPage() {
         <LoginVisual isRtl={isRtl} />
       </main>
 
-      <footer className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 border-t border-primary/15 px-5 py-5 text-xs text-foreground sm:px-8 lg:px-12">
+      <footer className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 border-t border-border px-5 py-5 text-xs text-muted-foreground sm:px-8 lg:px-12">
         <span>{`© ${new Date().getFullYear()} ${projectName}`}</span>
         <span>{isRtl ? 'مساحة عمل فريقك' : 'Your team’s workspace'}</span>
       </footer>

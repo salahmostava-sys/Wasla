@@ -33,7 +33,7 @@ describe('describeRiderBatch', () => {
 
     expect(notices).toHaveLength(1);
     expect(notices[0].tone).toBe('success');
-    expect(notices[0].message).toContain('3 مندوب');
+    expect(notices[0].message).toContain('3 مناديب');
     expect(notices[0].message).toContain('2026-07-27');
   });
 
@@ -55,7 +55,7 @@ describe('describeRiderBatch', () => {
     const notices = describeRiderBatch(result({ requested: 2, unknown: 2 }));
 
     const skipped = notices.find((n) => n.kind === 'skipped');
-    expect(skipped?.message).toContain('تم تخطي 2 من 2');
+    expect(skipped?.message).toContain('تم تخطي 2 من مندوبَين');
     expect(skipped?.description).toContain('غير موجود في سجل الموظفين');
     // A reported reason means this is no longer the unexplained "nothing" case.
     expect(notices.some((n) => n.kind === 'nothing')).toBe(false);
@@ -68,7 +68,7 @@ describe('describeRiderBatch', () => {
     const notices = describeRiderBatch(result({ requested: 2, sent: 1, skipped: { unknown_reason: 1 } }));
 
     const skipped = notices.find((n) => n.kind === 'skipped');
-    expect(skipped?.message).toContain('تم تخطي 1 من 2');
+    expect(skipped?.message).toContain('تم تخطي 1 من مندوبَين');
     expect(skipped?.description).toContain('سبب غير معروف');
   });
 

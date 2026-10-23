@@ -90,10 +90,8 @@ SELECT lives_ok($$DELETE FROM public.user_permissions
   WHERE user_id = 'a1a00000-0000-4000-8000-000000000003' AND permission_key = 'alerts'$$,
   'delegate may delete a row within their permission');
 -- USING filters rows the delegate may not touch, so these statements affect nothing.
-UPDATE public.user_permissions SET can_view = false
-  WHERE user_id = 'a1a00000-0000-4000-8000-000000000003' AND permission_key = 'finance';
-DELETE FROM public.user_permissions
-  WHERE user_id = 'a1a00000-0000-4000-8000-000000000003' AND permission_key = 'finance';
+-- (Lowering/removing the exceeding finance row is allowed since 20261021131717;
+-- see delegate_permission_downgrade.test.sql.)
 DELETE FROM public.user_permissions
   WHERE user_id = 'a1a00000-0000-4000-8000-000000000004' AND permission_key = 'salaries';
 UPDATE public.user_permissions SET can_approve = true, can_pay = true

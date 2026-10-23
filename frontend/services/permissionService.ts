@@ -1,3 +1,8 @@
+/**
+ * Write actions of the Users & Permissions admin screen (UsersAndPermissions.tsx):
+ * save a permission matrix, reset a user to their role's defaults.
+ * See permissionsService.ts for how this differs from the two similarly named services.
+ */
 import type { PagePermission, PermissionMap } from '@services/permissionsService';
 import { userPermissionService, type PagePermissionRow } from '@services/userPermissionService';
 import type { AppRole } from '@shared/hooks/usePermissions';

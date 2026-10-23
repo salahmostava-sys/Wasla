@@ -19,7 +19,7 @@ export function TableToolbar({ ariaLabel, className, ...props }: Readonly<TableT
 }
 
 export function TableToolbarPrimary({ className, ...props }: Readonly<ComponentPropsWithoutRef<'div'>>) {
-  return <div className={cn('min-w-0 flex-1', className)} {...props} />;
+  return <div className={cn('min-w-0 flex-1 max-sm:basis-full', className)} {...props} />;
 }
 
 export function TableToolbarGroup({ className, ...props }: Readonly<ComponentPropsWithoutRef<'div'>>) {

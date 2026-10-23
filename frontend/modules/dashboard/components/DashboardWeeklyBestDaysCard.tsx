@@ -93,6 +93,7 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
                     <div className="flex items-center gap-3">
                       {hasGrowth && (
                         <span
+                          title={t('dashWeekPaceChangeHint')}
                           className={`inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-full ${
                             isPositive
                               ? 'bg-success/10 text-success'

@@ -4,66 +4,48 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+/**
+ * DESIGN.md §3: IBM Plex Sans Arabic draws every letter and digit; Readex Pro is the
+ * display face for page titles and headline figures. Nothing else.
+ */
 const stylesDirectory = path.dirname(fileURLToPath(import.meta.url));
 const styles = readApplicationStyles(stylesDirectory);
 const tailwindConfig = readFileSync(path.join(stylesDirectory, '../../tailwind.config.js'), 'utf8');
 
+const stack = (name: string) => {
+  const match = new RegExp(`^\\s*${name}:\\s*\\[([^\\]]*)\\]`, 'm').exec(tailwindConfig);
+  return (match?.[1] ?? '').split(',').map((family) => family.trim().replace(/['"]/g, ''));
+};
+
 describe('typography contract', () => {
-  it('loads the real Tajawal semibold face instead of synthesizing bold', () => {
-    expect(styles).toContain('family=Tajawal:wght@300;400;500;600;700;800;900');
+  it('loads both families with the weights the UI asks for', () => {
+    expect(styles).toContain('family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700');
+    expect(styles).toContain('family=Readex+Pro:wght@500;600;700');
   });
 
-  it('keeps Tajawal as the prose font behind Inter, and IBM Plex behind it', () => {
-    // Inter leads but only carries digits (see interNumerals.test.ts); Tajawal is what
-    // actually renders every letter, so it must stay directly behind it.
-    expect(tailwindConfig).toContain(
-      "sans: ['Inter', 'Tajawal', '\"IBM Plex Sans Arabic\"', 'sans-serif']",
-    );
-    expect(tailwindConfig).toContain(
-      "numeric: ['Inter', 'Tajawal', '\"IBM Plex Sans Arabic\"', 'ui-sans-serif', 'sans-serif']",
-    );
+  it('retires the previous faces', () => {
+    expect(styles).not.toMatch(/family=(Tajawal|Inter)\b/);
+    expect(tailwindConfig).not.toMatch(/'(Tajawal|Inter)'/);
   });
 
-  it('reaches Tajawal from every stack, including the two that are not prose stacks', () => {
-    // `numeric` and `mono` are the stacks a component opts into for figures and IDs.
-    // Without Tajawal in them, an Arabic word in such a cell — a status, a unit, a
-    // dash-for-missing — renders in a different face than the row around it.
-    const stacks = [
-      ...tailwindConfig.matchAll(/^\s*(sans|arabic|numeric|mono):\s*\[([^\]]*)\]/gms),
-    ];
-    expect(stacks.length, 'expected four font stacks in tailwind.config.js').toBe(4);
-
-    for (const [, name, body] of stacks) {
-      const families = body.split(',').map((f) => f.trim().replace(/['"]/g, ''));
-      expect(
-        families,
-        `${name} never reaches Tajawal, so its Arabic letters fall to a system font`,
-      ).toContain('Tajawal');
-      // A generic keyword is where fallback effectively stops, so Tajawal has to precede it.
-      const generic = families.findIndex((f) => f === 'monospace' || f === 'sans-serif');
-      if (generic !== -1) {
-        expect(
-          families.indexOf('Tajawal'),
-          `${name} lists Tajawal after its generic family`,
-        ).toBeLessThan(generic);
-      }
+  it('leads every text stack with IBM Plex Sans Arabic, including figures and mono', () => {
+    for (const name of ['sans', 'arabic', 'numeric', 'mono']) {
+      expect(stack(name)[0], `${name} stack`).toBe('IBM Plex Sans Arabic');
     }
-  });
-
-  it('routes prose, Arabic and figure variables through Tajawal too', () => {
-    // The Tailwind stacks are bypassed by every rule that reads these directly.
     for (const token of ['--font-sans', '--font-ar', '--font-numeric']) {
-      expect(styles, `${token} does not include Tajawal`).toMatch(
-        new RegExp(`${token}:\\s*'Inter',\\s*'Tajawal'`),
-      );
+      expect(styles).toMatch(new RegExp(`${token}:\\s*'IBM Plex Sans Arabic'`));
     }
   });
 
-  it('routes numeric utilities through --font-numeric, which is what carries Inter to tables', () => {
-    // These two set font-family directly and bypass the Tailwind stacks. If the variable
-    // ever loses Inter, every table figure silently reverts while the config still claims it.
+  it('uses Readex Pro only as the display face, with Plex behind it', () => {
+    expect(stack('display').slice(0, 2)).toEqual(['Readex Pro', 'IBM Plex Sans Arabic']);
+    expect(styles).toMatch(/--font-display:\s*'Readex Pro',\s*'IBM Plex Sans Arabic'/);
+    expect(styles).toMatch(/\.page-title\s*\{[^}]*font-family:\s*var\(--font-display\)/s);
+    expect(styles).toMatch(/\.kpi-value\s*\{[^}]*font-family:\s*var\(--font-display\)/s);
+  });
+
+  it('routes numeric utilities through --font-numeric with tabular figures', () => {
     expect(styles).toMatch(/\.tabular-nums\s*\{[^}]*font-family:\s*var\(--font-numeric\)/s);
     expect(styles).toMatch(/\.data-table-numeric\s*\{[^}]*font-family:\s*var\(--font-numeric\)/s);
-    expect(styles).toMatch(/--font-numeric:\s*'Inter'/);
   });
 });

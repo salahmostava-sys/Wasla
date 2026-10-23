@@ -1,3 +1,12 @@
+/**
+ * READ the current user's permission map (`user_permissions` → { key: PagePermission }).
+ * Also owns the PagePermission / PermissionMap types.
+ *
+ * Three similarly named services, three jobs:
+ *   permissionsService     — read one user's map (this file; used by the permission hooks)
+ *   userPermissionService  — raw table access for the admin screen (profiles, roles, rows)
+ *   permissionService      — the admin screen's write actions (save matrix, reset to role defaults)
+ */
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 

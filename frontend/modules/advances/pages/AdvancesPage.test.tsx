@@ -68,7 +68,7 @@ describe('advances page language and permissions', () => {
     expect(screen.getByRole('navigation', { name: 'Page breadcrumb' })).toHaveTextContent('Home');
     expect(screen.getByText('Total debt')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Write off debts for محمد علي' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'New rider' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New advance' })).toBeInTheDocument();
     expect(screen.getAllByText('100.00 SAR').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'File and data actions' }));
     expect(await screen.findByRole('menuitem', { name: 'Import Excel' })).toBeInTheDocument();

@@ -24,7 +24,10 @@ import {
 } from '@modules/dashboard/lib/aiInsightsEngine';
 import { PerformanceScoreBadge } from './PerformanceScoreBadge';
 import { ProgressFill } from '@shared/components/ui/progress-indicators';
+import { ColorBadge } from '@shared/components/ui/ColorBadge';
+import { getContrastTextColor } from '@shared/lib/colorContrast';
 import { useTranslation } from 'react-i18next';
+import { localizedCityLabel } from '@modules/employees/lib/employeeCity';
 import { withLiteralLanguage } from '@app/i18n/literals';
 
 interface RiderProfilePerformanceCardProps {
@@ -173,16 +176,16 @@ export function RiderProfilePerformanceCard({ data }: Readonly<RiderProfilePerfo
             <h2 className="text-lg font-black text-foreground">{profile.employeeName}</h2>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               {platforms.map((p) => (
-                <span
+                <ColorBadge
                   key={p.appId}
-                  className="text-xs font-bold px-2 py-0.5 rounded-md"
-                  style={{ backgroundColor: p.brandColor, color: '#fff' }}
-                >
-                  {p.appName}
-                </span>
+                  label={p.appName}
+                  bg={p.brandColor}
+                  fg={getContrastTextColor(p.brandColor)}
+                  className="rounded-md font-bold"
+                />
               ))}
               {profile.city && (
-                <span className="text-xs text-muted-foreground">{profile.city}</span>
+                <span className="text-xs text-muted-foreground">{localizedCityLabel(profile.city, i18n.language)}</span>
               )}
             </div>
           </div>

@@ -59,7 +59,7 @@ export function MotorcyclePageHeader({
   return (
     <PageHeader
       title={t('pageUiVehicleInventory')}
-      breadcrumbs={[t('pageUiOperations'), t('pageUiVehicleInventory')]}
+      breadcrumbs={[t('home'), t('pageUiVehicleInventory')]}
       breadcrumbLabel={t('pageUiVehicleBreadcrumb')}
       description={t('pageUiVehicleInventoryDescription')}
       actions={actions}

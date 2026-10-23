@@ -68,6 +68,38 @@ describe('findAbscondedTierAlertCandidate', () => {
 describe('useAbscondedTierMonitor', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('never opens the review by itself — only on request', async () => {
+    mocks.getAssignment.mockResolvedValue([]);
+    const { result } = renderHook(() => useAbscondedTierMonitor({
+      tiers: [tier('tier-1')],
+      employees: [abscondedEmployee],
+      canEdit: true,
+      refetch: vi.fn(),
+    }));
+
+    expect(result.current.pending?.employeeId).toBe('employee-1');
+    expect(result.current.pendingCount).toBe(1);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(result.current.alert).toBeNull();
+    expect(mocks.getAssignment).not.toHaveBeenCalled();
+  });
+
+  it('hides a postponed rider for the rest of the visit', async () => {
+    mocks.getAssignment.mockResolvedValue([]);
+    const { result } = renderHook(() => useAbscondedTierMonitor({
+      tiers: [tier('tier-1')],
+      employees: [abscondedEmployee],
+      canEdit: true,
+      refetch: vi.fn(),
+    }));
+    await act(async () => result.current.openReview());
+    await waitFor(() => expect(result.current.alert).not.toBeNull());
+    act(() => result.current.dismiss());
+    expect(result.current.alert).toBeNull();
+    expect(result.current.pending).toBeNull();
+    expect(mocks.updateTier).not.toHaveBeenCalled();
+  });
+
   it('still alerts with an unknown vehicle when assignment loading fails', async () => {
     mocks.getAssignment.mockRejectedValue(new Error('offline'));
     const { result } = renderHook(() => useAbscondedTierMonitor({
@@ -77,6 +109,7 @@ describe('useAbscondedTierMonitor', () => {
       refetch: vi.fn(),
     }));
 
+    await act(async () => result.current.openReview());
     await waitFor(() => expect(result.current.alert?.vehiclePlate).toBe('غير مسجلة'));
     expect(mocks.logError).toHaveBeenCalledOnce();
   });
@@ -92,6 +125,7 @@ describe('useAbscondedTierMonitor', () => {
       refetch,
     }));
 
+    await act(async () => result.current.openReview());
     await waitFor(() => expect(result.current.alert?.vehiclePlate).toBe('أ ب ج 1234'));
     await act(async () => result.current.confirm());
 

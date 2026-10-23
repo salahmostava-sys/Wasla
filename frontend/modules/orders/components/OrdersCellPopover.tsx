@@ -121,7 +121,10 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
       // which under dir="rtl" makes the box over-constrained so CSS drops `left` and pins it right.
       style={{ top: pos.top, left: pos.left, right: 'auto', bottom: 'auto' }}
     >
+      {/* The arrow is placed in physical px (pos.arrowLeft) and its two borders form a
+          rotated corner — logical sides would flip it in RTL and break the shape. */}
       <div
+        // ui-audit-ignore-next-line physical-direction -- geometric arrow, not reading direction
         className="absolute -top-1.5 -translate-x-1/2 w-3 h-3 bg-popover border-t border-l border-border rotate-45"
         style={{ left: pos.arrowLeft }}
       />

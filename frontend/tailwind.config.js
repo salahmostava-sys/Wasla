@@ -2,15 +2,22 @@ import tailwindcssAnimate from "tailwindcss-animate";
 import { heroUIContentGlob, heroUIPlugin } from "./tailwind.heroui.js";
 import { compatibleTheme } from "./tailwind.compat.js";
 
-// Neutral copy follows the theme foreground, including legacy gray utilities.
+// Legacy gray/slate utilities map onto the app's three ink steps and its surface
+// ladder, so `text-gray-500` reads as secondary copy and `bg-gray-100` as a quiet fill
+// rather than collapsing to pure black and pure white.
+const inkFor = (shade) => {
+  if (shade <= 500) return 'hsl(var(--placeholder-foreground) / <alpha-value>)';
+  if (shade <= 700) return 'hsl(var(--muted-foreground) / <alpha-value>)';
+  return 'hsl(var(--foreground) / <alpha-value>)';
+};
 const neutralText = Object.fromEntries(
-  [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map(
-    (shade) => [shade, 'hsl(var(--foreground) / <alpha-value>)'],
-  ),
+  [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((shade) => [shade, inkFor(shade)]),
 );
-const neutralSurface = Object.fromEntries(
-  [50, 100, 200].map((shade) => [shade, 'hsl(var(--background) / <alpha-value>)']),
-);
+const neutralSurface = {
+  50: 'var(--ds-surface-low)',
+  100: 'var(--ds-surface-container)',
+  200: 'var(--ds-surface-high)',
+};
 
 const config = {
   darkMode: ["class"],
@@ -36,40 +43,18 @@ const config = {
     },
     extend: {
       /**
-       * `Inter` leads every stack, and it only ever draws digits.
-       *
-       * index.css requests it subsetted to `text=0123456789`, so the file the browser
-       * receives contains the ten digit glyphs and nothing else. Font fallback is
-       * per-glyph, not per-run: a digit is found in Inter and drawn there, while every
-       * Arabic and Latin letter misses and falls through to Tajawal exactly as before.
-       * That is what makes "Inter for numbers only" hold across the whole app without
-       * a single component knowing about it.
-       *
-       * Adding a letter to that `text=` parameter would silently change the body font
-       * everywhere — app/styles/interNumerals.test.ts fails if one ever appears.
-       *
-       * The same per-glyph rule is why Tajawal appears in all four stacks: it is the
-       * one face that draws letters anywhere in the app. In `numeric` it sits ahead of
-       * IBM Plex so an Arabic label inside a figure cell ("غير محدد", "ريال") matches
-       * the surrounding prose instead of switching face mid-table. In `mono` it sits
-       * after the real monospace fonts — those have no Arabic coverage, so Arabic
-       * lands on Tajawal while Latin still gets fixed-width glyphs — and before the
-       * `monospace` keyword, so it is reached without relying on a browser continuing
-       * past a generic family.
+       * IBM Plex Sans Arabic draws all text and digits; Readex Pro is the display face
+       * for page titles and headline figures (`font-display`). See index.css.
        */
       fontFamily: {
-        sans: ['Inter', 'Tajawal', '"IBM Plex Sans Arabic"', 'sans-serif'],
-        arabic: ['Inter', 'Tajawal', '"IBM Plex Sans Arabic"', 'sans-serif'],
-        numeric: ['Inter', 'Tajawal', '"IBM Plex Sans Arabic"', 'ui-sans-serif', 'sans-serif'],
-        mono: [
-          'Inter',
-          'ui-monospace',
-          'SFMono-Regular',
-          'Menlo',
-          'Consolas',
-          'Tajawal',
-          'monospace',
-        ],
+        sans: ['"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
+        arabic: ['"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
+        numeric: ['"IBM Plex Sans Arabic"', 'ui-sans-serif', 'sans-serif'],
+        display: ['"Readex Pro"', '"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
+        // `font-mono` is used across the app for figures, not code. Plex's tabular
+        // figures already align in columns, so figures keep the text face instead of
+        // switching to a Latin monospace next to Arabic labels.
+        mono: ['"IBM Plex Sans Arabic"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       fontSize: {
         xs: ['0.75rem', { lineHeight: '1.35rem' }],
@@ -108,12 +93,12 @@ const config = {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
-          container: "#0284C7", // Cobalt Slate
+          container: "#174ea6",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
-          container: "#334155",
+          container: "#1a2642",
         },
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
@@ -157,6 +142,7 @@ const config = {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
           muted: "hsl(var(--sidebar-muted))",
+          active: "hsl(var(--sidebar-active))",
         },
         surface: {
           DEFAULT: "var(--ds-surface)",
@@ -170,18 +156,20 @@ const config = {
           variant: "var(--ds-on-surface-variant)",
         },
         "outline-variant": "var(--ds-outline-variant)",
+        "border-strong": "var(--ds-border-strong)",
+        // The old sky "Cobalt Slate" ramp is retired; brand-* now follows the app blue.
         brand: {
-          25:  '#f0f9ff',
-          50:  '#e0f2fe',
-          100: '#bae6fd',
-          200: '#7dd3fc',
-          300: '#38bdf8',
-          400: '#0ea5e9',
-          500: '#0284c7', // Cobalt Slate
-          600: '#0369a1',
-          700: '#075985',
-          800: '#0c4a6e',
-          900: '#082f49',
+          25:  '#f5f8fe',
+          50:  '#eaf0fb',
+          100: '#d3e0f6',
+          200: '#a9c1ec',
+          300: '#7fa6f0',
+          400: '#4d7fd6',
+          500: '#1f54ad',
+          600: '#1a4793',
+          700: '#163b7a',
+          800: '#112e60',
+          900: '#0e1830',
         },
       },
       borderRadius: {
@@ -193,12 +181,15 @@ const config = {
         "3xl": "var(--radius-2xl)",
         "4xl": "2rem",
       },
+      // Cards sit flat on the canvas; these names survive for existing call sites but
+      // only `float` (menus, dialogs, popovers) actually casts a shadow.
       boxShadow: {
-        'card':       '0px 8px 28px rgba(15, 23, 42, 0.04)',
-        'card-hover': '0px 14px 42px rgba(15, 23, 42, 0.08)',
-        'brand':      '0 4px 16px 0 rgba(2, 132, 199, 0.18)',
-        'brand-sm':   '0 2px 8px 0 rgba(2, 132, 199, 0.14)',
-        'sidebar':    '4px 0 24px 0 rgba(15, 23, 42, 0.04)',
+        'card':       'none',
+        'card-hover': 'none',
+        'brand':      'none',
+        'brand-sm':   'none',
+        'sidebar':    'none',
+        'float':      'var(--shadow-float)',
       },
       keyframes: {
         // The `accordion-down` / `accordion-up` pair was removed with Radix. Both

@@ -364,21 +364,20 @@ describe('HeroUI emitted CSS variables', () => {
     expect(light).not.toMatch(/--heroui-primary-500:\s*212/);
   });
 
-  it('uses pure black copy and pure white surfaces in the light theme', async () => {
+  it('gives the light theme a real neutral ladder below its white surfaces', async () => {
     const { light } = await heroUiThemeVariables();
-    for (const shade of FOREGROUND_SHADES) {
-      expect(parseHsl(light[`--heroui-foreground-${shade}`])).toEqual([0, 0, 0]);
-    }
-    for (const name of [
-      'background',
-      'content1',
-      'content2',
-      'content3',
-      'content4',
-      'default-100',
-    ]) {
-      expect(parseHsl(light[`--heroui-${name}`])).toEqual([0, 0, 100]);
-    }
+    const lightness = (name: string) => parseHsl(light[`--heroui-${name}`])?.[2] ?? Number.NaN;
+
+    // Cards are white; the canvas and the quiet fills sit just below them.
+    expect(lightness('content1')).toBe(100);
+    expect(lightness('content2')).toBeGreaterThan(lightness('content3'));
+    expect(lightness('content3')).toBeGreaterThan(lightness('content4'));
+    expect(lightness('default-100')).toBeLessThan(100);
+
+    // Copy darkens step by step instead of every shade collapsing to one black.
+    const ramp = FOREGROUND_SHADES.map((shade) => lightness(`foreground-${shade}`));
+    expect([...ramp].sort((a, b) => b - a)).toEqual(ramp);
+    expect(new Set(ramp).size).toBe(FOREGROUND_SHADES.length);
   });
 
   it('inverts the dark ramp so tinted fills stay subtle on a dark canvas', async () => {
@@ -484,8 +483,7 @@ describe('HeroUI foreground ramp', () => {
       parseHsl(cssCustomProperties('.dark')['--foreground']),
     );
 
-    // Light copy is black; dark mode retains its separate text ramp.
-    expect(light['--heroui-foreground']).toBe(light['--heroui-foreground-900']);
+    // Neither theme takes DEFAULT from its ramp: both are pinned to the copy token.
     expect(dark['--heroui-foreground']).not.toBe(dark['--heroui-foreground-900']);
   });
 

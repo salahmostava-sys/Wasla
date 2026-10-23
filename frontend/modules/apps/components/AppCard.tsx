@@ -12,6 +12,7 @@ import type { WorkType } from '@shared/types/shifts';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Card } from '@shared/components/ui/card';
+import { readablePlatformText } from '@shared/lib/colorContrast';
 
 interface AppCardProps {
   app: AppData;
@@ -45,14 +46,17 @@ export const AppCard = ({
     workTypeLabel = t('workTypeOrders');
   }
 
+  // DB text_color is used only when readable on the brand colour (shared/lib/colorContrast.ts).
+  const ink = readablePlatformText(app.brand_color, app.text_color);
+
   return (
     <Card
       className={`group relative cursor-pointer overflow-hidden rounded-lg border text-center transition-[transform,box-shadow,filter,opacity,border-color] ${
         isActiveInMonth
-          ? 'border-white/20 shadow-sm hover:scale-[1.01] hover:shadow-card-hover'
+          ? 'border-white/20 shadow-sm hover:shadow-card-hover'
           : 'border-white/20 opacity-50 grayscale hover:grayscale-0'
       } ${selected ? 'ring-2 ring-primary border-primary' : ''}`}
-      style={{ backgroundColor: app.brand_color, color: app.text_color }}
+      style={{ backgroundColor: app.brand_color, color: ink }}
     >
       <Button
         type="button"
@@ -109,7 +113,7 @@ export const AppCard = ({
           )}
         </div>
 
-        <h3 className="truncate text-sm font-bold" style={{ color: app.text_color }}>
+        <h3 className="truncate text-sm font-bold" style={{ color: ink }}>
           {app.name}
         </h3>
         <div className="mt-1 flex justify-center">
@@ -145,7 +149,7 @@ export const AppCard = ({
           ) : (
             <span
               className="rounded-full px-2 py-0.5 text-xs font-semibold"
-              style={{ backgroundColor: 'rgba(255,255,255,0.18)', color: app.text_color }}
+              style={{ backgroundColor: 'rgba(255,255,255,0.18)', color: ink }}
             >
               {workTypeLabel}
             </span>
@@ -154,22 +158,22 @@ export const AppCard = ({
 
         <div className="mt-3 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span style={{ color: app.text_color, opacity: 0.85 }}>{t('workingRiders')}</span>
-            <span className="font-black text-[15px]" style={{ color: app.text_color }}>
+            <span style={{ color: ink }}>{t('workingRiders')}</span>
+            <span className="font-black text-[15px]" style={{ color: ink }}>
               {app.employeeCount.toLocaleString('en-US')}
             </span>
           </div>
           <div className="flex items-center justify-between text-xs">
-            <span style={{ color: app.text_color, opacity: 0.85 }}>{t('totalOrders')}</span>
-            <span className="font-black text-[15px]" style={{ color: app.text_color }}>
+            <span style={{ color: ink }}>{t('totalOrders')}</span>
+            <span className="font-black text-[15px]" style={{ color: ink }}>
               {app.ordersCount.toLocaleString('en-US')}
             </span>
           </div>
         </div>
 
         {!isActiveInMonth && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[1px]">
-            <span className="rounded-lg border border-white/20 bg-black/50 px-2 py-1 text-xs font-bold text-white">
+          <div className="absolute inset-0 flex items-center justify-center bg-secondary/30 backdrop-blur-[1px]">
+            <span className="rounded-lg border border-secondary-foreground/20 bg-secondary/80 px-2 py-1 text-xs font-bold text-secondary-foreground">
               {t('platformInactiveForMonth')}
             </span>
           </div>

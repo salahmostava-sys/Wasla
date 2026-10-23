@@ -21,7 +21,7 @@ export interface PrintTableParams {
 
 const PRINT_STYLES = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Tajawal', 'IBM Plex Sans Arabic', sans-serif; padding: 24px; color: #061735; background: #fff; font-size: 12px; }
+  body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 24px; color: #061735; background: #fff; font-size: 12px; }
   .header { display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 3px solid #4f46e5; padding-bottom: 14px; margin-bottom: 20px; }
   .company-name { font-size: 22px; font-weight: 900; color: #4f46e5; }
   .report-title { font-size: 15px; font-weight: 700; color: #333; margin-top: 4px; }
@@ -117,7 +117,7 @@ export function buildSalaryTablePrintHtml(params: PrintTableParams): string {
   return `<!DOCTYPE html><html dir="rtl"><head>
     <meta charset="utf-8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
     <title>تقرير رواتب — ${monthLabel}</title>
     <style>${PRINT_STYLES}</style>
   </head><body>

@@ -18,7 +18,7 @@
 ## 🚀 التشغيل المحلي
 
 ### المتطلبات
-- Node.js ≥ 18
+- Node.js 22.22.1+ أو 24+ (أقل نسخة تشغّلها كل الأدوات: lint-staged وESLint 10 وvitest 4 وjsdom؛ Node 23 غير مدعوم منها) — مثبّت في `engines` بـ `package.json`
 - npm (المشروع يستخدم npm workspaces — لا تستخدم pnpm أو yarn)
 
 ### الخطوات

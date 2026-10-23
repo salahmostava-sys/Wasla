@@ -581,19 +581,23 @@ export function computeWeeklyBreakdown(
   const weeksData = groupOrdersByWeek(dailyTrend);
 
   const result: WeeklyBreakdownItem[] = [];
-  let prevWeekTotal = 0;
+  // Weeks are compared on orders per active day, not on totals: a week with
+  // fewer days (the last days of the month, or a week still in progress) would
+  // otherwise read as a drop even when the daily pace held or rose.
+  let prevWeekDailyRate = 0;
 
   for (const w of weeksData) {
     if (w.ordersList.length === 0) continue;
 
     const totalOrders = w.ordersList.reduce((sum, val) => sum + val, 0);
     const activeDaysCount = w.ordersList.filter((val) => val > 0).length;
-    const avgDailyOrders = activeDaysCount > 0 ? Math.round(totalOrders / activeDaysCount) : 0;
+    const dailyRate = activeDaysCount > 0 ? totalOrders / activeDaysCount : 0;
+    const avgDailyOrders = Math.round(dailyRate);
     const shareOfTotalPct = overallTotal > 0 ? Math.round((totalOrders / overallTotal) * 100) : 0;
 
     const growthVsPrevWeekPct =
-      prevWeekTotal > 0
-        ? Math.round(((totalOrders - prevWeekTotal) / prevWeekTotal) * 100)
+      prevWeekDailyRate > 0 && dailyRate > 0
+        ? Math.round(((dailyRate - prevWeekDailyRate) / prevWeekDailyRate) * 100)
         : null;
 
     result.push({
@@ -607,8 +611,8 @@ export function computeWeeklyBreakdown(
       shareOfTotalPct,
     });
 
-    if (totalOrders > 0) {
-      prevWeekTotal = totalOrders;
+    if (dailyRate > 0) {
+      prevWeekDailyRate = dailyRate;
     }
   }
 

@@ -45,6 +45,7 @@ export function buildRiderUnpaidMessage(employeeName: string, items: ViolationRe
   const totalAmount = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
   const lines = [
+    // ui-audit-ignore-next-line emoji -- Telegram message body sent to the rider, not dashboard UI
     `⚠️ *تنبيه مخالفات مرورية غير مسددة*`,
     `المندوب: ${employeeName}`,
     `إجمالي المبلغ: ${totalAmount.toLocaleString('en-US')} ر.س (${items.length} مخالفة)`,
@@ -231,10 +232,8 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
   }, [onOpenChange]);
 
   const handleSendTelegram = () => {
-    if (selectedEmpIds.size === 0) {
-      toast.error(tl('اختر مندوباً واحداً على الأقل للإرسال'));
-      return;
-    }
+    // The send button is disabled with an empty selection; the hint beside it says why.
+    if (selectedEmpIds.size === 0) return;
     void executeSend([...selectedEmpIds], adminNote.trim(), false);
   };
 
@@ -382,10 +381,15 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
             {tl('إلغاء')}
           </Button>
 
+          {!loadingEligibility && !sendingTelegram && selectedEmpIds.size === 0 && unpaidByRider.length > 0 && (
+            <p id="send-unpaid-hint" className="text-xs text-muted-foreground">{tl('اختر مندوباً واحداً على الأقل للإرسال')}</p>
+          )}
+
           <Button
             size="sm"
             onClick={handleSendTelegram}
             disabled={sendingTelegram || loadingEligibility || selectedEmpIds.size === 0}
+            aria-describedby={selectedEmpIds.size === 0 ? 'send-unpaid-hint' : undefined}
             className="gap-1.5"
           >
             {sendingTelegram ? (

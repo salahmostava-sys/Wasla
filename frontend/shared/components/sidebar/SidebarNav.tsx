@@ -24,12 +24,14 @@ export const navLinkClassName = ({
   active,
 }: Readonly<{ collapsed: boolean; nested: boolean; active: boolean }>) =>
   cn(
-    'relative flex h-11 items-center gap-2.5 px-3 rounded-lg text-sm font-medium motion-safe:transition-[background-color,color] motion-safe:duration-200 motion-safe:ease-out overflow-hidden',
+    // One row recipe for every link on the dark rail. The selected row is a lighter
+    // band with a light-blue bar on its start edge; nothing else is coloured.
+    'relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm motion-safe:transition-[background-color,color] motion-safe:duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring',
     collapsed && 'justify-center px-0',
-    nested && !active && 'text-sidebar-muted font-medium hover:text-sidebar-primary',
-    active && nested && 'text-sidebar-primary font-bold',
-    active && !nested && 'bg-sidebar-primary text-sidebar-primary-foreground font-bold',
-    !active && !nested && 'text-sidebar-foreground font-semibold hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+    nested && 'h-9',
+    active
+      ? 'bg-sidebar-active font-semibold text-white'
+      : 'font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-white',
   );
 
 export const SidebarNavLink = memo(function SidebarNavLink({
@@ -62,13 +64,14 @@ export const SidebarNavLink = memo(function SidebarNavLink({
       className={navLinkClassName({ collapsed, nested, active })}
       onClick={onNavigate}
     >
-      {active && !nested && !collapsed && (
+      {active && (
         <span
-          className="absolute top-1/2 -translate-y-1/2 h-5 w-1 rounded-full bg-white/80"
-          style={{ [isRTL ? 'right' : 'left']: '-2px' }}
+          aria-hidden
+          className="absolute top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-sidebar-primary"
+          style={{ [isRTL ? 'right' : 'left']: '0' }}
         />
       )}
-      <Icon size={nested ? 15 : 16} className="flex-shrink-0" />
+      <Icon size={nested ? 16 : 18} className={cn('flex-shrink-0', active ? 'text-sidebar-primary' : 'opacity-80')} />
       {!collapsed && <span className="min-w-0 truncate">{item.label}</span>}
     </Link>
   );
@@ -116,7 +119,7 @@ export function CollapsedNavGroup({
   onNavigate: () => void;
 }>) {
   return (
-    <div className={cn('space-y-0.5', !isFirst && 'mt-3 border-t border-sidebar-border/60 pt-2')}>
+    <div className={cn('space-y-0.5', !isFirst && 'mt-3 border-t border-sidebar-border pt-3')}>
       {group.items.map((item) => (
         <SidebarNavLink
           key={item.path}
@@ -172,31 +175,28 @@ export function ExpandedNavGroup({
     );
   }
 
-  const accentClass = hasActiveChild ? 'text-sidebar-primary-foreground' : 'text-[var(--ds-primary)]';
-
   return (
-    <Collapsible open={open} onOpenChange={onOpenChange} className={cn(!isFirst && 'mt-2.5')}>
+    <Collapsible open={open} onOpenChange={onOpenChange} className={cn(!isFirst && 'mt-4')}>
+      {/* The section header is a quiet label, not a second "selected" row: the active
+          link inside it already says where you are. */}
       <CollapsibleTrigger
         type="button"
         className={cn(
-          'flex h-11 w-full items-center gap-2.5 rounded-lg px-3 text-start transition-colors duration-150',
-          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-          hasActiveChild
-            ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-            : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-primary',
+          'flex h-8 w-full items-center gap-2 rounded-md px-3 text-start text-xs font-semibold transition-colors duration-150',
+          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+          hasActiveChild ? 'text-sidebar-foreground' : 'text-sidebar-muted hover:text-sidebar-foreground',
         )}
-        style={{ fontWeight: 700 }}
       >
-        {GroupIcon ? <GroupIcon size={16} className={cn('flex-shrink-0', accentClass)} /> : null}
-        <span className="min-w-0 flex-1 truncate text-sm">{group.sectionLabel}</span>
+        {GroupIcon ? <GroupIcon size={14} className="flex-shrink-0 opacity-70" /> : null}
+        <span className="min-w-0 flex-1 truncate">{group.sectionLabel}</span>
         <ChevronDown
-          size={16}
-          className={cn('flex-shrink-0 transition-transform duration-200', accentClass, open && '-rotate-180')}
+          size={14}
+          className={cn('flex-shrink-0 opacity-70 transition-transform duration-200', open && '-rotate-180')}
           aria-hidden
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="overflow-hidden">
-        <div className={cn('mt-1.5 space-y-0.5 border-s border-sidebar-border/70 ps-2.5', isRTL ? 'me-3' : 'ms-3')}>
+        <div className="mt-0.5 space-y-0.5">
           {group.items.map((item) => (
             <SidebarNavLink
               key={item.path}
@@ -222,7 +222,7 @@ export function SidebarLogo({ logoSrc }: Readonly<{ logoSrc?: string }>) {
       <img
         src={logoSrc}
         alt="logo"
-        className="w-8 h-8 rounded-xl object-cover flex-shrink-0"
+        className="w-9 h-9 rounded-lg bg-white object-contain p-0.5 flex-shrink-0"
         width={32}
         height={32}
         onError={() => setFailed(true)}
@@ -231,7 +231,7 @@ export function SidebarLogo({ logoSrc }: Readonly<{ logoSrc?: string }>) {
   }
   return (
     <div
-      className="w-8 h-8 rounded-xl flex items-center justify-center text-white flex-shrink-0"
+      className="w-9 h-9 rounded-lg flex items-center justify-center text-white flex-shrink-0"
       style={{ background: 'var(--ds-primary)' }}
     >
       <Sparkles size={18} aria-hidden />

@@ -58,9 +58,9 @@ describe('AlertCard', () => {
     expect(screen.getByText('إقامة')).toBeInTheDocument();
     expect(screen.getByText('عاجل')).toBeInTheDocument();
     expect(screen.getByText('مؤجل')).toBeInTheDocument();
-    expect(screen.getByText('متبقي 5 يوم')).toBeInTheDocument();
-    expect(screen.getByText('01/09/2026')).toBeInTheDocument();
-    expect(screen.getByText('20/09/2026')).toBeInTheDocument();
+    expect(screen.getByText('متبقي 5 أيام')).toBeInTheDocument();
+    expect(screen.getByText('2026-09-01')).toBeInTheDocument();
+    expect(screen.getByText('2026-09-20')).toBeInTheDocument();
     expect(screen.getByText('2,400.00 ر.س')).toBeInTheDocument();
   });
 

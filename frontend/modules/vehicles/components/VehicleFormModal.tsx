@@ -238,7 +238,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
               </div>
               {nextRentalDueDate && (
                 <p className="mt-2 text-xs font-medium text-info ">
-                  {t('formUiNextRentalDue', { date: format(nextRentalDueDate, 'yyyy/MM/dd') })}
+                  {t('formUiNextRentalDue', { date: format(nextRentalDueDate, 'yyyy-MM-dd') })}
                 </p>
               )}
             </div>

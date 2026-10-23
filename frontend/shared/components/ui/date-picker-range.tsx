@@ -334,7 +334,7 @@ function EditableDateBounds({ value, onChange, isAr }: Readonly<{
   };
 
   return (
-    <div className="grid min-w-0 flex-1 grid-cols-1 gap-1 px-1 py-1 sm:grid-cols-2 sm:gap-2">
+    <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 px-1 py-1 sm:gap-2">
       {(['start', 'end'] as const).map((bound) => (
         <div key={bound} className="min-w-0">
           <div className="flex min-w-0 items-center gap-1">
@@ -365,7 +365,7 @@ function EditableDateBounds({ value, onChange, isAr }: Readonly<{
                   setErrors({});
                 }
               }}
-              className={cn("h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 font-mono text-xs tabular-nums text-foreground placeholder:text-foreground/60 focus:border-primary/40 focus:bg-background focus:outline-hidden focus:ring-2 focus:ring-primary/30 sm:h-9 sm:text-sm", isAr ? "text-right" : "text-left")}
+              className={cn("h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 text-xs tabular-nums text-foreground placeholder:text-muted-foreground focus:border-primary/40 focus:bg-background focus:outline-hidden focus:ring-2 focus:ring-primary/30 sm:h-9 sm:text-sm", isAr ? "text-right" : "text-left")}
             />
           </div>
           {errors[bound] && <p id={`${id}-${bound}-error`} role="alert" className="mt-1 text-xs text-destructive">{errors[bound]}</p>}
@@ -440,7 +440,7 @@ export function DateRangePickerPopover({
 
       <div
         className={cn(
-          "flex min-w-0 items-center gap-1 rounded-lg border border-input bg-background text-foreground shadow-sm hover:border-primary/50 focus-within:ring-2 focus-within:ring-primary/30 transition-colors",
+          "flex min-w-0 items-center gap-1 rounded-lg border border-input bg-card text-foreground hover:border-primary/50 focus-within:ring-2 focus-within:ring-primary/30 transition-colors",
           isOpen && "border-primary ring-2 ring-primary/20"
         )}
       >
@@ -455,7 +455,7 @@ export function DateRangePickerPopover({
           title={triggerLabel}
           className={cn("flex min-h-11 min-w-0 items-center gap-2 rounded-lg text-start text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary sm:min-h-9", editable ? "h-11 w-11 shrink-0 justify-center sm:h-9 sm:w-9" : "flex-1 px-3 py-1.5")}
         >
-          <CalendarIcon className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+          <CalendarIcon className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />
           {!editable && (hasDates ? (
             <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs font-medium">
               <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">

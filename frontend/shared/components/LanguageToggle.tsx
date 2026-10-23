@@ -16,9 +16,9 @@ export function LanguageToggle({ className }: Readonly<LanguageToggleProps>) {
       variant="ghost"
       size="icon"
       className={cn(
-        'relative h-11 w-11 flex items-center justify-center rounded-full',
-        'border border-border/60 bg-card/80 text-muted-foreground',
-        'hover:bg-muted transition-colors flex-shrink-0 overflow-hidden font-bold text-xs',
+        'relative h-11 w-11 md:h-9 md:w-9 flex items-center justify-center rounded-lg',
+        'bg-transparent text-muted-foreground',
+        'hover:bg-muted hover:text-foreground transition-colors flex-shrink-0 overflow-hidden font-semibold text-xs',
         className
       )}
       title={lang === 'ar' ? 'Switch to English' : 'التبديل للعربية'}

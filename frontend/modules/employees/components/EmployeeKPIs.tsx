@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
 import { ProgressFill } from '@shared/components/ui/progress-indicators';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
+import { tl } from '@app/i18n/literals';
 
 interface Props {
   allEmployees: Employee[];
@@ -45,10 +47,13 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
 
   if (allEmployees.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 text-muted-foreground gap-3">
-        <Users size={40} className="opacity-30" aria-hidden="true" />
-        <p className="text-sm">{t('noEmployeeData')}</p>
-      </div>
+      <TableStatusPanel
+        status="empty"
+        icon={<Users aria-hidden="true" className="size-5" />}
+        title={t('noEmployeeData')}
+        description={tl('أضف أول موظف لتظهر هنا مؤشرات الإقامات والرخص والحالات.')}
+        className="py-24"
+      />
     );
   }
 
@@ -72,13 +77,13 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
 
       {/* ── القسم الأول: الملخص العام ── */}
       <Section title={t('generalSummary')} icon={<TrendingUp size={16} />}>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <KpiCard icon={<Users size={20} />} label={t('totalEmployees')} value={stats.total} color="blue" onClick={() => showDetails(t('totalEmployees'), stats.lists.all)} />
           <KpiCard icon={<UserCheck size={20} />} label={t('active')} value={stats.active} color="green" onClick={() => showDetails(t('activeEmployees'), stats.lists.activeRaw)} />
           <KpiCard icon={<UserMinus size={20} />} label={t('inactive')} value={stats.inactive} color="yellow" onClick={() => showDetails(t('inactiveEmployees'), stats.lists.inactive)} />
           <KpiCard icon={<UserX size={20} />} label={t('ended')} value={stats.ended} color="gray" onClick={() => showDetails(t('endedEmployees'), stats.lists.ended)} />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-3">
           <KpiCard icon={<CalendarClock size={20} />} label={t('newEmployeesThisMonth')} value={stats.newThisMonth} color="purple" onClick={() => showDetails(t('newEmployeesThisMonth'), stats.lists.newThisMonth)} />
           {stats.avgAge !== null && (
             <KpiCard icon={<Users size={20} />} label={t('averageAge')} value={t('yearsCount', { count: stats.avgAge })} color="blue" />
@@ -88,7 +93,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
 
       {/* ── القسم الثاني: حالة الكفالة ── */}
       <Section title={t('sponsorshipStatus')} icon={<ShieldCheck size={16} />}>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <KpiCard label={t('sponsored')} value={stats.sponsoredRawCount} color="green" icon={<ShieldCheck size={20} />} onClick={() => showDetails(t('sponsored'), stats.lists.sponsoredRaw)} />
           <KpiCard label={t('notSponsored')} value={stats.notSponsoredRawCount} color="gray" icon={<ShieldOff size={20} />} onClick={() => showDetails(t('notSponsored'), stats.lists.notSponsoredRaw)} />
           <KpiCard label={t('absconded')} value={stats.absconded} color="red" icon={<UserX size={20} />} onClick={() => showDetails(t('absconded'), stats.lists.absconded)} />
@@ -105,7 +110,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
 
       {/* ── القسم الثالث: حالة الرخصة ── */}
       <Section title={t('licenseStatusSection')} icon={<Car size={16} />}>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           <KpiCard label={t('hasLicense')} value={stats.hasLicense} color="green" icon={<Car size={20} />} onClick={() => showDetails(t('hasLicense'), stats.lists.hasLicense)} />
           <KpiCard label={t('noLicense')} value={stats.noLicense} color="red" icon={<Car size={20} />} onClick={() => showDetails(t('noLicense'), stats.lists.noLicense)} />
           <KpiCard label={t('applied')} value={stats.applied} color="yellow" icon={<Car size={20} />} onClick={() => showDetails(t('applied'), stats.lists.applied)} />
@@ -114,7 +119,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
 
       {/* ── القسم الرابع: تنبيهات الوثائق ── */}
       <Section title={t('documentAlerts')} icon={<AlertTriangle size={16} />}>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           <AlertCard label={t('expiredResidency')} value={stats.residencyExpired} severity="danger" onClick={() => showDetails(t('employeesWithExpiredResidency'), stats.lists.residencyExpired)} />
           <AlertCard label={t('residencyExpiresIn30')} value={stats.residencyExpiring30} severity="warning" onClick={() => showDetails(t('employeesResidencyExpiring30'), stats.lists.residencyExpiring30)} />
           <AlertCard label={t('residencyExpiresIn60')} value={stats.residencyExpiring60} severity="info" onClick={() => showDetails(t('employeesResidencyExpiring60'), stats.lists.residencyExpiring60)} />

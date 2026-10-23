@@ -24,12 +24,9 @@ export function DashboardPerformanceHeader({
   const { selectedMonth } = useTemporalContext();
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <DashboardBreadcrumbTitle />
-      </div>
-
-      <div className="flex items-center justify-between flex-wrap gap-3">
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <DashboardBreadcrumbTitle />
+      <div className="flex flex-wrap items-center gap-2">
         <SelectedMonthBadge selectedMonth={selectedMonth} />
         {onExportReport && (
           <Button type="button" variant="outline" size="sm" className="gap-1.5 h-9 shrink-0" onClick={() => void onExportReport()}>

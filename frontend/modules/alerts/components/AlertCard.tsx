@@ -105,7 +105,7 @@ export function AlertCard({ alert, canEdit, onManage, onDefer, onResolve }: Read
           {canEdit ? <>
             <Button size="sm" variant="outline" className="gap-1 text-xs h-11 sm:h-8" onClick={() => onManage(alert)}><UserRoundCog /> {t('alertCardManage')}</Button>
             <Button size="sm" variant="outline" className="gap-1 text-xs h-11 sm:h-8" onClick={() => onDefer(alert)}><Clock /> {t('alertCardDefer')}</Button>
-            <Button size="sm" className="gap-1 text-xs h-11 sm:h-8 bg-success hover:bg-success/90" onClick={() => onResolve(alert)}><CheckCircle /> {t('alertCardResolve')}</Button>
+            <Button size="sm" className="gap-1 text-xs h-11 sm:h-8 bg-success text-success-foreground hover:bg-success/90" onClick={() => onResolve(alert)}><CheckCircle /> {t('alertCardResolve')}</Button>
           </> : null}
         </div>
       </div>

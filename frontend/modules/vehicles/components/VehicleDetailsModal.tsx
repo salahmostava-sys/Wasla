@@ -167,7 +167,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{doc.file_name}</p>
               <p className="text-xs text-muted-foreground">
-                {DOC_TYPE_LABELS[doc.doc_type] ?? doc.doc_type} • {format(parseISO(doc.created_at), 'yyyy/MM/dd')}
+                {DOC_TYPE_LABELS[doc.doc_type] ?? doc.doc_type} • {format(parseISO(doc.created_at), 'yyyy-MM-dd')}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -215,7 +215,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
             {infoRow(tl('الحالة'), statusLabels[vehicle.status])}
             {vehicle.status === 'rental' && infoRow(
               tl('تاريخ بدء الإيجار'),
-              vehicle.rental_start_date ? format(parseISO(vehicle.rental_start_date), 'yyyy/MM/dd') : '',
+              vehicle.rental_start_date ? format(parseISO(vehicle.rental_start_date), 'yyyy-MM-dd') : '',
             )}
             {vehicle.status === 'rental' && infoRow(
               tl('قيمة الإيجار الشهري'),
@@ -223,12 +223,12 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
             )}
             {vehicle.status === 'rental' && infoRow(
               tl('الاستحقاق القادم'),
-              nextRentalDueDate ? format(nextRentalDueDate, 'yyyy/MM/dd') : '',
+              nextRentalDueDate ? format(nextRentalDueDate, 'yyyy-MM-dd') : '',
             )}
             {infoRow(tl('المندوب الحالي'), vehicle.current_rider ?? '')}
-            {infoRow(tl('انتهاء التأمين'), vehicle.insurance_expiry ? format(parseISO(vehicle.insurance_expiry), 'yyyy/MM/dd') : '')}
-            {infoRow(tl('انتهاء التسجيل'), vehicle.registration_expiry ? format(parseISO(vehicle.registration_expiry), 'yyyy/MM/dd') : '')}
-            {infoRow(tl('انتهاء التفويض'), vehicle.authorization_expiry ? format(parseISO(vehicle.authorization_expiry), 'yyyy/MM/dd') : '')}
+            {infoRow(tl('انتهاء التأمين'), vehicle.insurance_expiry ? format(parseISO(vehicle.insurance_expiry), 'yyyy-MM-dd') : '')}
+            {infoRow(tl('انتهاء التسجيل'), vehicle.registration_expiry ? format(parseISO(vehicle.registration_expiry), 'yyyy-MM-dd') : '')}
+            {infoRow(tl('انتهاء التفويض'), vehicle.authorization_expiry ? format(parseISO(vehicle.authorization_expiry), 'yyyy-MM-dd') : '')}
             {infoRow(tl('ملاحظات'), vehicle.notes ?? '')}
           </div>
 

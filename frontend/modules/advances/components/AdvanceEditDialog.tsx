@@ -7,6 +7,7 @@ import { Input } from '@shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { toast } from '@shared/components/ui/sonner';
+import { FieldError, fieldErrorProps } from '@shared/components/ui/field-error';
 import { logError } from '@shared/lib/logger';
 import { advanceService } from '@services/advanceService';
 import { getErrorMessage } from '@services/serviceError';
@@ -22,6 +23,7 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
   const savingRef = useRef(false);
   const [needsReview, setNeedsReview] = useState(false);
   const [form, setForm] = useState(() => initialAdvanceEditForm(advance));
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
 
   const reportSaveFailure = (error: unknown, submitted: boolean) => {
@@ -49,9 +51,10 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
     if (savingRef.current || needsReview) return;
     const amount = Number(form.amount);
     if (!isValidAdvanceAmount(form.amount, amount)) {
-      toast.error(t('advanceInvalidAmount'), EDIT_TOAST_OPTIONS);
+      setAmountError(t('advanceInvalidAmount'));
       return;
     }
+    setAmountError(null);
     savingRef.current = true;
     setSaving(true);
     let submitted = false;
@@ -88,7 +91,8 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="col-span-2">
             <label id="edit-advance-amount-label" htmlFor="edit-advance-amount" className="mb-1 block text-sm font-medium">{t('advanceTotalAmount', { currency: t('currencySar') })}</label>
-            <Input id="edit-advance-amount" type="number" value={form.amount} onChange={(event) => setForm((current) => ({ ...current, amount: event.target.value }))} />
+            <Input id="edit-advance-amount" type="number" value={form.amount} onChange={(event) => { setForm((current) => ({ ...current, amount: event.target.value })); setAmountError(null); }} {...fieldErrorProps('edit-advance-amount', amountError)} />
+            <FieldError id="edit-advance-amount" message={amountError} />
           </div>
           <div>
             <label id="edit-advance-date-label" htmlFor="edit-advance-date" className="mb-1 block text-sm font-medium">{t('advanceDisbursementDate')}</label>

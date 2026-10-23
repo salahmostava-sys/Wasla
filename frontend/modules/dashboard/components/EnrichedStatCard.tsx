@@ -47,31 +47,25 @@ export function EnrichedStatCard({
 
   return (
     <div
-      className="summary-tone-card group relative overflow-hidden rounded-lg bg-card p-3 shadow-card transition-shadow duration-300 hover:shadow-card-hover sm:p-4"
-      // The accent comes from the token tone (components.css `.summary-tone-card`),
-      // not from a hard-coded hex border, so dark mode follows the token pair.
+      className="summary-tone-card flex min-w-0 flex-col rounded-xl border bg-card p-4"
+      // Tone lives in the icon chip; the card itself stays white (components.css).
       data-summary-tone={tier ? tierTone(tier) : 'primary'}
     >
-      {/* Subtle background shimmer on hover */}
-      <div className="absolute inset-0 bg-gradient-to-br from-transparent via-primary/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-lg" />
-
-      <div className="flex items-start justify-between gap-2">
-        <div
-          className={`flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10 ${iconBg} ${iconColor} transition-transform duration-200 group-hover:scale-110`}
-        >
-          <Icon size={18} />
-        </div>
+      <div className="flex items-center gap-2.5">
+        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${iconBg} ${iconColor}`} aria-hidden>
+          <Icon size={16} />
+        </span>
+        <p className="min-w-0 flex-1 truncate text-sm font-medium text-muted-foreground">{label}</p>
+      </div>
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <p className="kpi-value text-[1.75rem] text-foreground">{value}</p>
         {delta && (
-          <span className={`text-xs font-bold ${deltaClass} whitespace-nowrap bg-muted/50 px-1.5 py-0.5 rounded-lg`}>
+          <span className={`text-xs font-semibold ${deltaClass} whitespace-nowrap`} dir="ltr">
             {delta.formattedDelta}
           </span>
         )}
       </div>
-      <div className="mt-2 sm:mt-3">
-        <p className="text-xl font-black text-foreground leading-tight">{value}</p>
-        <p className="text-sm font-semibold text-foreground mt-2">{label}</p>
-        {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
-      </div>
+      {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
 }

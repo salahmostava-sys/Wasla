@@ -49,7 +49,7 @@ function UserAvatar({
         src={avatarUrl}
         alt={displayName}
         title={displayName}
-        className={cn(sizeClass, 'shrink-0 rounded-full object-cover ring-2 ring-background')}
+        className={cn(sizeClass, 'shrink-0 rounded-full object-cover')}
         width={size === 'sm' ? 32 : 40}
         height={size === 'sm' ? 32 : 40}
       />
@@ -57,7 +57,7 @@ function UserAvatar({
   }
   return (
     <span
-      className={cn(sizeClass, 'flex shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground ring-2 ring-background')}
+      className={cn(sizeClass, 'flex shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground')}
       title={displayName}
       aria-hidden
     >
@@ -79,7 +79,10 @@ export function AppUserMenu() {
         <Button
           type="button"
           variant="ghost"
-          className="flex min-h-11 items-center gap-2 rounded-xl border border-border/70 bg-card px-1.5 pe-2.5 shadow-sm hover:bg-muted/70"
+          // Below `lg` the name is hidden and the initials are aria-hidden, which left
+          // this button with no accessible name at all.
+          aria-label={t('userMenuLabel', { name: displayName || t('systemAdmin') })}
+          className="flex min-h-11 md:min-h-10 items-center gap-2 rounded-lg bg-transparent px-1 lg:pe-2 hover:bg-muted"
         >
           <UserAvatar avatarUrl={avatarUrl} displayName={displayName} initials={initials} size="sm" />
           <span className="hidden min-w-0 max-w-[160px] flex-col items-start justify-center text-start lg:flex">

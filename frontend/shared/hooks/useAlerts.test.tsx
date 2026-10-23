@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAlerts, useAlertSummary } from './useAlerts';
+import { useAlerts, useAlertSummary, useOpenAlerts } from './useAlerts';
 import { alertsService } from '@services/alertsService';
 import { buildAlertsFromResponses } from '@shared/lib/alertsBuilder';
 import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
@@ -137,5 +137,23 @@ describe('useAlerts', () => {
       expect.any(Function),
     );
   });
-});
 
+  it('counts open alerts exactly like the alerts page: no resolved, no snoozed-until-later', async () => {
+    vi.mocked(alertsService.fetchAlertsDataWithTimeout).mockResolvedValue(
+      Array.from({ length: 8 }, () => ({ data: [], error: null })) as unknown as Awaited<ReturnType<typeof alertsService.fetchAlertsDataWithTimeout>>,
+    );
+    const base = { type: 'residency', entityName: 'A', dueDate: '2026-01-10', daysLeft: -5, severity: 'urgent' as const };
+    vi.mocked(buildAlertsFromResponses).mockReturnValue([
+      { ...base, id: 'open', resolved: false },
+      { ...base, id: 'resolved', resolved: true },
+      { ...base, id: 'snoozed-later', resolved: false, workflowStatus: 'snoozed', snoozedUntil: '2999-01-01' },
+      { ...base, id: 'snooze-over', resolved: false, workflowStatus: 'open', snoozedUntil: null },
+    ]);
+
+    const { result } = renderHook(() => useOpenAlerts(), { wrapper: createQueryClientWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.openAlerts.map((a) => a.id)).toEqual(['open', 'snooze-over']);
+    expect(alertsService.fetchSummary).not.toHaveBeenCalled();
+  });
+});

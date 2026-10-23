@@ -16,6 +16,7 @@ import { type ColumnDef } from "@modules/employees/types/employee.types";
 import { cn } from "@shared/lib/utils";
 import type { TFunction } from "i18next";
 import { ColorBadge } from '@shared/components/ui/ColorBadge';
+import { readablePlatformText } from '@shared/lib/colorContrast';
 
 export const DATE_FILTER_KEYS = new Set([
   "join_date",
@@ -26,22 +27,8 @@ export const DATE_FILTER_KEYS = new Set([
   "license_expiry",
 ]);
 
-export function getContrastTextColor(hexColor: string): string {
-  if (!hexColor) return '#ffffff';
-  let hex = hexColor.replaceAll('#', '');
-  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
-  
-  const r = Number.parseInt(hex.substring(0, 2), 16);
-  const g = Number.parseInt(hex.substring(2, 4), 16);
-  const b = Number.parseInt(hex.substring(4, 6), 16);
-  
-  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
-    const isLight = ['yellow', 'lime', 'cyan', 'white'].some(c => hexColor.toLowerCase().includes(c));
-    return isLight ? '#000000' : '#ffffff';
-  }
-
-  return (r * 299 + g * 587 + b * 114) / 1000 >= 128 ? '#000000' : '#ffffff';
-}
+// Moved to shared/lib so other modules (dashboard rider profile) can use it; re-exported for existing imports.
+export { getContrastTextColor } from '@shared/lib/colorContrast';
 
 export type FilterContext = {
   col: ColumnDef;
@@ -133,7 +120,7 @@ export function buildPlatformAppsFilter(ctx: FilterContext): React.ReactNode {
           onCheckedChange={() => toggleApp(app.id)}
         >
           {/* Platform identity comes from apps.brand_color / text_color (DESIGN.md §2). */}
-          <ColorBadge label={app.name} bg={app.brand_color} fg={app.text_color ?? (app.brand_color ? getContrastTextColor(app.brand_color) : null)} className="rounded" />
+          <ColorBadge label={app.name} bg={app.brand_color} fg={app.brand_color ? readablePlatformText(app.brand_color, app.text_color) : app.text_color} className="rounded" />
         </Checkbox>
       ))}
     </div>

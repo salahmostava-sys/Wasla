@@ -45,6 +45,7 @@ import {
   getSalarySlipPayrollStatus,
   type SalarySlipPayrollDeliveryStatus,
 } from '@services/telegramService';
+import { ServerFunctionError } from '@services/serverFunction';
 
 const PayslipModal = lazy(() =>
   import('@modules/salaries/components/PayslipModal').then((module) => ({
@@ -130,7 +131,16 @@ const Salaries = () => {
 
   const { data: telegramSlipStatuses, refetch: refetchTelegramSlipStatuses } = useQuery({
     queryKey: ['salary-slip-telegram-status', uid, selectedMonth],
-    queryFn: () => getSalarySlipPayrollStatus({ monthYear: selectedMonth }),
+    // A 403 means this user lacks the explicit Telegram permission the server checks;
+    // treat it as "no delivery status" rather than an error that refetches on every focus.
+    queryFn: async () => {
+      try {
+        return await getSalarySlipPayrollStatus({ monthYear: selectedMonth });
+      } catch (err) {
+        if (err instanceof ServerFunctionError && err.status === 403) return null;
+        throw err;
+      }
+    },
     enabled: _enabled && permissions.can_view,
     staleTime: 5 * 60_000,
   });
@@ -304,9 +314,12 @@ const Salaries = () => {
     [filtered, computeRow],
   );
   // Memoized — avoids re-filtering on every render when nothing changed
+  // Rows with nothing to pay (admin staff without a configured salary, riders with
+  // no activity) are skipped by "approve all" anyway, so they must not inflate the
+  // number printed on that button.
   const pendingCount = useMemo(
-    () => filtered.filter((r) => r.status === 'pending' || r.isDirty).length,
-    [filtered],
+    () => filtered.filter((r) => (r.status === 'pending' || r.isDirty) && computeRow(r).netSalary > 0).length,
+    [filtered, computeRow],
   );
 
   // ── Batch ZIP export ──────────────────────────────────────────────────────

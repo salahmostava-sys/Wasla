@@ -371,7 +371,7 @@ export function TelegramBotSettingsTab({
               <span>{tl('معاينة حية للرسالة (Live Telegram Preview)')}</span>
             </h3>
 
-            <div className="bg-[#17212b] text-white p-4 rounded-xl shadow-inner font-sans text-xs whitespace-pre-wrap leading-relaxed border border-info/40 min-h-[160px]">
+            <div className="bg-[hsl(var(--telegram-chat))] text-white p-4 rounded-xl shadow-inner font-sans text-xs whitespace-pre-wrap leading-relaxed border border-info/40 min-h-[160px]">
               {samplePreview}
             </div>
 

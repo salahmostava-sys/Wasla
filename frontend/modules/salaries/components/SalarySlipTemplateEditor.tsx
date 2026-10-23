@@ -18,6 +18,8 @@ import { buildSalarySlipHTML } from '../lib/buildSalarySlipHTML';
 import { previewSlipInIframe } from '../lib/salarySlipActions';
 import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import { tl, useTl, tl as tlNow } from '@app/i18n/literals';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
+import { FieldError, fieldErrorProps } from '@shared/components/ui/field-error';
 
 const MOCK_PREVIEW_DATA = {
   employee: {
@@ -79,6 +81,7 @@ const AVAILABLE_COLUMNS = [
 export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?: boolean }>) {
   const tl = useTl();
   const [activeTab, setActiveTab] = useState('editor');
+  const [nameError, setNameError] = useState<string | null>(null);
   const [templates, setTemplates] = useState<SalarySlipTemplate[]>([]);
   const [currentTemplate, setCurrentTemplate] = useState<Partial<SalarySlipTemplate>>({
     name: '',
@@ -136,9 +139,12 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
   const handleSave = async () => {
     const templateName = currentTemplate.name?.trim();
     if (!templateName) {
-      toast.error(tl('يرجى إدخال اسم القالب'));
+      // The name field lives on the editor tab: switch there so the message is seen.
+      setActiveTab('editor');
+      setNameError(tl('يرجى إدخال اسم القالب'));
       return;
     }
+    setNameError(null);
     setSaving(true);
     try {
       let savedTemplate: SalarySlipTemplate;
@@ -235,11 +241,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
   }, [updatePreview, activeTab]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={32} />
-      </div>
-    );
+    return <SkeletonPage label={tl('جاري التحميل...')} variant="section" />;
   }
 
   return (
@@ -330,7 +332,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
             </CardTitle>
           </CardHeader>
           <CardContent className="p-3">
-            <ScrollArea className="h-[300px] pr-4">
+            <ScrollArea className="h-[300px] pe-4">
               <div className="space-y-2">
                 {AVAILABLE_COLUMNS.map(col => (
                   <Checkbox
@@ -380,10 +382,12 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
                 <Input
                   id="template_name"
                   value={currentTemplate.name}
-                  onChange={e => setCurrentTemplate({ ...currentTemplate, name: e.target.value })}
+                  onChange={e => { setCurrentTemplate({ ...currentTemplate, name: e.target.value }); setNameError(null); }}
                   placeholder={tl('مثال: قالب الشركات، قالب المناديب المقيمين...')}
                   className="bg-primary/5 border-primary/10"
+                  {...fieldErrorProps('template_name', nameError)}
                 />
+                <FieldError id="template_name" message={nameError} />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

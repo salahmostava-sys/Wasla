@@ -29,12 +29,12 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       {/* 1. نجم اليوم */}
-      <div data-summary-tone="primary" className="summary-tone-card bg-card p-3.5 shadow-card rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3 group">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+      <div data-summary-tone="primary" className="summary-tone-card bg-card p-3.5 rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3 group">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <Flame className="w-5 h-5" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <span className="text-xs font-semibold text-muted-foreground block">
               {t('dashPulseStarToday')}
             </span>
@@ -43,9 +43,13 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
                 variant="ghost"
                 size="sm"
                 onClick={() => onRiderClick?.(topPerformerToday.employeeId)}
-                className="h-auto p-0 text-sm font-bold text-foreground truncate hover:text-primary transition-colors block text-start justify-start"
+                // A Button is inline-flex and sizes to its content, so `truncate` on it never
+                // engaged: long names ran over the order count. Cap the button at its column
+                // and truncate the text inside it instead.
+                className="h-auto max-w-full p-0 text-sm font-bold text-foreground hover:text-primary transition-colors text-start justify-start"
+                title={topPerformerToday.employeeName}
               >
-                {topPerformerToday.employeeName}
+                <span className="block min-w-0 truncate">{topPerformerToday.employeeName}</span>
               </Button>
             ) : (
               <span className="text-sm font-medium text-muted-foreground">{t('dashPulseAwaitingToday')}</span>
@@ -63,9 +67,9 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
       </div>
 
       {/* 2. متصدر الترتيب العام للشهر */}
-      <div data-summary-tone="primary" className="summary-tone-card bg-card p-3.5 shadow-card rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3 group">
+      <div data-summary-tone="primary" className="summary-tone-card bg-card p-3.5 rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3 group">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <Award className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -97,7 +101,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
       </div>
 
       {/* 3. معدل نمو الأداء الشهري والأسبوعي */}
-      <div data-summary-tone={monthGrowthIsPositive ? 'success' : 'destructive'} className="summary-tone-card bg-card p-3.5 shadow-card rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3">
+      <div data-summary-tone={monthGrowthIsPositive ? 'success' : 'destructive'} className="summary-tone-card bg-card p-3.5 rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${monthGrowthIsPositive ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'}`}>
             {monthGrowthIsPositive ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
@@ -122,7 +126,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
       </div>
 
       {/* 4. الأسطول الميداني الفاعل */}
-      <div data-summary-tone="primary" className="summary-tone-card bg-card p-3.5 shadow-card rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3">
+      <div data-summary-tone="primary" className="summary-tone-card bg-card p-3.5 rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <Users className="w-5 h-5" />

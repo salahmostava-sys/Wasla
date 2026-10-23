@@ -122,7 +122,7 @@ export function DashboardAIInsightsBanner({
   return (
     <div className="bg-card shadow-card rounded-lg border border-primary/20 overflow-hidden">
       {/* Header Bar */}
-      <div className="p-4 sm:p-5 flex items-center justify-between gap-3 bg-gradient-to-r rtl:bg-gradient-to-l from-primary/[0.04] via-transparent to-transparent">
+      <div className="p-4 sm:p-5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-xl bg-primary/10 text-primary">
             <Sparkles className="w-5 h-5" />

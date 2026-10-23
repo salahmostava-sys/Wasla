@@ -208,7 +208,7 @@ export const AvatarGroup = React.forwardRef<HTMLDivElement, AvatarGroupProps>(
               key={React.isValidElement(item) && item.key ? item.key : index}
               style={{ zIndex }}
               className={cn(
-                "relative transition-transform hover:scale-110 hover:z-30",
+                "relative hover:z-30",
                 index > 0 && "-ml-3 rtl:-mr-3"
               )}
             >

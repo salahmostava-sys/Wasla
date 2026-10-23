@@ -5,6 +5,7 @@ import { authService } from '@services/authService';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import React from 'react';
+import { emitAuthFailure } from '@shared/lib/auth/authFailureBus';
 
 vi.mock('@services/authService', () => ({
   authService: {
@@ -21,6 +22,7 @@ vi.mock('@services/authService', () => ({
       unsubscribe: vi.fn()
     })),
     getSession: vi.fn(),
+    getCurrentUser: vi.fn(),
     refreshSession: vi.fn(),
   },
 }));
@@ -158,6 +160,33 @@ describe('AuthContext', () => {
     } else {
       expect(authService.signOut).toHaveBeenCalledWith('local');
       expect(queryClient.getQueryData(['private-fixture'])).toBeUndefined();
+    }
+  });
+
+  it.each([true, false])('signs out after a rejected request only when the auth server confirms it (session valid: %s)', async (stillValid) => {
+    const mockSession = { user: { id: 'user-123' }, access_token: 'token' };
+    vi.mocked(authService.getSession).mockResolvedValue(mockSession as never);
+    vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
+    vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
+    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    vi.mocked(authService.refreshSession).mockResolvedValue({ session: null, user: null });
+    vi.mocked(authService.getCurrentUser).mockResolvedValue(stillValid ? ({ id: 'user-123' } as never) : null);
+    vi.mocked(authService.signOut).mockImplementation(async () => {
+      vi.mocked(authService.getSession).mockResolvedValue(null);
+    });
+    renderWithProviders(<TestConsumer />);
+    await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent('user-123'));
+
+    emitAuthFailure({ source: 'query', reason: 'unauthenticated' });
+
+    await waitFor(() => expect(authService.getCurrentUser).toHaveBeenCalled());
+    if (stillValid) {
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.getByTestId('user-id')).toHaveTextContent('user-123');
+      expect(authService.signOut).not.toHaveBeenCalled();
+    } else {
+      await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent('no-user'));
+      expect(authService.signOut).toHaveBeenCalledWith('local');
     }
   });
 

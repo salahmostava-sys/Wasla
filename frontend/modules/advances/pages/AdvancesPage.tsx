@@ -200,28 +200,19 @@ const Advances = () => {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+      {/* Four figures read side by side: two per row on a phone, one row from md.
+          Amounts stay in the body ink — colour is kept for status, and "remaining"
+          is a balance, not an error. */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          { label: t('advanceRiderCount'), value: grandTotals.count, color: 'text-primary' },
-          {
-            label: t('advanceTotalDebt'),
-            value: formatCurrency(grandTotals.totalDebt, t('currencySar')),
-            color: 'text-info',
-          },
-          {
-            label: t('advanceTotalPaid'),
-            value: formatCurrency(grandTotals.totalPaid, t('currencySar')),
-            color: 'text-success',
-          },
-          {
-            label: t('advanceTotalRemaining'),
-            value: formatCurrency(grandTotals.remaining, t('currencySar')),
-            color: 'text-destructive',
-          },
+          { label: t('advanceRiderCount'), value: grandTotals.count },
+          { label: t('advanceTotalDebt'), value: formatCurrency(grandTotals.totalDebt, t('currencySar')) },
+          { label: t('advanceTotalPaid'), value: formatCurrency(grandTotals.totalPaid, t('currencySar')) },
+          { label: t('advanceTotalRemaining'), value: formatCurrency(grandTotals.remaining, t('currencySar')) },
         ].map((s) => (
-          <div key={s.label} className="bg-card border border-border/50 p-4 rounded-lg">
-            <p className="text-xs text-muted-foreground">{s.label}</p>
-            <p className={`text-xl font-bold font-mono tabular-nums mt-1 ${s.color}`}>{s.value}</p>
+          <div key={s.label} className="min-w-0 rounded-xl border bg-card px-4 py-3">
+            <p className="truncate text-sm text-muted-foreground">{s.label}</p>
+            <p className="kpi-value mt-1 truncate text-xl text-foreground sm:text-2xl">{s.value}</p>
           </div>
         ))}
       </div>

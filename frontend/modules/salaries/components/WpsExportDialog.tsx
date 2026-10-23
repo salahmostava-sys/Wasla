@@ -1,4 +1,4 @@
-import { Loader2, AlertTriangle, Ban, CheckCircle2, FileSpreadsheet, FileText } from 'lucide-react';
+import { AlertTriangle, Ban, CheckCircle2, FileSpreadsheet, FileText } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import {
   Dialog,
@@ -11,6 +11,7 @@ import {
 import { bankRows, mudadRows, type WpsBuildResult } from '@modules/salaries/lib/wpsExport';
 import type { WpsFormat } from '@modules/salaries/hooks/useWpsExport';
 import { tl, useTl } from '@app/i18n/literals';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 
 interface WpsExportDialogProps {
   open: boolean;
@@ -57,9 +58,7 @@ export function WpsExportDialog({
         </DialogHeader>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-muted-foreground">
-            <Loader2 size={18} className="animate-spin" />{' '}{tl('جارٍ تجهيز المعاينة…')}
-          </div>
+          <SkeletonPage label={tl('جارٍ تجهيز المعاينة…')} variant="section" />
         ) : (
           <div className="space-y-3">
             {/* Two eligibility counts */}

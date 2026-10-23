@@ -3,12 +3,11 @@ import { useState, useEffect, useRef } from 'react';
 import { Bell, X, Car, CheckCheck, FileWarning, AlertTriangle, Clock, HeartPulse, IdCard, ShieldAlert } from 'lucide-react';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useAuth } from '@app/providers/AuthContext';
-import { useAlerts, useAlertSummary } from '@shared/hooks/useAlerts';
+import { useOpenAlerts } from '@shared/hooks/useAlerts';
 import { cn } from '@shared/lib/utils';
 import { logError } from '@shared/lib/logger';
 import { Link } from 'react-router-dom';
 import type { Alert } from '@shared/lib/alertsBuilder';
-import type { AlertsSummary } from '@services/alertsService';
 import { Button } from '@shared/components/ui/button';
 import { Skeleton } from '@shared/components/ui/skeleton';
 
@@ -109,21 +108,10 @@ function readDismissed(storageKey: string): Set<string> {
   }
 }
 
-function getNotificationStatus(
-  active: Alert[],
-  isSuccess: boolean,
-  summary: AlertsSummary | undefined,
-  dismissedCount: number,
-) {
-  const unread = isSuccess
-    ? active.length
-    : Math.max((summary?.unresolvedCount ?? 0) - dismissedCount, 0);
-  const hasUrgent = isSuccess
-    ? active.some(alert => alert.severity === 'urgent')
-    : (summary?.urgentCount ?? 0) > 0;
-  const hasWarning = !hasUrgent && (isSuccess
-    ? active.some(alert => alert.severity === 'warning')
-    : unread > 0);
+function getNotificationStatus(active: Alert[]) {
+  const unread = active.length;
+  const hasUrgent = active.some(alert => alert.severity === 'urgent');
+  const hasWarning = !hasUrgent && active.some(alert => alert.severity === 'warning');
   return { unread, hasUrgent, hasWarning };
 }
 
@@ -136,14 +124,13 @@ export default function NotificationCenter() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
   const { isRTL } = useLanguage();
+  // Same list and rules as the alerts page, so the badge never disagrees with it.
   const {
-    data: alertsData = [],
+    openAlerts,
     isLoading,
     isFetching,
-    isSuccess,
-  } = useAlerts({ enabled: open });
-  const { data: summary } = useAlertSummary();
-  const alerts: Alert[] = alertsData;
+  } = useOpenAlerts();
+  const alerts: Alert[] = openAlerts;
   const loading = open && (isLoading || isFetching);
 
   // Close on outside click
@@ -171,12 +158,7 @@ export default function NotificationCenter() {
   // `!a.resolved` أساسي: بدونه يعدّ الجرس المحسوم ويسرده، والعدّاد المغلق يأتي من RPC الذي
   // يستثنيه — فيقفز العدد لحظة فتح القائمة.
   const active = alerts.filter(a => !a.resolved && !dismissed.has(a.id));
-  const { unread, hasUrgent, hasWarning } = getNotificationStatus(
-    active,
-    isSuccess,
-    summary,
-    dismissed.size,
-  );
+  const { unread, hasUrgent, hasWarning } = getNotificationStatus(active);
 
   const persistDismissed = (next: Set<string>) => {
     try {
@@ -221,7 +203,7 @@ export default function NotificationCenter() {
         variant="ghost"
         size="icon"
         onClick={() => setOpen(v => !v)}
-        className="h-9 w-9 flex items-center justify-center border border-border/60 bg-card/80 hover:bg-muted transition-colors text-muted-foreground hover:text-foreground rounded-2xl"
+        className="h-11 w-11 md:h-9 md:w-9 flex items-center justify-center bg-transparent hover:bg-muted transition-colors text-muted-foreground hover:text-foreground rounded-lg"
         title={isRTL ? 'الإشعارات' : 'Notifications'}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -233,9 +215,8 @@ export default function NotificationCenter() {
       {unread > 0 && (
         <span
           className={cn(
-            'absolute -top-1 -end-1 h-4 min-w-4 px-1 flex items-center justify-center rounded-full text-xs font-bold leading-none pointer-events-none z-10 shadow-sm ring-2 ring-background',
+            'absolute top-0 -end-1 md:-top-1 h-[18px] min-w-[18px] px-1 flex items-center justify-center rounded-full text-xs font-semibold leading-none pointer-events-none z-10 ring-2 ring-card',
             badgeBg,
-            hasUrgent && 'motion-safe:animate-pulse',
           )}
         >
           {unread > 9 ? '9+' : unread}
@@ -248,7 +229,7 @@ export default function NotificationCenter() {
           role="dialog"
           aria-label={isRTL ? 'التنبيهات' : 'Alerts'}
           className={cn(
-            'absolute top-10 z-50 w-80 rounded-xl border border-border bg-card shadow-2xl overflow-hidden',
+            'absolute top-11 z-50 w-80 rounded-xl border border-border bg-card shadow-float overflow-hidden',
             'end-0',
           )}
         >

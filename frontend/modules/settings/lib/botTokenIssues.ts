@@ -25,7 +25,7 @@ export function findBotTokenIssue(token: string, tl: Tl = defaultTl): string | n
   if (trimmed === '') return null;
 
   if (!trimmed.includes(':')) {
-    return tl('ده مش شكل توكن بوت. التوكن بيبدأ بأرقام بعدها نقطتين، مثل 123456789:ABCdef... — لو مش عايز تغيّره سيب الخانة فاضية.');
+    return tl('هذه الصيغة ليست توكن بوت. يبدأ التوكن بأرقام تليها نقطتان، مثل 123456789:ABCdef... — اترك الحقل فارغاً إذا لم ترغب في تغييره.');
   }
   if (!BOT_TOKEN_PATTERN.test(trimmed)) {
     return tl('صيغة التوكن غير صحيحة. المفروض أرقام، بعدها نقطتين، بعدها 30 حرف على الأقل من حروف وأرقام و _ و -.');

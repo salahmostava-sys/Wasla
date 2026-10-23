@@ -127,8 +127,8 @@ export default function GlobalSearch() {
   return (
     <div className="relative w-full" ref={containerRef}>
       <div className={cn(
-        'flex items-center gap-2 h-11 md:h-9 px-3 rounded-full border border-border/80 bg-card text-sm transition-[border-color,box-shadow] shadow-sm w-full',
-        'focus-within:ring-2 focus-within:ring-ring/30 focus-within:border-primary/50',
+        'flex items-center gap-2 h-11 md:h-9 px-3 rounded-lg border border-transparent bg-muted text-sm transition-[border-color,background-color] w-full',
+        'hover:border-border focus-within:bg-card focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-ring/20',
       )}>
         <Search size={15} className="text-muted-foreground flex-shrink-0" aria-hidden />
         <Input
@@ -160,7 +160,7 @@ export default function GlobalSearch() {
 
       {open && (query.trim().length >= 2) && (
         <div className={cn(
-          'absolute top-full mt-1 z-50 w-full max-w-72 rounded-xl border border-border bg-card shadow-xl overflow-hidden',
+          'absolute top-full mt-1 z-50 w-full min-w-72 rounded-xl border border-border bg-card shadow-float overflow-hidden',
           // Inline-end: the left edge in RTL, the right edge in LTR (same as before, logically).
           'end-0'
         )}>

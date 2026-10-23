@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useState, useRef, useEffect } from 'react';
-import { Camera, Eye, EyeOff, Check, AlertCircle, User, Loader2 } from 'lucide-react';
+import { Camera, Eye, EyeOff, Check, AlertCircle, User } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
@@ -14,6 +14,7 @@ import { validateUploadFile } from '@shared/lib/validation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { useTranslation } from 'react-i18next';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 
@@ -46,7 +47,7 @@ const SectionHeader = ({ icon, title, subtitle }: Readonly<{ icon: React.ReactNo
   </div>
 );
 
-type PwFieldId = 'next' | 'confirm';
+type PwFieldId = 'current' | 'next' | 'confirm';
 type PwFieldProps = Readonly<{
   id: PwFieldId;
   label: string;
@@ -60,7 +61,7 @@ const PwField = ({ id, label, value, onChange, show, onToggle, isRTL }: Readonly
   <div>
     <Label htmlFor={id} className="text-sm mb-1.5 block" style={{ color: 'var(--ds-on-surface-variant)' }}>{label}</Label>
     <div className="relative">
-      <Input id={id} type={show ? 'text' : 'password'} value={value} onChange={e => onChange(e.target.value)} className="pe-10" dir="ltr" />
+      <Input id={id} type={show ? 'text' : 'password'} autoComplete={id === 'current' ? 'current-password' : 'new-password'} value={value} onChange={e => onChange(e.target.value)} className="pe-10" dir="ltr" />
       <Button variant="ghost" type="button" onClick={onToggle} aria-label={`${isRTL ? (show ? 'إخفاء' : 'إظهار') : (show ? 'Hide' : 'Show')} ${label}`} aria-pressed={show} aria-controls={id} className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
         {show ? <EyeOff size={15} /> : <Eye size={15} />}
       </Button>
@@ -99,8 +100,8 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
-  const [pw, setPw] = useState({ next: '', confirm: '' });
-  const [showPw, setShowPw] = useState({ next: false, confirm: false });
+  const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
+  const [showPw, setShowPw] = useState({ current: false, next: false, confirm: false });
   const [savingPw, setSavingPw] = useState(false);
   const [pwError, setPwError] = useState('');
 
@@ -179,6 +180,10 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
 
   const changePassword = async () => {
     setPwError('');
+    if (!pw.current) {
+      setPwError(t('profileCurrentPasswordRequired'));
+      return;
+    }
     if (!pw.next || pw.next.length < 8) {
       setPwError(t('profilePasswordLengthError'));
       return;
@@ -189,7 +194,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
     }
     setSavingPw(true);
     try {
-      await settingsHubService.updatePassword(pw.next);
+      await settingsHubService.changePassword(pw.current, pw.next);
     } catch (e: unknown) {
       setSavingPw(false);
       setPwError(e instanceof Error ? e.message : String(e));
@@ -197,17 +202,13 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
     }
     setSavingPw(false);
     toast({ title: t('profilePasswordChanged') });
-    setPw({ next: '', confirm: '' });
+    setPw({ current: '', next: '', confirm: '' });
   };
 
   const avatarSrc = previewUrl || profile.avatar_url || null;
   const initial = getInitials(profile.name || user?.email || 'U');
 
-  if (profileLoading) return (
-    <div className="flex items-center justify-center py-20">
-      <Loader2 size={28} className="animate-spin text-primary" />
-    </div>
-  );
+  if (profileLoading) return <SkeletonPage label={t('loading')} />;
 
   if (profileError) return (
     <QueryErrorRetry
@@ -271,12 +272,12 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
           {t('profilePersonalInfo')}
         </p>
         <div>
-          <Label className="text-sm mb-1.5 block text-foreground/80">{t('fullName')}</Label>
-          <Input value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} placeholder={t('profileNamePlaceholder')} />
+          <Label htmlFor="profile-name" className="text-sm mb-1.5 block text-foreground/80">{t('fullName')}</Label>
+          <Input id="profile-name" value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} placeholder={t('profileNamePlaceholder')} />
         </div>
         <div>
-          <Label className="text-sm mb-1.5 block text-foreground/80">{t('email')}</Label>
-          <Input value={user?.email ?? ''} readOnly dir="ltr" className="bg-muted/40 text-muted-foreground cursor-default" />
+          <Label htmlFor="profile-email" className="text-sm mb-1.5 block text-foreground/80">{t('email')}</Label>
+          <Input id="profile-email" value={user?.email ?? ''} readOnly dir="ltr" className="bg-muted/40 text-muted-foreground cursor-default" />
           <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
             <AlertCircle size={11} />
             {t('profileEmailChangeHint')}
@@ -299,6 +300,15 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
         <p className="text-sm font-semibold text-foreground">
           {t('profileChangePassword')}
         </p>
+        <PwField
+          id="current"
+          isRTL={isRTL}
+          label={t('profileCurrentPassword')}
+          value={pw.current}
+          onChange={v => { setPw(p => ({ ...p, current: v })); setPwError(''); }}
+          show={showPw.current}
+          onToggle={() => setShowPw(s => ({ ...s, current: !s.current }))}
+        />
         <PwField
           id="next"
           isRTL={isRTL}
@@ -349,7 +359,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
             <AlertCircle size={11} /> {pwError}
           </p>
         )}
-        <Button variant="outline" onClick={changePassword} disabled={savingPw || !pw.next || !pw.confirm} className="w-full gap-2 sm:w-auto">
+        <Button variant="outline" onClick={changePassword} disabled={savingPw || !pw.current || !pw.next || !pw.confirm} className="w-full gap-2 sm:w-auto">
           {savingPw ? t('profileChangingPassword') : t('profileChangePassword')}
         </Button>
       </section>

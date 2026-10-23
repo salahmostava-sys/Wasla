@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // shared query-builder harness has nothing to drive here. The two collaborators it
 // does have — the auth session and the logger — are mocked with the same
 // vi.hoisted + vi.mock pattern the table-backed service tests use.
-const { getSessionMock, logErrorMock } = vi.hoisted(() => ({
+const { getSessionMock, refreshSessionMock, logErrorMock } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
+  refreshSessionMock: vi.fn(),
   logErrorMock: vi.fn(),
 }));
 
@@ -13,6 +14,7 @@ vi.mock('@services/supabase/client', () => ({
   supabase: {
     auth: {
       getSession: (...args: unknown[]) => getSessionMock(...args),
+      refreshSession: (...args: unknown[]) => refreshSessionMock(...args),
     },
   },
 }));
@@ -250,6 +252,31 @@ describe('callServerFunction', () => {
 
       await expect(callServerFunction('salary-engine', {})).rejects.toThrow('Failed to fetch');
       expect(logErrorMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('expired token retry', () => {
+    it('refreshes the session and retries once after a 401', async () => {
+      getSessionMock.mockResolvedValue({ data: { session: { access_token: 'old-token' } }, error: null });
+      refreshSessionMock.mockResolvedValue({ data: { session: { access_token: 'new-token' } }, error: null });
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ error: 'Not authenticated' }) })
+        .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ done: true }) });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await expect(callServerFunction('telegram', { action: 'get_settings' })).resolves.toEqual({ done: true });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer new-token');
+    });
+
+    it('reports the 401 when the refresh gives no new token', async () => {
+      getSessionMock.mockResolvedValue({ data: { session: { access_token: 'same' } }, error: null });
+      refreshSessionMock.mockResolvedValue({ data: { session: null }, error: null });
+      const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({ error: 'Not authenticated' }) });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await expect(callServerFunction('telegram', {})).rejects.toMatchObject({ status: 401, name: 'ServerFunctionError' });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 });

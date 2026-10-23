@@ -45,7 +45,7 @@ describe('tier page sections', () => {
     );
 
     expect(screen.getByText('إجمالي الشرائح').nextElementSibling).toHaveTextContent('2');
-    expect(screen.getByText('تجديد قريب (≤30 يوم)').nextElementSibling).toHaveTextContent('1');
+    expect(screen.getByText('تجديد قريب (≤30 يوماً)').nextElementSibling).toHaveTextContent('1');
     expect(screen.getAllByText('1').every((value) => value.classList.contains('font-mono'))).toBe(true);
   });
 

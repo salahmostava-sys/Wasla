@@ -16,16 +16,19 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '@app/i18n';
 import { LITERAL_EN } from '@app/i18n/literalCatalog';
+import { fixArabicCounts } from '@app/i18n/arabicCounts';
 
 export type LiteralVars = Record<string, string | number | bigint | null | undefined>;
 export type Tl = (arabic: string, vars?: LiteralVars) => string;
 
 export function translateLiteral(language: string | undefined, arabic: string, vars?: LiteralVars): string {
-  const template = language?.startsWith('en') ? (LITERAL_EN[arabic] ?? arabic) : arabic;
+  const english = Boolean(language?.startsWith('en'));
+  const template = english ? (LITERAL_EN[arabic] ?? arabic) : arabic;
   if (!vars) return template;
-  return template.replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
+  const filled = template.replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
     Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name] ?? '') : match,
   );
+  return english ? filled : fixArabicCounts(filled);
 }
 
 let languageOverride: string | null = null;

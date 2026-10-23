@@ -113,11 +113,12 @@ const WHITE = "#ffffff";
 
 // `--foreground` per theme. It doubles as the readable text colour on top of the
 // neutral `default` fill, so it is named once and reused for both roles.
-const TEXT_ON_LIGHT = "#000000";
-const TEXT_ON_DARK = "hsl(210, 20%, 96%)";
+const TEXT_ON_LIGHT = "hsl(221, 41%, 12%)"; // --foreground, #121a2b
+const TEXT_ON_DARK = "hsl(214, 33%, 94%)"; // dark --foreground
 
-// Neutral scales retain the dark theme; light text and surfaces are split below.
-const LIGHT_NEUTRAL = { hue: 218, saturation: 20 };
+// Cool slate neutrals, matching the canvas / hairline / ink tokens in index.css.
+const LIGHT_NEUTRAL = { hue: 220, saturation: 16 };
+const LIGHT_NEUTRAL_RAMP = [97.5, 95, 91, 84, 46, 40, 34, 26, 18, 12];
 const DARK_NEUTRAL = { hue: 215, saturation: 20 };
 
 // Values mirror app/styles/index.css. Keep them in sync — this file is the only
@@ -125,8 +126,8 @@ const DARK_NEUTRAL = { hue: 215, saturation: 20 };
 const LIGHT_TOKENS = {
   // --primary: 218 70% 40%  (#1f54ad, the reference admin blue)
   primary: { hue: 218, saturation: 70, lightness: 40, foreground: WHITE },
-  // --secondary: 215 28% 17%  (#163b7a family)
-  secondary: { hue: 215, saturation: 28, lightness: 17, foreground: WHITE },
+  // --secondary: 222 55% 12%  (#0e1830, the rail navy)
+  secondary: { hue: 222, saturation: 55, lightness: 12, foreground: WHITE },
   // --success: 151 65% 36%  (#16805d)
   success: { hue: 151, saturation: 65, lightness: 36, foreground: TEXT_ON_LIGHT },
   // --warning: 38 92% 50%  (#d98b00)
@@ -134,8 +135,8 @@ const LIGHT_TOKENS = {
   // HeroUI calls it `danger`; Wasla calls it `destructive`: 0 72% 41% (#ba1a1a).
   // Without this entry HeroUI's stock magenta would ship as the app's error red.
   danger: { hue: 0, saturation: 72, lightness: 41, foreground: WHITE },
-  // Neutral surfaces are white; light-theme copy is black.
-  default: { ...LIGHT_NEUTRAL, lightness: 100, foreground: TEXT_ON_LIGHT },
+  // `default` is the neutral control fill (secondary buttons, chips, tab lists).
+  default: { ...LIGHT_NEUTRAL, lightness: 91, foreground: TEXT_ON_LIGHT },
   // `foreground` MUST be a full ramp, not a bare string. A bare string deletes
   // HeroUI's `--heroui-foreground-50..900`, and `text-foreground-400` /
   // `text-foreground-500` — which DateInput, DatePicker, NumberInput and Listbox
@@ -147,8 +148,8 @@ const LIGHT_TOKENS = {
 };
 
 const DARK_TOKENS = {
-  primary: { hue: 216, saturation: 60, lightness: 48, foreground: WHITE },
-  secondary: { hue: 215, saturation: 28, lightness: 17, foreground: WHITE },
+  primary: { hue: 216, saturation: 60, lightness: 52, foreground: WHITE },
+  secondary: { hue: 222, saturation: 40, lightness: 6, foreground: WHITE },
   success: { hue: 151, saturation: 55, lightness: 46, foreground: TEXT_ON_LIGHT },
   warning: { hue: 38, saturation: 88, lightness: 55, foreground: TEXT_ON_LIGHT },
   danger: { hue: 0, saturation: 70, lightness: 55, foreground: WHITE },
@@ -161,9 +162,15 @@ const buildColors = (tokens, surfaces, { invert }) => {
     Object.entries(tokens).map(([name, token]) => [name, scale(token, { invert })]),
   );
   if (!invert) {
-    // Copy and neutral surfaces have distinct roles in the blue/white theme.
-    for (const shade of SHADES) colors.foreground[shade] = TEXT_ON_LIGHT;
-    Object.assign(colors.default, { 50: WHITE, 100: WHITE, 200: WHITE, 400: TEXT_ON_LIGHT, 500: TEXT_ON_LIGHT });
+    // Light neutrals use their own lightness steps rather than the colour ramp:
+    // 50–200 are quiet fills, 300 a hairline, 400–600 hint and secondary ink
+    // (400 is HeroUI's description text, so it must clear 4.5:1 on white), 700+
+    // primary ink. One hue and one saturation throughout, like HeroUI's own ramps.
+    SHADES.forEach((shade, index) => {
+      const value = `hsl(${LIGHT_NEUTRAL.hue}, ${LIGHT_NEUTRAL.saturation}%, ${LIGHT_NEUTRAL_RAMP[index]}%)`;
+      colors.default[shade] = value;
+      colors.foreground[shade] = value;
+    });
   }
   return { ...colors, ...surfaces };
 };
@@ -175,7 +182,7 @@ export const heroUIPlugin = heroui({
   addCommonColors: false,
   layout: {
     // --radius-sm / --radius / --radius-lg
-    radius: { small: "0.5rem", medium: "0.75rem", large: "1rem" },
+    radius: { small: "0.5rem", medium: "0.625rem", large: "0.75rem" },
     // Mirrors the app's fontSize scale (xs / sm / base / lg) so HeroUI text sits
     // on the same rhythm as everything else. HeroUI's stock `medium` is 1rem,
     // which would read a notch larger than Wasla's 0.9375rem body copy.
@@ -191,10 +198,11 @@ export const heroUIPlugin = heroui({
       medium: "1.7rem",
       large: "1.9rem",
     },
+    // Cards (`medium`) are flat and bordered; popovers and dialogs (`large`) float.
     boxShadow: {
-      small: "0px 2px 8px rgba(20, 31, 52, 0.045)",
-      medium: "0px 8px 28px rgba(20, 31, 52, 0.045)",
-      large: "0px 14px 42px rgba(20, 31, 52, 0.075)",
+      small: "0 1px 2px rgba(14, 24, 48, 0.06)",
+      medium: "none",
+      large: "0 12px 32px rgba(14, 24, 48, 0.12), 0 2px 6px rgba(14, 24, 48, 0.06)",
     },
     dividerWeight: "1px",
     disabledOpacity: 0.5,
@@ -202,27 +210,27 @@ export const heroUIPlugin = heroui({
   themes: {
     light: {
       colors: buildColors(LIGHT_TOKENS, {
-        background: "#ffffff", // Pure white application canvas
+        background: "hsl(0, 0%, 100%)", // --background (the canvas is --ds-canvas)
         // `foreground` is NOT here — it is a full ramp in LIGHT_TOKENS.
-        divider: "hsl(220, 24%, 89%)", // --border / --ds-outline-variant
+        divider: "hsl(218, 24%, 91%)", // --border
         focus: "hsl(218, 70%, 40%)", // --ring
-        overlay: "hsl(222, 47%, 11%)",
+        overlay: "hsl(222, 55%, 12%)",
         // content1..4 climb the MD3 surface ladder already defined in index.css:
         // Light surfaces are all pure white.
         content1: { DEFAULT: "#ffffff", foreground: TEXT_ON_LIGHT },
-        content2: { DEFAULT: "#ffffff", foreground: TEXT_ON_LIGHT },
-        content3: { DEFAULT: "#ffffff", foreground: TEXT_ON_LIGHT },
-        content4: { DEFAULT: "#ffffff", foreground: TEXT_ON_LIGHT },
+        content2: { DEFAULT: "hsl(225, 33%, 98%)", foreground: TEXT_ON_LIGHT },
+        content3: { DEFAULT: "hsl(220, 33%, 95%)", foreground: TEXT_ON_LIGHT },
+        content4: { DEFAULT: "hsl(218, 24%, 91%)", foreground: TEXT_ON_LIGHT },
       }, { invert: false }),
     },
     dark: {
       colors: buildColors(DARK_TOKENS, {
-        background: "hsl(220, 20%, 7%)",
+        background: "hsl(220, 24%, 12%)",
         // `foreground` is NOT here — it is a full ramp in DARK_TOKENS.
-        divider: "hsl(215, 20%, 24%)",
+        divider: "hsl(218, 18%, 21%)",
         focus: "hsl(216, 72%, 62%)", // dark --ring
         overlay: "hsl(0, 0%, 0%)",
-        content1: { DEFAULT: "hsl(215, 25%, 11%)", foreground: "hsl(210, 20%, 96%)" },
+        content1: { DEFAULT: "hsl(220, 24%, 12%)", foreground: "hsl(210, 20%, 96%)" },
         content2: { DEFAULT: "hsl(215, 22%, 15%)", foreground: "hsl(210, 20%, 96%)" },
         content3: { DEFAULT: "hsl(215, 20%, 19%)", foreground: "hsl(210, 20%, 96%)" },
         content4: { DEFAULT: "hsl(215, 20%, 24%)", foreground: "hsl(210, 20%, 96%)" },

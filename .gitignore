@@ -106,6 +106,6 @@ supabase/oneoff/production_post_131500_validation.sql
 frontend/bad_orders.xlsx
 frontend/deployment.json
 .tmp/
-.backups/
-.tmp/
-.backups/
+
+# Playwright authentication state is local to each developer.
+frontend/playwright/.auth/

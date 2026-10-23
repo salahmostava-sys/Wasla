@@ -1,4 +1,5 @@
 import { logError } from '@shared/lib/logger';
+import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
 import { useTranslation } from 'react-i18next';
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
@@ -12,7 +13,6 @@ import {
   Bike,
   KeyRound,
   Calendar,
-  type LucideIcon,
 } from 'lucide-react';
 import {
   TableToolbar,
@@ -172,7 +172,7 @@ const VehicleAssignment = () => {
   return (
     <div className="space-y-4" dir={i18n.dir()}>
       <PageHeader
-        breadcrumbs={[tr('pageUiOperations'), tr('pageUiAssignmentLog')]}
+        breadcrumbs={[tr('home'), tr('pageUiAssignmentLog')]}
         breadcrumbLabel={tr('pageUiBreadcrumb')}
         title={tr('pageUiAssignmentLog')}
         actions={
@@ -189,33 +189,11 @@ const VehicleAssignment = () => {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-        {(
-          [
-            {
-              label: tr('pageUiTotalRecords'),
-              value: stats.total,
-              icon: ClipboardList,
-              cls: 'text-foreground',
-            },
-            { label: tr('pageUiInUse'), value: stats.active, icon: KeyRound, cls: 'text-primary' },
-            {
-              label: tr('pageUiReturned'),
-              value: stats.returned,
-              icon: CheckCircle,
-              cls: 'text-success',
-            },
-            { label: tr('pageUiFreeVehicles'), value: stats.free, icon: Bike, cls: 'text-success' },
-          ] as { label: string; value: number; icon: LucideIcon; cls: string }[]
-        ).map((s) => (
-          <div key={s.label} className="bg-card border border-border p-4 rounded-lg">
-            <div className="flex items-center gap-2 mb-1">
-              <s.icon size={18} className={s.cls} aria-hidden />
-              <span className="text-xs text-muted-foreground">{s.label}</span>
-            </div>
-            <p className={`text-2xl font-black font-mono tabular-nums ${s.cls}`}>{s.value}</p>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <SummaryMetricCard icon={ClipboardList} label={tr('pageUiTotalRecords')} value={stats.total} tone="neutral" />
+        <SummaryMetricCard icon={KeyRound} label={tr('pageUiInUse')} value={stats.active} tone="primary" />
+        <SummaryMetricCard icon={CheckCircle} label={tr('pageUiReturned')} value={stats.returned} tone="success" />
+        <SummaryMetricCard icon={Bike} label={tr('pageUiFreeVehicles')} value={stats.free} tone="success" />
       </div>
 
       {(assignments.length >= VEHICLES_QUERY_MAX_ROWS ||

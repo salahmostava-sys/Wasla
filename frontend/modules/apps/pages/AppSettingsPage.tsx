@@ -13,6 +13,7 @@ import { toast } from '@shared/components/ui/sonner';
 import { getErrorMessage } from '@services/serviceError';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { readablePlatformText } from '@shared/lib/colorContrast';
 
 const APP_SETTINGS_SKELETON_KEYS = ['sk-1', 'sk-2', 'sk-3'] as const;
 
@@ -176,7 +177,7 @@ export function AppSettingsPage() {
           >
             <div
               className="flex h-12 w-12 items-center justify-center rounded-lg text-lg font-bold"
-              style={{ backgroundColor: app.brand_color, color: app.text_color }}
+              style={{ backgroundColor: app.brand_color, color: readablePlatformText(app.brand_color, app.text_color) }}
             >
               {app.name.charAt(0)}
             </div>

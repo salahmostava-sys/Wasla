@@ -15,7 +15,7 @@ describe('advance filters', () => {
   beforeEach(async () => { await i18n.changeLanguage('ar'); });
 
   it.each([
-    ['ar', 'بحث بالاسم أو رقم الإقامة', 'عليه متبقي', 'الكل', /الديون المعدومة: 2 مندوب/],
+    ['ar', 'بحث بالاسم أو رقم الإقامة', 'عليه متبقي', 'الكل', /الديون المعدومة: مندوبَين/],
     ['en', 'Search by name or residency number', 'Has remaining debt', 'All', /Written-off debts: 2 riders/],
   ])('names the search and announces selected filters in %s', async (lang, searchLabel, debtLabel, allLabel, writtenOffLabel) => {
     await i18n.changeLanguage(lang);

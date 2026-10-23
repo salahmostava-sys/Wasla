@@ -107,7 +107,7 @@ export const BentoCard = React.forwardRef<HTMLDivElement, BentoCardProps>(
 
         {/* Graphic / Illustration Background / Foreground Slot */}
         {graphic && (
-          <div className="my-3 flex-1 flex items-center justify-center overflow-hidden transition-transform duration-500 group-hover:scale-105">
+          <div className="my-3 flex-1 flex items-center justify-center overflow-hidden">
             {graphic}
           </div>
         )}

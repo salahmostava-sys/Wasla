@@ -168,3 +168,18 @@ export function cityLabel(value: string | null | undefined, fallback = '•'): s
   return CITY_LABEL_MAP[normalized] ?? normalized;
 }
 
+/** The city as a reader of `language` expects it: «جدة» in Arabic, «Jeddah» in English. */
+export function localizedCityLabel(
+  value: string | null | undefined,
+  language: string | undefined,
+  fallback = '',
+): string {
+  const normalized = normalizeEmployeeCityValue(value);
+  if (!normalized) return fallback;
+  if (!language?.startsWith('en')) return CITY_LABEL_MAP[normalized] ?? normalized;
+  if (!CITY_LABEL_MAP[normalized]) return normalized;
+  return normalized
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}

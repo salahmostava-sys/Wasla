@@ -8,6 +8,7 @@ import { useAbscondedTierMonitor } from '@modules/employees/hooks/useAbscondedTi
 import { TierEditableTable } from '@modules/employees/components/tiers/TierEditableTable';
 import {
   AbscondedTierAlertDialog,
+  AbscondedTierPendingBanner,
   TierPageHeader,
   TierStats,
   TierToolbar,
@@ -49,6 +50,10 @@ const EmployeeTiers = () => {
   } = rowEditor;
 
   const {
+    pending: pendingAbsconded,
+    pendingCount: pendingAbscondedCount,
+    opening: openingAbscondedReview,
+    openReview: openAbscondedReview,
     alert: abscondedAlert,
     updating: updatingAbsconded,
     dismiss: dismissAbscondedAlert,
@@ -88,6 +93,14 @@ const EmployeeTiers = () => {
         onExport={exportTiersExcel}
         onPrint={printTiersTable}
       />
+      {pendingAbsconded && !abscondedAlert && (
+        <AbscondedTierPendingBanner
+          name={pendingAbsconded.name}
+          count={pendingAbscondedCount}
+          opening={openingAbscondedReview}
+          onReview={() => { void openAbscondedReview(); }}
+        />
+      )}
       <TierStats tiers={tiers} />
       <TierToolbar
         search={search}

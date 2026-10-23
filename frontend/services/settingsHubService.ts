@@ -267,6 +267,8 @@ export const settingsHubService = {
     if (error) throw toServiceError(error, 'settingsHubService.updateProfileByUserId');
   },
   updatePassword: (password: string) => authService.updatePassword(password),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    authService.changePassword(currentPassword, newPassword),
 
   getTradeRegisterForSettings: async (): Promise<TradeRegisterSettings | null> => {
     const { data, error } = await supabase.rpc('get_trade_register_for_settings' as never);

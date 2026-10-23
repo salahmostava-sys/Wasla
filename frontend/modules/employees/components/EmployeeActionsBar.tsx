@@ -97,7 +97,7 @@ export function EmployeeActionsBar({
     <>
       <TableToolbar ariaLabel={t('employeesToolbarLabel')} className="gap-2 px-0 py-0">
         <TableToolbarGroup className="w-full gap-2 lg:flex-nowrap">
-          <TableToolbarPrimary className="relative w-full sm:w-60 sm:min-w-56 sm:flex-none lg:w-72">
+          <TableToolbarPrimary className="relative w-full basis-full sm:basis-auto sm:w-60 sm:min-w-56 sm:flex-none lg:w-72">
             <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
               type="search"
@@ -105,7 +105,7 @@ export function EmployeeActionsBar({
               placeholder={t('searchEmployeePlaceholder')}
               value={colFilters.name ?? ''}
               onChange={e => setColFilter('name', e.target.value)}
-              className="h-11 w-full ps-9 pe-3 text-xs shadow-xs sm:h-9"
+              className="h-11 w-full ps-9 pe-3 text-sm sm:h-9"
             />
           </TableToolbarPrimary>
 
@@ -153,7 +153,7 @@ export function EmployeeActionsBar({
                   <Building2 size={14} aria-hidden /> {t('commercialRecords')}
                 </Button>
 
-                <Button size="sm" onClick={onAddEmployee} className="h-11 gap-1.5 text-xs font-bold bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 sm:h-9">
+                <Button size="sm" onClick={onAddEmployee} className="h-11 gap-1.5 text-xs sm:h-9">
                   <Plus size={14} aria-hidden /> {t('addEmployeeAction')}
                 </Button>
               </>

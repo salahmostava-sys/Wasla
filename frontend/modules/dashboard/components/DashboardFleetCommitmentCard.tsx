@@ -143,7 +143,7 @@ export function DashboardFleetCommitmentCard({
       </div>
 
       {/* 4 Core Commitment Indicators */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {/* 1. متوسط التواجد اليومي في الشارع */}
         <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
           <div className="flex items-center justify-between gap-1 text-xs mb-1">

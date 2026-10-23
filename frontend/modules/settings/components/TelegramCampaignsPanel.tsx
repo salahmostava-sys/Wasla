@@ -471,10 +471,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                         <tr>
                           <td colSpan={5} className="bg-muted/25 px-4 py-4">
                             {progressLoading ? (
-                              <div className="py-4 text-center text-muted-foreground">
-                                <Loader2 className="h-5 w-5 animate-spin mx-auto mb-1" />
-                                {tl('جارِ تحميل التقدّم...')}
-                              </div>
+                              <SkeletonPage label={tl('جارِ تحميل التقدّم...')} variant="section" className="p-0" />
                             ) : progressError ? (
                               <p role="alert" className="text-sm font-semibold text-destructive">{progressError}</p>
                             ) : progress ? (

@@ -77,7 +77,7 @@ export const AssignmentFormModal = ({
                 <div className="text-sm font-medium mb-1 block">
                   {tl('المركبة *{{value}}', { value: ' ' })}
                   <span className="text-xs text-muted-foreground font-normal ms-2">
-                    {tl('(المركبات الفاضية فقط — 0 متاحة)')}
+                    {tl('(المركبات المتاحة فقط — لا يوجد)')}
                   </span>
                 </div>
                 <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive flex items-center gap-2">
@@ -90,11 +90,11 @@ export const AssignmentFormModal = ({
                 <label id="vehicle-select-label" htmlFor="vehicle-select" className="text-sm font-medium mb-1 block">
                   {tl('المركبة *{{value}}', { value: ' ' })}
                   <span className="text-xs text-muted-foreground font-normal ms-2">
-                    {tl('(المركبات الفاضية فقط — {{freeVehiclesCount}} متاحة)', { freeVehiclesCount: freeVehicles.length })}
+                    {tl('(المركبات المتاحة فقط — {{freeVehiclesCount}})', { freeVehiclesCount: freeVehicles.length })}
                   </span>
                 </label>
                 <Select value={form.vehicle_id} onValueChange={v => setForm(p => ({ ...p, vehicle_id: v }))}>
-                  <SelectTrigger id="vehicle-select"><SelectValue placeholder={tl('اختر المركبة الفاضية')} /></SelectTrigger>
+                  <SelectTrigger id="vehicle-select"><SelectValue placeholder={tl('اختر مركبة متاحة')} /></SelectTrigger>
                   <SelectContent>
                     {freeVehicles.map(v => (
                       <SelectItem key={v.id} value={v.id}>

@@ -33,8 +33,8 @@ describe('table density contract', () => {
   });
 
   it('uses one compact operational height with explicit specialist exceptions', () => {
-    expect(styles).toContain('--table-header-height: 2.25rem');
-    expect(styles).toContain('--table-row-height: 2.25rem');
+    expect(styles).toContain('--table-header-height: 2.5rem');
+    expect(styles).toContain('--table-row-height: 2.5rem');
     expect(declarationValues('.ta-td', 'height')).toContain('var(--table-row-height)');
     expect(declarationValues('.data-table tbody td', 'height')).toContain(
       'var(--table-row-height)',
@@ -42,7 +42,7 @@ describe('table density contract', () => {
     expect(declarationValues('.dense-grid-table tbody td', 'height')).toContain(
       'var(--table-row-height)',
     );
-    expect(declarationValues('.employees-table .ta-td', 'height')).toContain('1.75rem');
+    expect(declarationValues('.employees-table .ta-td', 'height')).toContain('2.25rem');
     expect(declarationValues('.app-content-shell .salary-table td', 'height')).toContain(
       '2.625rem',
     );

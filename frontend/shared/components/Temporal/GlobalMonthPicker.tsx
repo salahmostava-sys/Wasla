@@ -36,11 +36,11 @@ const GlobalMonthPicker = () => {
 
   // Keep the desktop header dense while allowing 44px touch targets on mobile.
   const stepButtonClass =
-    'h-11 w-11 md:h-7 md:w-7 shrink-0 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center justify-center transition-colors';
+    'h-11 w-10 md:h-7 md:w-7 shrink-0 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center justify-center transition-colors';
 
   return (
     <div
-      className="inline-flex h-12 md:h-9 w-auto flex-none items-center gap-0.5 rounded-full border border-border/80 bg-card px-1 py-0.5 shadow-2xs transition-colors duration-150 hover:border-primary/40"
+      className="inline-flex h-11 md:h-9 w-auto flex-none items-center gap-0.5 rounded-lg border border-border bg-card px-0.5 transition-colors duration-150 hover:border-border-strong"
       title={t('selectedMonthIs', { month: longLabel })}
     >
       <Button
@@ -55,10 +55,10 @@ const GlobalMonthPicker = () => {
         <PrevIcon size={15} aria-hidden />
       </Button>
 
-      <div className="relative inline-flex min-h-11 md:min-h-7 flex-none items-center justify-center gap-1.5 rounded-full px-2 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
-        <Calendar size={14} className="hidden shrink-0 text-primary sm:block" aria-hidden />
+      <div className="relative inline-flex min-h-11 md:min-h-7 flex-none items-center justify-center gap-1.5 rounded-md px-1.5 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
+        <Calendar size={14} className="hidden shrink-0 text-muted-foreground sm:block" aria-hidden />
         <span
-          className="whitespace-nowrap text-sm font-bold text-foreground select-none tabular-nums"
+          className="whitespace-nowrap text-sm font-semibold text-foreground select-none tabular-nums"
           dir={isRTL ? 'rtl' : 'ltr'}
         >
           <span className="sm:hidden">{shortLabel}</span>

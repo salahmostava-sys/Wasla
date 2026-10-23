@@ -201,7 +201,7 @@ function renderDate(value: string | null, fallback = '—') {
   const date = new Date(value);
   return (
     <div>
-      <div>{format(date, 'yyyy/MM/dd')}</div>
+      <div>{format(date, 'yyyy-MM-dd')}</div>
       <div className="text-muted-foreground/60">{format(date, 'HH:mm')}</div>
     </div>
   );

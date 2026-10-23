@@ -365,7 +365,7 @@ export function SparePartsTab() {
   return (
     <div className="space-y-4">
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-card border border-border/60 rounded-xl p-3 text-center">
           <p className="text-xl font-bold font-mono tabular-nums text-foreground">{summary.total}</p>
           <p className="text-xs text-muted-foreground mt-0.5">{tl('إجمالي الأصناف')}</p>

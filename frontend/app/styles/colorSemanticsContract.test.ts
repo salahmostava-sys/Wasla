@@ -9,9 +9,12 @@ const styles = readApplicationStyles(path.dirname(stylesPath));
 const stylesheet = postcss.parse(styles, { from: stylesPath });
 
 describe('semantic color contract', () => {
-  it('uses black secondary text without overriding semantic utilities', () => {
-    expect(styles).toContain('--muted-foreground: 0 0% 0%');
-    expect(styles).toContain('--ds-on-surface-variant: #000000');
+  it('gives secondary text its own ink step without overriding semantic utilities', () => {
+    // Secondary copy is a distinct, lighter ink than primary copy — never the same
+    // value, and never pure black (DESIGN.md §2).
+    expect(styles).toContain('--muted-foreground: 219 16% 35%');
+    expect(styles).toContain('--ds-on-surface-variant: #4c5668');
+    expect(styles).not.toContain('--foreground: 0 0% 0%');
 
     stylesheet.walkRules((rule) => {
       if (rule.selector.includes('text-muted-foreground')) {

@@ -91,6 +91,23 @@ describe('contrast contract (WCAG 2.x)', () => {
     }
   });
 
+  it.each([
+    ['light', ':root'],
+    ['dark', '.dark'],
+  ] as const)('keeps %s primary and secondary ink at AA on cards and on the canvas', (_name, selector) => {
+    const theme = tokens(selector);
+    for (const ink of ['--foreground', '--muted-foreground']) {
+      expect(contrast(fromHsl(theme[ink]), fromHsl(theme['--card']))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(fromHsl(theme[ink]), fromHsl(theme['--background']))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps sidebar labels readable on the dark rail', () => {
+    for (const ink of ['--sidebar-foreground', '--sidebar-muted', '--sidebar-primary']) {
+      expect(contrast(fromHsl(light[ink]), fromHsl(light['--sidebar-background']))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('draws field borders at 3:1 or more against their surface in both themes (WCAG 1.4.11)', () => {
     expect(contrast(fromHsl(light['--input']), WHITE)).toBeGreaterThanOrEqual(3);
     expect(contrast(fromHex(light['--ds-field-border']), fromHex(light['--ds-field-bg']))).toBeGreaterThanOrEqual(3);

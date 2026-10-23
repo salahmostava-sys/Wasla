@@ -76,7 +76,19 @@ export function FinanceMonthlySummary({
 }
 
 export function financeBalanceAppearance(balance: number) {
-  if (balance >= 0)
+  // Nothing recorded (or income exactly equal to spending) is neither a profit
+  // nor a loss; calling an empty month «ربح» was misleading.
+  if (balance === 0)
+    return {
+      tone: 'info',
+      ring: 'ring-border',
+      background: 'bg-muted',
+      icon: 'text-muted-foreground',
+      prefix: '',
+      statusKey: 'pageUiBreakEven',
+      resultKey: 'pageUiBreakEvenResult',
+    };
+  if (balance > 0)
     return {
       tone: 'success',
       ring: 'ring-success/40',

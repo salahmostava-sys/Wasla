@@ -136,7 +136,7 @@ function buildMetricSectionHtml(params: {
 }
 
 export const FUEL_PRINT_CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap');
   @page {
     size: A4 landscape !important;
     margin: 6mm 8mm 8mm 8mm;
@@ -144,7 +144,7 @@ export const FUEL_PRINT_CSS = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%;
-    font-family: 'Tajawal', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     direction: rtl;
     color: #0F172A;
     background: #FFFFFF;

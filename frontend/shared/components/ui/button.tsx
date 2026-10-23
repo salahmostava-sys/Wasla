@@ -47,17 +47,18 @@ import { TOUCH_TARGET } from "@shared/components/ui/touch-target";
  * a router `Link`.
  */
 const buttonOverrides = cva(
-  `min-w-0 ${TOUCH_TARGET} text-sm font-bold leading-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
+  `min-w-0 ${TOUCH_TARGET} text-sm font-semibold leading-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
   {
     variants: {
       variant: {
         default: "",
         destructive: "",
-        // The app's "outline" is a filled, field-coloured button that happens to
-        // have a border — not HeroUI's transparent bordered one. Hence the surface,
-        // plus `border` to walk HeroUI's `border-medium` (2px) back to 1px.
+        // The app's "outline" is a white button with a light hairline — not HeroUI's
+        // transparent 2px bordered one, and not the darker field outline: a button is
+        // identified by its label, so it does not need the 3:1 edge an empty input does.
+        // `border` walks HeroUI's `border-medium` (2px) back to 1px.
         outline:
-          "border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] text-foreground hover:bg-accent hover:text-accent-foreground",
+          "border border-border-strong bg-card text-foreground hover:bg-muted hover:border-[var(--ds-border-strong)]",
         secondary: "",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",

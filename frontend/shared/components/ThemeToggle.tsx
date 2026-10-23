@@ -24,9 +24,9 @@ export function ThemeToggle({ className }: Readonly<ThemeToggleProps>) {
       variant="ghost"
       size="icon"
       className={cn(
-        'relative h-11 w-11 flex items-center justify-center rounded-full',
-        'border border-border/60 bg-card/80 text-muted-foreground',
-        'hover:bg-muted transition-colors flex-shrink-0 overflow-hidden',
+        'relative h-11 w-11 md:h-9 md:w-9 flex items-center justify-center rounded-lg',
+        'bg-transparent text-muted-foreground',
+        'hover:bg-muted hover:text-foreground transition-colors flex-shrink-0 overflow-hidden',
         className
       )}
       title={isDark ? t('lightMode') : t('darkMode')}

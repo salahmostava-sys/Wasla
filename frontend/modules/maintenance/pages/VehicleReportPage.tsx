@@ -220,8 +220,8 @@ const VehicleReportPage = () => {
     const totalCost = maintenanceCost + fuelCost;
 
     const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
-    body { font-family: 'Tajawal', 'IBM Plex Sans Arabic', sans-serif; padding: 20px; color: #061735; background:#fff; margin:0; }
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap');
+    body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 20px; color: #061735; background:#fff; margin:0; }
     .company { text-align:center; font-size:22px; font-weight:bold; margin-bottom:4px; }
     h1 { text-align:center; font-size:17px; margin:0 0 4px; }
     .meta { text-align:center; font-size:12px; color:#061735; margin-bottom:20px; }
@@ -311,7 +311,7 @@ const VehicleReportPage = () => {
 
   function renderReportLoadingMetrics() {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {['vehicles', 'motorcycles', 'cars', 'maintenance', 'fuel', 'documents'].map((key) => (
           <Skeleton key={key} className="h-20 rounded-lg" />
         ))}
@@ -368,7 +368,7 @@ const VehicleReportPage = () => {
 
   function renderReportMetrics() {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <SummaryMetricCard
           icon={Car}
           label={tr('pageUiTotalVehicles')}

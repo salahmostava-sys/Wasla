@@ -10,6 +10,8 @@ import type { AppData, AppFormValues, CustomColumn } from '@modules/apps/types';
 import { getContrastText } from '@shared/hooks/useAppColors';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { contrastRatio, MIN_TEXT_CONTRAST } from '@shared/lib/colorContrast';
+import { tl } from '@app/i18n/literals';
 
 interface AppModalProps {
   app?: AppData | null;
@@ -152,6 +154,15 @@ export const AppModal = ({ app, saving, onClose, onSave }: Readonly<AppModalProp
             >
               {form.name || t('applicationNamePreview')}
             </div>
+            {(() => {
+              const ratio = contrastRatio(form.brand_color, form.text_color);
+              if (ratio === null || ratio >= MIN_TEXT_CONTRAST) return null;
+              return (
+                <p role="status" className="mt-1.5 text-xs font-medium text-warning">
+                  {tl('التباين بين اللونين ضعيف ({{ratio}}:1)، فسيُعرض النص بالأسود أو الأبيض بدلاً من اللون المختار.', { ratio: ratio.toFixed(1) })}
+                </p>
+              );
+            })()}
           </div>
 
           <div className="mt-2 border-t border-border pt-4">

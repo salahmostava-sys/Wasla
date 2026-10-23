@@ -36,7 +36,7 @@ export function PresenceAvatars({ users, maxVisible = 5, isAdmin = false }: Read
           <div
             key={u.userId}
             title={title}
-            className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-card text-xs font-bold text-white shadow-sm transition-transform hover:scale-110 hover:z-10"
+            className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-card text-xs font-bold text-white shadow-sm hover:z-10"
             style={{ backgroundColor: u.color }}
           >
             {u.name.charAt(0)}

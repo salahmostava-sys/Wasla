@@ -14,15 +14,15 @@ describe('MotorcycleInventorySummary', () => {
     }} />);
 
     expect(screen.getByRole('region', { name: 'ملخص مخزون المركبات' })).toBeInTheDocument();
-    expect(screen.getByText('إجمالي المركبات').nextElementSibling).toHaveTextContent('21');
-    expect(screen.getByText('في الصيانة').nextElementSibling).toHaveTextContent('3');
-    expect(screen.getAllByText(/^\d+$/).every((number) => number.classList.contains('font-mono'))).toBe(true);
+    expect(screen.getByText('إجمالي المركبات').closest('[data-summary-tone]')).toHaveTextContent('21');
+    expect(screen.getByText('في الصيانة').closest('[data-summary-tone]')).toHaveTextContent('3');
+    expect(screen.getAllByText(/^\d+$/).every((number) => number.classList.contains('kpi-value'))).toBe(true);
   });
 
-  it('collapses to a single column on small screens', () => {
+  it('keeps two figures per row on small screens', () => {
     const { container } = render(<MotorcycleInventorySummary summary={{ total: 1, active: 1, maintenance: 0, breakdown: 0, rental: 0, ended: 0 }} />);
     const grid = container.querySelector('.grid') as HTMLElement;
-    expect(grid.className).toContain('grid-cols-1');
-    expect(grid.className.split(' ')).not.toContain('grid-cols-2');
+    expect(grid.className.split(' ')).toContain('grid-cols-2');
+    expect(grid.className.split(' ')).not.toContain('grid-cols-1');
   });
 });

@@ -163,6 +163,15 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
   // named by the label whose id is `${id}-label` (set by the shared Label).
   const labelledBy = triggerRest["aria-labelledby"]
     ?? (!triggerRest["aria-label"] && triggerRest.id ? `${triggerRest.id}-label` : undefined);
+  // Last resort for a trigger nobody named (no id, no aria-label): describe it by its
+  // placeholder or its current option. Without any name HeroUI logs an accessibility
+  // warning on every render — dozens per page on the salary table.
+  const selectedItem = items.find((item) => item.value === (value ?? defaultValue));
+  const fallbackLabel = triggerRest["aria-label"] || labelledBy
+    ? undefined
+    : (typeof placeholder === "string" && placeholder.trim())
+      || (selectedItem ? (selectedItem.textValue ?? textFromNode(selectedItem.children)) : undefined)
+      || undefined;
 
   return (
     <HeroSelect
@@ -198,6 +207,7 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
         popoverContent: cn("min-w-[8rem] rounded-md border bg-popover p-1 text-popover-foreground", content?.className),
       }}
       {...triggerRest}
+      aria-label={triggerRest["aria-label"] ?? fallbackLabel}
       aria-labelledby={labelledBy}
     >
       {items.map((item) => (

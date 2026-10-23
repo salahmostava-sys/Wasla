@@ -38,16 +38,16 @@ function SummaryCard({
       variant="ghost"
       type="button"
       data-summary-tone={tone}
-      className={`summary-tone-card high-end-kpi-card before:hidden h-auto min-h-[112px] min-w-0 p-4 text-start w-full cursor-pointer flex flex-col items-stretch justify-between gap-3 whitespace-normal bg-card ${className} ${selected ? selectedClassName : idleClassName}`}
+      className={`summary-tone-card high-end-kpi-card before:hidden h-auto min-w-0 p-3 sm:p-4 text-start w-full cursor-pointer flex flex-col items-stretch justify-between gap-3 whitespace-normal bg-card ${className} ${selected ? selectedClassName : idleClassName}`}
       onClick={onClick}
       aria-pressed={selected}
     >
       <div className="flex items-center justify-between gap-2 w-full">
-        <span className="min-w-0 text-sm font-bold leading-relaxed text-foreground">{title}</span>
+        <span className="min-w-0 text-sm font-medium leading-snug text-muted-foreground">{title}</span>
         <div className={`shrink-0 p-1.5 rounded-xl ${iconClassName}`}>{icon}</div>
       </div>
       <div>
-        <p className={cn('text-2xl font-extrabold font-mono tabular-nums break-words leading-tight', valueClassName)}>{value}</p>
+        <p className={cn('kpi-value text-2xl break-words', valueClassName)}>{value}</p>
         <p className="mt-1 text-xs font-medium leading-relaxed text-muted-foreground">{hint}</p>
       </div>
     </Button>
@@ -143,7 +143,7 @@ export function AlertsSummaryCards({
   const costCardSelected = typeFilter === residencyCostCard.filterType;
 
   return (
-    <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5" aria-label={t('alertsSummaryLabel')}>
+    <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label={t('alertsSummaryLabel')}>
       {ATTENTION_CARDS.map((card) => (
         <SummaryCard
           key={card.filter}
@@ -177,7 +177,7 @@ export function AlertsSummaryCards({
         iconClassName="bg-primary/10 text-primary border border-primary/20"
         selectedClassName="border-primary ring-2 ring-primary/20 bg-card shadow-md"
         idleClassName="border-border/80 hover:border-primary/50 bg-card"
-        className="sm:col-span-2 xl:col-span-1"
+        className="col-span-2 xl:col-span-1"
         selected={costCardSelected}
         onClick={() => onTypeFilterToggle(residencyCostCard.filterType)}
       />

@@ -11,6 +11,7 @@ import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService'
 import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
 import type { SalaryRowOperation } from '../hooks/useSalaryPersistence';
 import { useTl } from '@app/i18n/literals';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 
 interface SalaryCardsViewProps {
   loadingData: boolean;
@@ -57,9 +58,12 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
         </div>
       )}
       {!loadingData && filtered.length === 0 && (
-        <div className="h-48 flex items-center justify-center text-muted-foreground rounded-xl border border-border/50">
-          {tl('لا يوجد موظفون لهذا الشهر')}
-        </div>
+        <TableStatusPanel
+          status="empty"
+          title={tl('لا يوجد موظفون لهذا الشهر')}
+          description={tl('غيّر البحث أو الفلاتر، أو اختر شهراً آخر.')}
+          className="rounded-xl border border-border/50"
+        />
       )}
       {!loadingData && filtered.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">

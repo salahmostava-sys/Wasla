@@ -229,7 +229,7 @@ const AppSidebar = () => {
       {/* Backdrop — mobile only. See MOBILE_DRAWER_Z for why this level and no other. */}
       {isOpen && (
         <div
-          className={cn('fixed inset-0 bg-black/45 lg:hidden', MOBILE_DRAWER_Z)}
+          className={cn('fixed inset-0 bg-secondary/55 lg:hidden', MOBILE_DRAWER_Z)}
           onClick={close}
           aria-hidden="true"
         />
@@ -246,34 +246,29 @@ const AppSidebar = () => {
           'fixed top-0 h-dvh flex flex-col',
           MOBILE_DRAWER_Z,
           DESKTOP_RAIL_Z,
-          'transition-[transform,width] duration-300 ease-in-out',
+          'transition-transform duration-200 ease-out',
           // The drawer is sized for the viewport on mobile; the 64/260px rail is a
           // desktop concern, so both widths are lg:-scoped.
           'w-[min(86vw,320px)]',
-          collapsed ? 'lg:w-[64px]' : 'lg:w-[260px]',
+          collapsed ? 'lg:w-[64px]' : 'lg:w-[248px]',
           mobileTranslateClass,
           isRTL ? 'right-0' : 'left-0',
           'lg:translate-x-0',
         )}
-        style={{
-          background: 'hsl(var(--sidebar-background))',
-          boxShadow: 'none',
-          borderInlineStart: isRTL ? '6px solid hsl(var(--sidebar-border))' : undefined,
-          borderInlineEnd: isRTL ? undefined : '6px solid hsl(var(--sidebar-border))',
-        }}
+        style={{ background: 'hsl(var(--sidebar-background))', colorScheme: 'dark' }}
       >
 
         {/* ── Logo / Brand ───────────────────────────────────── */}
         <div className={cn(
-          'h-[62px] flex items-center justify-between flex-shrink-0',
-          collapsed ? 'px-3 justify-center' : 'px-5',
+          'h-16 flex items-center justify-between flex-shrink-0',
+          collapsed ? 'px-3 justify-center' : 'ps-4 pe-3',
         )}>
           <Link to="/" onClick={close} className="flex items-center gap-3 min-w-0">
             <SidebarLogo logoSrc={brandLogoSrc(settings?.logo_url, settings?.updated_at)} />
             {!collapsed && (
               <div className="min-w-0">
                 <span
-                  className="text-sm font-bold leading-tight block truncate text-sidebar-foreground"
+                  className="text-sm font-semibold leading-tight block truncate text-white"
                 >
                   {projectName || tl('شركة مهمة التوصيل')}
                 </span>
@@ -289,7 +284,7 @@ const AppSidebar = () => {
             <Button type="button" variant="ghost" size="icon"
               onClick={close}
               aria-label={t('close')}
-              className="lg:hidden h-11 w-11 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              className="lg:hidden h-11 w-11 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-white"
             >
               <X size={15} />
             </Button>
@@ -302,7 +297,7 @@ const AppSidebar = () => {
           aria-label={t('mainNavigation')}
           // overscroll-contain stops a flick past the end of the nav from scrolling the
           // page underneath the open drawer.
-          className={cn('flex-1 overflow-y-auto overscroll-contain py-2.5 space-y-0.5 custom-sidebar-scroll', collapsed ? 'px-2' : 'px-3')}
+          className={cn('flex-1 overflow-y-auto overscroll-contain pt-1 pb-4 custom-sidebar-scroll', collapsed ? 'px-2' : 'px-3')}
         >
 
           {navGroups.map((group, groupIdx) => {
@@ -340,14 +335,13 @@ const AppSidebar = () => {
 
         {/* ── Collapse toggle — desktop only ────────────────── */}
         <div
-          className="hidden lg:flex px-3 py-2.5 flex-shrink-0 justify-end"
-          style={{ borderTop: '1px solid hsl(var(--sidebar-border))' }}
+          className={cn('hidden lg:flex px-3 py-2 flex-shrink-0 border-t border-sidebar-border', collapsed ? 'justify-center' : 'justify-end')}
         >
           <Button type="button" variant="ghost" size="icon"
             onClick={toggleCollapse}
             title={collapsed ? t('expandSidebar') : t('collapseSidebar')}
             aria-label={collapsed ? t('expandSidebar') : t('collapseSidebar')}
-            className="w-11 h-11 rounded-lg flex items-center justify-center transition-colors text-sidebar-primary hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            className="w-10 h-10 rounded-lg flex items-center justify-center transition-colors text-sidebar-muted hover:bg-sidebar-accent hover:text-white"
           >
             <CollapseChevronIcon size={16} />
           </Button>

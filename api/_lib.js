@@ -10,6 +10,13 @@ const { createHash } = require('node:crypto');
 const { createRequestGuard } = require('./_requestGuard');
 const { getRequestBodyLimit } = require('./_requestBodyLimits');
 const { createSharedPermits } = require('./_sharedPermits');
+const {
+  ALLOWED_REQUEST_HEADERS,
+  EXPOSED_RESPONSE_HEADERS,
+  buildAllowedOrigins,
+  evaluateOrigin,
+  isProductionEnv,
+} = require('./_originPolicy');
 
 const cleanEnv = (value) => {
   if (value == null || String(value).trim() === '') return undefined;
@@ -79,6 +86,14 @@ async function requireAuth(req, res) {
   }
   const callerClient = getCallerClient(authHeader);
   const { data: { user }, error } = await callerClient.auth.getUser();
+  if (error && isAuthServiceUnavailable(error)) {
+    // The token could not be checked (network failure, timeout, Auth 5xx). That
+    // says nothing about the caller's session, so answering 401 would make the
+    // browser treat a healthy session as dead. Report it as a retryable outage.
+    logError('Token verification unavailable', { error: error.message, status: error.status });
+    res.status(503).json({ error: 'Authentication service temporarily unavailable' });
+    return null;
+  }
   if (error || !user) {
     res.status(401).json({ error: 'Not authenticated' });
     return null;
@@ -103,6 +118,14 @@ async function requireAuth(req, res) {
     return null;
   }
   return { user, callerClient };
+}
+
+/** A failure to reach or run Supabase Auth — as opposed to Auth rejecting the token. */
+function isAuthServiceUnavailable(error) {
+  if (!error) return false;
+  if (error.name === 'AuthRetryableFetchError') return true;
+  const status = Number(error.status);
+  return !status || status >= 500;
 }
 
 function getDataGatewayHeaders() {
@@ -170,56 +193,21 @@ async function requireRole(req, res, allowedRoles) {
   return auth;
 }
 
-const toOrigin = (value, defaultProtocol = 'https:') => {
-  const cleaned = cleanEnv(value);
-  if (!cleaned) return undefined;
-  try {
-    const candidate = cleaned.includes('://') ? cleaned : `${defaultProtocol}//${cleaned}`;
-    return new URL(candidate).origin;
-  } catch (error) {
-    if (!(error instanceof TypeError)) throw error;
-    return undefined;
-  }
-};
-
-const ALLOWED_ORIGINS = new Set([
-  ...(process.env.ALLOWED_ORIGINS || '') // NOSONAR
-    .split(',')
-    .map((value) => toOrigin(value))
-    .filter(Boolean),
-  // Vercel exposes these hostnames without a protocol. Including them keeps
-  // same-project production and preview deployments working without duplicating
-  // generated domains in ALLOWED_ORIGINS.
-  toOrigin(process.env.VERCEL_URL),
-  toOrigin(process.env.VERCEL_BRANCH_URL),
-  toOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL),
-].filter(Boolean));
-
-const IS_PRODUCTION =
-  process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
-
-function getRequestOrigin(req) {
-  const forwardedProtocol = String(req.headers?.['x-forwarded-proto'] || '')
-    .split(',')[0]
-    .trim();
-  const protocol = forwardedProtocol || (IS_PRODUCTION ? 'https:' : 'http:');
-  const normalizedProtocol = protocol.endsWith(':') ? protocol : `${protocol}:`;
-  return toOrigin(req.headers?.host, normalizedProtocol);
-}
+// The origin rule itself lives in _originPolicy.js, shared with the Express dev
+// server so the two cannot drift apart again. This file only enforces it.
+const ALLOWED_ORIGINS = buildAllowedOrigins(process.env);
+const IS_PRODUCTION = isProductionEnv(process.env);
 
 const logError = (msg, meta = {}) => console.error(JSON.stringify({ level: 'error', message: msg, ...meta, ts: new Date().toISOString() }));
 
 function setCors(req, res) {
-  const rawOrigin = req.headers?.origin;
-  const origin = toOrigin(rawOrigin);
-  const requestOrigin = getRequestOrigin(req);
-  const isSameOrigin = Boolean(origin && requestOrigin === origin);
+  const { decision, origin } = evaluateOrigin(req, { allowedOrigins: ALLOWED_ORIGINS, isProduction: IS_PRODUCTION });
 
   // Express refuses to boot in production without ALLOWED_ORIGINS
   // (server/index.js). Vercel functions never run that check — they import this
   // module directly. A verifiable same-origin request remains safe even when
   // the optional cross-origin allowlist is empty.
-  if (IS_PRODUCTION && ALLOWED_ORIGINS.size === 0 && !isSameOrigin) {
+  if (decision === 'misconfigured') {
     logError('ALLOWED_ORIGINS is not configured in production — refusing the request', {
       path: req.url,
     });
@@ -227,19 +215,19 @@ function setCors(req, res) {
     return false;
   }
 
-  if (rawOrigin && (!origin || (!isSameOrigin && !ALLOWED_ORIGINS.has(origin)))) {
+  if (decision === 'reject') {
     // Reject browser requests from unlisted origins. Authorization remains the
     // security boundary for non-browser clients, which can spoof Origin.
     res.status(403).json({ error: 'CORS: origin not permitted' });
     return false; // signal to ensurePostRequest to stop processing
   }
-  if (origin) {
+  if (decision === 'allow') {
     res.setHeader('Access-Control-Allow-Origin', origin); // NOSONAR
     res.setHeader('Vary', 'Origin');
   }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-  res.setHeader('Access-Control-Expose-Headers', 'X-Request-ID');
+  res.setHeader('Access-Control-Allow-Headers', ALLOWED_REQUEST_HEADERS.join(', '));
+  res.setHeader('Access-Control-Expose-Headers', EXPOSED_RESPONSE_HEADERS.join(', '));
   return true;
 }
 
@@ -269,7 +257,7 @@ const logInfo = (msg, meta = {}) => console.log(JSON.stringify({ level: 'info', 
 module.exports = {
   getCallerClient, getAdminClient, requireAuth, requireRole, setCors,
   ensurePostRequest, getErrorMessage,
-  isUuid, isValidMonth, VALID_ROLES, logError, logInfo,
+  isUuid, isValidMonth, VALID_ROLES, logError, logInfo, isAuthServiceUnavailable,
   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
   enforceEarlyRequest, getDataGatewayHeaders, ensureDataGatewayReady,
   GROQ_API_KEY: process.env.GROQ_API_KEY,

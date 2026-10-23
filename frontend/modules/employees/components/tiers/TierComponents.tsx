@@ -5,6 +5,7 @@ import { Button } from '@shared/components/ui/button';
 import { Check, ChevronsUpDown, ChevronUp, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AppRow, Employee, SortDir } from '@modules/employees/types/tier.types';
+import { readablePlatformText } from '@shared/lib/colorContrast';
 
 
 export const AppMultiSelect = ({
@@ -24,7 +25,7 @@ export const AppMultiSelect = ({
             ? <span className="text-xs text-muted-foreground">{t('communicationsSelectPlatforms')}</span>
             : chosen.map(a => (
               <span key={a.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-semibold"
-                style={{ background: a.brand_color, color: a.text_color }}>
+                style={{ background: a.brand_color, color: readablePlatformText(a.brand_color, a.text_color) }}>
                 {a.name}
               </span>
             ))}

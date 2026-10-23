@@ -34,7 +34,7 @@ export function AppSidebarTrigger({ className }: Readonly<{ className?: string }
         // 44px: the drawer is a touch-first control and this is the minimum comfortable
         // target. `rounded-xl` and the border match the theme/language buttons it sits
         // beside, so the header's icon buttons read as one set.
-        'h-11 w-11 flex items-center justify-center rounded-xl border border-border/60 bg-card/80 flex-shrink-0',
+        'h-11 w-11 flex items-center justify-center rounded-lg bg-transparent hover:bg-muted flex-shrink-0',
         'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         className,
       )}

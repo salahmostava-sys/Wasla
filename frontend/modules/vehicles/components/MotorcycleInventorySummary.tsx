@@ -24,15 +24,15 @@ const statusMetrics: Array<{
   { key: 'ended', label: 'pageUiEndedFeminine', icon: CircleStop, tone: 'neutral' },
 ];
 
-export function MotorcycleInventorySummary({ summary }: Readonly<{ summary: MotorcycleSummary }>) {
+export function MotorcycleInventorySummary({ summary, loading = false }: Readonly<{ summary: MotorcycleSummary; loading?: boolean }>) {
   const { t } = useTranslation();
   return (
     <section aria-labelledby="motorcycle-inventory-summary">
       <h2 id="motorcycle-inventory-summary" className="sr-only">{t('pageUiInventorySummary')}</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <SummaryMetricCard icon={Bike} label={t('pageUiTotalVehicles')} value={summary.total} tone="primary" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <SummaryMetricCard icon={Bike} label={t('pageUiTotalVehicles')} value={summary.total} tone="primary" loading={loading} />
         {statusMetrics.map(({ key, label, icon, tone }) => (
-          <SummaryMetricCard key={key} icon={icon} label={t(label)} value={summary[key]} tone={tone} />
+          <SummaryMetricCard key={key} icon={icon} label={t(label)} value={summary[key]} tone={tone} loading={loading} />
         ))}
       </div>
     </section>

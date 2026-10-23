@@ -7,7 +7,7 @@ import { cityLabel } from '@modules/employees/lib/employeeCity';
 import { useTranslation } from 'react-i18next';
 
 const CityBadge = ({ city }: { city?: string | null }) => {
-  if (!city) return <span className="text-muted-foreground/40">•</span>;
+  if (!city) return <span className="text-muted-foreground/60">•</span>;
   return (
     <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-muted text-muted-foreground">
       {cityLabel(city, city)}
@@ -17,7 +17,7 @@ const CityBadge = ({ city }: { city?: string | null }) => {
 
 export const CityBadges = ({ cities, city }: { cities?: string[] | null; city?: string | null }) => {
   const values = getEmployeeCities({ cities, city });
-  if (values.length === 0) return <span className="text-muted-foreground/40">•</span>;
+  if (values.length === 0) return <span className="text-muted-foreground/60">•</span>;
   return (
     <div className="flex flex-wrap justify-center gap-1">
       {values.map((value) => (
@@ -29,7 +29,7 @@ export const CityBadges = ({ cities, city }: { cities?: string[] | null; city?: 
 
 export const LicenseBadge = ({ status }: { status?: string | null }) => {
   const { t } = useTranslation();
-  if (!status) return <span className="text-muted-foreground/40">•</span>;
+  if (!status) return <span className="text-muted-foreground/60">•</span>;
   const map: Record<string, { label: string; cls: string }> = {
     has_license: { label: t('hasLicense'), cls: 'badge-success' },
     no_license: { label: t('noLicense'), cls: 'badge-urgent' },
@@ -41,7 +41,7 @@ export const LicenseBadge = ({ status }: { status?: string | null }) => {
 
 export const SponsorBadge = ({ status }: { status?: string | null }) => {
   const { t } = useTranslation();
-  if (!status) return <span className="text-muted-foreground/40">•</span>;
+  if (!status) return <span className="text-muted-foreground/60">•</span>;
   const map: Record<string, { label: string; cls: string }> = {
     sponsored: { label: t('sponsored'), cls: 'badge-info' },
     not_sponsored: {
@@ -57,12 +57,12 @@ export const SponsorBadge = ({ status }: { status?: string | null }) => {
 
 export const StatusBadge = ({ status }: { status?: string | null }) => {
   const { t } = useTranslation();
-  if (!status) return <span className="text-muted-foreground/40">•</span>;
+  if (!status) return <span className="text-muted-foreground/60">•</span>;
   if (status === 'active') return <span className="badge-success">{t('active')}</span>;
   if (status === 'inactive') return <span className="badge-warning">{t('inactive')}</span>;
   if (status === 'ended')
     return <span className="bg-muted text-muted-foreground text-xs font-medium px-2.5 py-0.5 rounded-full">{t('ended')}</span>;
-  return <span className="text-muted-foreground/40">{status || '•'}</span>;
+  return <span className="text-muted-foreground/60">{status || '•'}</span>;
 };
 
 export const EmployeeAvatar = ({ path, name }: { path?: string | null; name: string }) => {

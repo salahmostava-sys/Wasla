@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { employeeTierService } from '@services/employeeTierService';
 import { useToast } from '@shared/hooks/use-toast';
 import { logError } from '@shared/lib/logger';
@@ -57,33 +57,60 @@ export function useAbscondedTierMonitor({
 }: Readonly<UseAbscondedTierMonitorOptions>) {
   const { toast } = useToast();
   const { t } = useTranslation();
-  const processedEmployeeIds = useRef(new Set<string>());
+  // Riders whose review was handled or postponed in this visit. The review used to
+  // open by itself on every page load, putting a red "confirm" button in front of
+  // anyone who simply opened the page; now it waits for an explicit click.
+  const [handledEmployeeIds, setHandledEmployeeIds] = useState<ReadonlySet<string>>(() => new Set());
   const [alert, setAlert] = useState<AbscondedTierAlert | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const activeRef = useRef(true);
 
   useEffect(() => {
-    const candidate = findAbscondedTierAlertCandidate(tiers, employees, processedEmployeeIds.current);
-    if (!candidate) return;
-    processedEmployeeIds.current.add(candidate.employeeId);
-    let active = true;
+    activeRef.current = true;
+    return () => { activeRef.current = false; };
+  }, []);
 
-    const loadVehiclePlate = async () => {
-      let vehiclePlate = t('communicationsVehicleNotRecorded');
-      try {
-        const assignments = await employeeTierService.getActiveAssignmentWithVehicleByEmployee(candidate.employeeId);
-        const firstAssignment = assignments?.[0] as { vehicles?: { plate_number?: string | null } } | undefined;
-        vehiclePlate = firstAssignment?.vehicles?.plate_number || vehiclePlate;
-      } catch (error: unknown) {
-        logError('[EmployeeTiers] failed to load absconded employee vehicle', error);
-      }
-      if (active) setAlert({ ...candidate, vehiclePlate });
-    };
+  const pending = useMemo(
+    () => findAbscondedTierAlertCandidate(tiers, employees, handledEmployeeIds),
+    [employees, handledEmployeeIds, tiers],
+  );
 
-    void loadVehiclePlate();
-    return () => { active = false; };
-  }, [employees, t, tiers]);
+  const pendingCount = useMemo(() => {
+    let count = 0;
+    let handled: ReadonlySet<string> = handledEmployeeIds;
+    for (;;) {
+      const next = findAbscondedTierAlertCandidate(tiers, employees, handled);
+      if (!next) return count;
+      count += 1;
+      handled = new Set([...handled, next.employeeId]);
+    }
+  }, [employees, handledEmployeeIds, tiers]);
 
-  const dismiss = () => setAlert(null);
+  const markHandled = (employeeId: string) => {
+    setHandledEmployeeIds((previous) => new Set([...previous, employeeId]));
+  };
+
+  const openReview = async () => {
+    if (!pending || opening) return;
+    setOpening(true);
+    let vehiclePlate = t('communicationsVehicleNotRecorded');
+    try {
+      const assignments = await employeeTierService.getActiveAssignmentWithVehicleByEmployee(pending.employeeId);
+      const firstAssignment = assignments?.[0] as { vehicles?: { plate_number?: string | null } } | undefined;
+      vehiclePlate = firstAssignment?.vehicles?.plate_number || vehiclePlate;
+    } catch (error: unknown) {
+      logError('[EmployeeTiers] failed to load absconded employee vehicle', error);
+    } finally {
+      if (activeRef.current) setOpening(false);
+    }
+    if (activeRef.current) setAlert({ ...pending, vehiclePlate });
+  };
+
+  const dismiss = () => {
+    if (alert) markHandled(alert.employeeId);
+    setAlert(null);
+  };
 
   const confirm = async () => {
     if (!alert) return;
@@ -111,5 +138,5 @@ export function useAbscondedTierMonitor({
     }
   };
 
-  return { alert, updating, dismiss, confirm };
+  return { pending, pendingCount, opening, openReview, alert, updating, dismiss, confirm };
 }

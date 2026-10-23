@@ -14,7 +14,7 @@ export function FuelMonthlyStats(props: Readonly<{ totalKm: number; totalFuel: n
   if (pageTab === 'fuel') {
     const avgFuelPerOrder = totalOrders > 0 ? (totalFuel / totalOrders) : 0;
     return (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <SummaryMetricCard tone="warning" icon={Fuel} label={t('fuelTotalCost')} value={formatCurrency(totalFuel)} description={t('fuelThisMonth')} />
         <SummaryMetricCard tone="info" icon={DollarSign} label={t('fuelAvgPerOrder')} value={avgFuelPerOrder > 0 ? formatCurrency(avgFuelPerOrder) : '—'} description={t('fuelPerOrderUnitShort')} />
         {ordersCard(t('fuelRecordedOrders'))}
@@ -25,7 +25,7 @@ export function FuelMonthlyStats(props: Readonly<{ totalKm: number; totalFuel: n
   if (pageTab === 'km') {
     const avgKmPerOrder = totalOrders > 0 ? (totalKm / totalOrders) : 0;
     return (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <SummaryMetricCard icon={TrendingUp} label={t('fuelTotalKm')} value={totalKm.toLocaleString('en-US')} description={t('fuelTotalKmDesc')} />
         <SummaryMetricCard tone="info" icon={TrendingUp} label={t('fuelAvgKmPerOrder')} value={avgKmPerOrder > 0 ? t('fuelKmAmount', { value: avgKmPerOrder.toFixed(2) }) : '—'} description={t('fuelKmPerOrderUnit')} />
         {ordersCard(t('fuelRecordedOrders'))}
@@ -34,7 +34,7 @@ export function FuelMonthlyStats(props: Readonly<{ totalKm: number; totalFuel: n
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <SummaryMetricCard icon={TrendingUp} label={t('fuelTotalKm')} value={totalKm.toLocaleString('en-US')} description={t('fuelTotalKmDesc')} />
       <SummaryMetricCard tone="warning" icon={Fuel} label={t('fuelTotalCost')} value={formatCurrency(totalFuel)} description={t('fuelThisMonth')} />
       <SummaryMetricCard tone="info" icon={DollarSign} label={t('fuelAvgCostPerKm')} value={avgCostPerKm > 0 ? formatCurrency(avgCostPerKm) : '—'} description={t('fuelPerKmUnit')} />

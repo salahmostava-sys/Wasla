@@ -6,7 +6,7 @@ import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { MobileSidebarProvider } from '@app/providers/MobileSidebarContext';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { ThemeToggle } from '@shared/components/ThemeToggle';
 import { LanguageToggle } from '@shared/components/LanguageToggle';
 import NotificationCenter from '@shared/components/NotificationCenter';
@@ -26,7 +26,7 @@ interface AppLayoutProps {
 
 const SIDEBAR_WIDTH_CLASS = 'lg:mr-[var(--app-sidebar-width)]';
 const SIDEBAR_WIDTH_CLASS_LTR = 'lg:ml-[var(--app-sidebar-width)]';
-const SIDEBAR_WIDTH_EXPANDED = '260px';
+const SIDEBAR_WIDTH_EXPANDED = '248px';
 const SIDEBAR_WIDTH_COLLAPSED = '64px';
 
 const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
@@ -35,14 +35,13 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
   const { t } = useTranslation();
   const location = useLocation();
   const sidebarCollapsed = useSidebarCollapsed();
-  const { pageKey, pageTitle, isDashboardRoute } = useAppRouteFrame(
+  const { pageKey } = useAppRouteFrame(
     location.pathname,
     lang,
     projectName,
     t('dashboard'),
   );
 
-  const Sep = isRTL ? ChevronLeft : ChevronRight;
   const sidebarOffsetCls = isRTL ? SIDEBAR_WIDTH_CLASS : SIDEBAR_WIDTH_CLASS_LTR;
   const sidebarWidth = sidebarCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED;
 
@@ -60,7 +59,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
       </ErrorBoundary>
 
       <main className={cn(
-        'flex flex-col transition-[margin,padding,width] duration-300',
+        'flex flex-col',
         // h-dvh, not h-screen — the same correction the sidebar already carries. On mobile
         // browsers `100vh` measures past the address bar, so the last rows of every page
         // sat under it and the page itself could not scroll to reach them (`main` is the
@@ -69,92 +68,52 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
         sidebarOffsetCls
       )}>
 
-        {/* ── Application header ───────────────────────────── */}
+        {/* ── Application header ─────────────────────────────
+            Desktop: one 56px row — search on the start side, the month and the
+            utilities on the end side. Below lg: the brand row, then search and the
+            month side by side, so the page starts ~110px down instead of ~220px.
+            The page names itself in its own header, so no breadcrumb here. */}
         <header
-          className="min-h-[60px] lg:min-h-[62px] flex flex-wrap lg:flex-nowrap items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-5 py-2 sticky top-0 z-40 bg-card/95 backdrop-blur-md shadow-sm border-b border-border/70"
+          className="sticky top-0 z-40 flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border bg-card px-3 py-2 sm:px-4 lg:h-14 lg:flex-nowrap lg:px-6 lg:py-0"
         >
-
-          {/* Mobile brand + sidebar toggle (avoid desktop logo duplication with sidebar) */}
-          <div className="lg:hidden flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 lg:hidden">
             <AppSidebarTrigger />
-
             <Link
               to="/"
-              className="flex items-center gap-2.5 min-w-0 rounded-xl py-1 ps-1 -ms-1 hover:opacity-90 transition-opacity"
+              className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 hover:opacity-90 transition-opacity"
               title={projectSubtitle || projectName}
             >
               <MobileLogo
                 logoSrc={brandLogoSrc(settings?.logo_url, settings?.updated_at)}
                 projectName={projectName}
               />
-              <div className="hidden sm:flex flex-col min-w-0 text-start leading-tight">
-                <span className="font-bold text-foreground text-sm sm:text-base truncate max-w-[9rem] sm:max-w-[14rem]">
-                  {projectName}
-                </span>
-                {projectSubtitle ? (
-                  <span className="text-xs text-muted-foreground truncate max-w-[9rem] sm:max-w-[14rem]">
-                    {projectSubtitle}
-                  </span>
-                ) : null}
-              </div>
+              <span className="hidden max-w-[12rem] truncate text-sm font-semibold text-foreground sm:block">
+                {projectName}
+              </span>
             </Link>
           </div>
 
-          {/* مسار الصفحة + بحث */}
-          <div className="order-last lg:order-none w-full lg:w-auto flex-1 flex items-center justify-center gap-2 lg:gap-3 min-w-0 basis-full lg:basis-auto px-0 lg:px-2 pt-1 lg:pt-0 pb-1 lg:pb-0">
-            {/*
-              A `nav`, not a `div`: `aria-label` on a plain generic element is dropped by
-              screen readers, so this trail was labelled only in the markup. As a landmark
-              the name is exposed, and it no longer competes with the sidebar's navigation
-              landmark for the unnamed slot.
-            */}
-            <nav
-              className="hidden lg:flex h-9 items-center gap-1.5 text-xs min-w-0 max-w-[220px] lg:max-w-[260px] px-3 rounded-xl bg-muted border border-border/50 shrink-0"
-              style={{ color: 'var(--ds-on-surface-variant)' }}
-              aria-label={t('currentPagePath')}
-            >
-              {isDashboardRoute ? null : (
-                <>
-                  <Link
-                    to="/"
-                    className="truncate opacity-80 hover:opacity-100 hover:text-foreground transition-colors shrink-0"
-                  >
-                    {t('dashboard')}
-                  </Link>
-                  <Sep size={11} className="opacity-40 flex-shrink-0" aria-hidden />
-                </>
-              )}
-              <span className="font-semibold truncate" style={{ color: 'var(--ds-on-surface)' }}>
-                {pageTitle}
-              </span>
-            </nav>
-            <div className="w-full max-w-xl lg:max-w-2xl mx-auto flex-1 min-w-0">
+          <div className="order-last flex w-full min-w-0 items-center gap-2 lg:order-none lg:w-auto lg:flex-1">
+            <div className="min-w-0 flex-1 lg:max-w-md">
               <GlobalSearch />
+            </div>
+            <div className="shrink-0 lg:hidden">
+              <GlobalMonthPicker />
             </div>
           </div>
 
-          {/* إشعارات + المتواجدون + ثيم + مستخدم */}
-          <div className="contents lg:flex lg:items-center lg:gap-2 lg:min-w-0 lg:shrink-0">
-            <div className="hidden lg:flex items-center me-2">
+          <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-1.5">
+            <div className="hidden xl:flex items-center me-1">
               <GlobalPresenceAvatars />
             </div>
-            
-            {/*
-              Visible at every width. The global month drives every module's data,
-              so hiding it below `sm` left mobile users with no way to leave the
-              current month; the picker abbreviates its own label instead.
-            */}
-            <div className="order-2 flex w-full min-w-0 justify-center lg:order-none lg:w-auto lg:shrink">
+            <div className="hidden lg:block me-1">
               <GlobalMonthPicker />
             </div>
-            <div className="ms-auto flex min-w-0 items-center gap-1.5 sm:gap-2 lg:ms-0">
-              <NotificationCenter />
-
-              <ThemeToggle />
-              <LanguageToggle />
-
-              <AppUserMenu />
-            </div>
+            <NotificationCenter />
+            <ThemeToggle />
+            <LanguageToggle />
+            <span className="mx-1 hidden h-6 w-px bg-border lg:block" aria-hidden />
+            <AppUserMenu />
           </div>
         </header>
 
@@ -189,7 +148,7 @@ function MobileLogo({ logoSrc, projectName }: Readonly<{ logoSrc?: string; proje
         // whole accessible name of the link home. It was the literal "وصلة" — the project's
         // own name, in Arabic, regardless of the tenant or the language.
         alt={projectName}
-        className="h-10 w-10 sm:h-11 sm:w-11 object-cover border-2 border-border/80 bg-card shadow-sm shrink-0 rounded-2xl"
+        className="h-9 w-9 object-contain border border-border bg-card shrink-0 rounded-lg"
         width={44}
         height={44}
         onError={() => setFailed(true)}
@@ -197,7 +156,7 @@ function MobileLogo({ logoSrc, projectName }: Readonly<{ logoSrc?: string; proje
     );
   }
   return (
-    <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-full flex items-center justify-center shrink-0 border-2 border-border/80 shadow-sm bg-primary text-primary-foreground">
+    <div className="h-9 w-9 rounded-lg flex items-center justify-center shrink-0 bg-primary text-primary-foreground">
       <Sparkles size={20} aria-hidden />
     </div>
   );

@@ -73,7 +73,7 @@ export function TelegramRiderSimulatorPanel() {
         <Select value={locale} onValueChange={(value) => setLocale(value as 'ar' | 'en')}><SelectTrigger aria-label={t('telegramLanguageLabel')}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ar">{t('telegramLanguageArabic')}</SelectItem><SelectItem value="en">{t('telegramLanguageEnglish')}</SelectItem></SelectContent></Select>
         <Button onClick={() => void run()} disabled={!employeeId || loading}>{loading ? <Loader2 className="size-4 animate-spin" /> : t('telegramPreview')}</Button>
       </div>
-      {preview && <div className="mt-4 rounded-xl bg-[#17212b] p-5 text-sm leading-7 text-white whitespace-pre-wrap" dir={preview.locale === 'ar' ? 'rtl' : 'ltr'}>{preview.text}<p className="mt-3 border-t border-white/15 pt-2 text-xs text-white/60">{t('telegramReadOnly')} · {preview.employee.name} · {t(preview.locale === 'ar' ? 'telegramLanguageArabic' : 'telegramLanguageEnglish')} · {preview.data_as_of ?? '—'}</p></div>}
+      {preview && <div className="mt-4 rounded-xl bg-[hsl(var(--telegram-chat))] p-5 text-sm leading-7 text-white whitespace-pre-wrap" dir={preview.locale === 'ar' ? 'rtl' : 'ltr'}>{preview.text}<p className="mt-3 border-t border-white/15 pt-2 text-xs text-white/60">{t('telegramReadOnly')} · {preview.employee.name} · {t(preview.locale === 'ar' ? 'telegramLanguageArabic' : 'telegramLanguageEnglish')} · {preview.data_as_of ?? '—'}</p></div>}
     </section>
   );
 }

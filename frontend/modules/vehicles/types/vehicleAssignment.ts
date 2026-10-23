@@ -52,6 +52,9 @@ export const calcDuration = (
   const durationMs = endDate.getTime() - startDate.getTime();
   const days = Math.floor(durationMs / (1000 * 60 * 60 * 24));
   const hours = Math.floor((durationMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  // Hours only matter for short hand-overs; «294 يوم 15 ساعة» was noise, since most
+  // hand-overs are recorded at midnight anyway.
+  if (days >= 3) return formatUnit(days, 'day');
   if (days > 0) return `${formatUnit(days, 'day')} ${formatUnit(hours, 'hour')}`;
   return formatUnit(hours, 'hour');
 };

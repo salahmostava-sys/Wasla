@@ -1,4 +1,5 @@
-import { formatCurrency, ARABIC_LOCALE } from '@shared/lib/formatters';
+import { formatCurrency, uiLocale } from '@shared/lib/formatters';
+import { useTranslation } from 'react-i18next';
 
 import { useState, useMemo } from 'react';
 import { Plus, Trash2, Search, Wrench, Calendar, Car, Banknote, Pencil, X } from 'lucide-react';
@@ -47,21 +48,24 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
   onDelete: (log: MaintenanceLogWithDetails) => void;
 }>) {
   const tl = useTl();
+  const { i18n } = useTranslation();
   const colorClass = TYPE_COLORS[log.type] ?? TYPE_COLORS['أخرى'];
   const dateFormatted = log.maintenance_date
-    ? new Date(log.maintenance_date).toLocaleDateString(ARABIC_LOCALE, { year: 'numeric', month: 'long', day: 'numeric' })
+    ? new Date(log.maintenance_date).toLocaleDateString(uiLocale(i18n.language), { year: 'numeric', month: 'long', day: 'numeric' })
     : '—';
+  const currency = tl('ر.س');
+  const vehicleTypeLabel = log.vehicles?.type === 'car' ? tl('سيارة') : tl('دباب');
 
   return (
     <div className="bg-card border border-border/60 rounded-xl p-4 hover:shadow-md transition-shadow group">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-2 flex-wrap">
           <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${colorClass}`}>
-            {log.type}
+            {tl(log.type)}
           </span>
           {log.status && log.status !== 'مكتملة' && (
             <span className="text-xs px-2 py-0.5 rounded-full bg-warning/10 text-foreground ">
-              {log.status}
+              {tl(log.status)}
             </span>
           )}
         </div>
@@ -91,7 +95,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <Car size={13} className="shrink-0" />
           <span className="font-semibold text-foreground">{log.vehicles?.plate_number ?? '—'}</span>
-          {log.vehicles?.type && <span className="text-xs text-muted-foreground">({log.vehicles.type})</span>}
+          {log.vehicles?.type && <span className="text-xs text-muted-foreground">({vehicleTypeLabel})</span>}
         </div>
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <Calendar size={13} className="shrink-0" />
@@ -99,7 +103,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
         </div>
         <div className="flex items-center gap-1.5 text-muted-foreground col-span-2">
           <Banknote size={13} className="shrink-0" />
-          <span className="font-bold text-foreground">{formatCurrency(Number(log.total_cost))}</span>
+          <span className="font-bold text-foreground">{formatCurrency(Number(log.total_cost), currency)}</span>
         </div>
       </div>
 
@@ -116,7 +120,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
             <div key={p.id} className="flex items-center justify-between text-xs bg-muted/30 rounded px-2.5 py-1.5">
               <span>{p.spare_parts?.name_ar ?? '—'}</span>
               <span className="text-muted-foreground">
-                {p.quantity_used} {p.spare_parts?.unit ?? ''} × {formatCurrency(Number(p.cost_at_time))}
+                {p.quantity_used} {p.spare_parts?.unit ? tl(p.spare_parts.unit) : ''} × {formatCurrency(Number(p.cost_at_time), currency)}
               </span>
             </div>
           ))}

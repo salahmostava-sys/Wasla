@@ -1,7 +1,8 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { CalendarDays, CalendarPlus, Loader2, Search, UploadCloud } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Search, UploadCloud } from 'lucide-react';
+import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { Card, CardContent } from '@shared/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { Input } from '@shared/components/ui/input';
@@ -65,8 +66,8 @@ function SummaryCard({
   return (
     <Card className="summary-tone-card border-border/60" data-summary-tone={tone}>
       <CardContent className="p-4">
-        <p className="text-xs text-muted-foreground font-medium">{label}</p>
-        <p className="text-2xl font-bold font-mono mt-1 text-foreground">{value}</p>
+        <p className="truncate text-sm text-muted-foreground">{label}</p>
+        <p className="kpi-value mt-1 text-xl text-foreground sm:text-2xl">{value}</p>
         {hint ? <p className="text-xs text-muted-foreground mt-0.5">{hint}</p> : null}
       </CardContent>
     </Card>
@@ -99,15 +100,7 @@ export default function LeavesPage() {
   };
 
   if (authLoading) {
-    return (
-      <div
-        role="status"
-        aria-label={t('loading')}
-        className="flex items-center justify-center py-20"
-      >
-        <Loader2 size={28} className="animate-spin text-primary" aria-hidden />
-      </div>
-    );
+    return <SkeletonPage label={t('loading')} />;
   }
 
   if (!permissions.can_view) {
@@ -168,7 +161,7 @@ export default function LeavesPage() {
         handleExport={handleExport}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <SummaryCard
           label={t('leaveSettledTotal')}
           value={formatDays(totals.settled)}

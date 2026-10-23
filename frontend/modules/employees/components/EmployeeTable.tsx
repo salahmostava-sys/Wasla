@@ -65,7 +65,7 @@ const EMPLOYEE_COLUMN_WIDTHS: Partial<Record<ColKey, string>> = {
 };
 
 const emptyCell = (
-  <span className="text-muted-foreground/40">{EMPTY_DATA_PLACEHOLDER}</span>
+  <span className="text-muted-foreground/60">{EMPTY_DATA_PLACEHOLDER}</span>
 );
 const cellText = (value?: string | null) => value || EMPTY_DATA_PLACEHOLDER;
 const buildTextOptions = (values: string[], currentValue?: string | null) =>
@@ -73,7 +73,7 @@ const buildTextOptions = (values: string[], currentValue?: string | null) =>
     (value) => ({ value, label: value }),
   );
 const formatDateCell = (value?: string | null) =>
-  value ? format(parseISO(value), "yyyy/MM/dd") : EMPTY_DATA_PLACEHOLDER;
+  value ? format(parseISO(value), "yyyy-MM-dd") : EMPTY_DATA_PLACEHOLDER;
 const renderTextValue = (
   value?: string | null,
   options?: Readonly<{ dir?: "rtl" | "ltr" | "auto"; className?: string }>,

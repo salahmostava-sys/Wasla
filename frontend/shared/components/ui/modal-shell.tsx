@@ -59,7 +59,8 @@ export const splitTrigger = (
 };
 
 /** The exact overlay the app used, in place of HeroUI's heavier `bg-overlay/30 backdrop-blur-md`. */
-export const BACKDROP_CLASS = "bg-black/40 backdrop-blur-sm";
+// `secondary` is the app's dark navy in both themes; black is ink only (DESIGN.md §8).
+export const BACKDROP_CLASS = "bg-secondary/40 backdrop-blur-sm";
 
 // HeroUI's motion loader schedules a state update after unmount under jsdom. Keep
 // production transitions intact while making test teardown deterministic.
