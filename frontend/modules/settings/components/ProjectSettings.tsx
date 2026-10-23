@@ -433,7 +433,7 @@ export default function ProjectSettings() {
               <Upload size={13} /> {t(isRTL, 'رفع شعار', 'Upload Logo')}
             </Button>
             <p className="mt-1.5 text-xs text-muted-foreground">
-              {t(isRTL, 'PNG، JPG، SVG - الحد الأقصى 2 ميغابايت', 'PNG, JPG, SVG - Max 2MB')}
+              {t(isRTL, 'PNG، JPG، WebP - الحد الأقصى 2 ميغابايت', 'PNG, JPG, WebP - Max 2MB')}
             </p>
           </div>
         </div>
