@@ -545,7 +545,7 @@ function buildSummaryText(
     (r) => r.performanceScore < 35 || r.growthPct < -20 || r.activeDays <= 3,
   );
   if (alertRiders.length > 0) {
-    parts.push(tl('{{alertRidersCount}} تنبيه يحتاج متابعة', { alertRidersCount: alertRiders.length }));
+    parts.push(tl('تنبيهات أداء المناديب: {{alertRidersCount}}', { alertRidersCount: alertRiders.length }));
   }
 
   return parts.join(' • ');

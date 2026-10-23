@@ -3,12 +3,11 @@ import { useState, useEffect, useRef } from 'react';
 import { Bell, X, Car, CheckCheck, FileWarning, AlertTriangle, Clock, HeartPulse, IdCard, ShieldAlert } from 'lucide-react';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useAuth } from '@app/providers/AuthContext';
-import { useAlerts, useAlertSummary } from '@shared/hooks/useAlerts';
+import { useOpenAlerts } from '@shared/hooks/useAlerts';
 import { cn } from '@shared/lib/utils';
 import { logError } from '@shared/lib/logger';
 import { Link } from 'react-router-dom';
 import type { Alert } from '@shared/lib/alertsBuilder';
-import type { AlertsSummary } from '@services/alertsService';
 import { Button } from '@shared/components/ui/button';
 import { Skeleton } from '@shared/components/ui/skeleton';
 
@@ -109,21 +108,10 @@ function readDismissed(storageKey: string): Set<string> {
   }
 }
 
-function getNotificationStatus(
-  active: Alert[],
-  isSuccess: boolean,
-  summary: AlertsSummary | undefined,
-  dismissedCount: number,
-) {
-  const unread = isSuccess
-    ? active.length
-    : Math.max((summary?.unresolvedCount ?? 0) - dismissedCount, 0);
-  const hasUrgent = isSuccess
-    ? active.some(alert => alert.severity === 'urgent')
-    : (summary?.urgentCount ?? 0) > 0;
-  const hasWarning = !hasUrgent && (isSuccess
-    ? active.some(alert => alert.severity === 'warning')
-    : unread > 0);
+function getNotificationStatus(active: Alert[]) {
+  const unread = active.length;
+  const hasUrgent = active.some(alert => alert.severity === 'urgent');
+  const hasWarning = !hasUrgent && active.some(alert => alert.severity === 'warning');
   return { unread, hasUrgent, hasWarning };
 }
 
@@ -136,14 +124,13 @@ export default function NotificationCenter() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
   const { isRTL } = useLanguage();
+  // Same list and rules as the alerts page, so the badge never disagrees with it.
   const {
-    data: alertsData = [],
+    openAlerts,
     isLoading,
     isFetching,
-    isSuccess,
-  } = useAlerts({ enabled: open });
-  const { data: summary } = useAlertSummary();
-  const alerts: Alert[] = alertsData;
+  } = useOpenAlerts();
+  const alerts: Alert[] = openAlerts;
   const loading = open && (isLoading || isFetching);
 
   // Close on outside click
@@ -171,12 +158,7 @@ export default function NotificationCenter() {
   // `!a.resolved` أساسي: بدونه يعدّ الجرس المحسوم ويسرده، والعدّاد المغلق يأتي من RPC الذي
   // يستثنيه — فيقفز العدد لحظة فتح القائمة.
   const active = alerts.filter(a => !a.resolved && !dismissed.has(a.id));
-  const { unread, hasUrgent, hasWarning } = getNotificationStatus(
-    active,
-    isSuccess,
-    summary,
-    dismissed.size,
-  );
+  const { unread, hasUrgent, hasWarning } = getNotificationStatus(active);
 
   const persistDismissed = (next: Set<string>) => {
     try {

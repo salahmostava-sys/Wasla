@@ -1,4 +1,5 @@
 ﻿import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { format, addDays } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
@@ -14,6 +15,7 @@ import {
   type AbscondedEmployeeAlertRow,
   type CommercialRecordRenewalCostRow,
   type VehicleRentalAlertRow,
+  type Alert,
 } from '@shared/lib/alertsBuilder';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { alertQueryKeys, invalidateAlertData } from '@shared/lib/queryKeys/alerts';
@@ -100,4 +102,40 @@ export const useAlerts = (options: { enabled?: boolean; minHorizonDate?: string 
   });
 
   return { ...query, uid, iqamaAlertDays };
+};
+
+/** Snoozed and not yet due back — hidden from the alerts page until the snooze ends. */
+export const isAlertSnoozedForNow = (alert: Alert, todayIso: string): boolean => Boolean(
+  !alert.resolved
+  && alert.workflowStatus === 'snoozed'
+  && alert.snoozedUntil
+  && alert.snoozedUntil > todayIso,
+);
+
+/**
+ * The open alerts exactly as the alerts page counts them («N تنبيه نشط»): built from
+ * the same data and rules, minus resolved ones and ones snoozed until a later day.
+ *
+ * The bell and the tab title used to read `alerts_summary_rpc`, a separate SQL count
+ * that also included absconded riders and other rows the page deliberately leaves
+ * out — the header said 74 while the page listed 50. One source keeps them equal.
+ */
+export const useOpenAlerts = () => {
+  const queryClient = useQueryClient();
+  const { enabled, userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
+
+  useRealtimePostgresChanges(
+    `alerts-global-${uid}`,
+    enabled ? REALTIME_TABLES_ALERTS : [],
+    () => { void invalidateAlertData(queryClient, uid); },
+  );
+
+  const query = useAlerts();
+  const todayIso = format(new Date(), ISO_DATE_FORMAT);
+  const openAlerts = useMemo(
+    () => (query.data ?? []).filter((alert) => !alert.resolved && !isAlertSnoozedForNow(alert, todayIso)),
+    [query.data, todayIso],
+  );
+  return { ...query, openAlerts };
 };

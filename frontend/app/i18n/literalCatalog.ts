@@ -61,7 +61,7 @@ export const LITERAL_EN: Readonly<Record<string, string>> = {
   "الفريق يضم {{activeRiders}} مندوب نشط": "The team has {{activeRiders}} active riders",
   "بإجمالي {{value}} طلب ({{formattedDelta}})": "with {{value}} orders in total ({{formattedDelta}})",
   "متوسط التقييم: {{avgPerformanceScore}}/100": "Average score: {{avgPerformanceScore}}/100",
-  "{{alertRidersCount}} تنبيه يحتاج متابعة": "{{alertRidersCount}} alerts need follow-up",
+  "تنبيهات أداء المناديب: {{alertRidersCount}}": "Rider performance alerts: {{alertRidersCount}}",
   "لا يوجد بيانات سابقة": "No previous data",
   "جديد هذا الشهر": "New this month",
   "تحسّن {{rounded}}%": "Improved {{rounded}}%",
