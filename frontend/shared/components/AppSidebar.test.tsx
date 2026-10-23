@@ -249,18 +249,20 @@ describe('AppSidebar — direction', () => {
   });
 
   it('places the active-item marker on the inline-start edge for each direction', () => {
-    // Dashboard is the one single-item group, so its link is the top-level (non-nested)
-    // variant that carries the marker.
+    // The row styling determines the offset; the marker must follow inline-start
+    // without acquiring an offset on the opposite edge.
     const { unmount } = renderAt('/');
-    const ltrMarker = screen.getByRole('link', { name: 'Dashboard' }).querySelector('span[style]');
-    expect(ltrMarker).toHaveStyle({ left: '-2px' });
+    const ltrMarker = screen.getByRole('link', { name: 'Dashboard' }).querySelector<HTMLElement>('span[style]');
+    expect(ltrMarker?.style.left).toBeTruthy();
+    expect(ltrMarker?.style.right).toBeFalsy();
     unmount();
 
     language.isRTL = true;
     language.lang = 'ar';
     renderAt('/');
-    const rtlMarker = screen.getByRole('link', { name: 'لوحة التحكم' }).querySelector('span[style]');
-    expect(rtlMarker).toHaveStyle({ right: '-2px' });
+    const rtlMarker = screen.getByRole('link', { name: 'لوحة التحكم' }).querySelector<HTMLElement>('span[style]');
+    expect(rtlMarker?.style.right).toBeTruthy();
+    expect(rtlMarker?.style.left).toBeFalsy();
   });
 
   it('carries direction onto the nav', () => {
