@@ -101,7 +101,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
           </div>
 
           {/* مسار الصفحة + بحث */}
-          <div className="order-last lg:order-none w-full lg:w-auto flex-1 flex items-center justify-center gap-2 lg:gap-3 min-w-0 basis-full lg:basis-auto px-0 lg:px-2 pt-1 lg:pt-0 pb-1 lg:pb-0">
+          <div className="order-4 lg:order-none w-auto flex-1 flex items-center justify-center gap-2 lg:gap-3 min-w-0 basis-40 lg:basis-auto px-0 lg:px-2 pt-1 lg:pt-0 pb-1 lg:pb-0">
             {/*
               A `nav`, not a `div`: `aria-label` on a plain generic element is dropped by
               screen readers, so this trail was labelled only in the markup. As a landmark
@@ -138,13 +138,19 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
             <div className="hidden lg:flex items-center me-2">
               <GlobalPresenceAvatars />
             </div>
-            
+
             {/*
               Visible at every width. The global month drives every module's data,
               so hiding it below `sm` left mobile users with no way to leave the
               current month; the picker abbreviates its own label instead.
             */}
-            <div className="order-2 flex w-full min-w-0 justify-center lg:order-none lg:w-auto lg:shrink">
+            {/*
+              Below `lg` the month picker and the search share one row under the logo
+              row (the break below forces it). Stacked on separate rows they took about
+              a fifth of a phone screen before any page content.
+            */}
+            <div className="order-2 basis-full h-0 lg:hidden" aria-hidden />
+            <div className="order-3 flex min-w-0 shrink-0 justify-center pt-1 lg:pt-0 lg:order-none lg:w-auto lg:shrink">
               <GlobalMonthPicker />
             </div>
             <div className="ms-auto flex min-w-0 items-center gap-1.5 sm:gap-2 lg:ms-0">

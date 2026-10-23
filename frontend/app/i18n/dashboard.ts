@@ -88,6 +88,7 @@ export const DASHBOARD_TRANSLATIONS: readonly (readonly [string, string, string]
   ['dashWeeksCount', '{{count}} أسابيع', '{{count}} weeks'],
   ['dashOrdersUnit', 'طلب', 'orders'],
   ['dashShareOfMonth', '{{pct}}% من الشهر', '{{pct}}% of month'],
+  ['dashWeekPaceChangeHint', 'التغير في المعدل اليومي مقارنة بالأسبوع السابق', 'Change in daily pace versus the previous week'],
   ['dashWeekActiveDays', 'أيام النشاط: {{count}} أيام', 'Active days: {{count}}'],
   ['dashWeekDailyRate', 'المعدل اليومي: {{value}} طلب/يوم', 'Daily rate: {{value}} orders/day'],
   ['dashBestDaysTitle', 'أفضل الأيام خلال الشهر', 'Best days of the month'],
@@ -198,7 +199,7 @@ export const DASHBOARD_TRANSLATIONS: readonly (readonly [string, string, string]
   ['dashAiNoCases', 'لا توجد حالات حالياً — الوضع مستقر', 'No cases right now — stable'],
 
   // DashboardPerformanceOverviewTab
-  ['dashRidersAndTarget', '{{riders}} مندوب • الهدف {{target}}', '{{riders}} riders • target {{target}}'],
+  ['dashRidersAndTarget', 'المناديب: {{riders}} • هدف المنصة: {{target}}', 'Riders: {{riders}} • platform target: {{target}}'],
   ['dashTargetAchievement', 'إنجاز المستهدف', 'Target achievement'],
   ['dashProjected', ' • متوقع: {{value}}', ' • projected: {{value}}'],
   ['dashProjectedHit', 'متوقع تحقيق الهدف', 'Projected to hit the target'],

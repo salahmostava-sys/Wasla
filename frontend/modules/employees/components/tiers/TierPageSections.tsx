@@ -90,7 +90,7 @@ export function TierPageHeader({
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <nav className="page-breadcrumb" aria-label={t('communicationsBreadcrumbLabel')}>
-          <span>{t('operations')}</span>
+          <span>{t('home')}</span>
           <span className="page-breadcrumb-sep" aria-hidden>/</span>
           <span>{t('communications')}</span>
         </nav>
@@ -223,6 +223,34 @@ export function TierToolbar(props: Readonly<TierToolbarProps>) {
         })}
       </TableToolbarSummary>
     </TableToolbar>
+  );
+}
+
+export function AbscondedTierPendingBanner({
+  name,
+  count,
+  opening,
+  onReview,
+}: Readonly<{
+  name: string;
+  count: number;
+  opening: boolean;
+  onReview: () => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+      <p className="flex items-center gap-2 font-medium text-destructive">
+        <AlertTriangle size={16} aria-hidden />
+        {count > 1
+          ? t('communicationsAbscondedPendingMany', { name, count: count - 1 })
+          : t('communicationsAbscondedPendingOne', { name })}
+      </p>
+      <Button size="sm" variant="outline" onClick={onReview} disabled={opening} className="gap-1.5">
+        {opening && <Loader2 size={14} className="animate-spin" aria-hidden />}
+        {t('communicationsAbscondedReview')}
+      </Button>
+    </div>
   );
 }
 

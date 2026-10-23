@@ -27,6 +27,17 @@ export class ServerFunctionError extends Error {
   }
 }
 
+async function postServerFunction(functionName: string, token: string, body: Record<string, unknown>) {
+  return fetch(`/api/${functionName}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
 export async function callServerFunction<T = unknown>(
   functionName: string,
   body: Record<string, unknown>
@@ -38,14 +49,18 @@ export async function callServerFunction<T = unknown>(
     throw new Error('Not authenticated: no access token available');
   }
 
-  const response = await fetch(`/api/${functionName}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(body),
-  });
+  let response = await postServerFunction(functionName, token, body);
+
+  // A 401 here usually means the access token expired between reading it and the
+  // server checking it (e.g. right after the tab wakes up). Refresh once and retry
+  // before reporting a failure.
+  if (response.status === 401) {
+    const { data: refreshed } = await supabase.auth.refreshSession();
+    const freshToken = refreshed.session?.access_token;
+    if (freshToken && freshToken !== token) {
+      response = await postServerFunction(functionName, freshToken, body);
+    }
+  }
 
   if (!response.ok) {
     let errorMessage = `Server function '${functionName}' failed with status ${response.status}`;

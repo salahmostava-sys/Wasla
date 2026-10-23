@@ -340,6 +340,46 @@ describe('buildAlertsFromResponses', () => {
     });
   });
 
+  it('reopens a workflow whose snooze date has already passed', () => {
+    const alerts = buildAlertsFromResponses(
+      {
+        employeesRes: { data: [] },
+        vehiclesRes: { data: [] },
+        platformAccountsRes: { data: [] },
+        dbAlertsRes: {
+          data: [{
+            id: 'rental-workflow',
+            source_key: 'rental-vehicle-1',
+            type: 'vehicle_rental',
+            due_date: '2026-07-20',
+            snoozed_until: '2026-07-10',
+            is_resolved: false,
+            message: 'إيجار مركبة',
+            details: null,
+            status: 'snoozed',
+            estimated_cost: null,
+          }],
+        },
+        sparePartsRes: { data: [] },
+        abscondedRes: { data: [] },
+        commercialRecordsRes: { data: [] },
+        rentalVehiclesRes: {
+          data: [{
+            id: 'vehicle-1',
+            plate_number: 'ABC 1234',
+            status: 'rental',
+            rental_start_date: '2026-01-20',
+            rental_monthly_amount: 1_750,
+          }],
+        },
+      },
+      '2026-07-31',
+      new Date(2026, 6, 18),
+    );
+
+    expect(alerts[0]).toMatchObject({ workflowStatus: 'open', snoozedUntil: null, resolved: false });
+  });
+
   it('creates a fresh alert when a resolved document receives a new expiry date', () => {
     const alerts = buildAlertsFromResponses(
       {

@@ -1,5 +1,6 @@
 import { Trophy, TrendingUp, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { localizedCityLabel } from '@modules/employees/lib/employeeCity';
 import type { TFunction } from 'i18next';
 import type { PerformanceRankingEntry } from '@services/performanceService';
 import { ScoreRing } from './PerformanceScoreBadge';
@@ -8,6 +9,8 @@ import { Button } from '@shared/components/ui/button';
 interface Props {
   readonly topPerformers: PerformanceRankingEntry[];
   readonly mostImproved: PerformanceRankingEntry[];
+  /** The same performance score the detailed table shows, so the two never disagree. */
+  readonly scoreByEmployeeId?: ReadonlyMap<string, number>;
   readonly onRiderClick?: (riderId: string) => void;
 }
 
@@ -23,8 +26,8 @@ function medalBadge(rank: number, t: TFunction) {
   return { color: 'bg-muted text-muted-foreground', label: `#${rank}` };
 }
 
-export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, onRiderClick }: Props) {
-  const { t } = useTranslation();
+export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, scoreByEmployeeId, onRiderClick }: Props) {
+  const { t, i18n } = useTranslation();
   const leaders = topPerformers.slice(0, 3);
   const risers = mostImproved.slice(0, 3);
 
@@ -52,6 +55,9 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, onRi
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {leaders.map((leader) => {
             const medal = medalBadge(leader.rank, t);
+            // No invented fallback: the ring used to show 85 for every rider without a
+            // personal target, contradicting the score in the table below it.
+            const score = scoreByEmployeeId?.get(leader.employeeId);
             return (
               <div
                 key={leader.employeeId}
@@ -61,7 +67,7 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, onRi
                   <span className={`text-xs font-black px-2 py-0.5 rounded-full ${medal.color}`}>
                     {medal.label}
                   </span>
-                  <ScoreRing score={Math.round(leader.targetAchievementPct || 85)} />
+                  {score === undefined ? null : <ScoreRing score={score} />}
                 </div>
 
                 <div>
@@ -75,7 +81,7 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, onRi
                     {leader.employeeName}
                   </Button>
                   <span className="text-xs text-muted-foreground mt-0.5 block">
-                    {leader.city || t('dashFieldFleet')}
+                    {localizedCityLabel(leader.city, i18n.language) || t('dashFieldFleet')}
                   </span>
                 </div>
 
@@ -144,7 +150,7 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, onRi
                   {riser.employeeName}
                 </Button>
                 <span className="text-xs text-muted-foreground mt-0.5 block">
-                  {riser.city || t('dashFieldFleet')}
+                  {localizedCityLabel(riser.city, i18n.language) || t('dashFieldFleet')}
                 </span>
               </div>
 

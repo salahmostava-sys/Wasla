@@ -17,12 +17,15 @@ export function SummaryMetricCard({
   value,
   description,
   tone = 'primary',
+  loading = false,
 }: Readonly<{
   icon: LucideIcon;
   label: string;
   value: string | number;
   description?: string;
   tone?: SummaryMetricTone;
+  /** While the data is on its way, show a placeholder — never a «0» that looks like a real count. */
+  loading?: boolean;
 }>) {
   const iconStyle = toneIconStyles[tone];
 
@@ -33,7 +36,11 @@ export function SummaryMetricCard({
       </span>
       <div className="flex-1 min-w-[min(100%,7rem)] break-words [overflow-wrap:anywhere]">
         <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <p className="font-mono font-sans font-bold tabular-nums tracking-tight text-lg leading-tight text-foreground">{value}</p>
+        {loading ? (
+          <span className="mt-1 block h-5 w-14 animate-pulse rounded bg-muted" aria-label="…" />
+        ) : (
+          <p className="font-mono font-sans font-bold tabular-nums tracking-tight text-lg leading-tight text-foreground">{value}</p>
+        )}
         {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
       </div>
     </div>

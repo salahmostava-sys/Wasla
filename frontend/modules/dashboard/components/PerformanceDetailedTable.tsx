@@ -17,6 +17,7 @@ import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentSt
 import { OverflowMenu } from '@shared/components/ui/overflow-menu';
 import { ProgressFill } from '@shared/components/ui/progress-indicators';
 import { useTranslation } from 'react-i18next';
+import { localizedCityLabel } from '@modules/employees/lib/employeeCity';
 
 interface PerformanceDetailedTableProps {
   riders: RiderPerformanceProfile[];
@@ -232,7 +233,7 @@ export function PerformanceDetailedTable({
                     <div>
                       <p className="text-sm font-bold text-foreground hover:underline cursor-pointer">{rider.employeeName}</p>
                       {rider.city && (
-                        <p className="text-xs text-muted-foreground">{rider.city}</p>
+                        <p className="text-xs text-muted-foreground">{localizedCityLabel(rider.city, i18n.language)}</p>
                       )}
                     </div>
                   </td>

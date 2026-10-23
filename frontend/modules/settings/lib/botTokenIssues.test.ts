@@ -16,7 +16,7 @@ describe('findBotTokenIssue', () => {
     // Chrome autofilled the admin's own credential into this field. Length alone
     // would have let a long password through to the database.
     const issue = findBotTokenIssue('MyR3allyLongPassword!!2026');
-    expect(issue).toContain('مش شكل توكن بوت');
+    expect(issue).toContain('ليست توكن بوت');
   });
 
   it('rejects a token missing the secret half', () => {

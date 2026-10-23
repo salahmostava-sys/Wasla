@@ -36,6 +36,7 @@ import { DashboardAIInsightsBanner } from './DashboardAIInsightsBanner';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { ProgressBar, ProgressFill } from '@shared/components/ui/progress-indicators';
 import { useTranslation } from 'react-i18next';
+import { localizedCityLabel } from '@modules/employees/lib/employeeCity';
 import { readablePlatformText } from '@shared/lib/colorContrast';
 
 function targetTier(pct: number): 'excellent' | 'good' | 'average' {
@@ -139,7 +140,7 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
   onRiderClick?: (riderId: string) => void;
 }>) {
   const { loading, dashboard, onRiderClick } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   // Compute Fleet summary & rider profiles
   const { fleetSummary, allProfiles } = useMemo(() => {
@@ -304,6 +305,7 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
         <DashboardLeaderboardShowcase
           topPerformers={dashboard.rankings.topPerformers}
           mostImproved={dashboard.rankings.mostImproved}
+          scoreByEmployeeId={new Map(allProfiles.map((profile) => [profile.employeeId, profile.performanceScore]))}
           onRiderClick={onRiderClick}
         />
       )}
@@ -410,7 +412,7 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
                   return (
                     <div key={row.city} className="space-y-1.5">
                       <div className="flex items-center justify-between text-sm">
-                        <span className="font-semibold text-foreground">{row.city}</span>
+                        <span className="font-semibold text-foreground">{localizedCityLabel(row.city, i18n.language, row.city)}</span>
                         <div className="flex items-center gap-2 font-mono">
                           <span className="text-muted-foreground text-xs">({sharePct}%)</span>
                           <span className="font-bold text-foreground">{row.orders.toLocaleString('en-US')}</span>

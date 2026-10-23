@@ -177,7 +177,7 @@ const Motorcycles = () => {
         onWarmForm={prefetchVehicleFormModal}
       />
 
-      <MotorcycleInventorySummary summary={stats} />
+      <MotorcycleInventorySummary summary={stats} loading={loading} />
 
       <MotorcycleFiltersToolbar
         search={search}

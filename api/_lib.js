@@ -86,6 +86,14 @@ async function requireAuth(req, res) {
   }
   const callerClient = getCallerClient(authHeader);
   const { data: { user }, error } = await callerClient.auth.getUser();
+  if (error && isAuthServiceUnavailable(error)) {
+    // The token could not be checked (network failure, timeout, Auth 5xx). That
+    // says nothing about the caller's session, so answering 401 would make the
+    // browser treat a healthy session as dead. Report it as a retryable outage.
+    logError('Token verification unavailable', { error: error.message, status: error.status });
+    res.status(503).json({ error: 'Authentication service temporarily unavailable' });
+    return null;
+  }
   if (error || !user) {
     res.status(401).json({ error: 'Not authenticated' });
     return null;
@@ -110,6 +118,14 @@ async function requireAuth(req, res) {
     return null;
   }
   return { user, callerClient };
+}
+
+/** A failure to reach or run Supabase Auth — as opposed to Auth rejecting the token. */
+function isAuthServiceUnavailable(error) {
+  if (!error) return false;
+  if (error.name === 'AuthRetryableFetchError') return true;
+  const status = Number(error.status);
+  return !status || status >= 500;
 }
 
 function getDataGatewayHeaders() {
@@ -241,7 +257,7 @@ const logInfo = (msg, meta = {}) => console.log(JSON.stringify({ level: 'info', 
 module.exports = {
   getCallerClient, getAdminClient, requireAuth, requireRole, setCors,
   ensurePostRequest, getErrorMessage,
-  isUuid, isValidMonth, VALID_ROLES, logError, logInfo,
+  isUuid, isValidMonth, VALID_ROLES, logError, logInfo, isAuthServiceUnavailable,
   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
   enforceEarlyRequest, getDataGatewayHeaders, ensureDataGatewayReady,
   GROQ_API_KEY: process.env.GROQ_API_KEY,

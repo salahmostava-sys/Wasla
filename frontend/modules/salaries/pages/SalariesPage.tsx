@@ -314,9 +314,12 @@ const Salaries = () => {
     [filtered, computeRow],
   );
   // Memoized — avoids re-filtering on every render when nothing changed
+  // Rows with nothing to pay (admin staff without a configured salary, riders with
+  // no activity) are skipped by "approve all" anyway, so they must not inflate the
+  // number printed on that button.
   const pendingCount = useMemo(
-    () => filtered.filter((r) => r.status === 'pending' || r.isDirty).length,
-    [filtered],
+    () => filtered.filter((r) => (r.status === 'pending' || r.isDirty) && computeRow(r).netSalary > 0).length,
+    [filtered, computeRow],
   );
 
   // ── Batch ZIP export ──────────────────────────────────────────────────────

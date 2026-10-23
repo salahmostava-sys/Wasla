@@ -63,7 +63,7 @@ describe('DeferAlertDialog', () => {
   it('confirms with the chosen duration and says when the alert comes back', () => {
     renderDefer();
 
-    expect(screen.getByRole('button', { name: /تأجيل 7 يوم/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /تأجيل 7 أيام/ })).toBeEnabled();
     expect(screen.getByText(/يُخفى التنبيه ويعود تلقائياً/)).toBeInTheDocument();
   });
 
@@ -103,7 +103,7 @@ describe('DeferAlertDialog', () => {
     const onDaysChange = vi.fn();
     renderDefer({ onDaysChange });
 
-    fireEvent.click(screen.getByRole('button', { name: '30 يوم' }));
+    fireEvent.click(screen.getByRole('button', { name: '30 يوماً' }));
 
     expect(onDaysChange).toHaveBeenCalledWith('30');
   });

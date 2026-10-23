@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getRouteByPathname, getRouteTitle } from '@app/routesManifest';
+import { setDocumentBaseTitle } from '@shared/lib/documentTitle';
 
 export function useAppRouteFrame(
   pathname: string,
@@ -19,7 +20,7 @@ export function useAppRouteFrame(
   }, [pathname]);
 
   useEffect(() => {
-    document.title = `${projectName} | ${pageTitle}`;
+    setDocumentBaseTitle(`${projectName} | ${pageTitle}`);
   }, [pageTitle, projectName]);
 
   return { pageKey, pageTitle, isDashboardRoute: pathname === '/' };

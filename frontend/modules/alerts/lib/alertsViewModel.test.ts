@@ -262,7 +262,7 @@ describe('alerts view model', () => {
     expect(getSeverityLabel('urgent')).toBe('عاجل');
     expect(getWorkflowLabel('snoozed')).toBe('مؤجل');
     expect(getAlertTypeFilterLabel('all')).toBe('كل الأنواع');
-    expect(getAlertDueLabel(-3)).toBe('منتهي منذ 3 يوم');
+    expect(getAlertDueLabel(-3)).toBe('منتهي منذ 3 أيام');
     expect(getAlertDueLabel(0)).toBe('مستحق اليوم');
     // Unknown types fall through to the raw key rather than rendering an i18n miss.
     expect(getAlertTypeLabel('made_up_type')).toBe('made_up_type');

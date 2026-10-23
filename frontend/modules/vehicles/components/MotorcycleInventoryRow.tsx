@@ -43,13 +43,13 @@ export const VEHICLE_STATUS_ICONS: Record<VehicleStatus, LucideIcon> = {
 
 export const formatDateCell = (date: string | null | undefined) => {
   if (!date) return '—';
-  return format(new Date(date), 'yyyy/MM/dd');
+  return format(new Date(date), 'yyyy-MM-dd');
 };
 
 export const formatNextRentalDueDate = (rentalStartDate: string | null | undefined) => {
   if (!rentalStartDate) return null;
   const dueDate = getNextMonthlyRentalDueDate(rentalStartDate);
-  return dueDate ? format(dueDate, 'yyyy/MM/dd') : null;
+  return dueDate ? format(dueDate, 'yyyy-MM-dd') : null;
 };
 
 export type MotorcycleInventoryRowProps = Readonly<{

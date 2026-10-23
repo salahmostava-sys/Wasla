@@ -103,20 +103,20 @@ const ViolationResolverPage = () => {
   return (
     <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
       <PageHeader
-        breadcrumbs={[t('operations'), t('violationQuery')]}
+        breadcrumbs={[t('home'), t('violationsPageTitle')]}
         breadcrumbLabel={t('currentPagePath')}
         title={(
           <>
             <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-destructive/10">
               <FileWarning className="text-destructive" size={22} aria-hidden="true" />
             </span>
-            {t('violationQuery')}
+            {t('violationsPageTitle')}
           </>
         )}
       />
 
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-3" role="tablist" aria-label={t('violationQuery')}>
+        <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-3" role="tablist" aria-label={t('violationsPageTitle')}>
           <Button role="tab" aria-selected={v.activeTab === 'search'} variant={v.activeTab === 'search' ? 'default' : 'outline'} className="h-10" onClick={() => v.setActiveTab('search')}>
             {t('violationQuery')}
           </Button>

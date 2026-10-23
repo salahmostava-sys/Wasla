@@ -141,7 +141,7 @@ function buildInsights(
   if (summary.topPerformer) {
     insights.push({
       id: 'top-performer',
-      text: tl('أفضل مندوب: {{employeeName}} — {{value}} طلب ({{tier}})', { employeeName: getFirstTwoNames(summary.topPerformer.employeeName), value: summary.topPerformer.totalOrders.toLocaleString('en-US'), tier: tierLabel(summary.topPerformer.tier) }),
+      text: tl('الأعلى تقييماً: {{employeeName}} — تقييم {{score}}/100، {{value}} طلب ({{tier}})', { employeeName: getFirstTwoNames(summary.topPerformer.employeeName), score: summary.topPerformer.performanceScore, value: summary.topPerformer.totalOrders.toLocaleString('en-US'), tier: tierLabel(summary.topPerformer.tier) }),
       severity: 'success',
       icon: 'top_performer',
     });
@@ -151,7 +151,7 @@ function buildInsights(
   if (summary.weakestPerformer && summary.weakestPerformer.performanceScore < 50) {
     insights.push({
       id: 'weakest-performer',
-      text: tl('أضعف أداء: {{employeeName}} — يحتاج متابعة وتحفيز', { employeeName: getFirstTwoNames(summary.weakestPerformer.employeeName) }),
+      text: tl('الأقل تقييماً: {{employeeName}} — تقييم {{score}}/100، يحتاج متابعة وتحفيز', { employeeName: getFirstTwoNames(summary.weakestPerformer.employeeName), score: summary.weakestPerformer.performanceScore }),
       severity: 'warning',
       icon: 'at_risk',
     });
@@ -350,7 +350,7 @@ function generateRecommendations(
       id: 'follow-up',
       type: 'follow_up',
       title: tl('مناديب يحتاجون متابعة'),
-      description: tl('{{followUpCandidatesCount}} مندوب أداؤهم منخفض أو يتراجع', { followUpCandidatesCount: followUpCandidates.length }),
+      description: tl('أداء منخفض أو متراجع: {{followUpCandidatesCount}} مندوب', { followUpCandidatesCount: followUpCandidates.length }),
       riders: followUpCandidates.slice(0, 5).map((r) => ({
         employeeId: r.employeeId,
         employeeName: getFirstTwoNames(r.employeeName),
@@ -370,7 +370,7 @@ function generateRecommendations(
       id: 'warning',
       type: 'warning',
       title: tl('مناديب غائبون أو غير نشطين'),
-      description: tl('{{absentRidersCount}} مندوب عملوا أقل من 3 أيام', { absentRidersCount: absentRiders.length }),
+      description: tl('عمل أقل من 3 أيام: {{absentRidersCount}} مندوب', { absentRidersCount: absentRiders.length }),
       riders: absentRiders.slice(0, 5).map((r) => ({
         employeeId: r.employeeId,
         employeeName: getFirstTwoNames(r.employeeName),
@@ -390,7 +390,7 @@ function generateRecommendations(
       id: 'improve',
       type: 'improve',
       title: tl('مناديب يحتاجون خطة تحسين'),
-      description: tl('{{inconsistentCount}} مندوب أداؤهم غير مستقر — يمكن تحسينهم', { inconsistentCount: inconsistent.length }),
+      description: tl('أداء غير مستقر قابل للتحسين: {{inconsistentCount}} مندوب', { inconsistentCount: inconsistent.length }),
       riders: inconsistent.slice(0, 5).map((r) => ({
         employeeId: r.employeeId,
         employeeName: getFirstTwoNames(r.employeeName),
@@ -537,8 +537,8 @@ function buildSummaryText(
 
   // Distribution
   const { excellent, weak } = summary.distribution;
-  if (excellent > 0) parts.push(tl('{{excellent}} مندوب ممتاز', { excellent }));
-  if (weak > 0) parts.push(tl('{{weak}} مندوب ضعيف', { weak }));
+  if (excellent > 0) parts.push(tl('ممتاز: {{excellent}} مندوب', { excellent }));
+  if (weak > 0) parts.push(tl('ضعيف: {{weak}} مندوب', { weak }));
 
   // Alerts count
   const alertRiders = riders.filter(

@@ -49,7 +49,7 @@ describe('vehicle assignment table localization', () => {
     localStorage.setItem(APP_LANGUAGE_STORAGE_KEY, 'ar');
     renderTable([assignment], false, false);
     expect(screen.getByRole('columnheader', { name: 'المركبة' })).toBeInTheDocument();
-    expect(screen.getByText('2 يوم 3 ساعة')).toBeInTheDocument();
+    expect(screen.getByText('يومين 3 ساعات')).toBeInTheDocument();
     expect(within(screen.getByRole('table')).queryByRole('button')).not.toBeInTheDocument();
   });
 });

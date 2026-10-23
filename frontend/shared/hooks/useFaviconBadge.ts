@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { setDocumentTitleBadge } from '@shared/lib/documentTitle';
 
 /**
  * useFaviconBadge — يضيف رقم على أيقونة المتصفح (Favicon badge)
@@ -11,23 +12,10 @@ import { useEffect, useRef } from 'react';
 export function useFaviconBadge(count: number) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const linkRef = useRef<HTMLLinkElement | null>(null);
-  const originalTitleRef = useRef<string>('');
   const originalFaviconRef = useRef<string>('');
 
   useEffect(() => {
-    // حفظ العنوان الأصلي مرة واحدة
-    if (!originalTitleRef.current) {
-      originalTitleRef.current = document.title.replace(/^\(\d+\+?\)\s*/, '');
-    }
-
-    // تحديث عنوان الصفحة
-    const baseTitle = originalTitleRef.current;
-    if (count > 0) {
-      const badge = count > 99 ? '99+' : String(count);
-      document.title = `(${badge}) ${baseTitle}`;
-    } else {
-      document.title = baseTitle;
-    }
+    setDocumentTitleBadge(count);
   }, [count]);
 
   useEffect(() => {
@@ -124,7 +112,7 @@ export function useFaviconBadge(count: number) {
     return () => {
       // Reset to original on unmount
       if (link) link.href = originalFaviconRef.current || '/favicon.ico';
-      document.title = originalTitleRef.current;
+      setDocumentTitleBadge(0);
     };
   }, [count]);
 }

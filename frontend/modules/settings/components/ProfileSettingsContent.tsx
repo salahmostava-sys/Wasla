@@ -47,7 +47,7 @@ const SectionHeader = ({ icon, title, subtitle }: Readonly<{ icon: React.ReactNo
   </div>
 );
 
-type PwFieldId = 'next' | 'confirm';
+type PwFieldId = 'current' | 'next' | 'confirm';
 type PwFieldProps = Readonly<{
   id: PwFieldId;
   label: string;
@@ -61,7 +61,7 @@ const PwField = ({ id, label, value, onChange, show, onToggle, isRTL }: Readonly
   <div>
     <Label htmlFor={id} className="text-sm mb-1.5 block" style={{ color: 'var(--ds-on-surface-variant)' }}>{label}</Label>
     <div className="relative">
-      <Input id={id} type={show ? 'text' : 'password'} value={value} onChange={e => onChange(e.target.value)} className="pe-10" dir="ltr" />
+      <Input id={id} type={show ? 'text' : 'password'} autoComplete={id === 'current' ? 'current-password' : 'new-password'} value={value} onChange={e => onChange(e.target.value)} className="pe-10" dir="ltr" />
       <Button variant="ghost" type="button" onClick={onToggle} aria-label={`${isRTL ? (show ? 'إخفاء' : 'إظهار') : (show ? 'Hide' : 'Show')} ${label}`} aria-pressed={show} aria-controls={id} className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
         {show ? <EyeOff size={15} /> : <Eye size={15} />}
       </Button>
@@ -100,8 +100,8 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
-  const [pw, setPw] = useState({ next: '', confirm: '' });
-  const [showPw, setShowPw] = useState({ next: false, confirm: false });
+  const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
+  const [showPw, setShowPw] = useState({ current: false, next: false, confirm: false });
   const [savingPw, setSavingPw] = useState(false);
   const [pwError, setPwError] = useState('');
 
@@ -180,6 +180,10 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
 
   const changePassword = async () => {
     setPwError('');
+    if (!pw.current) {
+      setPwError(t('profileCurrentPasswordRequired'));
+      return;
+    }
     if (!pw.next || pw.next.length < 8) {
       setPwError(t('profilePasswordLengthError'));
       return;
@@ -190,7 +194,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
     }
     setSavingPw(true);
     try {
-      await settingsHubService.updatePassword(pw.next);
+      await settingsHubService.changePassword(pw.current, pw.next);
     } catch (e: unknown) {
       setSavingPw(false);
       setPwError(e instanceof Error ? e.message : String(e));
@@ -198,7 +202,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
     }
     setSavingPw(false);
     toast({ title: t('profilePasswordChanged') });
-    setPw({ next: '', confirm: '' });
+    setPw({ current: '', next: '', confirm: '' });
   };
 
   const avatarSrc = previewUrl || profile.avatar_url || null;
@@ -297,6 +301,15 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
           {t('profileChangePassword')}
         </p>
         <PwField
+          id="current"
+          isRTL={isRTL}
+          label={t('profileCurrentPassword')}
+          value={pw.current}
+          onChange={v => { setPw(p => ({ ...p, current: v })); setPwError(''); }}
+          show={showPw.current}
+          onToggle={() => setShowPw(s => ({ ...s, current: !s.current }))}
+        />
+        <PwField
           id="next"
           isRTL={isRTL}
           label={t('profileNewPassword')}
@@ -346,7 +359,7 @@ export default function ProfileSettingsContent({ omitPageHeading = false }: Read
             <AlertCircle size={11} /> {pwError}
           </p>
         )}
-        <Button variant="outline" onClick={changePassword} disabled={savingPw || !pw.next || !pw.confirm} className="w-full gap-2 sm:w-auto">
+        <Button variant="outline" onClick={changePassword} disabled={savingPw || !pw.current || !pw.next || !pw.confirm} className="w-full gap-2 sm:w-auto">
           {savingPw ? t('profileChangingPassword') : t('profileChangePassword')}
         </Button>
       </section>

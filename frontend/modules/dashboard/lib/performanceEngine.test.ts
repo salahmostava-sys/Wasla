@@ -62,6 +62,15 @@ describe('performanceEngine — Weekly & Best Days Analytics', () => {
       // W5: July 30 -> 100 orders
       expect(weeks[4].weekNumber).toBe(5);
     });
+
+    it('compares weeks on their daily pace, not on totals of unequal length', () => {
+      const week1 = Array.from({ length: 7 }, (_, i) => ({ date: `2026-10-0${i + 1}`, orders: 500 }));
+      // Week 2 has only 6 working days but a slightly higher pace per day.
+      const week2 = Array.from({ length: 6 }, (_, i) => ({ date: `2026-10-${String(i + 8).padStart(2, '0')}`, orders: 510 }));
+      const weeks = computeWeeklyBreakdown([...week1, ...week2]);
+      expect(weeks[1].totalOrders).toBeLessThan(weeks[0].totalOrders);
+      expect(weeks[1].growthVsPrevWeekPct).toBe(2);
+    });
   });
 
   describe('computeBestDaysAnalytics', () => {

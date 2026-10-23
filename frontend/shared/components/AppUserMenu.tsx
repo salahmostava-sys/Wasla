@@ -79,6 +79,9 @@ export function AppUserMenu() {
         <Button
           type="button"
           variant="ghost"
+          // Below `lg` the name is hidden and the initials are aria-hidden, which left
+          // this button with no accessible name at all.
+          aria-label={t('userMenuLabel', { name: displayName || t('systemAdmin') })}
           className="flex min-h-11 items-center gap-2 rounded-xl border border-border/70 bg-card px-1.5 pe-2.5 shadow-sm hover:bg-muted/70"
         >
           <UserAvatar avatarUrl={avatarUrl} displayName={displayName} initials={initials} size="sm" />

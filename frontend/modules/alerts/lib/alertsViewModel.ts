@@ -168,9 +168,10 @@ export const getAlertDueLabel = (daysLeft: number): string => {
   return translate('alertDueDays', { count: daysLeft });
 };
 
+/** Dates across the app read YYYY-MM-DD (dashboard, employees, leaves, vehicles); alerts follow suit. */
 export const formatAlertDate = (dateValue: string): string => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue);
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : dateValue;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateValue);
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : dateValue;
 };
 
 /**

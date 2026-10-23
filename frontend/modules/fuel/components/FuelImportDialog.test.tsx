@@ -176,7 +176,7 @@ describe('FuelImportDialog', () => {
 
     expect(await screen.findByText('بعض الأسطر بها مشكلة')).toBeInTheDocument();
     expect(screen.getByText(/الأسطر الصحيحة \(1\)/)).toBeInTheDocument();
-    expect(screen.getByText(/صف 2: Ahmed Ali — سيتم استيراد 1 يوم/)).toBeInTheDocument();
+    expect(screen.getByText(/صف 2: Ahmed Ali — سيتم استيراد يوم واحد/)).toBeInTheDocument();
   });
 
   it('flags only the specific gap day, not the whole plate row, when assignment history has a coverage gap', async () => {
@@ -193,7 +193,7 @@ describe('FuelImportDialog', () => {
     // Only the single uncovered day is excluded, and the message names the recorded
     // handover periods so the admin can see why that day fell outside them.
     const issue = await screen.findByText(/لوحة «ABC 123» — مسجّلة/);
-    expect(issue).toHaveTextContent('1 يوم (2)');
+    expect(issue).toHaveTextContent('يوم واحد (2)');
     expect(issue).toHaveTextContent('2026-07-01 ← 2026-07-01');
     expect(issue).toHaveTextContent('2026-07-03 ← حتى الآن');
   });
@@ -221,7 +221,7 @@ describe('FuelImportDialog', () => {
 
     // Nothing is blocked, so the dialog frames it as a review rather than an error.
     expect(await screen.findByText('مراجعة قبل الاستيراد')).toBeInTheDocument();
-    const assumed = screen.getByText(/لوحة «ABC 123» — 2 يوم/);
+    const assumed = screen.getByText(/لوحة «ABC 123» — يومين/);
     expect(assumed).toHaveTextContent('(1-2)');
     expect(assumed).toHaveTextContent('2026-07-03');
 
@@ -239,12 +239,12 @@ describe('FuelImportDialog', () => {
   it('collapses every failing day of one plate into a single line with a day range', async () => {
     renderDialog();
 
-    // All three days fail for the same plate: one line reading "3 يوم (1-3)", not three lines.
+    // All three days fail for the same plate: one line reading "3 أيام (1-3)", not three lines.
     await uploadFile([['', 'NOT-A-PLATE', 10, 20, 30]]);
 
     await screen.findByText('بعض الأسطر بها مشكلة');
     const issues = screen.getAllByText(/لوحة «NOT-A-PLATE»/);
     expect(issues).toHaveLength(1);
-    expect(issues[0]).toHaveTextContent('3 يوم (1-3)');
+    expect(issues[0]).toHaveTextContent('3 أيام (1-3)');
   });
 });

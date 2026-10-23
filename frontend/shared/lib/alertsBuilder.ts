@@ -469,6 +469,18 @@ const pushPlatformAccountAlerts = (out: Alert[], rows: PlatformAccountAlertRow[]
 const OCCURRENCE_AGNOSTIC_TYPES = new Set(["employee_absconded"]);
 const HIDDEN_ALERT_TYPES = new Set(["employee_absconded"]);
 
+/**
+ * A snooze whose date has passed is over: the alert is back to being open work.
+ * Showing it as «مؤجل حتى» a past date made it look handled when it was not.
+ */
+const resolvePersistedWorkflow = (a: PersistedAlertRow, today: Date) => {
+  const storedStatus = a.status ?? (a.is_resolved ? "resolved" : "open");
+  const snoozeExpired = storedStatus === "snoozed"
+    && Boolean(a.snoozed_until)
+    && String(a.snoozed_until) < format(today, ISO_DATE_FORMAT);
+  return { storedStatus, workflowStatus: snoozeExpired ? "open" : storedStatus, snoozeExpired };
+};
+
 const pushPersistedDbAlerts = (out: Alert[], rows: PersistedAlertRow[], today: Date) => {
   for (const a of rows) {
     const dueDate = a.due_date ?? format(today, ISO_DATE_FORMAT);
@@ -476,7 +488,7 @@ const pushPersistedDbAlerts = (out: Alert[], rows: PersistedAlertRow[], today: D
     const details = a.details ?? {};
     const detailsEmployeeName = typeof details.employee_name === "string" ? details.employee_name : null;
     const entityName = detailsEmployeeName ?? a.message ?? "—";
-    const workflowStatus = a.status ?? (a.is_resolved ? "resolved" : "open");
+    const { storedStatus, workflowStatus, snoozeExpired } = resolvePersistedWorkflow(a, today);
     const generatedAlert = a.source_key
       ? out.find((candidate) => candidate.sourceKey === a.source_key)
       : undefined;
@@ -488,11 +500,11 @@ const pushPersistedDbAlerts = (out: Alert[], rows: PersistedAlertRow[], today: D
       assignedName: a.assigned_profile?.name ?? a.assigned_profile?.email ?? null,
       estimatedCost: a.estimated_cost ?? null,
       resolutionNote: a.resolution_note ?? null,
-      snoozedUntil: a.snoozed_until ?? null,
+      snoozedUntil: snoozeExpired ? null : (a.snoozed_until ?? null),
       resolved: workflowStatus === "resolved" || !!a.is_resolved,
     };
 
-    const isLegacySnooze = workflowStatus === "snoozed" && a.snoozed_until === a.due_date;
+    const isLegacySnooze = storedStatus === "snoozed" && a.snoozed_until === a.due_date;
     const isSameOccurrence = !a.due_date
       || a.due_date === generatedAlert?.dueDate
       || isLegacySnooze

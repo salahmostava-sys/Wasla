@@ -39,9 +39,9 @@
     "audit:ui": "node scripts/ui-audit/ui-audit.mjs",
     "test:ui-audit": "node --test scripts/ui-audit/ui-audit.test.mjs",
     "test:ui-review": "npm run test:ui-review -w frontend",
-    "dev": "concurrently -n api,web -c cyan,green \"npm run dev -w server\" \"npm run dev -w frontend -- --host 0.0.0.0 --port 5173\"",
+    "dev": "concurrently -n api,web -c cyan,green \"npm run dev -w server\" \"npm run dev -w frontend -- --port 5173\"",
     "dev:server": "npm run dev -w server",
-    "dev:frontend": "npm run dev -w frontend -- --host 0.0.0.0 --port 5173",
+    "dev:frontend": "npm run dev -w frontend -- --port 5173",
     "build": "npm run build -w frontend && npm run audit:bundle && node scripts/publish-frontend.mjs",
     "ci:local": "node scripts/ci-local.mjs"
   },

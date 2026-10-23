@@ -172,7 +172,7 @@ const VehicleAssignment = () => {
   return (
     <div className="space-y-4" dir={i18n.dir()}>
       <PageHeader
-        breadcrumbs={[tr('pageUiOperations'), tr('pageUiAssignmentLog')]}
+        breadcrumbs={[tr('home'), tr('pageUiAssignmentLog')]}
         breadcrumbLabel={tr('pageUiBreadcrumb')}
         title={tr('pageUiAssignmentLog')}
         actions={

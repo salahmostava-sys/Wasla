@@ -148,8 +148,8 @@ describe('DashboardFleetCommitmentCard', () => {
 
     const highTier = screen.getByRole('button', { name: /ملتزمون بدوام كامل/ });
     expect(highTier).toHaveTextContent('9 يوم فأكثر');
-    expect(screen.getByRole('button', { name: /دوام متوسط/ })).toHaveTextContent('5 - 8 يوم');
-    expect(screen.getByRole('button', { name: /حضور متقطع/ })).toHaveTextContent('أقل من 5 يوم');
+    expect(screen.getByRole('button', { name: /دوام متوسط/ })).toHaveTextContent('5 - 8 أيام');
+    expect(screen.getByRole('button', { name: /حضور متقطع/ })).toHaveTextContent('أقل من 5 أيام');
     fireEvent.click(highTier);
     expect(screen.getByText('أحمد محمود (ملتزم)')).toBeInTheDocument();
     expect(screen.queryByText('سعيد العلي (متوسط)')).not.toBeInTheDocument();

@@ -73,7 +73,7 @@ const buildTextOptions = (values: string[], currentValue?: string | null) =>
     (value) => ({ value, label: value }),
   );
 const formatDateCell = (value?: string | null) =>
-  value ? format(parseISO(value), "yyyy/MM/dd") : EMPTY_DATA_PLACEHOLDER;
+  value ? format(parseISO(value), "yyyy-MM-dd") : EMPTY_DATA_PLACEHOLDER;
 const renderTextValue = (
   value?: string | null,
   options?: Readonly<{ dir?: "rtl" | "ltr" | "auto"; className?: string }>,

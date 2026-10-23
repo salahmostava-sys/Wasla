@@ -408,7 +408,7 @@ export function ShiftsTab({
                                   <SelectItem value="0">{tl('غائب (0)')}</SelectItem>
                                   <SelectItem value="-1">{tl('إجازة براتب')}</SelectItem>
                                   <SelectItem value="-2">{tl('إجازة مرضى')}</SelectItem>
-                                  <SelectItem value="__empty_shift__">{tl('فاضي (مسح)')}</SelectItem>
+                                  <SelectItem value="__empty_shift__">{tl('فارغ (مسح)')}</SelectItem>
                                 </SelectContent>
                               </Select>
                             ) : (

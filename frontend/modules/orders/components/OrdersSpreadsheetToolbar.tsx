@@ -52,6 +52,8 @@ type Props = Readonly<{
   allPlatformsGrandTotal: number;
   monthDailyAvg: number;
   filteredEmployeesCount: number;
+  activeRidersCount?: number;
+  recordedDaysCount?: number;
   platformFilter: string;
   onPlatformFilter: (id: string) => void;
   platformOrderTotals: Record<string, number>;
@@ -85,6 +87,8 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
     allPlatformsGrandTotal,
     monthDailyAvg,
     filteredEmployeesCount,
+    activeRidersCount,
+    recordedDaysCount,
     platformFilter,
     onPlatformFilter,
     platformOrderTotals,
@@ -239,14 +243,18 @@ export function OrdersSpreadsheetToolbar(props: Readonly<Props>) {
         </span>
         <span className="hidden sm:inline h-3.5 w-px bg-border/80" aria-hidden />
         <span className="whitespace-nowrap">
-          <span className="text-muted-foreground">{t('ordersMonthlyAvgLabel')}</span>{' '}
+          <span className="text-muted-foreground" title={recordedDaysCount ? t('ordersDailyAvgHint', { days: recordedDaysCount }) : undefined}>{t('ordersMonthlyAvgLabel')}</span>{' '}
           <span className="font-semibold tabular-nums text-foreground">{monthDailyAvg.toLocaleString('en-US')}</span>
           <span className="text-muted-foreground ms-0.5 text-xs"> {t('ordersPerDayShort')}</span>
         </span>
         <span className="h-3.5 w-px bg-border/80" aria-hidden />
         <span className="whitespace-nowrap">
           <span className="text-muted-foreground">{t('ordersRidersLabel')}</span>{' '}
-          <span className="font-semibold tabular-nums text-foreground">{filteredEmployeesCount}</span>
+          <span className="font-semibold tabular-nums text-foreground">
+            {activeRidersCount === undefined
+              ? filteredEmployeesCount
+              : t('ordersActiveOfTotal', { active: activeRidersCount, total: filteredEmployeesCount })}
+          </span>
         </span>
         {activePlatform && (
           <>

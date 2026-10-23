@@ -7,6 +7,7 @@ import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 import { settingsHubService } from '@services/settingsHubService';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { getStoredLanguage, isAppLanguage, localizedText } from '@app/i18n/language';
+import { setDocumentBaseTitle } from '@shared/lib/documentTitle';
 
 interface SystemSettings {
   id: string;
@@ -108,9 +109,9 @@ export const SystemSettingsProvider = ({ children }: { children: ReactNode }) =>
     [s, projectName, projectSubtitle, loading, query]
   );
 
-  // Sync browser title
+  // Sync browser title (pages inside the app layout replace it with «project | page»).
   useEffect(() => {
-    document.title = projectName;
+    setDocumentBaseTitle(projectName);
   }, [projectName]);
 
   return (

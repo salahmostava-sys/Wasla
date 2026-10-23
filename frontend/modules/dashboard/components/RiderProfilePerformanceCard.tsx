@@ -27,6 +27,7 @@ import { ProgressFill } from '@shared/components/ui/progress-indicators';
 import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { getContrastTextColor } from '@shared/lib/colorContrast';
 import { useTranslation } from 'react-i18next';
+import { localizedCityLabel } from '@modules/employees/lib/employeeCity';
 import { withLiteralLanguage } from '@app/i18n/literals';
 
 interface RiderProfilePerformanceCardProps {
@@ -184,7 +185,7 @@ export function RiderProfilePerformanceCard({ data }: Readonly<RiderProfilePerfo
                 />
               ))}
               {profile.city && (
-                <span className="text-xs text-muted-foreground">{profile.city}</span>
+                <span className="text-xs text-muted-foreground">{localizedCityLabel(profile.city, i18n.language)}</span>
               )}
             </div>
           </div>

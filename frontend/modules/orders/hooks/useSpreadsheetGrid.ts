@@ -194,7 +194,18 @@ export function useSpreadsheetGrid() {
     [platformOrderTotals],
   );
 
-  const monthDailyAvg = days > 0 ? Math.round(monthGrandTotal / days) : 0;
+  // Average over the days that actually have orders recorded. Dividing by every
+  // day of the month (31) understated the pace for a month still in progress and
+  // disagreed with the dashboard's daily rate for the same data.
+  const recordedDaysCount = useMemo(
+    () => dayArr.filter((d) => filteredEmployees.some((e) => empDayTotal(e.id, d) > 0)).length,
+    [dayArr, filteredEmployees, empDayTotal],
+  );
+  const monthDailyAvg = recordedDaysCount > 0 ? Math.round(monthGrandTotal / recordedDaysCount) : 0;
+  const activeRidersCount = useMemo(
+    () => filteredEmployees.filter((e) => empMonthTotal(e.id) > 0).length,
+    [filteredEmployees, empMonthTotal],
+  );
 
   const navigateMonth = (direction: number) => {
     if (isDirty) {
@@ -466,6 +477,8 @@ export function useSpreadsheetGrid() {
     empAppMonthTotal,
     monthGrandTotal,
     monthDailyAvg,
+    recordedDaysCount,
+    activeRidersCount,
     platformOrderTotals,
     prevMonth,
     nextMonth,

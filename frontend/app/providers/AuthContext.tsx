@@ -285,10 +285,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // ── Auth failure bus (React Query errors bubble up here) ──────────────────
   useEffect(() => {
+    // One rejected request is not proof that the session is gone: a single
+    // backend call can fail while the Supabase session is still valid. Ask the
+    // auth server first (after a token refresh) and sign out only when it
+    // confirms there is no user any more.
+    let checkInFlight = false;
     return onAuthFailure(({ source, reason }) => {
-      handleUnauthenticatedState(`${source}:${reason}`);
+      if (checkInFlight) return;
+      checkInFlight = true;
+      (async () => {
+        try {
+          const recovered = await recoverSessionSilently();
+          const confirmedUser = recovered ? await authService.getCurrentUser().catch(() => null) : null;
+          if (confirmedUser) {
+            try {
+              await authService.refreshSession();
+            } catch (refreshErr) {
+              logError('[Auth] refresh after rejected request failed', refreshErr, { level: 'warn' });
+            }
+            logError('[Auth] request rejected but session is still valid — staying signed in', { source, reason }, { level: 'warn' });
+            return;
+          }
+          // Confirmed dead: drop the stored token too, so a remount cannot
+          // re-apply the same rejected session.
+          try {
+            await authService.signOut('local');
+          } catch (signOutErr) {
+            logError('[Auth] clearing rejected session failed', signOutErr, { level: 'warn' });
+          }
+          await handleUnauthenticatedState(`${source}:${reason}`);
+        } finally {
+          checkInFlight = false;
+        }
+      })().catch((e) => logError('[Auth] auth failure check failed', e));
     });
-  }, [handleUnauthenticatedState]);
+  }, [handleUnauthenticatedState, recoverSessionSilently]);
 
   // ── Single redirect owner ─────────────────────────────────────────────────
   // Keep unauthenticated users off protected routes.

@@ -86,7 +86,7 @@ function findUnknownPlaceholders(template: string): TemplateIssue[] {
     if (KNOWN_TAGS.has(tag) || seen.has(tag)) continue;
     seen.add(tag);
     issues.push({
-      message: tl('{{tag}} مش متغير معروف — هيوصل للمندوب كنص حرفي. استخدم الأزرار تحت لإدخال المتغيرات.', { tag }),
+      message: tl('{{tag}} ليس متغيراً معروفاً — سيصل إلى المندوب كنص حرفي. استخدم الأزرار أدناه لإدخال المتغيرات.', { tag }),
       line: lineOfIndex(template, match.index ?? 0),
     });
   }
@@ -100,7 +100,7 @@ function findUnknownPlaceholders(template: string): TemplateIssue[] {
  */
 export function findRiderTemplateIssues(template: string): TemplateIssue[] {
   if (template.trim() === '') {
-    return [{ message: tl('القالب فاضي — لازم يكون فيه نص الرسالة.') }];
+    return [{ message: tl('القالب فارغ — يجب أن يحتوي على نص الرسالة.') }];
   }
 
   const issues = [...findUnknownPlaceholders(template), ...findUnbalancedMarkers(template)];

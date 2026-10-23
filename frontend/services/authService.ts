@@ -1,7 +1,8 @@
 import { supabase } from "./supabase/client";
 import { callServerFunction } from "@services/serverFunction";
 import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
-import { throwIfError } from "./serviceError";
+import { ServiceError, throwIfError } from "./serviceError";
+import { tl } from "@app/i18n/literals";
 
 /**
  * Wrapper around callServerFunction() for internal /api/admin-update-user calls.
@@ -205,6 +206,21 @@ export const authService = {
       const profile = await authService.fetchProfile(userId);
       return profile?.is_super_admin === true && profile.is_active === true;
     }),
+
+  /**
+   * Changes the password only after the current one is proven, so an unattended
+   * signed-in browser cannot be used to take over the account.
+   */
+  changePassword: async (currentPassword: string, newPassword: string): Promise<void> => {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    throwIfError(userError, "authService.changePassword.getUser");
+    const email = userData.user?.email;
+    if (!email) throw new ServiceError(tl('تعذر التحقق من الحساب الحالي'));
+    const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+    if (verifyError) throw new ServiceError(tl('كلمة المرور الحالية غير صحيحة'), verifyError);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    throwIfError(error, "authService.changePassword");
+  },
 
   updatePassword: async (newPassword: string): Promise<void> => {
     const { error } = await supabase.auth.updateUser({ password: newPassword });
