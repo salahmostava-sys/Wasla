@@ -167,6 +167,15 @@ export function MotorcycleFuelChipCell({
           aria-label={tr('pageUiChangeChip', { plate: v.plate_number })}
           size="sm"
           color="success"
+          // Dense inventory row: shrinks HeroUI's `sm` track (40×24) to 32×18 so the
+          // control doesn't dominate a row of 12-14px text. Geometry stays
+          // self-consistent with the real HeroUI "sm" recipe (4px inline padding on
+          // the wrapper, thumb flush against the far edge when selected/pressed) —
+          // see shared/components/ui/switch.tsx.
+          classNames={{
+            wrapper: 'w-8 h-[18px]',
+            thumb: 'w-3 h-3 group-data-[selected=true]:ms-3 group-data-[pressed=true]:w-3',
+          }}
         />
         {updatingVehicleId === v.id && (
           <Loader2 size={13} className="animate-spin text-primary ms-1" />
