@@ -1,4 +1,5 @@
 import tailwindcssAnimate from "tailwindcss-animate";
+import tailwindcssReactAria from "tailwindcss-react-aria-components";
 import { heroUIContentGlob, heroUIPlugin } from "./tailwind.heroui.js";
 import { compatibleTheme } from "./tailwind.compat.js";
 
@@ -251,7 +252,17 @@ const config = {
   // in `theme.extend` above, because Tailwind resolves the project's own theme
   // ahead of a plugin's. tailwind.heroui.test.ts compares emitted application
   // utilities and verifies both themes, focus, radii and animation timing.
-  plugins: [tailwindcssAnimate, heroUIPlugin],
+  // Deleted together with heroUIPlugin once the HeroUI -> React Aria Components
+  // migration (see shared/components/ui/) finishes.
+  //
+  // tailwindcssReactAria (no prefix) adds variants for React Aria Components'
+  // `data-*` state attributes (selected, pressed, open, expanded, …) and makes
+  // the ALREADY-existing `hover:`/`focus-visible:`/`disabled:` utilities also
+  // match RAC's data attributes via a unified `:is()` selector — so adapters
+  // style RAC components with the same utility vocabulary the rest of the app
+  // already uses, not a second one. See node_modules/tailwindcss-react-aria-components
+  // for the full variant list (pressed:, selected:, open:, expanded:, …).
+  plugins: [tailwindcssAnimate, tailwindcssReactAria, heroUIPlugin],
 };
 
 export default config;
