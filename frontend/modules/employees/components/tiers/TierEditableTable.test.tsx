@@ -226,16 +226,18 @@ describe('TierEditableTable', () => {
     };
     render(<TierTableHarness rows={[tier, notDeliveredTier]} />);
 
-    const deliveredBadge = screen.getByText('مسلّمة').parentElement;
-    const notDeliveredBadge = screen.getByText('غير مسلّمة').parentElement;
+    // Badge is a single flat element (no separate content wrapper), so the
+    // text node's own element already carries the semantic classes.
+    const deliveredBadge = screen.getByText('مسلّمة');
+    const notDeliveredBadge = screen.getByText('غير مسلّمة');
     expect(deliveredBadge?.className.split(' ')).toEqual(
       expect.arrayContaining(['bg-success/10', 'text-success']),
     );
     expect(notDeliveredBadge?.className.split(' ')).toEqual(
       expect.arrayContaining(['bg-warning/10', 'text-warning']),
     );
-    expect(screen.getByText('جاهز').parentElement).toHaveStyle({ backgroundColor: '#1f7a4d', color: '#ffffff' });
-    expect(screen.getByText('هنقرستيشن').parentElement).toHaveStyle({ backgroundColor: '#f4c400', color: '#1f2937' });
+    expect(screen.getByText('جاهز')).toHaveStyle({ backgroundColor: '#1f7a4d', color: '#ffffff' });
+    expect(screen.getByText('هنقرستيشن')).toHaveStyle({ backgroundColor: '#f4c400', color: '#1f2937' });
   });
 
   it('keeps notes open for direct editing and saves them on blur', async () => {

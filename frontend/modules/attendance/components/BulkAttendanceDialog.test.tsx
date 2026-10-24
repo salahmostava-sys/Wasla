@@ -8,6 +8,22 @@ const EMPLOYEES = [
   { id: 'emp-2', name: 'Sara Noor' },
 ];
 
+/**
+ * React Aria Components activates on *press*, which it derives from a whole
+ * pointer sequence — a bare `fireEvent.click` leaves a Checkbox unselected.
+ * jsdom does define `PointerEvent`, so react-aria takes its pointer path and
+ * needs a matching down/up pair; the trailing click is what a real browser
+ * would send afterwards. See shared/components/ui/dropdown-menu.test.tsx for
+ * the same helper used against HeroUI, which is press-based for the same
+ * reason (both wrap @react-aria/interactions).
+ */
+const press = (element: HTMLElement) => {
+  const pointer = { button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+  fireEvent.pointerDown(element, pointer);
+  fireEvent.pointerUp(element, pointer);
+  fireEvent.click(element, { button: 0, detail: 1 });
+};
+
 function renderDialog(overrides: Partial<React.ComponentProps<typeof BulkAttendanceDialog>> = {}) {
   return render(
     <BulkAttendanceDialog
@@ -53,7 +69,7 @@ describe('BulkAttendanceDialog', () => {
   it('updates the selected counter when a rider is picked', () => {
     renderDialog();
 
-    fireEvent.click(screen.getByText('Ahmed Ali'));
+    press(screen.getByText('Ahmed Ali'));
 
     expect(screen.getByText(i18n.t('selectedCount', { count: 1 }))).toBeInTheDocument();
   });
