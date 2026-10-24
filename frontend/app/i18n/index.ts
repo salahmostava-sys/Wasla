@@ -30,10 +30,19 @@ const NO_RESULTS_AR = 'لا توجد نتائج';
 const CLEAR_FILTERS_AR = 'مسح الفلاتر';
 const CLEAR_FILTERS_EN = 'Clear filters';
 const NO_MATCHING_RESULTS_AR = 'لا توجد نتائج مطابقة';
-const DAYS_COUNT_AR = '{{count}} يوم';
-const HOURS_COUNT_AR = '{{count}} ساعة';
 const CONNECTION_PERMISSIONS_HINT_AR = 'تحقق من الاتصال وصلاحياتك ثم أعد المحاولة.';
 const CONNECTION_PERMISSIONS_HINT_EN = 'Check your connection and permissions, then try again.';
+const VIOLATION_RESOLVER_AR = 'استعلام المخالفات';
+const ALERT_OVERDUE_DAYS_EN = 'Overdue by {{count}} days';
+const ALERT_REMAINING_DAYS_EN = '{{count}} days left';
+const ALERT_DAYS_SHORT_EN = '{{count}}d';
+const ALERT_DEFER_DAYS_EN = 'Defer {{count}} days';
+const ASSIGNMENT_DURATION_DAYS_EN = '{{count}} days';
+const DAYS_OTHER_AR = '{{count}} يوم';
+const ASSIGNMENT_DURATION_HOURS_EN = '{{count}} hours';
+const FUEL_IMPORT_ROW_NAME_EN = 'Row {{row}}: {{name}} — {{count}} days will be imported';
+const FUEL_IMPORT_ROW_PLATE_EN = 'Row {{row}}: plate “{{plate}}” — {{count}} days will be imported';
+const FUEL_IMPORT_DAYS_LABEL_EN = '{{count}} days ({{days}})';
 
 const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ...PAGE_UI_TRANSLATIONS,
@@ -81,6 +90,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['poweredBy', 'مدعوم بواسطة', 'Powered by'],
   ['skipToContent', 'تخطي إلى المحتوى الرئيسي', 'Skip to main content'],
   ['systemAdmin', 'مدير النظام', 'System Admin'],
+  ['userMenuLabel', 'قائمة {{name}}', "{{name}}'s menu"],
   ['dashboard', 'لوحة التحكم', 'Dashboard'],
   ['employees', 'الموظفون', 'Employees'],
   ['employeeTable', 'جدول الموظفين', 'Employee Table'],
@@ -462,10 +472,21 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['alertCommercialRecordAll', 'كل السجلات التجارية', 'All commercial records'],
 
   // Time-to-due wording
-  ['alertDueOverdue', 'منتهي منذ {{count}} يوم', 'Overdue by {{count}} day(s)'],
+  // Arabic distinguishes one/two/few(3-10)/many(11-99)/other(100+) day-noun forms
+  // (see app/i18n/arabicCounts.ts for the same table used by the tl() literal
+  // system); i18next resolves `_one`/`_two`/`_few`/`_many`/`_other` from `count`
+  // automatically via Intl.PluralRules, so each form is its own resource key.
+  ['alertDueOverdue_one', 'منتهي منذ يوم واحد', 'Overdue by {{count}} day'],
+  ['alertDueOverdue_two', 'منتهي منذ يومين', ALERT_OVERDUE_DAYS_EN],
+  ['alertDueOverdue_few', 'منتهي منذ {{count}} أيام', ALERT_OVERDUE_DAYS_EN],
+  ['alertDueOverdue_many', 'منتهي منذ {{count}} يوماً', ALERT_OVERDUE_DAYS_EN],
+  ['alertDueOverdue_other', 'منتهي منذ {{count}} يوم', ALERT_OVERDUE_DAYS_EN],
   ['alertDueToday', 'مستحق اليوم', 'Due today'],
   ['alertDueOneDay', 'متبقي يوم واحد', '1 day left'],
-  ['alertDueDays', 'متبقي {{count}} يوم', '{{count}} days left'],
+  ['alertDueDays_two', 'متبقي يومين', ALERT_REMAINING_DAYS_EN],
+  ['alertDueDays_few', 'متبقي {{count}} أيام', ALERT_REMAINING_DAYS_EN],
+  ['alertDueDays_many', 'متبقي {{count}} يوماً', ALERT_REMAINING_DAYS_EN],
+  ['alertDueDays_other', 'متبقي {{count}} يوم', ALERT_REMAINING_DAYS_EN],
 
   // Summary cards
   ['alertsCardActive', 'التنبيهات النشطة', 'Active alerts'],
@@ -502,11 +523,23 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['alertsConfirmResolve', 'تأكيد الحسم', 'Confirm resolve'],
   ['alertsDeferTitle', 'تأجيل التنبيه', 'Defer alert'],
   ['alertsDeferDaysLabel', 'مدة التأجيل (أيام)', 'Defer duration (days)'],
-  ['alertsDaysShort', DAYS_COUNT_AR, '{{count}}d'],
+  ['alertsDaysShort_one', 'يوم واحد', ALERT_DAYS_SHORT_EN],
+  ['alertsDaysShort_two', 'يومين', ALERT_DAYS_SHORT_EN],
+  ['alertsDaysShort_few', '{{count}} أيام', ALERT_DAYS_SHORT_EN],
+  ['alertsDaysShort_many', '{{count}} يوماً', ALERT_DAYS_SHORT_EN],
+  ['alertsDaysShort_other', DAYS_OTHER_AR, ALERT_DAYS_SHORT_EN],
+  // Bare key: see the comment on advanceWrittenOffRiders in advances.ts.
+  ['alertsDaysShort', DAYS_OTHER_AR, ALERT_DAYS_SHORT_EN],
   ['alertsDeferInvalidTitle', 'مدة التأجيل غير صحيحة', 'Invalid defer duration'],
   ['alertsDeferInvalidBody', 'أدخل عدداً صحيحاً من {{min}} إلى {{max}} يوماً.', 'Enter a whole number from {{min}} to {{max}} days.'],
   ['alertsDeferReturnsHint', 'يُخفى التنبيه ويعود تلقائياً {{date}}', 'The alert is hidden and returns automatically on {{date}}'],
-  ['alertsDeferWithDays', 'تأجيل {{count}} يوم', 'Defer {{count}} days'],
+  ['alertsDeferWithDays_one', 'تأجيل يوم واحد', 'Defer {{count}} day'],
+  ['alertsDeferWithDays_two', 'تأجيل يومين', ALERT_DEFER_DAYS_EN],
+  ['alertsDeferWithDays_few', 'تأجيل {{count}} أيام', ALERT_DEFER_DAYS_EN],
+  ['alertsDeferWithDays_many', 'تأجيل {{count}} يوماً', ALERT_DEFER_DAYS_EN],
+  ['alertsDeferWithDays_other', 'تأجيل {{count}} يوم', ALERT_DEFER_DAYS_EN],
+  // Bare key: see the comment on advanceWrittenOffRiders in advances.ts.
+  ['alertsDeferWithDays', 'تأجيل {{count}} يوم', ALERT_DEFER_DAYS_EN],
 
   // Toasts
   ['alertsResolvedToast', 'تم الحسم', 'Resolved'],
@@ -660,12 +693,16 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['assignmentStartDate', 'تاريخ الاستلام', 'Handover Date'],
   ['assignmentReturnDate', 'تاريخ الإعادة', 'Return Date'],
   ['assignmentDuration', 'مدة الاستخدام', 'Usage Duration'],
-  ['assignmentDurationDays', DAYS_COUNT_AR, '{{count}} days'],
-  ['assignmentDurationDays_one', DAYS_COUNT_AR, '{{count}} day'],
-  ['assignmentDurationDays_other', DAYS_COUNT_AR, '{{count}} days'],
-  ['assignmentDurationHours', HOURS_COUNT_AR, '{{count}} hours'],
-  ['assignmentDurationHours_one', HOURS_COUNT_AR, '{{count}} hour'],
-  ['assignmentDurationHours_other', HOURS_COUNT_AR, '{{count}} hours'],
+  ['assignmentDurationDays_one', 'يوم واحد', '{{count}} day'],
+  ['assignmentDurationDays_two', 'يومين', ASSIGNMENT_DURATION_DAYS_EN],
+  ['assignmentDurationDays_few', '{{count}} أيام', ASSIGNMENT_DURATION_DAYS_EN],
+  ['assignmentDurationDays_many', '{{count}} يوماً', ASSIGNMENT_DURATION_DAYS_EN],
+  ['assignmentDurationDays_other', DAYS_OTHER_AR, ASSIGNMENT_DURATION_DAYS_EN],
+  ['assignmentDurationHours_one', 'ساعة واحدة', '{{count}} hour'],
+  ['assignmentDurationHours_two', 'ساعتين', ASSIGNMENT_DURATION_HOURS_EN],
+  ['assignmentDurationHours_few', '{{count}} ساعات', ASSIGNMENT_DURATION_HOURS_EN],
+  ['assignmentDurationHours_many', '{{count}} ساعة', ASSIGNMENT_DURATION_HOURS_EN],
+  ['assignmentDurationHours_other', '{{count}} ساعة', ASSIGNMENT_DURATION_HOURS_EN],
   ['assignmentNoMatches', NO_MATCHING_RESULTS_AR, 'No matching assignments'],
   ['assignmentNoRecords', 'لا توجد سجلات', 'No assignments recorded'],
   ['assignmentClearFilters', CLEAR_FILTERS_AR, 'Clear Filters'],
@@ -785,7 +822,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['settings', 'الإعدادات', 'Settings'],
   ['myProfile', PROFILE_AR, 'My Profile'],
   ['analytics', 'التحليلات', 'Analytics'],
-  ['violationResolver', 'استعلام المخالفات', 'Violation Inquiry'],
+  ['violationResolver', VIOLATION_RESOLVER_AR, 'Violation Inquiry'],
   ['activityLog', 'سجل النشاطات', 'Activity Log'],
   ['hr', HUMAN_RESOURCES_AR, HUMAN_RESOURCES_EN],
   ['finance', 'المالية', 'Finance'],
@@ -985,6 +1022,8 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['profileSaveError', SAVE_ERROR_AR, 'Unable to save changes'],
   ['profileSaving', SAVING_AR, SAVING_EN],
   ['profileChangePassword', 'تغيير كلمة المرور', 'Change Password'],
+  ['profileCurrentPassword', 'كلمة المرور الحالية', 'Current Password'],
+  ['profileCurrentPasswordRequired', 'كلمة المرور الحالية مطلوبة', 'Current password is required'],
   ['profileNewPassword', 'كلمة المرور الجديدة', 'New Password'],
   ['profileConfirmPassword', 'تأكيد كلمة المرور', 'Confirm Password'],
   ['profilePasswordWeak', 'ضعيفة', 'Weak'],
@@ -1109,7 +1148,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['riderConsumptionSubtitle', 'ملخص شامل للكيلومترات وتكلفة الوقود للمناديب', 'A complete summary of rider mileage and fuel costs'],
   ['uploadFullFile', 'رفع ملف كامل', 'Upload Full File'],
   ['operations', 'العمليات', 'Operations'],
-  ['violationQuery', 'استعلام المخالفات', 'Violation Query'],
+  ['violationQuery', VIOLATION_RESOLVER_AR, 'Violation Query'],
   ['violationReview', 'مراجعة وإسناد', 'Review and Assignment'],
   ['totalViolations', 'إجمالي المخالفات', 'Total Violations'],
   ['pending', 'قيد المراجعة', 'Pending'],
@@ -1119,6 +1158,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['importViolationsFile', 'استيراد ملف المخالفات', 'Import Violations File'],
   ['backToQuery', 'رجوع للاستعلام', 'Back to Query'],
   ['unableToLoadViolations', 'تعذر تحميل بيانات المخالفات', 'Unable to load violations data'],
+  ['violationsPageTitle', VIOLATION_RESOLVER_AR, 'Violation Inquiry'],
   ['queryTabHint', 'بعد التأكيد من الاستعلام تُحفظ تلقائياً؛ يمكنك حذف أو «ترحيل للمرحلة» من الجدول ثم المراجعة في التبويب الثاني.', 'After confirmation from query, items save automatically; you can delete or transfer to staging for review.'],
   ['stagedViolationsTitle', 'المخالفات المرحلة (المؤكَّدة والمحفوظة)', 'Staged Violations (Confirmed & Saved)'],
   ['stagedViolationsDesc', 'كل ما تم تأكيده من جدول الاستعلام يُسجَّل هنا؛ يمكن تعديلها أو حذفها أو تحويلها لسلفة.', 'All confirmed items from the query table are recorded here; they can be edited, deleted, or converted to advances.'],
@@ -1165,7 +1205,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['communicationsStatsLabel', 'ملخص الاتصالات', 'Communications summary'],
   ['communicationsTotal', 'إجمالي الشرائح', 'Total SIMs'],
   ['communicationsUnassigned', 'بدون مندوب أو غير مستخدمة', 'Unassigned or unused'],
-  ['communicationsRenewalSoon', 'تجديد قريب (≤30 يوم)', 'Renewal soon (≤30 days)'],
+  ['communicationsRenewalSoon', 'تجديد قريب (≤30 يوماً)', 'Renewal soon (≤30 days)'],
   ['communicationsRowActions', 'إجراءات الاتصال {{sim}}', 'Actions for communication {{sim}}'],
   ['communicationsEditAction', 'تعديل', 'Edit'],
   ['communicationsDeleteAction', 'حذف', 'Delete'],
@@ -1273,17 +1313,36 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['fuelImportIssuesTitle', 'بعض الأسطر بها مشكلة', 'Some rows have a problem'],
   ['fuelImportReviewTitle', 'مراجعة قبل الاستيراد', 'Review before importing'],
   ['fuelImportIssuesDesc', 'الأسطر التالية لن تُستورد. راجعها ثم اختر الاستمرار لاستيراد باقي الملف صحيحاً، أو الإلغاء لتصحيح الملف وإعادة رفعه.', 'The rows below will not be imported. Review them, then continue to import the rest of the file, or cancel to correct the file and upload it again.'],
+  ['fuelImportReviewDesc', 'بعض الأيام احُتسبت بالاستنتاج. راجعها ثم اختر الاستمرار للاستيراد، أو الإلغاء لتصحيح البيانات أولاً.', 'Some days were attributed by inference. Review them, then continue to import, or cancel to correct the data first.'],
   ['fuelImportAssumedTitle', 'أيام قبل تاريخ الاستلام المسجّل — ستُستورد بالاستنتاج ({{count}})', 'Days preceding the recorded handover — will be imported by inference ({{count}})'],
   ['fuelImportAssumedHint', 'لو المندوب المسؤول فعلاً كان مختلفاً في هذه الأيام، صحّح تاريخ الاستلام من صفحة سجل تسليم المركبات ثم أعد الرفع.', 'If a different rider was actually responsible on those days, correct the handover date on the vehicle assignment page and upload again.'],
   ['fuelImportCorrectRows', 'الأسطر الصحيحة ({{count}})', 'Valid rows ({{count}})'],
   ['fuelImportContinuePartial', 'الاستمرار واستيراد باقي الملف', 'Continue and import the rest'],
   ['fuelImportUntilNow', 'حتى الآن', 'present'],
-  ['fuelImportDaysLabel', '{{count}} يوم ({{days}})', '{{count}} day(s) ({{days}})'],
+  ['fuelImportDaysLabel_one', 'يوم واحد ({{days}})', '{{count}} day ({{days}})'],
+  ['fuelImportDaysLabel_two', 'يومين ({{days}})', FUEL_IMPORT_DAYS_LABEL_EN],
+  ['fuelImportDaysLabel_few', '{{count}} أيام ({{days}})', FUEL_IMPORT_DAYS_LABEL_EN],
+  ['fuelImportDaysLabel_many', '{{count}} يوماً ({{days}})', FUEL_IMPORT_DAYS_LABEL_EN],
+  ['fuelImportDaysLabel_other', '{{count}} يوم ({{days}})', FUEL_IMPORT_DAYS_LABEL_EN],
+  // Bare key: see the comment on advanceWrittenOffRiders in advances.ts.
+  ['fuelImportDaysLabel', '{{count}} يوم ({{days}})', FUEL_IMPORT_DAYS_LABEL_EN],
   ['fuelImportUnknownPlate', 'لوحة «{{plate}}» — غير موجودة في سجل تسليم المركبات لهذا الشهر، فلم تُستورد {{days}}. تأكد أن رقم اللوحة مكتوب بنفس صيغته المسجّلة في صفحة المركبات (عربي أو إنجليزي).', 'Plate “{{plate}}” — not present in this month’s vehicle handover records, so {{days}} were not imported. Check that the plate number is written in the same format stored on the vehicles page (Arabic or English).'],
   ['fuelImportUnassignedPlate', 'لوحة «{{plate}}» — مسجّلة في تسليم المركبات لكن بدون مندوب في هذه الأيام، فلم تُستورد {{days}}. فترات التسليم المسجّلة: {{coverage}}.', 'Plate “{{plate}}” — on record in vehicle handovers but with no rider on those days, so {{days}} were not imported. Recorded handover periods: {{coverage}}.'],
   ['fuelImportAssumedLine', 'لوحة «{{plate}}» — {{days}} تسبق تاريخ الاستلام المسجّل ({{from}})، وحُسبت على أول مندوب مسجّل لهذه المركبة.', 'Plate “{{plate}}” — {{days}} precede the recorded handover date ({{from}}) and were attributed to this vehicle’s first recorded holder.'],
-  ['fuelImportRowName', 'صف {{row}}: {{name}} — سيتم استيراد {{count}} يوم', 'Row {{row}}: {{name}} — {{count}} day(s) will be imported'],
-  ['fuelImportRowPlate', 'صف {{row}}: لوحة «{{plate}}» — سيتم استيراد {{count}} يوم', 'Row {{row}}: plate “{{plate}}” — {{count}} day(s) will be imported'],
+  ['fuelImportRowName_one', 'صف {{row}}: {{name}} — سيتم استيراد يوم واحد', 'Row {{row}}: {{name}} — {{count}} day will be imported'],
+  ['fuelImportRowName_two', 'صف {{row}}: {{name}} — سيتم استيراد يومين', FUEL_IMPORT_ROW_NAME_EN],
+  ['fuelImportRowName_few', 'صف {{row}}: {{name}} — سيتم استيراد {{count}} أيام', FUEL_IMPORT_ROW_NAME_EN],
+  ['fuelImportRowName_many', 'صف {{row}}: {{name}} — سيتم استيراد {{count}} يوماً', FUEL_IMPORT_ROW_NAME_EN],
+  ['fuelImportRowName_other', 'صف {{row}}: {{name}} — سيتم استيراد {{count}} يوم', FUEL_IMPORT_ROW_NAME_EN],
+  // Bare key: see the comment on advanceWrittenOffRiders in advances.ts.
+  ['fuelImportRowName', 'صف {{row}}: {{name}} — سيتم استيراد {{count}} يوم', FUEL_IMPORT_ROW_NAME_EN],
+  ['fuelImportRowPlate_one', 'صف {{row}}: لوحة «{{plate}}» — سيتم استيراد يوم واحد', 'Row {{row}}: plate “{{plate}}” — {{count}} day will be imported'],
+  ['fuelImportRowPlate_two', 'صف {{row}}: لوحة «{{plate}}» — سيتم استيراد يومين', FUEL_IMPORT_ROW_PLATE_EN],
+  ['fuelImportRowPlate_few', 'صف {{row}}: لوحة «{{plate}}» — سيتم استيراد {{count}} أيام', FUEL_IMPORT_ROW_PLATE_EN],
+  ['fuelImportRowPlate_many', 'صف {{row}}: لوحة «{{plate}}» — سيتم استيراد {{count}} يوماً', FUEL_IMPORT_ROW_PLATE_EN],
+  ['fuelImportRowPlate_other', 'صف {{row}}: لوحة «{{plate}}» — سيتم استيراد {{count}} يوم', FUEL_IMPORT_ROW_PLATE_EN],
+  // Bare key: see the comment on advanceWrittenOffRiders in advances.ts.
+  ['fuelImportRowPlate', 'صف {{row}}: لوحة «{{plate}}» — سيتم استيراد {{count}} يوم', FUEL_IMPORT_ROW_PLATE_EN],
   ['fuelImportContinue', 'الاستمرار والاستيراد', 'Continue and import'],
 
   // ── Global month picker ──
@@ -1298,6 +1357,8 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['ordersMonthlyAvgLabel', 'شهري:', 'Monthly:'],
   ['ordersPerDayShort', '/يوم', '/day'],
   ['ordersRidersLabel', 'مناديب:', 'Riders:'],
+  ['ordersDailyAvgHint', 'المتوسط على {{days}} يوم مسجّل', 'Average over {{days}} recorded days'],
+  ['ordersActiveOfTotal', '{{active}} من {{total}}', '{{active}} of {{total}}'],
   ['ordersPlatformsLabel', 'المنصات:', 'Platforms:'],
   ['ordersWorkTypeLegend', 'طلبات · دوام · مختلط', 'Orders · Shift · Hybrid'],
   ['ordersMoreWithCount', 'المزيد ({{count}})', 'More ({{count}})'],

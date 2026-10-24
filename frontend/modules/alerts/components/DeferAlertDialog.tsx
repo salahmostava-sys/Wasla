@@ -69,7 +69,7 @@ export function DeferAlertDialog({
                       : 'bg-[var(--ds-field-bg)] border-[var(--ds-field-border)] text-muted-foreground hover:bg-accent'
                   }`}
                 >
-                  {t('alertsDaysShort', { count: preset })}
+                  {t('alertsDaysShort', { count: Number(preset) })}
                 </Button>
               ))}
             </div>

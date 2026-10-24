@@ -1,5 +1,10 @@
 const ADVANCE_TOTAL_RIDERS_AR = 'الإجمالي ({{count}} مندوب)';
-const ADVANCE_WRITTEN_OFF_RIDERS_AR = 'الديون المعدومة: {{count}} مندوب';
+const ADVANCE_WRITTEN_OFF_RIDERS_AR_ONE = 'الديون المعدومة: مندوب واحد';
+const ADVANCE_WRITTEN_OFF_RIDERS_AR_TWO = 'الديون المعدومة: مندوبَين';
+const ADVANCE_WRITTEN_OFF_RIDERS_AR_FEW = 'الديون المعدومة: {{count}} مناديب';
+const ADVANCE_WRITTEN_OFF_RIDERS_AR_MANY = 'الديون المعدومة: {{count}} مندوباً';
+const ADVANCE_WRITTEN_OFF_RIDERS_AR_OTHER = 'الديون المعدومة: {{count}} مندوب';
+const ADVANCE_WRITTEN_OFF_RIDERS_EN = 'Written-off debts: {{count}} riders';
 const ADVANCE_ABSCONDED_DEBT_AR = 'تنبيه: {{count}} مندوب هارب لديه ديون غير معدومة';
 const ADVANCE_IMPORTED_AR = 'تم استيراد {{count}} سلفة';
 
@@ -10,9 +15,15 @@ export const ADVANCE_TRANSLATIONS = [
   ['advances', 'السلف', 'Advances'],
   ['advanceWrittenOff', 'معدوم', 'Written Off'],
   ['advanceTable', 'جدول السلف', 'Advances table'],
-  ['advanceWrittenOffRiders', ADVANCE_WRITTEN_OFF_RIDERS_AR, 'Written-off debts: {{count}} riders'],
-  ['advanceWrittenOffRiders_one', ADVANCE_WRITTEN_OFF_RIDERS_AR, 'Written-off debts: {{count}} rider'],
-  ['advanceWrittenOffRiders_other', ADVANCE_WRITTEN_OFF_RIDERS_AR, 'Written-off debts: {{count}} riders'],
+  ['advanceWrittenOffRiders_one', ADVANCE_WRITTEN_OFF_RIDERS_AR_ONE, 'Written-off debts: {{count}} rider'],
+  ['advanceWrittenOffRiders_two', ADVANCE_WRITTEN_OFF_RIDERS_AR_TWO, ADVANCE_WRITTEN_OFF_RIDERS_EN],
+  ['advanceWrittenOffRiders_few', ADVANCE_WRITTEN_OFF_RIDERS_AR_FEW, ADVANCE_WRITTEN_OFF_RIDERS_EN],
+  ['advanceWrittenOffRiders_many', ADVANCE_WRITTEN_OFF_RIDERS_AR_MANY, ADVANCE_WRITTEN_OFF_RIDERS_EN],
+  ['advanceWrittenOffRiders_other', ADVANCE_WRITTEN_OFF_RIDERS_AR_OTHER, ADVANCE_WRITTEN_OFF_RIDERS_EN],
+  // Bare key: i18next prefers the `_<category>` suffix whenever `count` is passed
+  // (every call site passes one), so this never actually renders — it exists
+  // only so referencedKeys.test.ts's static call-site scan finds a definition.
+  ['advanceWrittenOffRiders', ADVANCE_WRITTEN_OFF_RIDERS_AR_OTHER, ADVANCE_WRITTEN_OFF_RIDERS_EN],
   ['advanceHideWrittenOff', 'إخفاء ←', 'Hide →'],
   ['advanceShowWrittenOff', 'عرض ←', 'Show →'],
   ['advanceSearch', 'بحث بالاسم أو رقم الإقامة', 'Search by name or residency number'],

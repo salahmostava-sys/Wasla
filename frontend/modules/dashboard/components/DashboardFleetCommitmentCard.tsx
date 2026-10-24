@@ -25,6 +25,21 @@ interface Props {
   readonly onRiderClick?: (riderId: string) => void;
 }
 
+/**
+ * The moderate tier's subtitle is a dynamic range ("5 - 8 days"), computed from
+ * `elapsedDays` — not a fixed constant — so the trailing Arabic noun has to agree
+ * with whichever number the range happens to end on, the same few/many/other
+ * split `app/i18n/arabicCounts.ts` uses for the `tl()` literal system.
+ */
+function dayNounForCount(count: number): string {
+  const n = Math.abs(Math.trunc(count));
+  if (n <= 2) return 'يوم';
+  const lastTwo = n % 100;
+  if (lastTwo >= 3 && lastTwo <= 10) return 'أيام';
+  if (lastTwo >= 11) return 'يوماً';
+  return 'يوم';
+}
+
 type CommitmentTierKey = 'high' | 'moderate' | 'low';
 
 interface CommitmentTierInfo {
@@ -85,7 +100,11 @@ export function DashboardFleetCommitmentCard({
         label: t('dashCommitModerateLabel'),
         subLabel:
           highMinDays > moderateMinDays
-            ? t('dashCommitModerateSubRange', { min: moderateMinDays, max: highMinDays - 1 })
+            ? t('dashCommitModerateSubRange', {
+                min: moderateMinDays,
+                max: highMinDays - 1,
+                dayWord: dayNounForCount(highMinDays - 1),
+              })
             : t('dashCommitModerateSub'),
         colorClass: 'text-warning',
         bgClass: 'bg-warning/10 border-warning/20',
@@ -97,7 +116,7 @@ export function DashboardFleetCommitmentCard({
       low: {
         key: 'low',
         label: t('dashCommitLowLabel'),
-        subLabel: t('dashCommitLowSub', { days: moderateMinDays }),
+        subLabel: t('dashCommitLowSub', { days: moderateMinDays, dayWord: dayNounForCount(moderateMinDays) }),
         colorClass: 'text-destructive',
         bgClass: 'bg-destructive/10 border-destructive/20',
         badgeClass: 'bg-destructive/10 text-destructive border-destructive/20',
