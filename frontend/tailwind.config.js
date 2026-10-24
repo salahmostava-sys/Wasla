@@ -218,6 +218,12 @@ const config = {
           from: { opacity: "0", transform: "translateY(10px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
+        // shared/components/ui/skeleton.tsx's own loading shimmer, replacing
+        // HeroUI's built-in one now that Skeleton is hand-built on a plain div.
+        shimmer: {
+          from: { transform: "translateX(-100%)" },
+          to: { transform: "translateX(100%)" },
+        },
       },
       animation: {
         "fade-in": "fade-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards",
@@ -225,6 +231,7 @@ const config = {
         "slide-up": "slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards",
         "scale-in": "scale-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards",
         "page-enter": "page-enter 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+        shimmer: "shimmer 1.6s ease-in-out infinite",
       },
       transitionTimingFunction: {
         spring: "cubic-bezier(0.16, 1, 0.3, 1)",

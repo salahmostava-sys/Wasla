@@ -108,7 +108,6 @@ function RecipientModeOption(props: Readonly<{
         'flex min-h-14 w-full max-w-none cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2.5 transition-colors hover:border-primary/40',
         props.selected && 'border-primary bg-primary/5',
       )}
-      classNames={{ labelWrapper: 'ms-0 me-0 min-w-0 flex-1' }}
     >
       <span className="flex min-w-0 flex-1 items-center gap-3">
         <span className="min-w-0 flex-1">

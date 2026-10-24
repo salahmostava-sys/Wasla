@@ -1,64 +1,78 @@
 import * as React from "react";
 import {
-  Radio as HeroRadio,
-  RadioGroup as HeroRadioGroup,
-  type RadioGroupProps as HeroRadioGroupProps,
-  type RadioProps as HeroRadioProps,
-} from "@heroui/react";
+  Radio as AriaRadio,
+  RadioGroup as AriaRadioGroup,
+  type RadioProps as AriaRadioProps,
+  type RadioGroupProps as AriaRadioGroupProps,
+} from "react-aria-components";
 
 import { cn } from "@shared/lib/utils";
 
 /**
- * HeroUI's RadioGroup and Radio under the `RadioGroup / RadioGroupItem` API.
+ * React Aria Components' RadioGroup and Radio under the `RadioGroup /
+ * RadioGroupItem` API, keeping the app's `value` / `onValueChange` names
+ * (React Aria spells the group's change handler `onChange`).
  *
- * `value` and `onValueChange` are HeroUI's own prop names, so the group is nearly a
- * pass-through. Two things needed care:
+ * Unlike HeroUI, `className` on `RadioGroup` lands on its own root element
+ * directly — no slot redirection needed — and `className` on each
+ * `RadioGroupItem` lands on its own outer `<label>`, which is why call sites
+ * can put layout classes (`flex items-center gap-2`) straight on the item.
  *
- *  - **Where `className` lands on the group.** HeroUI puts the radios in a `wrapper`
- *    slot inside the base, so the caller's layout classes have to go there. One call
- *    site passes `grid gap-2 md:grid-cols-3` to lay its options out in columns; on the
- *    base that would style an empty box around a still-vertical list.
- *  - **Labelling.** As with the checkbox, HeroUI's Radio owns its `<label>` and merges
- *    unknown props like `id` onto that label rather than onto the input — so the
- *    `<Label htmlFor>` pattern the call sites used would associate nothing. They pass
- *    their label as children instead, which is HeroUI's own shape. See
- *    docs/UI_STANDARDS.md §3.
+ * Labelling: like `checkbox.tsx`, pass the option's label as children; React
+ * Aria puts `id` on the real `<input>` (not the label), so an external
+ * `<Label htmlFor>` pairing would also work, but every current call site
+ * already uses children. See docs/UI_STANDARDS.md §3.
  *
- * `size="sm"` gives HeroUI's 16px circle, which is the size the app's radio already
- * was; HeroUI's default `md` is 20px. `p-0 m-0` drops the hit-area padding HeroUI adds,
- * for the same reason as in `checkbox.tsx` — it keeps `className` sizing the control
- * rather than a box 8px larger on every side.
+ * Circle is 16px with a 1px primary border and a filled primary dot when
+ * selected — the app's own size (HeroUI's `size="sm"` matched it; this is no
+ * longer inherited from anywhere).
  */
-export type RadioGroupProps = Omit<HeroRadioGroupProps, "classNames">;
-
-const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(({ className, ...props }, ref) => (
-  <HeroRadioGroup ref={ref} classNames={{ wrapper: cn("grid gap-2", className) }} {...props} />
-));
-RadioGroup.displayName = "RadioGroup";
-
-export type RadioGroupItemProps = Omit<HeroRadioProps, "size"> & {
-  disabled?: boolean;
+export type RadioGroupProps = Omit<AriaRadioGroupProps, "value" | "onChange" | "className"> & {
+  value?: string | null;
+  onValueChange?: (value: string) => void;
+  className?: string;
 };
 
-const RadioGroupItem = React.forwardRef<HTMLInputElement, RadioGroupItemProps>(
-  ({ className, classNames, disabled, ...props }, ref) => (
-    <HeroRadio
+const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
+  ({ className, value, onValueChange, ...props }, ref) => (
+    <AriaRadioGroup
       ref={ref}
-      color="primary"
-      size="sm"
-      isDisabled={disabled}
-      classNames={{
-        ...classNames,
-        base: cn("m-0 p-0", className, classNames?.base),
-        // 1px outline in the app's primary, against HeroUI's 2px neutral.
-        wrapper: cn("border border-primary group-data-[selected=true]:border-primary", classNames?.wrapper),
-        // HeroUI reserves `ml-1` for its own label spacing; the call sites space the
-        // label from the control with the parent's `gap-*` instead.
-        // ui-audit-ignore-next-line physical-direction -- cancels HeroUI's own physical ml-1
-        labelWrapper: cn("ms-0 ml-0", classNames?.labelWrapper),
-      }}
+      value={value ?? null}
+      onChange={onValueChange}
+      className={cn("grid gap-2", className)}
       {...props}
     />
+  ),
+);
+RadioGroup.displayName = "RadioGroup";
+
+export type RadioGroupItemProps = Omit<AriaRadioProps, "className" | "isDisabled" | "children"> & {
+  disabled?: boolean;
+  className?: string;
+  children?: React.ReactNode;
+};
+
+const RadioGroupItem = React.forwardRef<HTMLLabelElement, RadioGroupItemProps>(
+  ({ className, disabled, children, ...props }, ref) => (
+    <AriaRadio
+      ref={ref}
+      isDisabled={disabled}
+      className={cn(
+        "group inline-flex items-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+        className,
+      )}
+      {...props}
+    >
+      <span
+        className={cn(
+          "relative inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-primary transition-colors duration-150",
+          "outline-none group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+        )}
+      >
+        <span className="size-2 rounded-full bg-primary scale-0 transition-transform duration-150 group-selected:scale-100" />
+      </span>
+      {children}
+    </AriaRadio>
   ),
 );
 RadioGroupItem.displayName = "RadioGroupItem";

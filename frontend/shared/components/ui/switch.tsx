@@ -1,52 +1,87 @@
 import * as React from "react";
-import { Switch as HeroSwitch, type SwitchProps as HeroSwitchProps } from "@heroui/react";
+import { Switch as AriaSwitch, type SwitchProps as AriaSwitchProps } from "react-aria-components";
 
 import { cn } from "@shared/lib/utils";
 
 /**
- * HeroUI's Switch, keeping the `checked` / `onCheckedChange` prop names its call
- * sites use.
+ * React Aria Components' Switch, keeping the `checked` / `onCheckedChange` prop
+ * names the app's call sites use (React Aria spells them `isSelected` /
+ * `onChange`).
  *
- * Unlike the checkbox, nothing here is restyled by default. HeroUI's `md` switch is
- * 48×28 to the previous 44×24, and its geometry is self-consistent — track padding,
- * thumb size and travel distance are derived together, so pinning the old width
- * would have pushed the thumb past the track edge. The track colours come from
- * `bg-default-200` and `group-data-[selected=true]:bg-primary`, both bridged to the
- * app's tokens in tailwind.heroui.js.
+ * Unlike HeroUI, React Aria Components ships unstyled: this file owns every
+ * pixel. The track/thumb geometry below is this app's own default — 44×24 with
+ * a 16×16 thumb, the size the product used before any third-party kit set its
+ * own `md` default — not inherited from a library. `data-selected` /
+ * `data-disabled` / etc. are React Aria's state attributes; the Tailwind
+ * variants that key off them (`selected:`, `disabled:`, `focus-visible:`, …)
+ * come from `tailwindcss-react-aria-components` registered in
+ * tailwind.config.js, which also makes plain `hover:`/`focus-visible:` work on
+ * this element even though it's a `<label>`, not a native control.
  *
- * The previous implementation carried hand-written `rtl:-translate-x-5` overrides to
- * make the thumb travel the right way in Arabic. HeroUI moves the thumb with the
- * logical `ms-*`, which already flips with direction, so those are gone.
- *
- * A call site that needs a different size than the built-in `sm`/`md`/`lg` steps
- * (e.g. a dense table cell) passes its own `classNames.wrapper` / `classNames.thumb`.
- * Like `checkbox.tsx`, those are merged with `cn()` rather than handed to HeroUI
- * as-is — a bare `{...props}` spread after the adapter's own `classNames` would
- * replace the whole object outright and silently drop the `peer` class other
- * components rely on to match this control.
+ * `color` maps to which semantic token paints the track when selected —
+ * `primary` is the default; pass `success` for the one call site (the
+ * dense-table fuel-chip switch) that needs it. A call site that needs a
+ * different physical size than the 44×24 default (again, only that one dense
+ * table cell) overrides `classNames.track` / `classNames.thumb` — see
+ * MotorcycleInventoryRow.tsx for the exact recipe (inline padding + thumb
+ * width must stay self-consistent or the thumb either clips the track or
+ * doesn't reach the far edge when selected).
  */
-export type SwitchProps = Omit<
-  HeroSwitchProps,
-  "isSelected" | "defaultSelected" | "onValueChange" | "isDisabled" | "isReadOnly"
-> & {
+export type SwitchColor = "primary" | "success" | "warning" | "danger" | "info";
+
+const TRACK_COLOR: Record<SwitchColor, string> = {
+  primary: "group-selected:bg-primary",
+  success: "group-selected:bg-success",
+  warning: "group-selected:bg-warning",
+  danger: "group-selected:bg-destructive",
+  info: "group-selected:bg-info",
+};
+
+export type SwitchProps = Omit<AriaSwitchProps, "children" | "className" | "isSelected" | "defaultSelected" | "onChange" | "isDisabled"> & {
   checked?: boolean;
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
   disabled?: boolean;
+  color?: SwitchColor;
+  className?: string;
+  classNames?: { track?: string; thumb?: string };
 };
 
-const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
-  ({ className, classNames, checked, defaultChecked, onCheckedChange, disabled, ...props }, ref) => (
-    <HeroSwitch
+const Switch = React.forwardRef<HTMLLabelElement, SwitchProps>(
+  (
+    { className, classNames, checked, defaultChecked, onCheckedChange, disabled, color = "primary", ...props },
+    ref,
+  ) => (
+    <AriaSwitch
       ref={ref}
-      color="primary"
       isSelected={checked}
       defaultSelected={defaultChecked}
-      onValueChange={onCheckedChange}
+      onChange={onCheckedChange}
       isDisabled={disabled}
-      classNames={{ ...classNames, base: cn("peer", className, classNames?.base) }}
+      className={cn(
+        "group peer inline-flex items-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+        className,
+      )}
       {...props}
-    />
+    >
+      <span
+        className={cn(
+          "relative inline-flex shrink-0 items-center rounded-full px-1 bg-border transition-colors duration-150",
+          "outline-none group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+          "w-11 h-6",
+          TRACK_COLOR[color],
+          classNames?.track,
+        )}
+      >
+        <span
+          className={cn(
+            "pointer-events-none rounded-full bg-white shadow-sm transition-[margin-inline-start] duration-150",
+            "w-4 h-4 group-selected:ms-5",
+            classNames?.thumb,
+          )}
+        />
+      </span>
+    </AriaSwitch>
   ),
 );
 Switch.displayName = "Switch";
