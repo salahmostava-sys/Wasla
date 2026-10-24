@@ -331,7 +331,7 @@ const attendanceService = {
   },
 
   /** Add a new custom attendance status. */
-  addStatusConfig: async (name: string, color = '#1f54ad') => {
+  addStatusConfig: async (name: string, color = '#1e40af') => {
     const { error } = await supabase
       .from('attendance_status_configs')
       .insert({ name, color });

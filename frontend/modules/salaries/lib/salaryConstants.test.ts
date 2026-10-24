@@ -20,15 +20,15 @@ describe('salaryConstants utility', () => {
 
   describe('getStatusStyleForPrint', () => {
     it('returns green style for paid status', () => {
-      expect(getStatusStyleForPrint('paid')).toContain('#0c6a4c');
+      expect(getStatusStyleForPrint('paid')).toContain('#0c6b3c');
     });
 
     it('returns blue style for approved status', () => {
-      expect(getStatusStyleForPrint('approved')).toContain('#1f54ad');
+      expect(getStatusStyleForPrint('approved')).toContain('#1e40af');
     });
 
     it('returns yellow style for pending status', () => {
-      expect(getStatusStyleForPrint('pending')).toContain('#7a4900');
+      expect(getStatusStyleForPrint('pending')).toContain('#8a4b00');
     });
   });
 

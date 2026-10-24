@@ -20,11 +20,11 @@ export function LoginVisual({ isRtl }: Readonly<{ isRtl: boolean }>) {
         <svg viewBox="0 0 600 338" className="absolute inset-0 h-full w-full" fill="none">
           <path d="M-30 95H170Q220 95 220 145V210Q220 260 270 260H410Q460 260 460 210V170Q460 120 510 120H640" stroke="white" strokeOpacity=".12" strokeWidth="62" />
           <path d="M-30 95H170Q220 95 220 145V210Q220 260 270 260H410Q460 260 460 210V170Q460 120 510 120H640" stroke="white" strokeOpacity=".45" strokeWidth="2" strokeDasharray="7 9" />
-          <path d="M112 100V172Q112 204 144 204H334Q366 204 366 172V102Q366 70 398 70H488" stroke="#7fa6f0" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="112" cy="100" r="9" fill="#7fa6f0" />
-          <circle cx="112" cy="100" r="18" stroke="#7fa6f0" strokeOpacity=".35" />
-          <circle cx="488" cy="70" r="9" fill="#7fa6f0" />
-          <circle cx="488" cy="70" r="18" stroke="#7fa6f0" strokeOpacity=".35" />
+          <path d="M112 100V172Q112 204 144 204H334Q366 204 366 172V102Q366 70 398 70H488" stroke="#859dea" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="112" cy="100" r="9" fill="#859dea" />
+          <circle cx="112" cy="100" r="18" stroke="#859dea" strokeOpacity=".35" />
+          <circle cx="488" cy="70" r="9" fill="#859dea" />
+          <circle cx="488" cy="70" r="18" stroke="#859dea" strokeOpacity=".35" />
           <circle cx="70" cy="278" r="52" stroke="white" strokeOpacity=".12" />
           <circle cx="560" cy="300" r="82" stroke="white" strokeOpacity=".12" />
         </svg>

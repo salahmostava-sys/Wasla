@@ -54,7 +54,7 @@ export function tradeRegisterToBranding(
 
 function metaLine(label: string, value: string): string {
   if (!value) return '';
-  return `<div style="font-size:11px;color:#334155;line-height:1.6;">${escapeHtml(label)}: <span style="font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,'IBM Plex Sans Arabic',monospace;">${escapeHtml(value)}</span></div>`;
+  return `<div style="font-size:11px;color:#334155;line-height:1.6;">${escapeHtml(label)}: <span style="font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,'Noto Sans Arabic',monospace;">${escapeHtml(value)}</span></div>`;
 }
 
 /**

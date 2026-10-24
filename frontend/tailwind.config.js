@@ -43,18 +43,18 @@ const config = {
     },
     extend: {
       /**
-       * IBM Plex Sans Arabic draws all text and digits; Readex Pro is the display face
+       * Noto Sans Arabic draws all text and digits; Noto Kufi Arabic is the display face
        * for page titles and headline figures (`font-display`). See index.css.
        */
       fontFamily: {
-        sans: ['"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
-        arabic: ['"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
-        numeric: ['"IBM Plex Sans Arabic"', 'ui-sans-serif', 'sans-serif'],
-        display: ['"Readex Pro"', '"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
-        // `font-mono` is used across the app for figures, not code. Plex's tabular
+        sans: ['"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
+        arabic: ['"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
+        numeric: ['"Noto Sans Arabic"', 'ui-sans-serif', 'sans-serif'],
+        display: ['"Noto Kufi Arabic"', '"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
+        // `font-mono` is used across the app for figures, not code. Noto's tabular
         // figures already align in columns, so figures keep the text face instead of
         // switching to a Latin monospace next to Arabic labels.
-        mono: ['"IBM Plex Sans Arabic"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+        mono: ['"Noto Sans Arabic"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       fontSize: {
         xs: ['0.75rem', { lineHeight: '1.35rem' }],
@@ -93,12 +93,12 @@ const config = {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
-          container: "#174ea6",
+          container: "#18348f",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
-          container: "#1a2642",
+          container: "#1c2740",
         },
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
@@ -157,19 +157,19 @@ const config = {
         },
         "outline-variant": "var(--ds-outline-variant)",
         "border-strong": "var(--ds-border-strong)",
-        // The old sky "Cobalt Slate" ramp is retired; brand-* now follows the app blue.
+        // brand-* follows the app's new indigo-blue primary.
         brand: {
-          25:  '#f5f8fe',
-          50:  '#eaf0fb',
-          100: '#d3e0f6',
-          200: '#a9c1ec',
-          300: '#7fa6f0',
-          400: '#4d7fd6',
-          500: '#1f54ad',
-          600: '#1a4793',
-          700: '#163b7a',
-          800: '#112e60',
-          900: '#0e1830',
+          25:  '#f6f7fd',
+          50:  '#eaeefb',
+          100: '#d2dbf7',
+          200: '#a5b7f0',
+          300: '#859dea',
+          400: '#4468df',
+          500: '#1e40af',
+          600: '#193694',
+          700: '#152d7b',
+          800: '#112360',
+          900: '#0f172a',
         },
       },
       borderRadius: {

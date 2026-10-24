@@ -6,8 +6,8 @@
  * HeroUI components hardcode Tailwind class names (`bg-primary`, `bg-default-100`,
  * `text-primary-foreground`, `border-divider`, …). Dropping the plugin in with its
  * stock theme would render HeroUI widgets in HeroUI's own palette — a 212° blue,
- * a magenta `danger` and a purple `secondary` — next to Wasla's #1f54ad / #ba1a1a
- * / #163b7a. This file maps every colour HeroUI owns onto the tokens already
+ * a magenta `danger` and a purple `secondary` — next to Wasla's #1e40af / #b91c1c
+ * / #0f172a. This file maps every colour HeroUI owns onto the tokens already
  * declared in app/styles/index.css so a HeroUI component is indistinguishable
  * from a shadcn one.
  *
@@ -33,7 +33,7 @@
  *
  * WHY FULL SCALES INSTEAD OF SINGLE COLOURS — also measured
  * --------------------------------------------------------
- * Passing a bare string (`primary: '#1f54ad'`) replaces HeroUI's whole entry and
+ * Passing a bare string (`primary: '#1e40af'`) replaces HeroUI's whole entry and
  * *deletes* `--heroui-primary-50..900`, so any component using `bg-primary-100`
  * resolves to an undefined variable and loses its background. Passing a partial
  * object (`{ DEFAULT, foreground }`) has the opposite problem: the stock
@@ -124,17 +124,17 @@ const DARK_NEUTRAL = { hue: 215, saturation: 20 };
 // Values mirror app/styles/index.css. Keep them in sync — this file is the only
 // place HeroUI learns about Wasla's palette.
 const LIGHT_TOKENS = {
-  // --primary: 218 70% 40%  (#1f54ad, the reference admin blue)
-  primary: { hue: 218, saturation: 70, lightness: 40, foreground: WHITE },
-  // --secondary: 222 55% 12%  (#0e1830, the rail navy)
-  secondary: { hue: 222, saturation: 55, lightness: 12, foreground: WHITE },
-  // --success: 151 65% 36%  (#16805d)
-  success: { hue: 151, saturation: 65, lightness: 36, foreground: TEXT_ON_LIGHT },
-  // --warning: 38 92% 50%  (#d98b00)
-  warning: { hue: 38, saturation: 92, lightness: 50, foreground: TEXT_ON_LIGHT },
-  // HeroUI calls it `danger`; Wasla calls it `destructive`: 0 72% 41% (#ba1a1a).
+  // --primary: 226 71% 40%  (#1e40af, the reference admin blue)
+  primary: { hue: 226, saturation: 71, lightness: 40, foreground: WHITE },
+  // --secondary: 222 47% 11%  (#0f172a, the rail navy)
+  secondary: { hue: 222, saturation: 47, lightness: 11, foreground: WHITE },
+  // --success: 148 68% 37%  (#1e9e5a)
+  success: { hue: 148, saturation: 68, lightness: 37, foreground: TEXT_ON_LIGHT },
+  // --warning: 32 95% 44%  (#d97706)
+  warning: { hue: 32, saturation: 95, lightness: 44, foreground: TEXT_ON_LIGHT },
+  // HeroUI calls it `danger`; Wasla calls it `destructive`: 0 74% 42% (#b91c1c).
   // Without this entry HeroUI's stock magenta would ship as the app's error red.
-  danger: { hue: 0, saturation: 72, lightness: 41, foreground: WHITE },
+  danger: { hue: 0, saturation: 74, lightness: 42, foreground: WHITE },
   // `default` is the neutral control fill (secondary buttons, chips, tab lists).
   default: { ...LIGHT_NEUTRAL, lightness: 91, foreground: TEXT_ON_LIGHT },
   // `foreground` MUST be a full ramp, not a bare string. A bare string deletes
@@ -148,11 +148,11 @@ const LIGHT_TOKENS = {
 };
 
 const DARK_TOKENS = {
-  primary: { hue: 216, saturation: 60, lightness: 52, foreground: WHITE },
-  secondary: { hue: 222, saturation: 40, lightness: 6, foreground: WHITE },
-  success: { hue: 151, saturation: 55, lightness: 46, foreground: TEXT_ON_LIGHT },
-  warning: { hue: 38, saturation: 88, lightness: 55, foreground: TEXT_ON_LIGHT },
-  danger: { hue: 0, saturation: 70, lightness: 55, foreground: WHITE },
+  primary: { hue: 217, saturation: 68, lightness: 62, foreground: WHITE },
+  secondary: { hue: 222, saturation: 42, lightness: 6, foreground: WHITE },
+  success: { hue: 152, saturation: 50, lightness: 49, foreground: TEXT_ON_LIGHT },
+  warning: { hue: 34, saturation: 87, lightness: 59, foreground: TEXT_ON_LIGHT },
+  danger: { hue: 0, saturation: 66, lightness: 64, foreground: WHITE },
   default: { ...DARK_NEUTRAL, lightness: 24, foreground: TEXT_ON_DARK },
   foreground: { ...DARK_NEUTRAL, defaultColor: TEXT_ON_DARK },
 };
@@ -213,8 +213,8 @@ export const heroUIPlugin = heroui({
         background: "hsl(0, 0%, 100%)", // --background (the canvas is --ds-canvas)
         // `foreground` is NOT here — it is a full ramp in LIGHT_TOKENS.
         divider: "hsl(218, 24%, 91%)", // --border
-        focus: "hsl(218, 70%, 40%)", // --ring
-        overlay: "hsl(222, 55%, 12%)",
+        focus: "hsl(226, 71%, 40%)", // --ring
+        overlay: "hsl(222, 47%, 11%)",
         // content1..4 climb the MD3 surface ladder already defined in index.css:
         // Light surfaces are all pure white.
         content1: { DEFAULT: "#ffffff", foreground: TEXT_ON_LIGHT },
@@ -228,7 +228,7 @@ export const heroUIPlugin = heroui({
         background: "hsl(220, 24%, 12%)",
         // `foreground` is NOT here — it is a full ramp in DARK_TOKENS.
         divider: "hsl(218, 18%, 21%)",
-        focus: "hsl(216, 72%, 62%)", // dark --ring
+        focus: "hsl(217, 68%, 62%)", // dark --ring
         overlay: "hsl(0, 0%, 0%)",
         content1: { DEFAULT: "hsl(220, 24%, 12%)", foreground: "hsl(210, 20%, 96%)" },
         content2: { DEFAULT: "hsl(215, 22%, 15%)", foreground: "hsl(210, 20%, 96%)" },

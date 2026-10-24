@@ -28,7 +28,7 @@ export type PresenceUser = {
 
 /** Stable avatar colors assigned per user index. */
 const PRESENCE_COLORS = [
-  '#1f54ad', '#ba1a1a', '#16805d', '#1f6fd1',
+  '#1e40af', '#b91c1c', '#1e9e5a', '#0284c7',
   '#ea580c', '#0891b2', '#c026d3', '#65a30d',
   '#d97706', '#4f46e5', '#be123c', '#059669',
 ];

@@ -75,8 +75,8 @@ describe('printInIframe', () => {
     const doc = iframes()[0].contentWindow!.document;
     const link = doc.querySelector<HTMLLinkElement>('link[rel="stylesheet"]');
     expect(link?.getAttribute('href')).toBe(PRINT_FONT_STYLESHEET_HREF);
-    expect(PRINT_FONT_STYLESHEET_HREF).toContain('family=IBM+Plex+Sans+Arabic');
-    expect(BASE_PRINT_CSS).toContain("font-family: 'IBM Plex Sans Arabic'");
+    expect(PRINT_FONT_STYLESHEET_HREF).toContain('family=Noto+Sans+Arabic');
+    expect(BASE_PRINT_CSS).toContain("font-family: 'Noto Sans Arabic'");
   });
 
   it('loads that stylesheet even when the caller replaces the CSS', () => {

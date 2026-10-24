@@ -1,8 +1,8 @@
 export type SlipLanguage = 'ar' | 'en';
 
 export const LANGUAGE_META: Record<SlipLanguage, { label: string; dir: 'rtl' | 'ltr'; flag: string; fontFamily: string }> = {
-  ar: { label: 'العربية', dir: 'rtl', flag: 'SA', fontFamily: '"Tajawal", "IBM Plex Sans Arabic", sans-serif' },
-  en: { label: 'English', dir: 'ltr', flag: 'GB', fontFamily: '"Tajawal", "IBM Plex Sans Arabic", sans-serif' },
+  ar: { label: 'العربية', dir: 'rtl', flag: 'SA', fontFamily: '"Noto Sans Arabic", sans-serif' },
+  en: { label: 'English', dir: 'ltr', flag: 'GB', fontFamily: '"Noto Sans Arabic", sans-serif' },
 };
 
 export interface SlipTranslations {

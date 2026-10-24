@@ -1,15 +1,15 @@
 /* Type — two families, each with one job.
  *
- * IBM Plex Sans Arabic draws every letter and every digit in the product: prose, labels,
- * table cells, inputs. It is sturdy at 12–14px where dense tables live, and its Latin
- * half is Plex Sans, so tabular figures (`tnum`) line up in columns without a second
- * digit face.
+ * Noto Sans Arabic draws every letter and every digit in the product: prose, labels,
+ * table cells, inputs. It is sturdy at 12–14px where dense tables live, and its digits
+ * are drawn by the same family, so tabular figures (`tnum`) line up in columns without a
+ * second digit face.
  *
- * Readex Pro is the display face: page titles and headline figures only (`.font-display`,
- * `.page-title`, `.kpi-value`). Its geometric, Kufi-leaning forms give the product its
- * voice at sizes where Plex would read as plain body text.
+ * Noto Kufi Arabic is the display face: page titles and headline figures only
+ * (`.font-display`, `.page-title`, `.kpi-value`). Its geometric Kufi forms give the
+ * product its voice at sizes where Noto Sans would read as plain body text.
  */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;600;700&family=Noto+Kufi+Arabic:wght@500;600;700&display=swap');
 
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/preflight.css' layer(base);
@@ -51,10 +51,10 @@
   }
   :root {
     /* ── Typography ───────────────────────────────────────────── */
-    --font-sans: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-ar: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-numeric: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Readex Pro', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    --font-sans: 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-ar: 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-numeric: 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Noto Kufi Arabic', 'Noto Sans Arabic', system-ui, sans-serif;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-md: 0.9375rem;
@@ -82,11 +82,11 @@
     --popover: 0 0% 100%;
     --popover-foreground: 221 41% 12%;
 
-    --primary: 218 70% 40%;           /* #1f54ad */
-    --primary-text: 218 70% 40%;
+    --primary: 226 71% 40%;           /* #1e40af */
+    --primary-text: 226 71% 40%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 222 55% 12%;         /* #0e1830 — the rail */
+    --secondary: 222 47% 11%;         /* #0f172a — the rail */
     --secondary-foreground: 0 0% 100%;
 
     --muted: 225 33% 97%;             /* #f6f7fa quiet fill */
@@ -96,39 +96,39 @@
     --accent: 219 68% 95%;            /* #eaf0fb hover / selected tint */
     --accent-foreground: 218 70% 34%;
 
-    --destructive: 0 72% 41%;         /* #ba1a1a */
+    --destructive: 0 74% 42%;         /* #b91c1c */
     --destructive-foreground: 0 0% 100%;
 
-    --success: 151 65% 36%;
+    --success: 148 68% 37%;           /* #1e9e5a */
     --success-foreground: 0 0% 0%;
 
-    --warning: 38 92% 50%;
+    --warning: 32 95% 44%;            /* #d97706 */
     --warning-foreground: 0 0% 0%;
 
-    --info: 199 89% 48%;
+    --info: 200 98% 39%;              /* #0284c7 */
     --info-foreground: 0 0% 0%;
 
-    --success-text: 161 80% 23%;      /* #0c6a4c */
-    --warning-text: 36 100% 24%;      /* #7a4900 */
-    --info-text: 212 78% 36%;         /* #1457a3 */
+    --success-text: 150 80% 23%;      /* #0c6b3c */
+    --warning-text: 33 100% 27%;      /* #8a4b00 */
+    --info-text: 202 84% 29%;         /* #0c5a86 */
 
     --border: 218 24% 91%;            /* #e3e7ee hairline */
     --input: 218 18% 56%;             /* #7b89a3 field outline, 3.53:1 */
-    --ring: 218 70% 40%;
+    --ring: 226 71% 40%;
 
     --radius: 0.625rem;               /* 10px controls */
 
     /* Sidebar: a dark navy rail frames the light workspace. */
-    --sidebar-background: 222 55% 12%;   /* #0e1830 */
+    --sidebar-background: 222 47% 11%;   /* #0f172a */
     --sidebar-foreground: 220 30% 87%;   /* #d5dbe6 labels, 12:1 */
-    --sidebar-primary: 218 79% 72%;      /* #7fa6f0 active indicator, 7.2:1 */
+    --sidebar-primary: 217 75% 70%;      /* #7fa3ee active indicator, 7:1+ */
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 221 43% 18%;       /* #1a2642 hover */
+    --sidebar-accent: 221 40% 18%;       /* hover */
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 222 40% 20%;
-    --sidebar-ring: 218 79% 72%;
+    --sidebar-border: 222 36% 20%;
+    --sidebar-ring: 217 75% 70%;
     --sidebar-muted: 220 22% 67%;        /* #9aa6bc section labels, 6.9:1 */
-    --sidebar-active: 220 47% 25%;       /* #22355e selected row */
+    --sidebar-active: 221 42% 24%;       /* selected row */
 
     /* Surface ladder: canvas < surface < raised. */
     --ds-canvas: #f3f5f9;
@@ -145,27 +145,27 @@
     --ds-hover-surface: #f1f5fc;
     --ds-glass-bg:           rgba(255, 255, 255, 0.92);
 
-    --ds-primary:           #1f54ad;
-    --ds-primary-container: #174ea6;
-    --ds-secondary:         #0e1830;
-    --ds-error:             #ba1a1a;
-    --ds-success:           #16805d;
-    --ds-warning:           #d98b00;
-    --ds-info:              #1f6fd1;
+    --ds-primary:           #1e40af;
+    --ds-primary-container: #18348f;
+    --ds-secondary:         #0f172a;
+    --ds-error:             #b91c1c;
+    --ds-success:           #1e9e5a;
+    --ds-warning:           #d97706;
+    --ds-info:              #0284c7;
     --ds-field-bg:          #ffffff;
     --ds-field-border:      #7b89a3;
     --ds-table-header-bg: #f7f8fb;
     --ds-table-header-text: #4c5668;
-    --ds-badge-error-text:   #9f1515;
-    --ds-badge-warning-text: #7a4a00;
-    --ds-badge-success-text: #0c6b4d;
-    --ds-badge-info-text:    #1459a6;
+    --ds-badge-error-text:   #941616;
+    --ds-badge-warning-text: #8a4b00;
+    --ds-badge-success-text: #0c6b3c;
+    --ds-badge-info-text:    #0c5a86;
 
-    --chart-1: 218 70% 40%;
-    --chart-2: 152 65% 36%;
-    --chart-3: 38  92% 50%;
+    --chart-1: 226 71% 40%;
+    --chart-2: 148 68% 37%;
+    --chart-3: 32  95% 44%;
     --chart-4: 280 65% 55%;
-    --chart-5: 199 89% 48%;
+    --chart-5: 200 98% 39%;
 
     --telegram-chat: 210 30% 13%;
 
@@ -188,7 +188,7 @@
     --shadow-card-md: none;
     --shadow-float:   0 12px 32px rgba(14, 24, 48, 0.12), 0 2px 6px rgba(14, 24, 48, 0.06);
     --shadow-brand:   none;
-    --shadow-focus:   0 0 0 3px rgba(31, 84, 173, 0.25);
+    --shadow-focus:   0 0 0 3px rgba(30, 64, 175, 0.25);
     --shadow-row:     none;
   }
 
@@ -200,38 +200,38 @@
     --card-foreground: 214 33% 94%;
     --popover: 220 24% 13%;
     --popover-foreground: 214 33% 94%;
-    --primary: 216 60% 52%;
-    --primary-text: 216 80% 74%;
+    --primary: 217 68% 62%;
+    --primary-text: 217 68% 62%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 222 40% 6%;
+    --secondary: 222 42% 6%;
     --secondary-foreground: 0 0% 100%;
     --muted: 220 22% 15%;
     --muted-foreground: 216 16% 72%;
     --placeholder-foreground: 216 12% 62%;
     --accent: 218 30% 20%;
     --accent-foreground: 214 33% 94%;
-    --destructive: 0 70% 55%;
+    --destructive: 0 66% 64%;
     --destructive-foreground: 0 0% 100%;
-    --success: 151 55% 46%;
+    --success: 152 50% 49%;
     --success-foreground: 0 0% 0%;
-    --warning: 38 88% 55%;
+    --warning: 34 87% 59%;
     --warning-foreground: 0 0% 0%;
-    --info: 199 80% 55%;
+    --info: 202 81% 60%;
     --info-foreground: 0 0% 0%;
-    --success-text: 156 60% 68%;
-    --warning-text: 39 100% 74%;
-    --info-text: 213 85% 79%;
+    --success-text: 150 62% 68%;
+    --warning-text: 34 100% 77%;
+    --info-text: 201 85% 76%;
     --border: 218 18% 21%;
     --input: 215 16% 47%;
-    --ring: 216 72% 62%;
-    --sidebar-background: 222 40% 6%;
+    --ring: 217 68% 62%;
+    --sidebar-background: 222 42% 6%;
     --sidebar-foreground: 220 30% 87%;
-    --sidebar-primary: 218 79% 72%;
+    --sidebar-primary: 217 75% 70%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 221 35% 13%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 222 30% 14%;
-    --sidebar-ring: 218 79% 72%;
+    --sidebar-ring: 217 75% 70%;
     --sidebar-muted: 220 18% 62%;
     --sidebar-active: 220 40% 19%;
 
@@ -249,20 +249,20 @@
     --ds-hover-surface:      #1e2633;
     --ds-glass-bg:           rgba(23, 28, 38, 0.92);
     --ds-primary:            #5b8fe0;
-    --ds-primary-container:  #2f66bd;
+    --ds-primary-container:  #4166a1;
     --ds-secondary:          #090d16;
-    --ds-error:              #ff7373;
-    --ds-success:            #58c99b;
-    --ds-warning:            #f4b84a;
-    --ds-info:               #79acf0;
+    --ds-error:              #e06666;
+    --ds-success:            #3fbd82;
+    --ds-warning:            #f2a33d;
+    --ds-info:               #45aeeb;
     --ds-field-bg:           #111620;
     --ds-field-border:       #65758b;
     --ds-table-header-bg:    #1b212d;
     --ds-table-header-text:  #b3bccb;
-    --ds-badge-error-text:   #ff9b9b;
-    --ds-badge-warning-text: #ffd17a;
-    --ds-badge-success-text: #7be0b7;
-    --ds-badge-info-text:    #9bc5f7;
+    --ds-badge-error-text:   #f0a3a3;
+    --ds-badge-warning-text: #ffcd8a;
+    --ds-badge-success-text: #79e0ac;
+    --ds-badge-info-text:    #8fd2f6;
 
     --header-glass-bg: rgba(23, 28, 38, 0.96);
 
@@ -273,11 +273,11 @@
     --shadow-focus:   0 0 0 3px rgba(91, 143, 224, 0.35);
     --shadow-row:     none;
 
-    --chart-1: 216 60% 52%;
-    --chart-2: 152 60% 42%;
-    --chart-3: 38  88% 55%;
+    --chart-1: 217 68% 62%;
+    --chart-2: 152 50% 49%;
+    --chart-3: 34  87% 59%;
     --chart-4: 280 55% 58%;
-    --chart-5: 199 82% 52%;
+    --chart-5: 202 81% 60%;
   }
 }
 

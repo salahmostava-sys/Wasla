@@ -33,7 +33,7 @@ import { normalizeCustomColumns } from '@shared/lib/customColumns';
 export { normalizeCustomColumns };
 
 export const toAppFormValues = (app?: Partial<AppData> | null): AppFormValues => {
-  const brand_color = app?.brand_color ?? '#1f54ad';
+  const brand_color = app?.brand_color ?? '#1e40af';
   return {
     name: app?.name ?? '',
     name_en: app?.name_en ?? '',

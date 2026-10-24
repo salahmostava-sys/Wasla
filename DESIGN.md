@@ -9,6 +9,8 @@ page titles and headline figures are set in a display face.
 
 ## 2. Color Palette & Roles
 Colour is **semantic, not decorative** (§8). Values live in `frontend/app/styles/index.css`.
+This palette (indigo primary, same ink/surface ladder) replaces the earlier admin-blue
+system; every token below is re-tuned to still clear the ratios in §2's Contrast rule.
 
 ### Structure (light)
 | Token | Value | Role |
@@ -23,8 +25,8 @@ Colour is **semantic, not decorative** (§8). Values live in `frontend/app/style
 | `--foreground` | `#121a2b` | Primary ink (17.4:1) — never pure black |
 | `--muted-foreground` | `#4c5668` | Secondary ink: labels, meta, descriptions (7.4:1) |
 | `--placeholder-foreground` | ~`#667085` | Hints and placeholders (4.7:1) |
-| `--primary` | `#1f54ad` | Primary actions, focus rings, links |
-| `--sidebar-background` | `#0e1830` | The navy rail; `--sidebar-active` `#22355e` marks the current page, `--sidebar-primary` `#7fa6f0` its indicator bar |
+| `--primary` | `#1e40af` | Primary actions, focus rings, links |
+| `--sidebar-background` | `#0f172a` | The navy rail; `--sidebar-active` marks the current page, `--sidebar-primary` `#7fa3ee` its indicator bar |
 
 Legacy `text-gray-*` / `bg-gray-*` map onto these ink steps and surfaces (tailwind.config.js),
 and HeroUI's `default-*` / `foreground-*` ramps are real single-hue neutral ramps
@@ -33,11 +35,11 @@ and HeroUI's `default-*` / `foreground-*` ramps are real single-hue neutral ramp
 ### Semantic roles
 | Role | Base (fill) | Text shade | Meaning |
 |---|---|---|---|
-| **Primary** | `#1f54ad` | `#1f54ad` | CTAs, active states, untiered metrics |
-| **Success** | `#20975e` | `#0c6a4c` | Approved, paid, on-target, positive delta |
-| **Warning** | `#f59f0a` | `#7a4900` | Pending, approaching limit, expiring |
-| **Error** | `#ba1a1a` | `#ba1a1a` | Violation, rejected, overdue, negative delta |
-| **Info** | `#0da2e7` | `#1457a3` | Neutral notice |
+| **Primary** | `#1e40af` | `#1e40af` | CTAs, active states, untiered metrics |
+| **Success** | `#1e9e5a` | `#0c6b3c` | Approved, paid, on-target, positive delta |
+| **Warning** | `#d97706` | `#8a4b00` | Pending, approaching limit, expiring |
+| **Error** | `#b91c1c` | `#b91c1c` | Violation, rejected, overdue, negative delta |
+| **Info** | `#0284c7` | `#0c5a86` | Neutral notice |
 
 Tone appears in **icon chips, badges, deltas and selected borders** — never as a washed
 card background. A summary card is white whatever its tone.
@@ -52,14 +54,16 @@ Text-on-colour pairs clear WCAG AA (4.5:1); `contrastContract.test.ts` checks th
 steps on cards and canvas in both themes, and the rail labels on the rail.
 
 ## 3. Typography Rules
-- **Text face: IBM Plex Sans Arabic** (300–700). Every letter and digit — prose, labels,
-  table cells, inputs, figures. Its Latin half is Plex Sans, so `tabular-nums` aligns
-  columns without a second digit face. `font-mono` and `font-numeric` lead with it too.
-- **Display face: Readex Pro** (500–700), via `.page-title`, `.kpi-value` or `font-display`.
-  Page titles and headline figures only — never body text, never table cells.
+- **Text face: Noto Sans Arabic** (300–700). Every letter and digit — prose, labels,
+  table cells, inputs, figures. Its digits are drawn by the same family, so `tabular-nums`
+  aligns columns without a second digit face. `font-mono` and `font-numeric` lead with it too.
+- **Display face: Noto Kufi Arabic** (500–700), via `.page-title`, `.kpi-value` or
+  `font-display`. Page titles and headline figures only — never body text, never table cells.
 - Scale: 12 (meta) · 13–14 (tables, labels) · 15 (body) · 22–26 (page title, `clamp`) · 28 (KPI).
   Hierarchy comes from the ink step and weight (500/600), not from size jumps.
-- Retired: Tajawal and the Inter digit subset (`interNumerals.test.ts` guards against their return).
+- Retired: IBM Plex Sans Arabic and Readex Pro (the previous system), Tajawal, and the Inter
+  digit subset before that (`interNumerals.test.ts` and `typographyContract.test.ts` guard
+  against any of them returning).
 - **Banned:** serif faces.
 
 ## 4. Component Stylings
@@ -111,7 +115,7 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 
 ## 8. Anti-Patterns (Strictly Banned)
 - **NO emojis anywhere.** Use clean SVGs (e.g., Lucide icons) instead.
-- **NO extra typefaces.** Plex for text, Readex Pro for display — see §3.
+- **NO extra typefaces.** Noto Sans Arabic for text, Noto Kufi Arabic for display — see §3.
 - **NO shadows on surfaces, NO washed/tinted card backgrounds, NO gradient washes.**
 - **NO pure black (`#000000`) surfaces.** Black is allowed only as the text ink defined in §2; it is banned as a background, surface, overlay fill or shadow colour.
 - **NO neon/outer glow shadows.**

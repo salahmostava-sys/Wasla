@@ -80,9 +80,9 @@ describe('contrast contract (WCAG 2.x)', () => {
   );
 
   it('keeps the role fills themselves unchanged (only the text shades were darkened)', () => {
-    expect(light['--success']).toBe('151 65% 36%');
-    expect(light['--warning']).toBe('38 92% 50%');
-    expect(light['--info']).toBe('199 89% 48%');
+    expect(light['--success']).toBe('148 68% 37%');
+    expect(light['--warning']).toBe('32 95% 44%');
+    expect(light['--info']).toBe('200 98% 39%');
   });
 
   it('routes text-success / text-warning / text-info to the text shades', () => {

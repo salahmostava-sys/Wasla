@@ -20,14 +20,14 @@ export function PrintSlip({ employeeName, nationalId, totalDebt, totalPaid, rema
     printInIframe({
       title: t('advancePrintDocumentTitle', { name: employeeName }),
       css: `
-        body { font-family: 'IBM Plex Sans Arabic', sans-serif; padding: 20px; direction: ${i18n.dir()}; }
+        body { font-family: 'Noto Sans Arabic', sans-serif; padding: 20px; direction: ${i18n.dir()}; }
         table { width: 100%; border-collapse: collapse; margin-top: 12px; }
         th { background: #f3f4f6; padding: 8px; font-size: 12px; border: 1px solid #d1d5db; }
         td { padding: 7px 8px; font-size: 12px; border: 1px solid #e5e7eb; }
-        .header { border-bottom: 2px solid #1f54ad; padding-bottom: 12px; margin-bottom: 16px; }
+        .header { border-bottom: 2px solid #1e40af; padding-bottom: 12px; margin-bottom: 16px; }
         .stat { display: inline-block; margin-left: 20px; font-size: 13px; }
         .stat-val { font-weight: bold; font-size: 16px; }
-        .red { color: #ba1a1a; } .green { color: #16805d; } .blue { color: #1f54ad; }
+        .red { color: #b91c1c; } .green { color: #1e9e5a; } .blue { color: #1e40af; }
         @media print { button { display: none; } }
       `,
       render: (document) => {

@@ -348,19 +348,19 @@ describe('HeroUI emitted CSS variables', () => {
       .map(([key, value]) => `${key}: ${value}`)
       .join(';');
 
-    // --destructive: 0 72% 41% (#ba1a1a). HeroUI's stock danger is 339°.
-    expect(light).toContain('--heroui-danger: 0 72% 41%');
+    // --destructive: 0 74% 42% (#b91c1c). HeroUI's stock danger is 339°.
+    expect(light).toContain('--heroui-danger: 0 74% 42%');
     expect(light).not.toMatch(/--heroui-danger:\s*339/);
   });
 
-  it('derives the primary ramp from the app blue (218°), not HeroUI blue (212°)', async () => {
+  it('derives the primary ramp from the app blue (226°), not HeroUI blue (212°)', async () => {
     const { light: variables } = await heroUiThemeVariables();
     const light = Object.entries(variables)
       .map(([key, value]) => `${key}: ${value}`)
       .join(';');
 
-    expect(light).toContain('--heroui-primary: 218 70% 40%');
-    expect(light).toMatch(/--heroui-primary-100:\s*218 70%/);
+    expect(light).toContain('--heroui-primary: 226 71% 40%');
+    expect(light).toMatch(/--heroui-primary-100:\s*226 71%/);
     expect(light).not.toMatch(/--heroui-primary-500:\s*212/);
   });
 

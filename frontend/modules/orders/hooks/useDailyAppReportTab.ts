@@ -23,7 +23,7 @@ export function useDailyAppReportTab() {
 
   const getAppColor = (appId: string) => {
     const app = sq.apps.find((a) => a.id === appId);
-    if (!app) return '#1f54ad';
+    if (!app) return '#1e40af';
     return getAppColorFunction(colorApps, app.name).solid;
   };
 
