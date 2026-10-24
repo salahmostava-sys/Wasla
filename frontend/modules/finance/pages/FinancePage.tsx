@@ -206,7 +206,7 @@ export default function FinancePage() {
         breadcrumbs={[tr('pageUiHome'), tr('pageUiFinanceTitle')]}
         breadcrumbLabel={tr('pageUiBreadcrumb')}
         title={tr('pageUiFinanceTitle')}
-        description={`${monthLabel} — ${tr(financeBalanceAppearance(balance).resultKey)}`}
+        description={tr(financeBalanceAppearance(balance).resultKey)}
         actions={
           <FinancePageActions
             monthLabel={monthLabel}

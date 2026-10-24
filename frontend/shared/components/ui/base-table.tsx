@@ -40,6 +40,8 @@ export interface BaseTableProps<T> {
   data: T[];
   columns: TableColumn<T>[];
   emptyMessage?: string;
+  /** What the user can do about an empty table; falls back to a generic filter/month hint. */
+  emptyDescription?: string;
   className?: string;
   isLoading?: boolean;
   errorMessage?: string;
@@ -74,6 +76,7 @@ export function BaseTable<T>({
   data,
   columns,
   emptyMessage,
+  emptyDescription,
   className = '',
   isLoading = false,
   errorMessage,
@@ -114,6 +117,7 @@ export function BaseTable<T>({
       <TableStatusPanel
         status="empty"
         title={emptyMessage ?? t('noRecordsToDisplay')}
+        description={emptyDescription ?? t('noRecordsHint')}
         className={cn('ds-section', className)}
       />
     );

@@ -142,7 +142,7 @@ export default function SettingsHub() {
   if (settingsLoading) return <SettingsContentFallback />;
 
   return (
-    <div className="flex flex-col gap-0 animate-fade-in" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="flex flex-col gap-0" dir={isRTL ? 'rtl' : 'ltr'}>
       <PageHeader
         className="mb-5"
         breadcrumbs={[

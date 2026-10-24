@@ -95,6 +95,7 @@ export function TierPageHeader({
           <span>{t('communications')}</span>
         </nav>
         <h1 className="page-title flex items-center gap-2"><Layers size={20} aria-hidden /> {t('communications')}</h1>
+        <p className="page-subtitle mt-0.5">{t('communicationsSubtitle')}</p>
       </div>
       <div role="group" aria-label={t('communicationsPageActions')} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         <TableActions

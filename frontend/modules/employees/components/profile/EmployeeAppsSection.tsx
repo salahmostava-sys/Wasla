@@ -1,3 +1,4 @@
+import { tl } from '@app/i18n/literals';
 import type { EmployeeApp } from './employeeProfile.types';
 import { useTranslation } from 'react-i18next';
 import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
@@ -19,7 +20,7 @@ export function EmployeeAppsSection({ employeeApps, loading }: Readonly<Employee
       </h3>
       {loading && <p className="text-sm text-muted-foreground" role="status">{t('loading')}</p>}
       {!loading && employeeApps.length === 0 && (
-        <TableStatusPanel status="empty" title={t('noLinkedApplications')} className="min-h-0 py-6" />
+        <TableStatusPanel status="empty" title={t('noLinkedApplications')} description={tl('اربط المندوب بمنصة من صفحة المنصات ليظهر هنا.')} className="min-h-0 py-6" />
       )}
       {!loading && employeeApps.length > 0 && (
         <ul className="space-y-2">

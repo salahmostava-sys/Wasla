@@ -5,6 +5,7 @@
  */
 export const LITERAL_EN: Readonly<Record<string, string>> = {
   "حفظ": "Save",
+  "اربط المندوب بمنصة من صفحة المنصات ليظهر هنا.": "Link the rider to a platform from the Platforms page and it will show here.",
   "هذا الحساب معطّل. تواصل مع المسؤول.": "This account is disabled. Contact the administrator.",
   "تعذر تسجيل الدخول": "Could not sign in",
   "انتهت مهلة الاتصال بالخادم. تحقّق من الإنترنت وإعدادات Supabase ثم حاول مجددًا.": "The server connection timed out. Check your internet and Supabase settings, then try again.",
