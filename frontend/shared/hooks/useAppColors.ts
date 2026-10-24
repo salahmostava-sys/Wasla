@@ -15,7 +15,7 @@ export interface AppColorData {
   custom_columns?: CustomColumn[];
 }
 
-const FALLBACK_COLORS = ['#1e40af', '#1e9e5a', '#d97706', '#0284c7', '#152d7b', '#b91c1c'];
+const FALLBACK_COLORS = ['#1e40af', '#1e9e5a', '#d97706', '#0284c7', '#152d7b', '#dc2626'];
 
 const appColorsQueryKey = (userId: string) => ['apps', userId, 'colors'] as const;
 

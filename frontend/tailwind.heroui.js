@@ -6,7 +6,7 @@
  * HeroUI components hardcode Tailwind class names (`bg-primary`, `bg-default-100`,
  * `text-primary-foreground`, `border-divider`, …). Dropping the plugin in with its
  * stock theme would render HeroUI widgets in HeroUI's own palette — a 212° blue,
- * a magenta `danger` and a purple `secondary` — next to Wasla's #1e40af / #b91c1c
+ * a magenta `danger` and a purple `secondary` — next to Wasla's #1e40af / #dc2626
  * / #0f172a. This file maps every colour HeroUI owns onto the tokens already
  * declared in app/styles/index.css so a HeroUI component is indistinguishable
  * from a shadcn one.
@@ -132,9 +132,9 @@ const LIGHT_TOKENS = {
   success: { hue: 148, saturation: 68, lightness: 37, foreground: TEXT_ON_LIGHT },
   // --warning: 32 95% 44%  (#d97706)
   warning: { hue: 32, saturation: 95, lightness: 44, foreground: TEXT_ON_LIGHT },
-  // HeroUI calls it `danger`; Wasla calls it `destructive`: 0 74% 42% (#b91c1c).
+  // HeroUI calls it `danger`; Wasla calls it `destructive`: 0 72% 51% (#dc2626).
   // Without this entry HeroUI's stock magenta would ship as the app's error red.
-  danger: { hue: 0, saturation: 74, lightness: 42, foreground: WHITE },
+  danger: { hue: 0, saturation: 72, lightness: 51, foreground: WHITE },
   // `default` is the neutral control fill (secondary buttons, chips, tab lists).
   default: { ...LIGHT_NEUTRAL, lightness: 91, foreground: TEXT_ON_LIGHT },
   // `foreground` MUST be a full ramp, not a bare string. A bare string deletes

@@ -96,7 +96,7 @@
     --accent: 219 68% 95%;            /* #eaf0fb hover / selected tint */
     --accent-foreground: 218 70% 34%;
 
-    --destructive: 0 74% 42%;         /* #b91c1c */
+    --destructive: 0 72% 51%;         /* #dc2626 */
     --destructive-foreground: 0 0% 100%;
 
     --success: 148 68% 37%;           /* #1e9e5a */
@@ -148,7 +148,7 @@
     --ds-primary:           #1e40af;
     --ds-primary-container: #18348f;
     --ds-secondary:         #0f172a;
-    --ds-error:             #b91c1c;
+    --ds-error:             #dc2626;
     --ds-success:           #1e9e5a;
     --ds-warning:           #d97706;
     --ds-info:              #0284c7;
@@ -156,7 +156,7 @@
     --ds-field-border:      #7b89a3;
     --ds-table-header-bg: #f7f8fb;
     --ds-table-header-text: #4c5668;
-    --ds-badge-error-text:   #941616;
+    --ds-badge-error-text:   #b01e1e;
     --ds-badge-warning-text: #8a4b00;
     --ds-badge-success-text: #0c6b3c;
     --ds-badge-info-text:    #0c5a86;

@@ -58,7 +58,7 @@ export const getSeverityLabel = (severity: string): string => {
  */
 export const severityPrintColors: Record<string, string> = {
   // DESIGN.md §2 role text shades (error / warning), not ad-hoc reds and ambers.
-  urgent: '#b91c1c',
+  urgent: '#dc2626',
   warning: '#7a4900',
   info: '#1e40af',
 };

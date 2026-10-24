@@ -27,7 +27,7 @@ export function PrintSlip({ employeeName, nationalId, totalDebt, totalPaid, rema
         .header { border-bottom: 2px solid #1e40af; padding-bottom: 12px; margin-bottom: 16px; }
         .stat { display: inline-block; margin-left: 20px; font-size: 13px; }
         .stat-val { font-weight: bold; font-size: 16px; }
-        .red { color: #b91c1c; } .green { color: #1e9e5a; } .blue { color: #1e40af; }
+        .red { color: #dc2626; } .green { color: #1e9e5a; } .blue { color: #1e40af; }
         @media print { button { display: none; } }
       `,
       render: (document) => {

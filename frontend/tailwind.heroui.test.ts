@@ -348,8 +348,8 @@ describe('HeroUI emitted CSS variables', () => {
       .map(([key, value]) => `${key}: ${value}`)
       .join(';');
 
-    // --destructive: 0 74% 42% (#b91c1c). HeroUI's stock danger is 339°.
-    expect(light).toContain('--heroui-danger: 0 74% 42%');
+    // --destructive: 0 72% 51% (#dc2626). HeroUI's stock danger is 339°.
+    expect(light).toContain('--heroui-danger: 0 72% 51%');
     expect(light).not.toMatch(/--heroui-danger:\s*339/);
   });
 

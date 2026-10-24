@@ -1,5 +1,13 @@
 # Design System: Wasla (Delivery Management System)
 
+> This is the implementation spec — it wins over every other design document when they
+> disagree. The palette, style direction and density below were generated with the
+> `ui-ux-pro-max` skill (`--design-system`) and persisted verbatim at
+> [`design-system/wasla/MASTER.md`](design-system/wasla/MASTER.md) for provenance; that
+> file also lists the handful of its generic-template defaults (card hover-lift, amber
+> CTA buttons, scroll-reveal motion, blurred modals) Wasla deliberately does not use, and
+> why. Read this file for what actually ships.
+
 ## 1. Visual Theme & Atmosphere — "Dispatch board"
 A dense operations back-office for a delivery company, read for numbers and exceptions.
 A **cool grey canvas** carries **white working surfaces**, framed by a **dark navy rail**
@@ -38,7 +46,7 @@ and HeroUI's `default-*` / `foreground-*` ramps are real single-hue neutral ramp
 | **Primary** | `#1e40af` | `#1e40af` | CTAs, active states, untiered metrics |
 | **Success** | `#1e9e5a` | `#0c6b3c` | Approved, paid, on-target, positive delta |
 | **Warning** | `#d97706` | `#8a4b00` | Pending, approaching limit, expiring |
-| **Error** | `#b91c1c` | `#b91c1c` | Violation, rejected, overdue, negative delta |
+| **Error** | `#dc2626` | `#dc2626` | Violation, rejected, overdue, negative delta |
 | **Info** | `#0284c7` | `#0c5a86` | Neutral notice |
 
 Tone appears in **icon chips, badges, deltas and selected borders** — never as a washed
