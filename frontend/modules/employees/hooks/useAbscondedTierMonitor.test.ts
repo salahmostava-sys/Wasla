@@ -68,36 +68,20 @@ describe('findAbscondedTierAlertCandidate', () => {
 describe('useAbscondedTierMonitor', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('never opens the review by itself — only on request', async () => {
+  it('collects every absconded rider into one list instead of one dialog at a time', async () => {
     mocks.getAssignment.mockResolvedValue([]);
+    const second: Employee = { id: 'employee-2', name: 'سالم', sponsorship_status: 'absconded' };
     const { result } = renderHook(() => useAbscondedTierMonitor({
-      tiers: [tier('tier-1')],
-      employees: [abscondedEmployee],
+      tiers: [tier('tier-1'), { ...tier('tier-2'), employee_id: 'employee-2' }],
+      employees: [abscondedEmployee, second],
       canEdit: true,
       refetch: vi.fn(),
     }));
 
-    expect(result.current.pending?.employeeId).toBe('employee-1');
-    expect(result.current.pendingCount).toBe(1);
-    await new Promise((r) => setTimeout(r, 20));
-    expect(result.current.alert).toBeNull();
-    expect(mocks.getAssignment).not.toHaveBeenCalled();
-  });
-
-  it('hides a postponed rider for the rest of the visit', async () => {
-    mocks.getAssignment.mockResolvedValue([]);
-    const { result } = renderHook(() => useAbscondedTierMonitor({
-      tiers: [tier('tier-1')],
-      employees: [abscondedEmployee],
-      canEdit: true,
-      refetch: vi.fn(),
-    }));
-    await act(async () => result.current.openReview());
-    await waitFor(() => expect(result.current.alert).not.toBeNull());
+    await waitFor(() => expect(result.current.alerts).toHaveLength(2));
+    expect(result.current.visible).toBe(true);
     act(() => result.current.dismiss());
-    expect(result.current.alert).toBeNull();
-    expect(result.current.pending).toBeNull();
-    expect(mocks.updateTier).not.toHaveBeenCalled();
+    expect(result.current.visible).toBe(false);
   });
 
   it('still alerts with an unknown vehicle when assignment loading fails', async () => {
@@ -109,8 +93,7 @@ describe('useAbscondedTierMonitor', () => {
       refetch: vi.fn(),
     }));
 
-    await act(async () => result.current.openReview());
-    await waitFor(() => expect(result.current.alert?.vehiclePlate).toBe('غير مسجلة'));
+    await waitFor(() => expect(result.current.alerts[0]?.vehiclePlate).toBe('غير مسجلة'));
     expect(mocks.logError).toHaveBeenCalledOnce();
   });
 
@@ -125,13 +108,12 @@ describe('useAbscondedTierMonitor', () => {
       refetch,
     }));
 
-    await act(async () => result.current.openReview());
-    await waitFor(() => expect(result.current.alert?.vehiclePlate).toBe('أ ب ج 1234'));
+    await waitFor(() => expect(result.current.alerts[0]?.vehiclePlate).toBe('أ ب ج 1234'));
     await act(async () => result.current.confirm());
 
     expect(mocks.updateTier).toHaveBeenCalledTimes(2);
     expect(mocks.updateTier).toHaveBeenCalledWith('tier-1', { delivery_status: 'not_delivered' });
     expect(refetch).toHaveBeenCalledOnce();
-    expect(result.current.alert).toBeNull();
+    expect(result.current.reviewOpen).toBe(false);
   });
 });

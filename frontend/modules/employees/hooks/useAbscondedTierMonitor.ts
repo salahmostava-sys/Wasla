@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { employeeTierService } from '@services/employeeTierService';
 import { useToast } from '@shared/hooks/use-toast';
 import { logError } from '@shared/lib/logger';
@@ -18,37 +18,54 @@ interface UseAbscondedTierMonitorOptions {
   refetch: () => Promise<unknown>;
 }
 
+export function findAbscondedTierAlertCandidates(
+  tiers: TierRow[],
+  employees: Employee[],
+  processedEmployeeIds: ReadonlySet<string>,
+): Omit<AbscondedTierAlert, 'vehiclePlate'>[] {
+  const abscondedEmployees = new Map(
+    employees
+      .filter((employee) => employee.sponsorship_status === 'absconded')
+      .map((employee) => [employee.id, employee] as const),
+  );
+  const grouped = new Map<string, Omit<AbscondedTierAlert, 'vehiclePlate'>>();
+  for (const tier of tiers) {
+    if (
+      tier.delivery_status !== STATUS_DELIVERED
+      || processedEmployeeIds.has(tier.employee_id)
+    ) continue;
+    const employee = abscondedEmployees.get(tier.employee_id);
+    if (!employee) continue;
+    const existing = grouped.get(tier.employee_id);
+    if (existing) {
+      existing.tierIds.push(tier.id);
+    } else {
+      grouped.set(tier.employee_id, {
+        name: employee.name || '—',
+        simNumber: tier.sim_number || '—',
+        tierIds: [tier.id],
+        employeeId: tier.employee_id,
+      });
+    }
+  }
+  return [...grouped.values()];
+}
+
+/** First affected rider only — kept for callers that want a single candidate. */
 export function findAbscondedTierAlertCandidate(
   tiers: TierRow[],
   employees: Employee[],
   processedEmployeeIds: ReadonlySet<string>,
 ): Omit<AbscondedTierAlert, 'vehiclePlate'> | null {
-  const abscondedEmployeeIds = new Set(
-    employees
-      .filter((employee) => employee.sponsorship_status === 'absconded')
-      .map((employee) => employee.id),
-  );
-  const firstAffectedTier = tiers.find((tier) => (
-    abscondedEmployeeIds.has(tier.employee_id)
-    && !processedEmployeeIds.has(tier.employee_id)
-    && tier.delivery_status === STATUS_DELIVERED
-  ));
-  if (!firstAffectedTier) return null;
-
-  const employee = employees.find(({ id }) => id === firstAffectedTier.employee_id);
-  return {
-    name: employee?.name || '—',
-    simNumber: firstAffectedTier.sim_number || '—',
-    tierIds: tiers
-      .filter((tier) => (
-        tier.employee_id === firstAffectedTier.employee_id
-        && tier.delivery_status === STATUS_DELIVERED
-      ))
-      .map(({ id }) => id),
-    employeeId: firstAffectedTier.employee_id,
-  };
+  return findAbscondedTierAlertCandidates(tiers, employees, processedEmployeeIds)[0] ?? null;
 }
 
+/**
+ * Collects every absconded rider that still holds delivered SIMs into ONE list, so the
+ * page can show a single banner ("3 riders…" + Review) instead of a chain of modal
+ * dialogs. Nothing is changed until the user confirms in the review dialog; "Later"
+ * only hides the banner for this visit.
+ */
 export function useAbscondedTierMonitor({
   tiers,
   employees,
@@ -57,75 +74,73 @@ export function useAbscondedTierMonitor({
 }: Readonly<UseAbscondedTierMonitorOptions>) {
   const { toast } = useToast();
   const { t } = useTranslation();
-  // Riders whose review was handled or postponed in this visit. The review used to
-  // open by itself on every page load, putting a red "confirm" button in front of
-  // anyone who simply opened the page; now it waits for an explicit click.
-  const [handledEmployeeIds, setHandledEmployeeIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [alert, setAlert] = useState<AbscondedTierAlert | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [updating, setUpdating] = useState(false);
-  const [opening, setOpening] = useState(false);
-  const activeRef = useRef(true);
+  const [plates, setPlates] = useState<Record<string, string>>({});
+
+  const candidates = useMemo(
+    () => findAbscondedTierAlertCandidates(tiers, employees, new Set()),
+    [employees, tiers],
+  );
+  const candidateKey = candidates.map(({ employeeId }) => employeeId).join('|');
 
   useEffect(() => {
-    activeRef.current = true;
-    return () => { activeRef.current = false; };
-  }, []);
+    if (candidates.length === 0) return;
+    let active = true;
+    const notRecorded = t('communicationsVehicleNotRecorded');
 
-  const pending = useMemo(
-    () => findAbscondedTierAlertCandidate(tiers, employees, handledEmployeeIds),
-    [employees, handledEmployeeIds, tiers],
+    const loadPlates = async () => {
+      const entries = await Promise.all(candidates.map(async ({ employeeId }) => {
+        try {
+          const assignments = await employeeTierService.getActiveAssignmentWithVehicleByEmployee(employeeId);
+          const first = assignments?.[0] as { vehicles?: { plate_number?: string | null } } | undefined;
+          return [employeeId, first?.vehicles?.plate_number || notRecorded] as const;
+        } catch (error: unknown) {
+          logError('[EmployeeTiers] failed to load absconded employee vehicle', error);
+          return [employeeId, notRecorded] as const;
+        }
+      }));
+      if (active) setPlates(Object.fromEntries(entries));
+    };
+
+    void loadPlates();
+    return () => { active = false; };
+    // candidateKey identifies the set; the array identity changes on every render of tiers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [candidateKey, t]);
+
+  const alerts: AbscondedTierAlert[] = useMemo(
+    () => candidates
+      .filter(({ employeeId }) => plates[employeeId] !== undefined)
+      .map((candidate) => ({ ...candidate, vehiclePlate: plates[candidate.employeeId] })),
+    [candidates, plates],
   );
 
-  const pendingCount = useMemo(() => {
-    let count = 0;
-    let handled: ReadonlySet<string> = handledEmployeeIds;
-    for (;;) {
-      const next = findAbscondedTierAlertCandidate(tiers, employees, handled);
-      if (!next) return count;
-      count += 1;
-      handled = new Set([...handled, next.employeeId]);
-    }
-  }, [employees, handledEmployeeIds, tiers]);
+  const visible = !dismissed && alerts.length > 0;
 
-  const markHandled = (employeeId: string) => {
-    setHandledEmployeeIds((previous) => new Set([...previous, employeeId]));
-  };
-
-  const openReview = async () => {
-    if (!pending || opening) return;
-    setOpening(true);
-    let vehiclePlate = t('communicationsVehicleNotRecorded');
-    try {
-      const assignments = await employeeTierService.getActiveAssignmentWithVehicleByEmployee(pending.employeeId);
-      const firstAssignment = assignments?.[0] as { vehicles?: { plate_number?: string | null } } | undefined;
-      vehiclePlate = firstAssignment?.vehicles?.plate_number || vehiclePlate;
-    } catch (error: unknown) {
-      logError('[EmployeeTiers] failed to load absconded employee vehicle', error);
-    } finally {
-      if (activeRef.current) setOpening(false);
-    }
-    if (activeRef.current) setAlert({ ...pending, vehiclePlate });
-  };
-
+  const openReview = () => setReviewOpen(true);
+  const closeReview = () => setReviewOpen(false);
   const dismiss = () => {
-    if (alert) markHandled(alert.employeeId);
-    setAlert(null);
+    setReviewOpen(false);
+    setDismissed(true);
   };
 
   const confirm = async () => {
-    if (!alert) return;
+    if (alerts.length === 0) return;
     if (!canEdit) {
       toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoEditPermission'), variant: 'destructive' });
-      dismiss();
+      setReviewOpen(false);
       return;
     }
 
+    const tierIds = alerts.flatMap((alert) => alert.tierIds);
     setUpdating(true);
     try {
-      for (const tierId of alert.tierIds) {
+      for (const tierId of tierIds) {
         await employeeTierService.updateTier(tierId, { delivery_status: STATUS_NOT_DELIVERED });
       }
-      toast({ title: t('communicationsUpdated'), description: t('communicationsAbscondedUpdated', { count: alert.tierIds.length }) });
+      toast({ title: t('communicationsUpdated'), description: t('communicationsAbscondedUpdated', { count: tierIds.length }) });
       void refetch().catch((error: unknown) => {
         logError('[EmployeeTiers] refresh after absconded update failed', error);
       });
@@ -134,9 +149,9 @@ export function useAbscondedTierMonitor({
       toast({ title: t('error'), description: t('communicationsAbscondedUpdateError'), variant: 'destructive' });
     } finally {
       setUpdating(false);
-      dismiss();
+      setReviewOpen(false);
     }
   };
 
-  return { pending, pendingCount, opening, openReview, alert, updating, dismiss, confirm };
+  return { alerts, visible, reviewOpen, updating, openReview, closeReview, dismiss, confirm };
 }

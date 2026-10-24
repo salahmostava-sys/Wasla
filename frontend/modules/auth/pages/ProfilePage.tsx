@@ -8,7 +8,7 @@ const ProfilePage = () => {
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 animate-fade-in" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5" dir={isRTL ? 'rtl' : 'ltr'}>
       <header className="border-b border-border pb-5">
         <nav className="page-breadcrumb">
           <span>{t('home')}</span>

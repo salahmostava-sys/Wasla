@@ -138,6 +138,7 @@ const WalletPage = () => {
           columns={columns}
           isLoading={isLoading}
           emptyMessage={t('walletEmpty')}
+          emptyDescription={t('walletEmptyHint')}
           className="bg-card shadow-sm border-border"
         />
       )}

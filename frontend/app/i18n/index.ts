@@ -7,7 +7,6 @@ import { LEAVE_TRANSLATIONS } from '@app/i18n/leaves';
 import { IMPORT_NAME_TRANSLATIONS } from '@app/i18n/importNameMatching';
 import { ADVANCE_TRANSLATIONS } from '@app/i18n/advances';
 import { DASHBOARD_TRANSLATIONS } from '@app/i18n/dashboard';
-import { fixArabicCounts } from './arabicCounts';
 
 type Locale = 'ar' | 'en';
 type TranslationEntry = readonly [key: string, ar: string, en: string];
@@ -74,6 +73,8 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['unlinkingApp', 'جاري إلغاء الربط...', 'Unlinking...'],
   ['confirmTiersBulkDeleteTitle', 'حذف الشرائح المحددة؟', 'Delete selected SIMs?'],
   ['confirmTiersBulkDeleteDescription', 'هل أنت متأكد من مسح {{count}} شريحة؟', 'Are you sure you want to delete {{count}} SIMs?'],
+  ['noRecordsHint', 'جرّب تغيير الشهر المختار أو إزالة الفلاتر، أو أضف سجلاً جديداً.', 'Try another month, clear the filters, or add a new record.'],
+  ['walletEmptyHint', 'تظهر الأرصدة هنا بعد تسجيل أول عملية إيداع أو خصم لأي مندوب.', 'Balances appear here once a deposit or deduction is recorded for a rider.'],
   ['noRecordsToDisplay', 'لا توجد سجلات لعرضها', 'No records to display'],
   ['appName', 'وصلة', 'Wasla'],
   ['appSubtitle', 'إدارة المناديب', 'Rider Management'],
@@ -970,7 +971,6 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['pageNotFound', 'الصفحة غير موجودة أو لم تعد متاحة.', 'The page was not found or is no longer available.'],
   ['backHome', 'العودة للرئيسية', 'Back to dashboard'],
   ['home', 'الرئيسية', 'Home'],
-  ['userMenuLabel', 'قائمة الحساب — {{name}}', 'Account menu — {{name}}'],
   ['profileDescription', 'تعديل الاسم المعروض والصورة وكلمة المرور', 'Update your display name, photo, and password'],
   ['profileLoadError', 'تعذر تحميل الملف الشخصي', 'Unable to load your profile'],
   ['profileEditSubtitle', 'تعديل بياناتك الشخصية وكلمة المرور', 'Update your personal details and password'],
@@ -985,8 +985,6 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['profileSaveError', SAVE_ERROR_AR, 'Unable to save changes'],
   ['profileSaving', SAVING_AR, SAVING_EN],
   ['profileChangePassword', 'تغيير كلمة المرور', 'Change Password'],
-  ['profileCurrentPassword', 'كلمة المرور الحالية', 'Current Password'],
-  ['profileCurrentPasswordRequired', 'أدخل كلمة المرور الحالية', 'Enter your current password'],
   ['profileNewPassword', 'كلمة المرور الجديدة', 'New Password'],
   ['profileConfirmPassword', 'تأكيد كلمة المرور', 'Confirm Password'],
   ['profilePasswordWeak', 'ضعيفة', 'Weak'],
@@ -1013,7 +1011,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['companyAddress', 'عنوان الشركة', 'Company Address'],
   ['companyAddressPlaceholder', 'المدينة، الحي، الشارع', 'City, district, street'],
   ['employerIban', 'آيبان المنشأة (صاحب العمل)', 'Employer IBAN'],
-  ['invalidSaudiIban', 'آيبان سعودي غير صالح (يجب أن يبدأ بـ SA ويتكوّن من 24 خانة)', 'Invalid Saudi IBAN (must start with SA and be 24 characters)'],
+  ['invalidSaudiIban', 'آيبان سعودي غير صالح (لازم يبدأ بـ SA ويتكوّن من 24 خانة)', 'Invalid Saudi IBAN (must start with SA and be 24 characters)'],
   ['detectedBank', 'البنك المكتشَف', 'Detected bank'],
   ['organizationSaveAction', 'حفظ البيانات', 'Save Information'],
   ['organizationSaved', 'تم الحفظ', 'Information saved'],
@@ -1112,7 +1110,6 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['uploadFullFile', 'رفع ملف كامل', 'Upload Full File'],
   ['operations', 'العمليات', 'Operations'],
   ['violationQuery', 'استعلام المخالفات', 'Violation Query'],
-  ['violationsPageTitle', 'المخالفات', 'Violations'],
   ['violationReview', 'مراجعة وإسناد', 'Review and Assignment'],
   ['totalViolations', 'إجمالي المخالفات', 'Total Violations'],
   ['pending', 'قيد المراجعة', 'Pending'],
@@ -1209,10 +1206,10 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['communicationsAbscondedDescription', 'المندوب {{name}} تم تسجيله كهروب.', 'Rider {{name}} was marked as absconded.'],
   ['communicationsLastVehicle', 'رقم المركبة الأخيرة', 'Last vehicle number'],
   ['communicationsAbscondedQuestion', 'هل تريد تغيير حالة الاتصالات المرتبطة إلى «غير مسلّمة»؟', 'Change the linked communications to “Not delivered”?'],
+  ['communicationsAbscondedBanner', 'يوجد {{count}} مندوب مسجّل كهروب ما زالت شرائحه مسلّمة', '{{count}} absconded rider(s) still hold delivered SIMs'],
+  ['communicationsSubtitle', 'شرائح الاتصال وباقاتها وحالة تسليمها للمناديب', 'SIM cards, their packages and delivery status per rider'],
+  ['communicationsReview', 'مراجعة', 'Review'],
   ['communicationsLater', 'لاحقاً', 'Later'],
-  ['communicationsAbscondedPendingOne', 'المندوب {{name}} مسجّل كهروب وما زالت لديه شرائح مسلّمة.', 'Rider {{name}} is marked as absconded and still holds delivered SIMs.'],
-  ['communicationsAbscondedPendingMany', 'المندوب {{name}} و{{count}} آخرون مسجّلون كهروب وما زالت لديهم شرائح مسلّمة.', 'Rider {{name}} and {{count}} others are marked as absconded and still hold delivered SIMs.'],
-  ['communicationsAbscondedReview', 'مراجعة', 'Review'],
   ['communicationsConfirmChange', 'تأكيد التغيير', 'Confirm change'],
   ['communicationsVehicleNotRecorded', 'غير مسجلة', 'Not recorded'],
   ['communicationsUpdated', 'تم التحديث', 'Updated'],
@@ -1260,7 +1257,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['fuelKmAmount', '{{value}} كم', '{{value}} km'],
   ['fuelTotalOrders', 'إجمالي الطلبات', 'Total Orders'],
   ['fuelRecordedOrders', 'الطلبات المسجلة', 'Recorded orders'],
-  ['fuelOrdersFromDaily', 'طلبات المناديب في الجدول — بدون الوظائف الإدارية', 'Orders of the riders listed — administrative staff excluded'],
+  ['fuelOrdersFromDaily', 'من الطلبات اليومية', 'From daily orders'],
   ['fuelLoadDataError', 'خطأ في تحميل البيانات', 'Data loading error'],
   ['fuelBaseDataError', 'تعذر تحميل البيانات الأساسية', 'Unable to load base data'],
   ['fuelFetchDataError', 'خطأ في جلب البيانات', 'Data fetch error'],
@@ -1298,9 +1295,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['ordersSearchRiderPlaceholder', 'بحث بالاسم...', 'Search by name...'],
   ['ordersTotalOrdersLabel', 'إجمالي الطلبات:', 'Total orders:'],
   ['ordersUnitShort', 'طلب', 'orders'],
-  ['ordersMonthlyAvgLabel', 'المعدل اليومي:', 'Daily average:'],
-  ['ordersDailyAvgHint', 'إجمالي الطلبات ÷ {{days}} يوم مسجّل فيه طلبات', 'Total orders ÷ {{days}} days with orders recorded'],
-  ['ordersActiveOfTotal', '{{active}} نشط من {{total}}', '{{active}} active of {{total}}'],
+  ['ordersMonthlyAvgLabel', 'شهري:', 'Monthly:'],
   ['ordersPerDayShort', '/يوم', '/day'],
   ['ordersRidersLabel', 'مناديب:', 'Riders:'],
   ['ordersPlatformsLabel', 'المنصات:', 'Platforms:'],
@@ -1813,13 +1808,7 @@ const resources = {
   en: { translation: buildTranslations('en') },
 };
 
-i18n.use(initReactI18next).use({
-  type: 'postProcessor',
-  name: 'arabicCounts',
-  process: (value: string, _key: string | string[], _options: unknown, translator: { language?: string }) =>
-    ((translator?.language ?? i18n.language) ?? 'ar').startsWith('en') ? value : fixArabicCounts(value),
-}).init({
-  postProcess: ['arabicCounts'],
+i18n.use(initReactI18next).init({
   resources,
   lng: getInitialLanguage(),
   fallbackLng: 'ar',

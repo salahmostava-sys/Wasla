@@ -7,8 +7,8 @@ import { useTierFileActions } from '@modules/employees/hooks/useTierFileActions'
 import { useAbscondedTierMonitor } from '@modules/employees/hooks/useAbscondedTierMonitor';
 import { TierEditableTable } from '@modules/employees/components/tiers/TierEditableTable';
 import {
-  AbscondedTierAlertDialog,
-  AbscondedTierPendingBanner,
+  AbscondedTierBanner,
+  AbscondedTierReviewDialog,
   TierPageHeader,
   TierStats,
   TierToolbar,
@@ -50,13 +50,13 @@ const EmployeeTiers = () => {
   } = rowEditor;
 
   const {
-    pending: pendingAbsconded,
-    pendingCount: pendingAbscondedCount,
-    opening: openingAbscondedReview,
-    openReview: openAbscondedReview,
-    alert: abscondedAlert,
+    alerts: abscondedAlerts,
+    visible: abscondedVisible,
+    reviewOpen: abscondedReviewOpen,
     updating: updatingAbsconded,
-    dismiss: dismissAbscondedAlert,
+    openReview: openAbscondedReview,
+    closeReview: closeAbscondedReview,
+    dismiss: dismissAbscondedBanner,
     confirm: confirmAbscondedUpdate,
   } = useAbscondedTierMonitor({
     tiers,
@@ -93,14 +93,13 @@ const EmployeeTiers = () => {
         onExport={exportTiersExcel}
         onPrint={printTiersTable}
       />
-      {pendingAbsconded && !abscondedAlert && (
-        <AbscondedTierPendingBanner
-          name={pendingAbsconded.name}
-          count={pendingAbscondedCount}
-          opening={openingAbscondedReview}
-          onReview={() => { void openAbscondedReview(); }}
+      {abscondedVisible ? (
+        <AbscondedTierBanner
+          count={abscondedAlerts.length}
+          onReview={openAbscondedReview}
+          onDismiss={dismissAbscondedBanner}
         />
-      )}
+      ) : null}
       <TierStats tiers={tiers} />
       <TierToolbar
         search={search}
@@ -129,11 +128,12 @@ const EmployeeTiers = () => {
         editor={rowEditor}
       />
 
-      <AbscondedTierAlertDialog
-        alert={abscondedAlert}
+      <AbscondedTierReviewDialog
+        open={abscondedReviewOpen}
+        alerts={abscondedAlerts}
         canEdit={perms.can_edit}
         updating={updatingAbsconded}
-        onCancel={dismissAbscondedAlert}
+        onCancel={closeAbscondedReview}
         onConfirm={confirmAbscondedUpdate}
       />
     </div>

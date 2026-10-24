@@ -1,16 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AbscondedTierAlertDialog } from './TierPageSections';
+import { AbscondedTierReviewDialog } from './TierPageSections';
 
-describe('AbscondedTierAlertDialog', () => {
+describe('AbscondedTierReviewDialog', () => {
   const consoleError = vi.spyOn(console, 'error');
   afterEach(() => consoleError.mockClear());
 
   it('renders its multi-paragraph body without nesting <p> inside <p>', () => {
     render(
-      <AbscondedTierAlertDialog
-        alert={{ name: 'أحمد السيد', simNumber: '0551234567', vehiclePlate: 'أ ب ج 1234' } as never}
+      <AbscondedTierReviewDialog
+        open
+        alerts={[{ name: 'أحمد السيد', simNumber: '0551234567', vehiclePlate: 'أ ب ج 1234', tierIds: ['t1'], employeeId: 'e1' }]}
         canEdit
         updating={false}
         onCancel={vi.fn()}

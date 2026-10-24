@@ -302,6 +302,15 @@ function addDays(date: CivilDate, days: number): CivilDate {
 
 // ─── Component: DateRangePickerPopover (Date Field + Popover) ─────────────────
 
+/** `٢٠٢٦/١٠/٢٤` → `2026-10-24`, so a typed date never fails on digits or separators. */
+export function normalizeTypedDate(raw: string): string {
+  return raw
+    .trim()
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[/.\s]+/g, '-');
+}
+
 function EditableDateBounds({ value, onChange, isAr }: Readonly<{
   value: DateRange;
   onChange?: (range: DateRange) => void;
@@ -317,11 +326,12 @@ function EditableDateBounds({ value, onChange, isAr }: Readonly<{
   }, [value.start, value.end]);
 
   const commit = (bound: keyof DateRange) => {
-    const date = draft[bound].trim();
+    // Accept what people actually type: Arabic-Indic digits and / . separators.
+    const date = normalizeTypedDate(draft[bound]);
     const parsed = parseCivilDate(date);
     let error = '';
     if (date && (!parsed || parsed.year < 1 || parsed.day > getDaysInMonth(parsed.year, parsed.month))) {
-      error = isAr ? 'اكتب تاريخًا صحيحًا بصيغة YYYY-MM-DD' : 'Enter a valid date as YYYY-MM-DD';
+      error = isAr ? 'اكتب تاريخًا صحيحًا، مثال: 2026-10-24' : 'Enter a valid date, e.g. 2026-10-24';
     } else {
       const next = { ...value, [bound]: date };
       if (next.start && next.end && next.start > next.end) {
@@ -346,7 +356,8 @@ function EditableDateBounds({ value, onChange, isAr }: Readonly<{
               type="text"
               dir="ltr"
               value={draft[bound]}
-              placeholder="YYYY-MM-DD"
+              placeholder={isAr ? 'مثال: 2026-10-24' : 'e.g. 2026-10-24'}
+              inputMode="numeric"
               autoComplete="off"
               spellCheck={false}
               aria-invalid={Boolean(errors[bound])}

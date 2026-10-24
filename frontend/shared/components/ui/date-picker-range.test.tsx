@@ -177,3 +177,12 @@ describe('Date Picker Range Audit & Debugging Tests', () => {
     expect(screen.getByRole('grid', { name: monthName(7) })).toBeInTheDocument();
   });
 });
+
+describe('normalizeTypedDate', () => {
+  it('turns Arabic digits and slash separators into an ISO date', async () => {
+    const { normalizeTypedDate } = await import('./date-picker-range');
+    expect(normalizeTypedDate('٢٠٢٦/١٠/٢٤')).toBe('2026-10-24');
+    expect(normalizeTypedDate(' 2026.10.24 ')).toBe('2026-10-24');
+    expect(normalizeTypedDate('2026-10-24')).toBe('2026-10-24');
+  });
+});

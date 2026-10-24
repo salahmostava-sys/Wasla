@@ -89,12 +89,8 @@ export function TierPageHeader({
   return (
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <nav className="page-breadcrumb" aria-label={t('communicationsBreadcrumbLabel')}>
-          <span>{t('home')}</span>
-          <span className="page-breadcrumb-sep" aria-hidden>/</span>
-          <span>{t('communications')}</span>
-        </nav>
         <h1 className="page-title flex items-center gap-2"><Layers size={20} aria-hidden /> {t('communications')}</h1>
+        <p className="page-subtitle mt-0.5">{t('communicationsSubtitle')}</p>
       </div>
       <div role="group" aria-label={t('communicationsPageActions')} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         <TableActions
@@ -226,64 +222,67 @@ export function TierToolbar(props: Readonly<TierToolbarProps>) {
   );
 }
 
-export function AbscondedTierPendingBanner({
-  name,
+export function AbscondedTierBanner({
   count,
-  opening,
   onReview,
-}: Readonly<{
-  name: string;
-  count: number;
-  opening: boolean;
-  onReview: () => void;
-}>) {
+  onDismiss,
+}: Readonly<{ count: number; onReview: () => void; onDismiss: () => void }>) {
   const { t } = useTranslation();
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
-      <p className="flex items-center gap-2 font-medium text-destructive">
-        <AlertTriangle size={16} aria-hidden />
-        {count > 1
-          ? t('communicationsAbscondedPendingMany', { name, count: count - 1 })
-          : t('communicationsAbscondedPendingOne', { name })}
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3"
+    >
+      <AlertTriangle size={18} className="shrink-0 text-destructive" aria-hidden />
+      <p className="min-w-0 flex-1 text-sm font-medium text-foreground">
+        {t('communicationsAbscondedBanner', { count })}
       </p>
-      <Button size="sm" variant="outline" onClick={onReview} disabled={opening} className="gap-1.5">
-        {opening && <Loader2 size={14} className="animate-spin" aria-hidden />}
-        {t('communicationsAbscondedReview')}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={onDismiss}>{t('communicationsLater')}</Button>
+        <Button type="button" size="sm" variant="destructive" onClick={onReview}>{t('communicationsReview')}</Button>
+      </div>
     </div>
   );
 }
 
-export function AbscondedTierAlertDialog({
-  alert,
+export function AbscondedTierReviewDialog({
+  open,
+  alerts,
   canEdit,
   updating,
   onCancel,
   onConfirm,
 }: Readonly<{
-  alert: AbscondedTierAlert | null;
+  open: boolean;
+  alerts: AbscondedTierAlert[];
   canEdit: boolean;
   updating: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }>) {
   const { t } = useTranslation();
+  const simCount = alerts.reduce((sum, alert) => sum + alert.tierIds.length, 0);
   return (
-    <AlertDialog open={Boolean(alert)} onOpenChange={(open) => !open && onCancel()}>
+    <AlertDialog open={open} onOpenChange={(next) => !next && onCancel()}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle size={18} aria-hidden /> {t('communicationsAbscondedTitle')}
           </AlertDialogTitle>
-          {/* asChild: the body holds paragraphs and a block, which is invalid inside the default <p>. */}
+          {/* asChild: the body holds a list and paragraphs, which is invalid inside the default <p>. */}
           <AlertDialogDescription asChild>
-            <div className="space-y-1.5 text-sm leading-relaxed">
-              <p>{t('communicationsAbscondedDescription', { name: alert?.name })}</p>
-              <div className="mt-2 space-y-1 rounded-lg bg-muted p-3 text-foreground">
-                <p className="flex items-center gap-1.5"><Hash size={13} aria-hidden /> {t('communicationsSimNumber')}: <span className="font-mono font-semibold">{alert?.simNumber}</span></p>
-                <p className="flex items-center gap-1.5"><Car size={13} aria-hidden /> {t('communicationsLastVehicle')}: <span className="font-semibold">{alert?.vehiclePlate}</span></p>
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">{t('communicationsAbscondedQuestion')}</p>
+            <div className="space-y-2 text-sm leading-relaxed">
+              <p>{t('communicationsAbscondedBanner', { count: alerts.length })}</p>
+              <ul className="max-h-64 space-y-2 overflow-y-auto">
+                {alerts.map((alert) => (
+                  <li key={alert.employeeId} className="space-y-1 rounded-lg bg-muted p-3 text-foreground">
+                    <p className="font-semibold">{alert.name}</p>
+                    <p className="flex items-center gap-1.5"><Hash size={13} aria-hidden /> {t('communicationsSimNumber')}: <span className="font-mono font-semibold">{alert.simNumber}</span></p>
+                    <p className="flex items-center gap-1.5"><Car size={13} aria-hidden /> {t('communicationsLastVehicle')}: <span className="font-semibold">{alert.vehiclePlate}</span></p>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground">{t('communicationsAbscondedQuestion')} ({simCount})</p>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>

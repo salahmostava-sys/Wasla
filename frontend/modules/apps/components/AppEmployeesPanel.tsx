@@ -37,7 +37,7 @@ export const AppEmployeesPanel = ({
   const locale = lang === 'ar' ? ar : enUS;
 
   return (
-    <div className="mt-8 space-y-4 animate-in fade-in slide-in-from-top-4">
+    <div className="mt-8 space-y-4">
       <div className="flex items-center justify-between rounded-xl border border-border bg-muted/30 p-4">
         <div className="flex items-center gap-3">
           <div
