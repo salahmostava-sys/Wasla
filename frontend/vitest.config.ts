@@ -5,7 +5,7 @@ import viteConfig from './vite.config.ts';
 // forms of a config export. vite.config.ts passes a plain object literal, so the
 // value is a plain config; mergeConfig only accepts that narrower form.
 // (Vitest 4 re-exports vite's UserConfig under the name ViteUserConfig.)
-const baseConfig = viteConfig as ViteUserConfig;
+const baseConfig = viteConfig;
 
 // Vitest 4 runs through its own Vite runtime. The React plugin is required for
 // browser Fast Refresh, not for test transforms, and loading the Vite 6 plugin
