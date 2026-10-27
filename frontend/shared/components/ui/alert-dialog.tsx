@@ -30,8 +30,7 @@ import {
  *
  * Both action buttons render the app's real `Button`. Before the migration they
  * borrowed its class list through an exported `buttonVariants`; that no longer exists,
- * because a button's appearance now comes from HeroUI's own variants and those only
- * apply to an actual HeroUI Button.
+ * because a button's appearance comes from the adapter's own variants.
  */
 
 export type AlertDialogProps = ModalRootProps;
@@ -124,7 +123,7 @@ AlertDialogDescription.displayName = "AlertDialogDescription";
 /**
  * Runs the caller's handler, then closes — the behaviour Radix's Action/Cancel had.
  *
- * The return type is taken from `ButtonProps` rather than written out: HeroUI types
+ * The return type is taken from `ButtonProps` rather than written out: React Aria types
  * `onClick` as an intersection with react-aria's own handler, which is keyed to
  * `FocusableElement` rather than `HTMLButtonElement`, and a hand-written
  * `MouseEvent<HTMLButtonElement>` signature does not satisfy it.

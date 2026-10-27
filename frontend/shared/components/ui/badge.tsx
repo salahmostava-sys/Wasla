@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@shared/lib/utils";
 
 /**
- * A plain styled `<div>` — no component library involved. HeroUI's `Chip`
+ * A plain styled `<div>` — no component library involved. React Aria's `Chip`
  * wrapped only for its colour tokens (no interactivity, nothing removable or
  * clickable anywhere this is used), so building directly on the app's own
  * `bg-primary`/`bg-secondary`/`bg-destructive` tokens is strictly simpler and

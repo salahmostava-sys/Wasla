@@ -6,13 +6,13 @@ import { cn } from "@shared/lib/utils";
 const labelVariants = cva("text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70");
 
 /**
- * The one primitive with no HeroUI counterpart.
+ * The one primitive with no React Aria counterpart.
  *
- * HeroUI has no standalone Label: its form controls render their own label from a
+ * React Aria has no standalone Label: its form controls render their own label from a
  * `label` prop, and this app pairs a separate `<Label htmlFor>` with a control in
- * ~26 places (including the HeroUI-backed inputs, where `htmlFor` targets the
+ * ~26 places (including the React Aria-backed inputs, where `htmlFor` targets the
  * real `<input id>`). So this stays a native `<label>` rather than being deleted
- * or faked out of some HeroUI component's label slot.
+ * or faked out of some React Aria component's label slot.
  *
  * The `onMouseDown` guard is carried over from the Radix implementation this
  * replaces: without it, double-clicking a label selects the surrounding text

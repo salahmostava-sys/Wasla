@@ -1,9 +1,9 @@
 import * as React from "react";
 
 /**
- * The second primitive with no HeroUI counterpart (see `label.tsx` for the first).
+ * The second primitive with no React Aria counterpart (see `label.tsx` for the first).
  *
- * HeroUI's nearest component is `Accordion`, and it is not a substitute: it is a
+ * React Aria's nearest component is `Accordion`, and it is not a substitute: it is a
  * react-stately *collection* that renders its own trigger, indicator and item chrome
  * from `AccordionItem` children. The only caller is the sidebar's nav groups, whose
  * triggers are bespoke — a group icon, a truncating label, and a chevron that rotates

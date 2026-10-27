@@ -4,10 +4,10 @@ import { cn } from "@shared/lib/utils";
 import { TOUCH_TARGET } from "@shared/components/ui/touch-target";
 
 /**
- * The third primitive with no usable HeroUI counterpart (see `label.tsx` and
+ * The third primitive with no usable React Aria counterpart (see `label.tsx` and
  * `collapsible.tsx`), and the one where the reason is structural rather than cosmetic.
  *
- * HeroUI's Tabs is a react-stately collection that renders the tab strip *and* the
+ * React Aria's Tabs is a react-stately collection that renders the tab strip *and* the
  * panels as one unit: each `<Tab title="…">` holds its own panel content as children.
  * This app needs those two halves in different places:
  *
@@ -18,7 +18,7 @@ import { TOUCH_TARGET } from "@shared/components/ui/touch-target";
  *  - pages interleave other markup between the strip and the panels — toolbars, month
  *    pickers, a scroll container — and some panels are permission-gated.
  *
- * Rebuilding all of that inside HeroUI's shape would mean either duplicating every
+ * Rebuilding all of that inside React Aria's shape would mean either duplicating every
  * panel (once for the desktop strip, once for the mobile select) or restructuring five
  * pages around the component instead of the layout. So this is the plain WAI-ARIA tabs
  * pattern: a context holding the selected value, `role="tablist"`, `role="tab"` buttons

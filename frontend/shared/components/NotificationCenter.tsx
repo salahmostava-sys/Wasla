@@ -211,7 +211,7 @@ export default function NotificationCenter() {
         <Bell size={17} className={cn(unread > 0 && 'text-foreground')} />
       </Button>
 
-      {/* Badge — placed on outer container so HeroUI button overflow-hidden never clips it */}
+      {/* Badge — placed on outer container so React Aria button overflow-hidden never clips it */}
       {unread > 0 && (
         <span
           className={cn(

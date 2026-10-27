@@ -25,7 +25,7 @@ const NotFound = () => {
         <p className="text-lg text-muted-foreground">
           {t('pageNotFound')}
         </p>
-        {/* HeroUI's `as` replaces Radix's `asChild`: the button *is* the router link,
+        {/* React Aria's `as` replaces Radix's `asChild`: the button *is* the router link,
             rather than wrapping and cloning it. */}
         <Button as={Link} to="/" variant="default" className="gap-2">
           <Home className="h-4 w-4" aria-hidden />

@@ -191,11 +191,11 @@ export default function SettingsHub() {
               const isActive = active === tab.key;
 
               return (
-                // HeroUI's "ghost" look (variant="light" color="default") renders a
+                // React Aria's "ghost" look (variant="light" color="default") renders a
                 // deliberately pale neutral background — forcing bg-primary on top of
                 // it via className fights the component instead of using it, and loses
                 // the contrast. The active tab switches to the "default" app variant
-                // (HeroUI variant="solid" color="primary"), which renders solid primary
+                // (React Aria variant="solid" color="primary"), which renders solid primary
                 // + white foreground by construction — no color override needed.
                 <Link
                   to={`/settings?tab=${tab.key}`}

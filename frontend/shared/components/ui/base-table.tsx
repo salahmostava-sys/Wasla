@@ -8,14 +8,14 @@ import { cn } from '@shared/lib/utils';
 const SKELETON_ROW_KEYS = ['sk-row-1', 'sk-row-2', 'sk-row-3', 'sk-row-4', 'sk-row-5'] as const;
 
 /**
- * Deliberately NOT a HeroUI Table, and the reason is consistency rather than effort.
+ * Deliberately NOT a React Aria Table, and the reason is consistency rather than effort.
  *
  * This app renders tables as plain `<table className="data-table">` markup in 19 places
  * — the orders grid, the permissions matrix, the activity log, the salary sheets — all
  * sharing one stylesheet. `BaseTable` is a thin config-driven wrapper over that same
  * markup, used by the wallet page.
  *
- * Porting just this one to HeroUI's Table would swap its markup for HeroUI's slot
+ * Porting just this one to React Aria's Table would swap its markup for React Aria's slot
  * structure and its own surface, leaving one table in the app that looks unlike the
  * other nineteen. That is the "two versions of the UI" problem in miniature, arrived at
  * from the opposite direction. Plain HTML plus shared CSS is not a competing component
@@ -24,7 +24,7 @@ const SKELETON_ROW_KEYS = ['sk-row-1', 'sk-row-2', 'sk-row-3', 'sk-row-4', 'sk-r
  * risk profile.
  *
  * See docs/UI_STANDARDS.md §3 for the list of primitives that are intentionally not
- * HeroUI, and why.
+ * React Aria, and why.
  */
 
 export interface TableColumn<T> {

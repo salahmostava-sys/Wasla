@@ -7,7 +7,7 @@ import { cn } from "@shared/lib/utils";
  * interaction or accessibility semantics to delegate.
  *
  * `relative overflow-hidden` + the `before:` pseudo-element sweeping across
- * is this app's own shimmer (replacing HeroUI's built-in one), using the
+ * is this app's own shimmer (replacing React Aria's built-in one), using the
  * `shimmer` keyframes in tailwind.config.js; `prefers-reduced-motion`
  * collapses it like every other animation (see index.css).
  */

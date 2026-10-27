@@ -7,11 +7,11 @@ import { Label } from './label';
  * this is a composition of the app's own `Label` and `Input` — its contract should be
  * whatever `Input` accepts, not whatever the DOM accepts.
  *
- * The distinction became load-bearing when `Input` moved to HeroUI: react-aria types
+ * The distinction became load-bearing when `Input` moved to React Aria: react-aria types
  * several attributes more strictly than the DOM does (`spellCheck` as `"true" |
  * "false"` rather than a boolean, a controlled `value` as a single string rather than
  * also `readonly string[]`), so raw DOM props no longer describe what can be passed
- * through. HeroUI's own `label` prop is replaced because this component renders the
+ * through. React Aria's own `label` prop is replaced because this component renders the
  * label itself, through `Label`, and never forwards it.
  */
 export interface BaseInputProps extends InputProps {

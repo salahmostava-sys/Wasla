@@ -13,7 +13,7 @@ import { cn } from "@shared/lib/utils";
  * RadioGroupItem` API, keeping the app's `value` / `onValueChange` names
  * (React Aria spells the group's change handler `onChange`).
  *
- * Unlike HeroUI, `className` on `RadioGroup` lands on its own root element
+ * `className` on `RadioGroup` lands on its own root element
  * directly — no slot redirection needed — and `className` on each
  * `RadioGroupItem` lands on its own outer `<label>`, which is why call sites
  * can put layout classes (`flex items-center gap-2`) straight on the item.
@@ -24,7 +24,7 @@ import { cn } from "@shared/lib/utils";
  * already uses children. See docs/UI_STANDARDS.md §3.
  *
  * Circle is 16px with a 1px primary border and a filled primary dot when
- * selected — the app's own size (HeroUI's `size="sm"` matched it; this is no
+ * selected — the app's own size (React Aria's `size="sm"` matched it; this is no
  * longer inherited from anywhere).
  */
 export type RadioGroupProps = Omit<AriaRadioGroupProps, "value" | "onChange" | "className"> & {

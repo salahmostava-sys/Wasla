@@ -8,7 +8,7 @@ import { cn } from "@shared/lib/utils";
  * names the app's call sites use (React Aria spells them `isSelected` /
  * `onChange`).
  *
- * Unlike HeroUI, React Aria Components ships unstyled: this file owns every
+ * React Aria Components ships unstyled: this file owns every
  * pixel. The track/thumb geometry below is this app's own default — 44×24 with
  * a 16×16 thumb, the size the product used before any third-party kit set its
  * own `md` default — not inherited from a library. `data-selected` /

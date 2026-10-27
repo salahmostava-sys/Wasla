@@ -11,7 +11,7 @@
  * control everywhere else and nothing needs to be reconciled by tailwind-merge
  * (a different variant prefix never conflicts).
  *
- * Why not an invisible `::after` hit area: HeroUI's Button sets `overflow-hidden`
+ * Why not an invisible `::after` hit area: React Aria's Button sets `overflow-hidden`
  * for its ripple, and overflow clipping also clips hit-testing of descendants, so
  * a pseudo-element larger than the button would not receive the tap.
  */

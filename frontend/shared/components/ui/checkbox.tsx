@@ -11,10 +11,10 @@ import { cn } from "@shared/lib/utils";
  * flag).
  *
  * ── Labelling ────────────────────────────────────────────────────────────────
- * Like HeroUI's version, this owns its label: pass the text as children and
+ * This owns its label: pass the text as children and
  * it renders the `<label>` root, the real `<input>` and the label span, wired
  * together — see docs/UI_STANDARDS.md §3 for why call sites pass children
- * rather than pairing `<Label htmlFor>` externally. Unlike HeroUI, React Aria
+ * rather than pairing `<Label htmlFor>` externally. Unlike a wrapped field, React Aria
  * puts `id` on the real `<input>` (not the outer label), so an external
  * `<Label htmlFor>` pairing works correctly too, for the handful of call
  * sites that use `id` with no children instead.

@@ -10,7 +10,7 @@ import { TEXTAREA_NATIVE_CHROME } from "@shared/components/ui/field-chrome";
  * wrapper and why the focus ring is `focus-within:`).
  *
  * Height comes from the `rows` attribute plus the chrome's 80px floor — there is no
- * JS autosize, which HeroUI's version had to be told to switch off because it
+ * JS autosize, which React Aria's version had to be told to switch off because it
  * ignored `rows`. `resize-none` is the default; the two call sites that want
  * `resize-y` pass it through `className` / `inputClassName`, either of which wins
  * over the default via tailwind-merge.

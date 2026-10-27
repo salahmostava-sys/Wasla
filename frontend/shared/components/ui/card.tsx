@@ -5,7 +5,7 @@ import { cn } from "@shared/lib/utils";
 /**
  * Plain `<div>` slots under the `Card / CardHeader / CardTitle / CardDescription /
  * CardContent / CardFooter` API — a card is pure presentation, so no component
- * library is involved (HeroUI's version was a polymorphic wrapper that had to be
+ * library is involved (React Aria's version was a polymorphic wrapper that had to be
  * retyped back to a div and then un-styled in four places).
  *
  * The card is a flex column so a footer sinks to the bottom of a stretched card, it

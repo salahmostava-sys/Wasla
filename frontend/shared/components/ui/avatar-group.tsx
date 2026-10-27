@@ -41,7 +41,7 @@ export const AvatarFallback = React.forwardRef<HTMLSpanElement, AvatarFallbackPr
 );
 AvatarFallback.displayName = "AvatarFallback";
 
-// ─── Component: Avatar (MUI / Radix / HeroUI API) ────────────────────────────
+// ─── Component: Avatar (MUI / Radix / React Aria API) ────────────────────────────
 
 export interface AvatarProps extends React.HTMLAttributes<HTMLDivElement> {
   src?: string | null;

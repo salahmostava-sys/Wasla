@@ -21,7 +21,7 @@ import { INPUT_CHROME } from "@shared/components/ui/field-chrome";
  * declared with the same variant.
  *
  * React Aria's `Input` stamps `data-hovered` / `data-focused` / `data-disabled`;
- * nothing here needs them, but the ones HeroUI's field components emitted
+ * nothing here needs them, but the ones React Aria's field components emitted
  * (`data-slot="input-wrapper"` …) are gone, along with the wrappers that carried them.
  */
 export type InputProps = Omit<React.ComponentPropsWithoutRef<"input">, "size" | "color"> & {
