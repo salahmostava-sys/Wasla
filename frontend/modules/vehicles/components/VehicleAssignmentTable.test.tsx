@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '@app/providers/LanguageContext';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { APP_LANGUAGE_STORAGE_KEY } from '@app/i18n/language';
 import type { Assignment } from '../types/vehicleAssignment';
 import { VehicleAssignmentTable } from './VehicleAssignmentTable';
@@ -16,10 +16,10 @@ const assignment: Assignment = {
 
 function renderTable(assignments = [assignment], hasActiveFilters = false, canEdit = true) {
   const actions = { onResetFilters: vi.fn(), onReturn: vi.fn(), onEditStartDate: vi.fn(), onDelete: vi.fn() };
-  render(<MemoryRouter><LanguageProvider><HeroUiRootProvider>
+  render(<MemoryRouter><LanguageProvider><ReactAriaRootProvider>
     <VehicleAssignmentTable assignments={assignments} loading={false} hasActiveFilters={hasActiveFilters}
       canEdit={canEdit} canDelete={canEdit} tableRef={null} {...actions} />
-  </HeroUiRootProvider></LanguageProvider></MemoryRouter>);
+  </ReactAriaRootProvider></LanguageProvider></MemoryRouter>);
   return actions;
 }
 

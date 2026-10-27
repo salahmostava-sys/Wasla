@@ -11,18 +11,9 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog';
 
 /**
- * Two things are worth pinning here.
- *
- * The first is the responsive-override trap. tailwind-merge only drops a class that
- * conflicts at the *same* breakpoint, so an unprefixed `my-0` does not displace HeroUI's
- * `sm:my-16` — both survive and the prefixed one wins above 640px. That shipped once and
- * was only caught by measuring a real dialog in a browser: 64px of margin top and bottom,
- * which pushes any panel with the `max-h-[90vh]` most call sites pass past the viewport,
- * where the wrapper cannot scroll to it.
- *
- * The second is the aria wiring. HeroUI names a dialog from whichever element registers
- * as its header and describes it from whichever registers as its body, so the title and
- * description adapters are mapped onto those slots. If that mapping ever moves, dialogs
+ * Two things are worth pinning here: the panel geometry (auto margins inside a scrolling
+ * overlay, so tall dialogs scroll rather than clip), and the aria wiring — the title
+ * names the dialog and the description describes it. If that wiring ever moves, dialogs
  * lose their accessible name silently — nothing throws, and only a screen reader notices.
  */
 
@@ -30,7 +21,7 @@ describe('Dialog geometry overrides', () => {
   it.each([
     ['Dialog', <DialogContent key="d" />],
     ['AlertDialog', <AlertDialogContent key="a" />],
-  ])('%s cancels HeroUI vertical margin at every breakpoint', (_name, content) => {
+  ])('%s centres its panel with auto margins', (_name, content) => {
     const isAlert = _name === 'AlertDialog';
     const { container } = render(
       isAlert ? <AlertDialog open>{content}</AlertDialog> : <Dialog open>{content}</Dialog>,
@@ -39,10 +30,8 @@ describe('Dialog geometry overrides', () => {
     const panel = container.ownerDocument.querySelector('[role="dialog"]');
     expect(panel).not.toBeNull();
 
-    // Both are needed: the bare class for small screens, the `sm:` twin because
-    // tailwind-merge leaves HeroUI's `sm:my-16` alone otherwise.
-    expect(panel).toHaveClass('my-0');
-    expect(panel).toHaveClass('sm:my-0');
+    // Auto margins centre the panel in the scrolling overlay without clipping tall ones.
+    expect(panel).toHaveClass('m-auto');
     expect(panel).not.toHaveClass('sm:my-16');
   });
 });

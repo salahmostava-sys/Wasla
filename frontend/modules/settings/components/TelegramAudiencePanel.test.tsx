@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import type { TelegramAudienceResult } from '@services/telegramService';
 import TelegramAudiencePanel from './TelegramAudiencePanel';
@@ -62,9 +62,9 @@ function renderPanel() {
   return render(
     <MemoryRouter>
       <LanguageProvider>
-        <HeroUiRootProvider>
+        <ReactAriaRootProvider>
           <TelegramAudiencePanel canEdit canSend />
-        </HeroUiRootProvider>
+        </ReactAriaRootProvider>
       </LanguageProvider>
     </MemoryRouter>,
   );

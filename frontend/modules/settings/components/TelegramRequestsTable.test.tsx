@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import type { TelegramRiderRequestItem } from '@services/telegramService';
 import TelegramRequestsTable from './TelegramRequestsTable';
@@ -74,9 +74,9 @@ function renderTable() {
   return render(
     <MemoryRouter>
       <LanguageProvider>
-        <HeroUiRootProvider>
+        <ReactAriaRootProvider>
           <TelegramRequestsTable canEdit />
-        </HeroUiRootProvider>
+        </ReactAriaRootProvider>
       </LanguageProvider>
     </MemoryRouter>,
   );

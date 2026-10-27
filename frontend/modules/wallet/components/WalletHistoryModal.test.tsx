@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import { APP_LANGUAGE_STORAGE_KEY } from '@app/i18n/language';
 import WalletHistoryModal from './WalletHistoryModal';
@@ -28,9 +28,9 @@ function renderHistory() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter><LanguageProvider><HeroUiRootProvider>
+      <MemoryRouter><LanguageProvider><ReactAriaRootProvider>
         <WalletHistoryModal open onOpenChange={vi.fn()} employee={employee} />
-      </HeroUiRootProvider></LanguageProvider></MemoryRouter>
+      </ReactAriaRootProvider></LanguageProvider></MemoryRouter>
     </QueryClientProvider>,
   );
 }

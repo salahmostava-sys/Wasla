@@ -1,9 +1,7 @@
 import * as React from "react";
-import { Drawer as HeroDrawer } from "@heroui/react";
 
 import { cn } from "@shared/lib/utils";
 import {
-  BACKDROP_CLASS,
   ContentSlot,
   DESCRIPTION_SLOT_RESET,
   DescriptionSlot,
@@ -14,22 +12,12 @@ import {
 } from "@shared/components/ui/modal-shell";
 
 /**
- * HeroUI's Drawer under the `Sheet` API. One call site — the bulk-attendance panel —
+ * A side drawer under the `Sheet` API. One call site — the bulk-attendance panel —
  * which is why only the parts it uses are here.
  *
- * A drawer is the same overlay machinery as a modal in HeroUI (`DrawerContent`,
- * `DrawerHeader` and `DrawerBody` are literally re-exports of the Modal ones), so this
- * shares `modal-shell.tsx` with the two dialogs and differs only in the root: HeroUI's
- * `Drawer` slides in from an edge instead of centring.
- *
- * `side` stays declared on `SheetContent`, where the call site puts it, and is lifted to
- * the root as HeroUI's `placement` — HeroUI wants it there. That is the same lift the
- * popover and tooltip adapters do, for the same reason.
- *
- * The old implementation animated the panel in with hand-written
- * `data-[state=open]:slide-in-from-left` classes and a `w-3/4 sm:max-w-sm` width.
- * HeroUI owns both now: the slide comes from its motion variants, and the width from
- * `size` plus whatever the call site passes.
+ * It is the same React Aria modal stack as the dialogs (`modal-shell.tsx`); the only
+ * difference is geometry, which `SheetContent` owns: `side` stays declared there, where
+ * the call site puts it, and pins the panel to that edge of the overlay.
  */
 
 type Side = "top" | "right" | "bottom" | "left";
@@ -52,45 +40,36 @@ export interface SheetTriggerProps {
 const SheetTrigger = (_props: SheetTriggerProps) => null;
 SheetTrigger.displayName = "SheetTrigger";
 
+/**
+ * Where the panel sits in the (flex-row) overlay. Physical margins, not logical ones:
+ * `side="left"` has always meant the left edge of the screen, in Arabic too.
+ */
+const SIDE_CLASS: Record<Side, string> = {
+  right: "ml-auto h-full w-full max-w-md",
+  left: "mr-auto h-full w-full max-w-md",
+  top: "mb-auto w-full self-start",
+  bottom: "mt-auto w-full self-end",
+};
+
 const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
-  ({ className, side: _side, ...props }, ref) => (
-    <ContentSlot ref={ref} className={cn("gap-4 border bg-background p-6 text-foreground", className)} {...props} />
+  ({ className, side = "right", ...props }, ref) => (
+    <ContentSlot
+      ref={ref}
+      className={cn("gap-4 border bg-background p-6 text-foreground", SIDE_CLASS[side], className)}
+      {...props}
+    />
   ),
 );
 SheetContent.displayName = "SheetContent";
 
-/** Lifts `side` off the content child, where the call site declares it. */
-const readSide = (children: React.ReactNode): Side => {
-  let side: Side = "right";
-
-  React.Children.forEach(children, (child) => {
-    if (!React.isValidElement<SheetContentProps>(child) || child.type !== SheetContent) return;
-    side = child.props.side ?? side;
-  });
-
-  return side;
-};
-
-const Sheet = ({ children, hideCloseButton, ...rootProps }: SheetProps) => (
+const Sheet = ({ hideCloseButton, ...rootProps }: SheetProps) => (
   <OverlayShell
     {...rootProps}
     triggerType={SheetTrigger}
-    renderOverlay={({ isOpen, setOpen, content }) => (
-      <HeroDrawer
-        isOpen={isOpen}
-        onOpenChange={setOpen}
-        placement={readSide(children)}
-        size="md"
-        disableAnimation={import.meta.env.MODE === "test"}
-        hideCloseButton={hideCloseButton}
-        classNames={{ backdrop: BACKDROP_CLASS }}
-      >
-        {content}
-      </HeroDrawer>
-    )}
-  >
-    {children}
-  </OverlayShell>
+    isDismissable
+    hideCloseButton={hideCloseButton}
+    overlayClassName=""
+  />
 );
 
 const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -107,7 +86,6 @@ const SheetTitle = React.forwardRef<HTMLHeadingElement, React.ComponentPropsWith
   ({ className, ...props }, ref) => (
     <TitleSlot
       ref={ref}
-      as="h2"
       className={cn(TITLE_SLOT_RESET, "text-lg font-semibold text-foreground", className)}
       {...props}
     />

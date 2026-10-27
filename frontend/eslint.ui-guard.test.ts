@@ -1,24 +1,22 @@
 /**
  * Proves the single-UI-library guard holds in both directions.
  *
- * The app has one component library (HeroUI) reached through one adapter layer
- * (`shared/components/ui`). Two things can undo that, and each has its own rule:
+ * The app has one component engine (React Aria Components) reached through one
+ * adapter layer (`shared/components/ui`). Two things can undo that, and each has its
+ * own rule:
  *
- *  - a feature file importing HeroUI directly, which re-forks the design system
- *    because that component would carry HeroUI's props while every other call
- *    site carries the adapter's;
- *  - Radix or cmdk coming back, which puts the *previous* library back in the
- *    tree alongside HeroUI.
+ *  - a feature file importing React Aria directly, which re-forks the design system
+ *    because that component would be unstyled and carry React Aria's props while every
+ *    other call site carries the adapter's;
+ *  - HeroUI, Radix or cmdk coming back, which puts a *previous* library back in the
+ *    tree alongside React Aria.
  *
- * So the interesting cases are the boundary (the same import, allowed in the
- * adapter layer and refused outside it) and the module-level routes a
- * source-based ban has to cover: `import`, `export … from`, `export *`, dynamic
- * `import()` and `require()`. A ban that only inspected `import` declarations
- * would let `export { Button } from "@heroui/react"` launder the component
- * through a local path that nothing else checks.
+ * So the interesting cases are the boundary (the same import, allowed in the adapter
+ * layer and refused outside it) and the module-level routes a source-based ban has to
+ * cover: `import`, `export … from`, `export *`, dynamic `import()` and `require()`.
  *
- * The rules are read from eslint.config.js rather than restated here, so
- * weakening the real configuration fails this file.
+ * The rules are read from eslint.config.js rather than restated here, so weakening the
+ * real configuration fails this file.
  */
 import { describe, expect, it } from 'vitest';
 import { ESLint, type Linter } from 'eslint';
@@ -29,7 +27,7 @@ import eslintConfig, {
   adapterSyntaxRule,
   appSyntaxRule,
   externalUiSyntaxRule,
-  heroUiOutsideAdapterSelectors,
+  reactAriaOutsideAdapterSelectors,
   nativeControlSelectors,
   removedUiLibrarySelectors,
   toastOutsideAdapterSelectors,
@@ -88,8 +86,17 @@ const routes = (source: string) => ({
   require: `export const lib = require("${source}");`,
 });
 
-const HEROUI_SOURCES = ['@heroui/react', '@heroui/modal', '@heroui/theme'];
+const REACT_ARIA_SOURCES = [
+  'react-aria-components',
+  'react-aria',
+  'react-stately',
+  '@react-aria/interactions',
+  '@react-stately/toggle',
+];
 const REMOVED_SOURCES = [
+  '@heroui/react',
+  '@heroui/modal',
+  '@heroui/theme',
   '@radix-ui/react-dialog',
   '@radix-ui/react-slot',
   '@radix-ui/react-select',
@@ -110,28 +117,28 @@ describe('guard wiring', () => {
 
     // The adapter block must come LAST: flat config replaces a rule value rather
     // than merging it, so an adapter block placed earlier would be overwritten by
-    // the app-wide one and HeroUI would be unimportable everywhere.
+    // the app-wide one and React Aria would be unimportable everywhere.
     expect(adapterBlock.files).toBe(UI_ADAPTER_FILES);
     expect(adapterBlock.rules?.['no-restricted-syntax']).toBe(adapterSyntaxRule);
     expect(blocks.indexOf(adapterBlock)).toBeGreaterThan(blocks.indexOf(appBlock));
   });
 
-  it('scopes the adapter layer to shared/components/ui plus the HeroUI provider', () => {
+  it('scopes the adapter layer to shared/components/ui plus the React Aria provider', () => {
     expect(UI_ADAPTER_FILES).toContain('shared/components/ui/**/*.{ts,tsx}');
-    expect(UI_ADAPTER_FILES).toContain('app/providers/HeroUiProvider.tsx');
+    expect(UI_ADAPTER_FILES).toContain('app/providers/ReactAriaProvider.tsx');
 
-    // Nothing under modules/ may be listed — a feature file granted direct HeroUI
+    // Nothing under modules/ may be listed — a feature file granted direct React Aria
     // access is exactly the fork this guard exists to prevent.
     expect(UI_ADAPTER_FILES.some((pattern) => pattern.startsWith('modules/'))).toBe(false);
   });
 
   it('carries the removed-library ban into the adapter layer too', () => {
-    // The HeroUI and toast bans are lifted inside the adapter layer; Radix/cmdk is not.
+    // The React Aria and toast bans are lifted inside the adapter layer; Radix/cmdk is not.
     expect(adapterSyntaxRule).toEqual(['error', ...removedUiLibrarySelectors]);
     expect(externalUiSyntaxRule).toEqual([
       'error',
       ...removedUiLibrarySelectors,
-      ...heroUiOutsideAdapterSelectors,
+      ...reactAriaOutsideAdapterSelectors,
       ...toastOutsideAdapterSelectors,
     ]);
     expect(appSyntaxRule).toEqual([
@@ -141,7 +148,7 @@ describe('guard wiring', () => {
   });
 });
 
-describe('visible native controls cannot bypass HeroUI', () => {
+describe('visible native controls cannot bypass the adapters', () => {
   const controls = [
     '<input type="text" defaultValue="query" />',
     '<button type="button">Save</button>',
@@ -152,7 +159,7 @@ describe('visible native controls cannot bypass HeroUI', () => {
   it.each(controls)('refuses %s in feature code', async (code) => {
     const messages = await lintAppFile(`export const Probe = () => (${code});`);
     expect(messages).toHaveLength(1);
-    expect(messages[0].message).toContain('HeroUI-backed adapters');
+    expect(messages[0].message).toContain('shared adapters');
   });
 
   it.each(controls)('allows %s inside the adapter layer', async (code) => {
@@ -177,7 +184,7 @@ describe('visible native controls cannot bypass HeroUI', () => {
   });
 });
 
-describe.each(HEROUI_SOURCES)('HeroUI via %s', (source) => {
+describe.each(REACT_ARIA_SOURCES)('React Aria via %s', (source) => {
   const cases = Object.entries(routes(source));
 
   it.each(cases)('is refused in feature code through a %s', async (_route, code) => {

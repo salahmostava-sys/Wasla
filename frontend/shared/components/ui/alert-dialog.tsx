@@ -3,10 +3,12 @@ import * as React from "react";
 import { cn } from "@shared/lib/utils";
 import { Button, type ButtonProps } from "@shared/components/ui/button";
 import {
+  CENTERED_OVERLAY,
+  CENTERED_PANEL,
   ContentSlot,
   DESCRIPTION_SLOT_RESET,
   DescriptionSlot,
-  ModalShell,
+  OverlayShell,
   type ModalRootProps,
   TITLE_SLOT_RESET,
   TitleSlot,
@@ -14,15 +16,14 @@ import {
 } from "@shared/components/ui/modal-shell";
 
 /**
- * The confirmation dialog: HeroUI's Modal again, sharing all of its plumbing with
- * `dialog.tsx` through `modal-shell.tsx`. Three things make it an *alert* dialog:
+ * The confirmation dialog: the same React Aria modal stack as `dialog.tsx`, sharing all
+ * of its plumbing through `modal-shell.tsx`. Three things make it an *alert* dialog:
  *
- *  - `isDismissable={false}`, so clicking the backdrop does not dismiss it. Radix's
- *    AlertDialog blocks outside dismissal for the same reason: a destructive action
- *    should be confirmed or cancelled deliberately, not closed by a stray click. (Escape
- *    still closes, which Radix also allowed.)
- *  - `hideCloseButton`, since the footer's Cancel is the way out. HeroUI would
- *    otherwise draw an X in the corner that no alert dialog here has ever had.
+ *  - `isDismissable={false}`, so clicking the backdrop does not dismiss it. A
+ *    destructive action should be confirmed or cancelled deliberately, not closed by a
+ *    stray click. (Escape still closes.)
+ *  - `hideCloseButton`, since the footer's Cancel is the way out. No alert dialog here
+ *    has ever had a corner X.
  *  - `AlertDialogAction` and `AlertDialogCancel` close the dialog after running their
  *    own `onClick`. Radix's equivalents did that implicitly, and 43 call sites are
  *    written assuming it — none of them close the dialog by hand.
@@ -46,17 +47,20 @@ const AlertDialogTrigger = (_props: AlertDialogTriggerProps) => null;
 AlertDialogTrigger.displayName = "AlertDialogTrigger";
 
 const AlertDialog = (props: AlertDialogProps) => (
-  <ModalShell {...props} triggerType={AlertDialogTrigger} isDismissable={false} hideCloseButton />
+  <OverlayShell
+    {...props}
+    triggerType={AlertDialogTrigger}
+    isDismissable={false}
+    hideCloseButton
+    overlayClassName={CENTERED_OVERLAY}
+  />
 );
 
 const AlertDialogContent = React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<"div">>(
   ({ className, ...props }, ref) => (
     <ContentSlot
       ref={ref}
-      className={cn(
-        "my-0 w-full max-w-lg gap-4 overflow-y-visible rounded-lg border bg-background p-6 text-foreground shadow-card sm:my-0",
-        className,
-      )}
+      className={cn(CENTERED_PANEL, "rounded-lg border bg-background p-6 text-foreground shadow-card", className)}
       {...props}
     />
   ),
@@ -75,7 +79,7 @@ AlertDialogFooter.displayName = "AlertDialogFooter";
 
 const AlertDialogTitle = React.forwardRef<HTMLHeadingElement, React.ComponentPropsWithoutRef<"h2">>(
   ({ className, ...props }, ref) => (
-    <TitleSlot ref={ref} as="h2" className={cn(TITLE_SLOT_RESET, "text-lg font-semibold", className)} {...props} />
+    <TitleSlot ref={ref} className={cn(TITLE_SLOT_RESET, "text-lg font-semibold", className)} {...props} />
   ),
 );
 AlertDialogTitle.displayName = "AlertDialogTitle";

@@ -2,10 +2,12 @@ import * as React from "react";
 
 import { cn } from "@shared/lib/utils";
 import {
+  CENTERED_OVERLAY,
+  CENTERED_PANEL,
   ContentSlot,
   DESCRIPTION_SLOT_RESET,
   DescriptionSlot,
-  ModalShell,
+  OverlayShell,
   type ModalRootProps,
   TITLE_SLOT_RESET,
   TitleSlot,
@@ -13,34 +15,19 @@ import {
 } from "@shared/components/ui/modal-shell";
 
 /**
- * HeroUI's Modal under the `Dialog / DialogContent / DialogHeader / DialogTitle /
- * DialogDescription / DialogFooter` API — 33 call sites, so the names and the
- * `open` + `onOpenChange` pair stay exactly as they were. The open-state handling,
- * trigger cloning and slot retyping live in `modal-shell.tsx`, shared with
- * `alert-dialog.tsx`; what follows is the styling and the dismissal rules.
+ * React Aria Components' `ModalOverlay` / `Modal` / `Dialog` under the `Dialog /
+ * DialogContent / DialogHeader / DialogTitle / DialogDescription / DialogFooter` API —
+ * 33 call sites, so the names and the `open` + `onOpenChange` pair stay exactly as they
+ * were. The open-state handling, trigger cloning and aria wiring live in
+ * `modal-shell.tsx`, shared with `alert-dialog.tsx` and `sheet.tsx`; what follows is
+ * the styling and the dismissal rules.
  *
- * `DialogTitle` and `DialogDescription` render HeroUI's header and body slots — see
- * modal-shell.tsx for why that is what keeps the dialog's accessible name and
- * description attached to the right elements.
+ * `DialogTitle` is React Aria's `Heading slot="title"`, which names the dialog, and
+ * `DialogDescription` registers itself so the dialog is described by it.
  *
- * Two geometry overrides are worth naming, because each was a behaviour change rather
- * than a matter of taste:
- *
- *  - `my-0 sm:my-0`, against HeroUI's `sm:my-16`. Combined with the `max-h-[90vh]` most
- *    call sites pass, 4rem of vertical margin pushes the panel past the viewport — and
- *    the wrapper scrolls horizontally only, so the top and bottom of tall dialogs would
- *    be cut off with no way to reach them. The `sm:` twin is required, not decorative:
- *    tailwind-merge only drops a class that conflicts at the *same* breakpoint, so a
- *    bare `my-0` leaves `sm:my-16` in place and it wins above 640px — which is every
- *    desktop. This was measured in the browser, not assumed.
- *  - `overflow-y-visible`, against the `overflow-y-hidden` that HeroUI's default
- *    `scrollBehavior="normal"` applies. Call sites that scroll pass their own
- *    `overflow-y-auto`; the ones that do not never had a clipping rule, and gaining one
- *    would silently truncate their content.
- *
- * The close button is now HeroUI's. It sits at `top-1 end-1` — a logical property, so
- * unlike the `right-4` the previous implementation hard-coded, it moves to the correct
- * corner in Arabic.
+ * The panel is centred with auto margins inside a scrolling overlay, so a dialog taller
+ * than the viewport starts at the top and scrolls instead of being clipped. The close
+ * button sits at `end-2` — a logical property, so it lands in the correct corner in Arabic.
  */
 
 export type DialogProps = ModalRootProps;
@@ -55,16 +42,15 @@ export interface DialogTriggerProps {
 const DialogTrigger = (_props: DialogTriggerProps) => null;
 DialogTrigger.displayName = "DialogTrigger";
 
-const Dialog = (props: DialogProps) => <ModalShell {...props} triggerType={DialogTrigger} isDismissable />;
+const Dialog = (props: DialogProps) => (
+  <OverlayShell {...props} triggerType={DialogTrigger} isDismissable overlayClassName={CENTERED_OVERLAY} />
+);
 
 const DialogContent = React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<"div">>(
   ({ className, ...props }, ref) => (
     <ContentSlot
       ref={ref}
-      className={cn(
-        "my-0 w-full max-w-lg gap-4 overflow-y-visible rounded-lg border bg-background p-6 text-foreground sm:my-0",
-        className,
-      )}
+      className={cn(CENTERED_PANEL, "rounded-lg border bg-background p-6 text-foreground", className)}
       {...props}
     />
   ),
@@ -85,8 +71,7 @@ const DialogTitle = React.forwardRef<HTMLHeadingElement, React.ComponentPropsWit
   ({ className, ...props }, ref) => (
     <TitleSlot
       ref={ref}
-      as="h2"
-      className={cn(TITLE_SLOT_RESET, "text-lg font-semibold leading-none tracking-tight", className)}
+      className={cn(TITLE_SLOT_RESET,"text-lg font-semibold leading-none tracking-tight", className)}
       {...props}
     />
   ),

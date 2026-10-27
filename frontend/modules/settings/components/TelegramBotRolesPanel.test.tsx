@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import { APP_LANGUAGE_STORAGE_KEY } from '@app/i18n/language';
 import type { TelegramBotRolesResult, TelegramConnectionResult } from '@services/telegramService';
@@ -93,9 +93,9 @@ function renderPanel({ canEdit = true }: { canEdit?: boolean } = {}) {
   return render(
     <MemoryRouter>
       <LanguageProvider>
-        <HeroUiRootProvider>
+        <ReactAriaRootProvider>
           <TelegramBotRolesPanel canEdit={canEdit} />
-        </HeroUiRootProvider>
+        </ReactAriaRootProvider>
       </LanguageProvider>
     </MemoryRouter>,
   );

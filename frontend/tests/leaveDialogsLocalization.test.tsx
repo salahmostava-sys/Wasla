@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
 import { APP_LANGUAGE_STORAGE_KEY } from '@app/i18n/language';
 import { LanguageProvider } from '@app/providers/LanguageContext';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LeaveRequestDialog } from '@modules/leaves/components/LeaveRequestDialog';
 import { LeaveSettlementDialog } from '@modules/leaves/components/LeaveSettlementDialog';
 import { leaveService } from '@services/leaveService';
@@ -32,7 +32,7 @@ function renderDialog(children: ReactNode, withStaleHolidays = false) {
   clients.push(client);
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter><LanguageProvider><HeroUiRootProvider>{children}</HeroUiRootProvider></LanguageProvider></MemoryRouter>
+      <MemoryRouter><LanguageProvider><ReactAriaRootProvider>{children}</ReactAriaRootProvider></LanguageProvider></MemoryRouter>
     </QueryClientProvider>,
   );
 }

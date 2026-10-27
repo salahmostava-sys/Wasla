@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { ChunkRecoveryBootstrap } from "@app/components/ChunkRecoveryBootstrap";
 import { AuthProvider } from "@app/providers/AuthContext";
-import { HeroUiRootProvider } from "@app/providers/HeroUiProvider";
 import { LanguageProvider } from "@app/providers/LanguageContext";
 import { ReactAriaRootProvider } from "@app/providers/ReactAriaProvider";
 import { SystemSettingsProvider } from "@app/providers/SystemSettingsContext";
@@ -109,13 +108,8 @@ const AppProvidersShell = () => (
       <KeyboardShortcuts />
       <OfflineIndicator />
       <LanguageProvider>
-        {/* Inside LanguageProvider so HeroUI's locale follows the language
-            switcher, and inside the router so it can use client-side navigation.
-            ReactAriaRootProvider is the React Aria Components equivalent, nested
-            here while the migration off HeroUI (shared/components/ui/) is in
-            progress — see the migration plan. HeroUiRootProvider is removed once
-            every adapter has moved over, leaving this as the sole UI provider. */}
-        <HeroUiRootProvider>
+        {/* Inside LanguageProvider so the locale follows the language switcher, and
+            inside the router so link components can use client-side navigation. */}
           <ReactAriaRootProvider>
             <TemporalProvider>
               <SystemSettingsProvider>
@@ -123,7 +117,6 @@ const AppProvidersShell = () => (
               </SystemSettingsProvider>
             </TemporalProvider>
           </ReactAriaRootProvider>
-        </HeroUiRootProvider>
       </LanguageProvider>
     </UndoProvider>
   </AuthProvider>

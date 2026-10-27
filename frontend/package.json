@@ -26,9 +26,8 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@heroui/react": "2.8.10",
     "@hookform/resolvers": "^3.10.0",
-    "@internationalized/date": "3.12.0",
+    "@internationalized/date": "^3.12.4",
     "@sentry/react": "^10.46.0",
     "@supabase/supabase-js": "^2.97.0",
     "@tanstack/react-query": "^5.83.0",

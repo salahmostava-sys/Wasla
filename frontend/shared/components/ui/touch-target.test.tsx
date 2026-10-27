@@ -5,7 +5,7 @@ import { Input } from './input';
 import { OverflowMenu, HamburgerButton } from './overflow-menu';
 import { PaginationLink, PaginationNext } from './pagination';
 import { Tabs, TabsList, TabsTrigger } from './tabs';
-import { FIELD_CHROME, TEXTAREA_CHROME, TRIGGER_CHROME } from './field-chrome';
+import { INPUT_CHROME, TEXTAREA_NATIVE_CHROME, TRIGGER_NATIVE_CHROME } from './field-chrome';
 import { TOUCH_TARGET } from './touch-target';
 
 /**
@@ -67,10 +67,10 @@ describe('44px touch targets on coarse pointers', () => {
   });
 
   it('lifts single-line fields and select triggers, but not the taller textarea', () => {
-    expect(FIELD_CHROME).toContain('pointer-coarse:min-h-11');
-    expect(TRIGGER_CHROME).toContain('pointer-coarse:min-h-11');
+    expect(INPUT_CHROME).toContain('pointer-coarse:min-h-11');
+    expect(TRIGGER_NATIVE_CHROME).toContain('pointer-coarse:min-h-11');
     // The textarea's 80px floor is already taller; a 44px min-height would undercut it.
-    expect(TEXTAREA_CHROME).not.toContain('pointer-coarse:min-h-11');
+    expect(TEXTAREA_NATIVE_CHROME).not.toContain('pointer-coarse:min-h-11');
 
     render(<Input aria-label="search" />);
     expect(screen.getByRole('textbox', { name: 'search' })).toHaveClass('pointer-coarse:min-h-11');

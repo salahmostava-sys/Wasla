@@ -9,64 +9,60 @@ import sonarjs from "eslint-plugin-sonarjs";
  * ────────────────────────────────────────────────────────────────────────────
  * Single-UI-library guard
  * ────────────────────────────────────────────────────────────────────────────
- * HeroUI is *the* component library. Every primitive in
- * `shared/components/ui/**` is a thin adapter over its HeroUI counterpart —
- * that folder is the one place HeroUI is allowed to be named, and the one
- * import surface the other ~136 UI files use.
+ * React Aria Components is *the* component engine. Every primitive in
+ * `shared/components/ui/**` is a thin, fully styled adapter over it — that
+ * folder is the one place the React Aria packages are allowed to be named, and
+ * the one import surface the other UI files use.
  *
  * Two rules keep that from decaying back into two parallel UIs, and they guard
  * opposite directions:
  *
- *  1. `@heroui/*` is banned OUTSIDE the adapter layer. Without this, a feature
- *     file could import HeroUI's `Button` directly and the app would once again
- *     render two buttons with two prop vocabularies — the exact split this
- *     migration removed. Feature code asks for `@shared/components/ui/button`
- *     and gets whatever the adapter decides HeroUI should do.
+ *  1. `react-aria-components`, `react-aria`, `react-stately` and `@react-aria/*`
+ *     / `@react-stately/*` are banned OUTSIDE the adapter layer. Without this, a
+ *     feature file could import an unstyled `Button` directly and the app would
+ *     once again render two buttons with two prop vocabularies. Feature code
+ *     asks for `@shared/components/ui/button` and gets whatever the adapter
+ *     decides.
  *
- *  2. `@radix-ui/*` and `cmdk` are banned EVERYWHERE, adapter layer included.
- *     They were the previous implementation and are uninstalled; the ban is
- *     what stops a half-remembered `npm i @radix-ui/react-dialog` from
- *     reintroducing the second library one component at a time.
+ *  2. `@heroui/*`, `@radix-ui/*` and `cmdk` are banned EVERYWHERE, adapter layer
+ *     included. They were the previous implementations and are uninstalled; the
+ *     ban is what stops a half-remembered `npm i @heroui/react` from
+ *     reintroducing a second library one component at a time.
  *
- * Location-based bans are used rather than the per-component-name matching this
- * guard used before the migration. Back then HeroUI was the additive library
- * and only its *duplicated* names needed blocking, so the rule had to enumerate
- * them and chase every laundering route (aliases, re-exports, `export *`,
- * namespace imports). Now the whole package is either allowed or not depending
- * only on which file asks, so there is no name list to keep in sync and nothing
- * to launder: re-exporting from within the adapter layer is the intended
- * design, and outside it the import cannot be written at all.
+ * Location-based bans are used rather than per-component-name matching: the
+ * whole package is either allowed or not depending only on which file asks, so
+ * there is no name list to keep in sync and nothing to launder — re-exporting
+ * from within the adapter layer is the intended design, and outside it the
+ * import cannot be written at all.
  *
- * eslint.heroui-guard.test.ts runs the real rules over probe files on both
- * sides of the boundary.
+ * eslint.ui-guard.test.ts runs the real rules over probe files on both sides of
+ * the boundary.
  */
 
-/** The only files permitted to name HeroUI. Kept in one place so the rule and its test agree. */
+/** The only files permitted to name React Aria. Kept in one place so the rule and its test agree. */
 export const UI_ADAPTER_FILES = [
   "shared/components/ui/**/*.{ts,tsx}",
-  // The provider that mounts HeroUIProvider, and its test — which has to name
-  // real HeroUI components to prove the locale/theme wiring reaches them.
-  "app/providers/HeroUiProvider.tsx",
-  "app/providers/HeroUiProvider.test.tsx",
+  // The provider that mounts React Aria's locale and router layers.
+  "app/providers/ReactAriaProvider.tsx",
 ];
 
-const HEROUI_OUTSIDE_ADAPTER_MESSAGE =
-  "Import UI primitives from `@shared/components/ui/*`, not from HeroUI directly. That folder is the app's single " +
-  "adapter layer over HeroUI — importing the package here forks the design system, because this file's HeroUI " +
-  "component would carry HeroUI's own props and defaults while every other call site carries the adapter's. " +
-  "If the primitive you need has no adapter yet, add one in shared/components/ui/. See docs/UI_STANDARDS.md §3.";
+const REACT_ARIA_OUTSIDE_ADAPTER_MESSAGE =
+  "Import UI primitives from `@shared/components/ui/*`, not from React Aria directly. That folder is the app's " +
+  "single adapter layer over React Aria Components — importing the package here forks the design system, because " +
+  "this file's component would be unstyled and carry React Aria's own props while every other call site carries " +
+  "the adapter's. If the primitive you need has no adapter yet, add one in shared/components/ui/. See " +
+  "docs/UI_STANDARDS.md §3.";
 
 const REMOVED_UI_LIBRARY_MESSAGE =
-  "Radix and cmdk were removed when the app moved to HeroUI — they are not installed. Use the HeroUI-backed " +
-  "primitive in `@shared/components/ui/*` (or extend its adapter). Re-adding either package would put a second " +
+  "HeroUI, Radix and cmdk were removed when the app moved to React Aria Components — they are not installed. Use " +
+  "the primitive in `@shared/components/ui/*` (or extend its adapter). Re-adding any of them would put a second " +
   "component library back in the tree. See docs/UI_STANDARDS.md §3.";
 
 const TOAST_OUTSIDE_ADAPTER_MESSAGE =
   "Import `toast` (or `Toaster`) from `@shared/components/ui/sonner`, not from the toast library directly. That " +
   "module is the app's only toast surface: it fixes the position, the colours and the action-button markup, so a " +
   "direct import produces notifications that look and behave unlike every other one. It is also the seam that would " +
-  "have to change if toasts ever move to HeroUI — which they have not, because HeroUI's `addToast` returns no handle " +
-  "and cannot dismiss or replace a single toast. See docs/UI_STANDARDS.md §3.";
+  "have to change if toasts ever move onto the component engine. See docs/UI_STANDARDS.md §3.";
 
 /**
  * Both bans are expressed as `no-restricted-syntax` on the module SOURCE rather
@@ -90,19 +86,22 @@ const restrictedSource = (sourcePattern, message) =>
 
 /** Applies to every file, adapter layer included: the old implementation must not come back. */
 export const removedUiLibrarySelectors = restrictedSource(
-  String.raw`/^(@radix-ui\/|cmdk($|\/))/`,
+  String.raw`/^(@radix-ui\/|cmdk($|\/)|@heroui($|\/))/`,
   REMOVED_UI_LIBRARY_MESSAGE,
 );
 
-/** Applies to every file EXCEPT the adapter layer. */
-export const heroUiOutsideAdapterSelectors = restrictedSource(
-  String.raw`/^@heroui($|\/)/`,
-  HEROUI_OUTSIDE_ADAPTER_MESSAGE,
+/**
+ * Applies to every file EXCEPT the adapter layer. `@react-aria/optimize-locales-plugin`
+ * is a build tool (vite.config.ts), not a UI primitive.
+ */
+export const reactAriaOutsideAdapterSelectors = restrictedSource(
+  String.raw`/^(react-aria($|-components($|\/)|\/)|react-stately($|\/)|@react-stately\/|@react-aria\/(?!optimize-locales-plugin))/`,
+  REACT_ARIA_OUTSIDE_ADAPTER_MESSAGE,
 );
 
 /**
  * Also outside the adapter layer only. Toasts are the one UI surface not backed by
- * HeroUI, so the same boundary is drawn around their library: one surface, one place
+ * React Aria, so the same boundary is drawn around their library: one surface, one place
  * that names it. `shared/components/ui/sonner.tsx` is what re-exports it.
  */
 export const toastOutsideAdapterSelectors = restrictedSource(
@@ -111,11 +110,11 @@ export const toastOutsideAdapterSelectors = restrictedSource(
 );
 
 const NATIVE_CONTROL_MESSAGE =
-  "Visible inputs, buttons, selects and textareas must use the HeroUI-backed adapters in `@shared/components/ui/*`. " +
+  "Visible inputs, buttons, selects and textareas must use the shared adapters in `@shared/components/ui/*`. " +
   "A raw HTML control bypasses the shared focus, disabled, RTL, motion and theme behavior. Native file inputs may " +
   "remain because they are hidden implementation details, not visible controls. See docs/UI_STANDARDS.md §3.";
 
-/** Visible controls that must not bypass the HeroUI adapter layer. */
+/** Visible controls that must not bypass the shared adapter layer. */
 export const nativeControlSelectors = [
   {
     selector: 'JSXOpeningElement[name.name=/^(button|select|textarea)$/]',
@@ -123,14 +122,14 @@ export const nativeControlSelectors = [
   },
   {
     // Native file inputs remain the browser bridge behind a styled upload button;
-    // every other visible input belongs behind the HeroUI adapter.
+    // every other visible input belongs behind the shared adapters.
     selector: 'JSXOpeningElement[name.name="input"]:not(:has(JSXAttribute[name.name="type"][value.value="file"]))',
     message: NATIVE_CONTROL_MESSAGE,
   },
 ];
 
 /**
- * The two production files render before (or when) the React/HeroUI provider is
+ * The two production files render before (or when) the React provider is
  * unavailable. Their native recovery buttons are deliberately dependency-free so
  * a provider failure cannot take the final reload/dismiss controls down with it.
  * Test harnesses may also use raw controls to drive provider behavior; they are not
@@ -146,7 +145,7 @@ export const NATIVE_CONTROL_ESCAPE_HATCH_FILES = [
 export const externalUiSyntaxRule = [
   "error",
   ...removedUiLibrarySelectors,
-  ...heroUiOutsideAdapterSelectors,
+  ...reactAriaOutsideAdapterSelectors,
   ...toastOutsideAdapterSelectors,
 ];
 
@@ -168,7 +167,7 @@ export default tseslint.config(
     ],
   },
   {
-    files: ["playwright.config.ts", "vite.config.ts", "vitest.config.ts", "tailwind.config.js", "tailwind.heroui.js", "e2e/**/*.ts"],
+    files: ["playwright.config.ts", "vite.config.ts", "vitest.config.ts", "tailwind.config.js", "e2e/**/*.ts"],
     languageOptions: {
       globals: globals.node,
     },
@@ -213,7 +212,7 @@ export default tseslint.config(
        *
        * These rules enforce the project's stack decisions:
        * - React Query for server-state
-       * - Tailwind + HeroUI (via shared/components/ui) for UI
+       * - Tailwind + React Aria Components (via shared/components/ui) for UI
        * - lucide-react for icons
        * - No ad-hoc inline styles / random CSS imports
        *
@@ -330,7 +329,7 @@ export default tseslint.config(
     rules: { "no-restricted-syntax": externalUiSyntaxRule },
   },
   {
-    // The adapter layer — the one place HeroUI may be imported. Everything else
+    // The adapter layer — the one place React Aria may be imported. Everything else
     // reaches it through `@shared/components/ui/*`.
     files: UI_ADAPTER_FILES,
     rules: { "no-restricted-syntax": adapterSyntaxRule },

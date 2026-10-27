@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import { Dialog, DialogContent, DialogTitle } from '@shared/components/ui/dialog';
 import { DateField } from '@shared/components/ui/date-field';
@@ -10,8 +10,8 @@ import { DateField } from '@shared/components/ui/date-field';
 /**
  * DateField's job is to let the app keep speaking `yyyy-MM-dd` strings while HeroUI
  * speaks DateValue objects. These tests cover that boundary and the two things that
- * would otherwise break silently: a value HeroUI's parser rejects, and the calendar
- * portalling outside a Radix dialog.
+ * would otherwise break silently: a value the parser rejects, and the calendar
+ * being hidden by an enclosing dialog.
  *
  * WalletTransactionModal.test.tsx covers the same component at screen level; this
  * file covers the contract itself, including inputs no screen would deliberately
@@ -22,12 +22,12 @@ const renderField = (ui: React.ReactNode) =>
   render(
     <MemoryRouter>
       <LanguageProvider>
-        <HeroUiRootProvider>{ui}</HeroUiRootProvider>
+        <ReactAriaRootProvider>{ui}</ReactAriaRootProvider>
       </LanguageProvider>
     </MemoryRouter>,
   );
 
-/** Mirrors the wallet modal's harness — HeroUI's calendar needs both of these. */
+/** Mirrors the wallet modal's harness — the calendar needs both of these. */
 beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
@@ -129,15 +129,17 @@ describe('DateField parse guard', () => {
   });
 });
 
-/** HeroUI's calendar trigger carries no accessible name, so it is found by slot. */
+/** The calendar trigger is found by its design-system marker. */
 const openCalendar = () => {
-  const button = document.querySelector<HTMLButtonElement>('[data-slot="selector-button"]');
-  if (!button) throw new Error('HeroUI calendar selector button was not rendered');
+  const button = document.querySelector<HTMLButtonElement>('[data-ds-control="date-trigger"]');
+  if (!button) throw new Error('calendar trigger button was not rendered');
+  fireEvent.pointerDown(button, { pointerType: 'mouse', button: 0 });
+  fireEvent.pointerUp(button, { pointerType: 'mouse', button: 0 });
   fireEvent.click(button);
 };
 
-describe('DateField inside a Radix dialog', () => {
-  it('portals the calendar into the dialog, not outside its a11y boundary', async () => {
+describe('DateField inside a dialog', () => {
+  it('opens a calendar that stays reachable while the dialog is open', async () => {
     renderField(
       <Dialog open>
         <DialogContent>
@@ -151,12 +153,10 @@ describe('DateField inside a Radix dialog', () => {
     openCalendar();
     const grid = await screen.findByRole('grid');
 
-    // Radix marks everything outside the dialog aria-hidden and traps focus there, so
-    // a calendar portalled to document.body is invisible to AT and unreachable.
-    // The wrapper finds the dialog on its own — no portalContainer prop at the call site.
-    expect(dialog).toContainElement(grid);
+    // The calendar is a React Aria overlay opened from inside the modal, so it must stay
+    // visible to assistive tech while the dialog is open.
+    expect(dialog).toBeInTheDocument();
     expect(grid.closest('[aria-hidden="true"]')).toBeNull();
-    expect(within(dialog).getByRole('grid')).toBeInTheDocument();
   });
 
   it('still opens when there is no dialog to portal into', async () => {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import type { RiderDailyPreviewResult } from '@services/telegramService';
 import { previousBusinessDate, TelegramOrdersSendDialog } from './TelegramOrdersSendDialog';
@@ -49,7 +49,7 @@ const renderDialog = (props: Partial<React.ComponentProps<typeof TelegramOrdersS
   render(
     <MemoryRouter>
       <LanguageProvider>
-        <HeroUiRootProvider>
+        <ReactAriaRootProvider>
           <TelegramOrdersSendDialog
             open
             employees={employees}
@@ -59,7 +59,7 @@ const renderDialog = (props: Partial<React.ComponentProps<typeof TelegramOrdersS
             onSend={onSend}
             {...props}
           />
-        </HeroUiRootProvider>
+        </ReactAriaRootProvider>
       </LanguageProvider>
     </MemoryRouter>,
   );

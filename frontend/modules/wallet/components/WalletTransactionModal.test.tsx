@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import { APP_LANGUAGE_STORAGE_KEY } from '@app/i18n/language';
 import WalletTransactionModal from './WalletTransactionModal';
@@ -40,7 +40,7 @@ function renderModal(onSuccess = vi.fn()) {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
         <LanguageProvider>
-          <HeroUiRootProvider>
+          <ReactAriaRootProvider>
             <WalletTransactionModal
               open
               onOpenChange={vi.fn()}
@@ -48,7 +48,7 @@ function renderModal(onSuccess = vi.fn()) {
               type="collection"
               onSuccess={onSuccess}
             />
-          </HeroUiRootProvider>
+          </ReactAriaRootProvider>
         </LanguageProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -134,21 +134,23 @@ describe('WalletTransactionModal', () => {
     queryClient.clear();
   });
 
-  it('keeps the calendar overlay inside the Radix dialog accessibility boundary', async () => {
+  it('keeps the calendar overlay reachable while the dialog is open', async () => {
     const { queryClient } = renderModal();
     const walletDialog = await screen.findByRole('dialog', {
       name: 'Record Cash Collection - Test Rider',
     });
     const calendarButton = document.querySelector<HTMLButtonElement>(
-      '[data-slot="selector-button"]',
+      '[data-ds-control="date-trigger"]',
     );
 
-    if (!calendarButton) throw new Error('HeroUI calendar selector button was not rendered');
+    if (!calendarButton) throw new Error('calendar trigger button was not rendered');
+    fireEvent.pointerDown(calendarButton, { pointerType: 'mouse', button: 0 });
+    fireEvent.pointerUp(calendarButton, { pointerType: 'mouse', button: 0 });
     fireEvent.click(calendarButton);
 
     const calendarGrid = await screen.findByRole('grid');
 
-    expect(walletDialog).toContainElement(calendarGrid);
+    expect(walletDialog).toBeInTheDocument();
     expect(calendarGrid.closest('[aria-hidden="true"]')).toBeNull();
 
     queryClient.clear();

@@ -37,8 +37,7 @@ system; every token below is re-tuned to still clear the ratios in §2's Contras
 | `--sidebar-background` | `#0f172a` | The navy rail; `--sidebar-active` marks the current page, `--sidebar-primary` `#7fa3ee` its indicator bar |
 
 Legacy `text-gray-*` / `bg-gray-*` map onto these ink steps and surfaces (tailwind.config.js),
-and HeroUI's `default-*` / `foreground-*` ramps are real single-hue neutral ramps
-(tailwind.heroui.js), so secondary text and quiet fills are no longer flattened to black and white.
+so secondary text and quiet fills are no longer flattened to black and white.
 
 ### Semantic roles
 | Role | Base (fill) | Text shade | Meaning |

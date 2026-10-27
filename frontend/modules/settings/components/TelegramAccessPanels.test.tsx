@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import { APP_LANGUAGE_STORAGE_KEY } from '@app/i18n/language';
 import { ServerFunctionError } from '@services/serverFunction';
@@ -34,7 +34,7 @@ function renderPanel() {
   return render(
     <MemoryRouter>
       <LanguageProvider>
-        <HeroUiRootProvider><TelegramExecutiveAccessPanel canEdit /></HeroUiRootProvider>
+        <ReactAriaRootProvider><TelegramExecutiveAccessPanel canEdit /></ReactAriaRootProvider>
       </LanguageProvider>
     </MemoryRouter>,
   );

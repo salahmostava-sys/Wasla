@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import i18n from '@app/i18n';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { SchemeFormModal } from '@modules/salaries/components/schemes/SchemeFormModal';
 import { server } from './mocks/server';
 
@@ -32,7 +32,7 @@ describe('Scheme form language and save compatibility', () => {
     const onSuccess = vi.fn();
     render(
       <MemoryRouter>
-        <HeroUiRootProvider>
+        <ReactAriaRootProvider>
           <SchemeFormModal
             open
             onOpenChange={vi.fn()}
@@ -47,7 +47,7 @@ describe('Scheme form language and save compatibility', () => {
             apps={[]}
             onSuccess={onSuccess}
           />
-        </HeroUiRootProvider>
+        </ReactAriaRootProvider>
       </MemoryRouter>,
     );
     expect(screen.getByRole('dialog')).toHaveAttribute('dir', 'ltr');
@@ -79,7 +79,7 @@ describe('Scheme form language and save compatibility', () => {
     const onSuccess = vi.fn();
     render(
       <MemoryRouter>
-        <HeroUiRootProvider>
+        <ReactAriaRootProvider>
           <SchemeFormModal
             open
             onOpenChange={vi.fn()}
@@ -88,7 +88,7 @@ describe('Scheme form language and save compatibility', () => {
             apps={[]}
             onSuccess={onSuccess}
           />
-        </HeroUiRootProvider>
+        </ReactAriaRootProvider>
       </MemoryRouter>,
     );
     fireEvent.change(screen.getByPlaceholderText('Example: Hunger Q2 2025'), {

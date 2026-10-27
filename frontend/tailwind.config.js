@@ -1,6 +1,5 @@
 import tailwindcssAnimate from "tailwindcss-animate";
 import tailwindcssReactAria from "tailwindcss-react-aria-components";
-import { heroUIContentGlob, heroUIPlugin } from "./tailwind.heroui.js";
 import { compatibleTheme } from "./tailwind.compat.js";
 
 // Legacy gray/slate utilities map onto the app's three ink steps and its surface
@@ -27,10 +26,6 @@ const config = {
     "./modules/**/*.{ts,tsx}",
     "./shared/**/*.{ts,tsx}",
     "./services/**/*.{ts,tsx}",
-    // HeroUI renders class names that live inside its own package, so they are
-    // invisible to the globs above. See tailwind.heroui.js for why this path is
-    // resolved rather than written out.
-    heroUIContentGlob,
   ],
   prefix: "",
   theme: {
@@ -218,8 +213,7 @@ const config = {
           from: { opacity: "0", transform: "translateY(10px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
-        // shared/components/ui/skeleton.tsx's own loading shimmer, replacing
-        // HeroUI's built-in one now that Skeleton is hand-built on a plain div.
+        // shared/components/ui/skeleton.tsx's own loading shimmer.
         shimmer: {
           from: { transform: "translateX(-100%)" },
           to: { transform: "translateX(100%)" },
@@ -237,31 +231,16 @@ const config = {
         spring: "cubic-bezier(0.16, 1, 0.3, 1)",
         smooth: "cubic-bezier(0.4, 0, 0.2, 1)",
       },
-      // HeroUI's plugin extends `transitionDuration.DEFAULT` to its own 250ms.
-      // The app runs on Tailwind's 150ms and declared nothing in this group, so
-      // the plugin's value would have won — the theme.extend precedence that
-      // protects `primary`/`background`/etc. only applies where the app also
-      // declares a value. Every `transition-*` and `animate-*` utility written
-      // WITHOUT an explicit duration — hover states, the sidebar, card lifts —
-      // would have slowed by 100ms app-wide. tailwindcss-animate derives
-      // animationDuration from this group, so both revert together. HeroUI
-      // components set their own durations explicitly and are unaffected.
-      // tailwind.heroui.test.ts is what caught this, and locks it.
+      // Tailwind's own 150ms, stated so every `transition-*` and `animate-*` utility
+      // written without an explicit duration (hover states, the sidebar, card lifts)
+      // keeps one timing app-wide. tailwindcss-animate derives animationDuration from
+      // this group too.
       transitionDuration: {
         DEFAULT: "150ms",
         0: "0s",
       },
     },
   },
-  // heroUIPlugin only ADDS tokens (danger, default-*, content1..4, divider,
-  // focus, primary-50..900, rounded-small/medium/large, text-tiny/small/…).
-  // Every name the two systems share stays bound to the `hsl(var(--…))` tokens
-  // in `theme.extend` above, because Tailwind resolves the project's own theme
-  // ahead of a plugin's. tailwind.heroui.test.ts compares emitted application
-  // utilities and verifies both themes, focus, radii and animation timing.
-  // Deleted together with heroUIPlugin once the HeroUI -> React Aria Components
-  // migration (see shared/components/ui/) finishes.
-  //
   // tailwindcssReactAria (no prefix) adds variants for React Aria Components'
   // `data-*` state attributes (selected, pressed, open, expanded, …) and makes
   // the ALREADY-existing `hover:`/`focus-visible:`/`disabled:` utilities also
@@ -269,7 +248,7 @@ const config = {
   // style RAC components with the same utility vocabulary the rest of the app
   // already uses, not a second one. See node_modules/tailwindcss-react-aria-components
   // for the full variant list (pressed:, selected:, open:, expanded:, …).
-  plugins: [tailwindcssAnimate, tailwindcssReactAria, heroUIPlugin],
+  plugins: [tailwindcssAnimate, tailwindcssReactAria],
 };
 
 export default config;

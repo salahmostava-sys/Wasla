@@ -7,7 +7,7 @@ import { http, HttpResponse } from 'msw';
 import type { Session } from '@supabase/supabase-js';
 import { AuthProvider } from '@app/providers/AuthContext';
 import { LanguageProvider } from '@app/providers/LanguageContext';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { APP_LANGUAGE_STORAGE_KEY } from '@app/i18n/language';
 import type { VehicleReportRow } from '@services/vehicleReportService';
 import { printHtmlDocument } from '@shared/lib/printing';
@@ -209,7 +209,7 @@ function ReportAuthProviders({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <AuthProvider>
       <LanguageProvider>
-        <HeroUiRootProvider>{children}</HeroUiRootProvider>
+        <ReactAriaRootProvider>{children}</ReactAriaRootProvider>
       </LanguageProvider>
     </AuthProvider>
   );

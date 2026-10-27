@@ -42,10 +42,10 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     [language, isRTL, setLang],
   );
 
-  // No direction provider here: the UI layer is HeroUI, and HeroUIProvider —
-  // mounted just inside this one (see App.tsx) — derives direction from the
-  // locale it is given, which is driven by `isRTL` above. The `dir` attribute
-  // written onto <html> in the effect is what CSS and non-HeroUI markup read.
+  // No direction provider here: the UI layer is React Aria Components, and
+  // ReactAriaRootProvider — mounted just inside this one (see App.tsx) — derives
+  // direction from the locale it is given, which is driven by `isRTL` above. The
+  // `dir` attribute written onto <html> in the effect is what CSS and plain markup read.
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 };
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import { APP_LANGUAGE_STORAGE_KEY } from '@app/i18n/language';
 import type {
@@ -67,7 +67,7 @@ function renderDialog(overrides: Partial<React.ComponentProps<typeof TelegramBot
   const utils = render(
     <MemoryRouter>
       <LanguageProvider>
-        <HeroUiRootProvider>
+        <ReactAriaRootProvider>
           <TelegramBotSetupDialog
             role="rider"
             descriptor={unconfiguredRider}
@@ -79,7 +79,7 @@ function renderDialog(overrides: Partial<React.ComponentProps<typeof TelegramBot
             onSaved={onSaved}
             {...overrides}
           />
-        </HeroUiRootProvider>
+        </ReactAriaRootProvider>
       </LanguageProvider>
     </MemoryRouter>,
   );
@@ -192,7 +192,7 @@ describe('TelegramBotSetupDialog', () => {
     rerender(
       <MemoryRouter>
         <LanguageProvider>
-          <HeroUiRootProvider>
+          <ReactAriaRootProvider>
             <TelegramBotSetupDialog
               role="rider"
               descriptor={unconfiguredRider}
@@ -203,7 +203,7 @@ describe('TelegramBotSetupDialog', () => {
               onOpenChange={onOpenChange}
               onSaved={vi.fn()}
             />
-          </HeroUiRootProvider>
+          </ReactAriaRootProvider>
         </LanguageProvider>
       </MemoryRouter>,
     );
@@ -211,7 +211,7 @@ describe('TelegramBotSetupDialog', () => {
     rerender(
       <MemoryRouter>
         <LanguageProvider>
-          <HeroUiRootProvider>
+          <ReactAriaRootProvider>
             <TelegramBotSetupDialog
               role="rider"
               descriptor={unconfiguredRider}
@@ -222,7 +222,7 @@ describe('TelegramBotSetupDialog', () => {
               onOpenChange={onOpenChange}
               onSaved={vi.fn()}
             />
-          </HeroUiRootProvider>
+          </ReactAriaRootProvider>
         </LanguageProvider>
       </MemoryRouter>,
     );

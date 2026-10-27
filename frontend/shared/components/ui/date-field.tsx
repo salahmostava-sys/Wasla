@@ -1,24 +1,39 @@
-import { useEffect, useRef, useState } from 'react';
-import { DatePicker } from '@heroui/react';
+import {
+  Button as AriaButton,
+  Calendar as AriaCalendar,
+  CalendarCell as AriaCalendarCell,
+  CalendarGrid as AriaCalendarGrid,
+  CalendarGridBody as AriaCalendarGridBody,
+  CalendarGridHeader as AriaCalendarGridHeader,
+  CalendarHeaderCell as AriaCalendarHeaderCell,
+  DateInput as AriaDateInput,
+  DatePicker as AriaDatePicker,
+  DateSegment as AriaDateSegment,
+  Dialog as AriaDialog,
+  Group as AriaGroup,
+  Heading as AriaHeading,
+  Label as AriaLabel,
+  Popover as AriaPopover,
+  Text as AriaText,
+} from 'react-aria-components';
 import { parseDate, type CalendarDate, type DateValue } from '@internationalized/date';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 
 /**
- * The app's single date field, wrapping HeroUI's DatePicker.
+ * The app's single date field, wrapping React Aria Components' DatePicker.
  *
  * WHY A WRAPPER
  * -------------
- * A bare `<DatePicker>` needs ~35 lines of configuration at every call site to look
- * like the rest of Wasla — the `classNames` block reproducing `ui/input.tsx`, the
- * tabular-numeral rules DESIGN.md §3 requires for numeric data, and the popover
- * portal fix below. There are ~39 native date inputs left to migrate; that
- * configuration is not something to paste 39 times.
+ * A bare `<DatePicker>` is unstyled and needs a field box, segments, a calendar
+ * trigger and a whole calendar popover at every call site. There are ~39 native date
+ * inputs left to migrate; that markup is not something to paste 39 times.
  *
  * WHY THE VALUE IS A STRING
  * -------------------------
  * Every caller in this codebase already holds dates as `yyyy-MM-dd` strings — filter
  * objects feeding queries, form state, service payloads, and 46 files using date-fns.
- * HeroUI speaks `DateValue` objects instead. Converting at THIS boundary keeps the
+ * React Aria speaks `DateValue` objects instead. Converting at THIS boundary keeps the
  * change to the component: no query, schema or service signature moves. Callers keep
  * passing and receiving strings, and an empty string means "no date".
  *
@@ -28,6 +43,9 @@ import { cn } from '@shared/lib/utils';
  * empty string. Existing rows and half-typed form state contain both, and an
  * uncaught throw here would blank the whole screen instead of one field. Unparsable
  * input is treated as "no date selected".
+ *
+ * The calendar popover needs no special portal handling inside a dialog: it is a React
+ * Aria overlay, so the enclosing modal stack already treats it as part of itself.
  */
 
 const toCalendarDate = (value: string | undefined): CalendarDate | null => {
@@ -58,6 +76,9 @@ export interface DateFieldProps {
   'data-testid'?: string;
 }
 
+const NAV_BUTTON =
+  'inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-primary/40 pointer-coarse:size-11';
+
 export const DateField = ({
   value,
   onChange,
@@ -70,61 +91,87 @@ export const DateField = ({
   errorMessage,
   className,
   'data-testid': testId,
-}: DateFieldProps) => {
-  const anchorRef = useRef<HTMLDivElement>(null);
-  const [portalContainer, setPortalContainer] = useState<HTMLElement | undefined>();
-
-  /**
-   * Radix Dialog traps focus and marks everything outside itself `aria-hidden`. A
-   * calendar portalled to `document.body` therefore lands OUTSIDE the dialog: hidden
-   * from assistive tech and unreachable by keyboard. Portalling into the dialog
-   * element fixes both. Detected here instead of being threaded through as a prop by
-   * every dialog that holds a date, and `DatePicker` is not a forwardRef component,
-   * so this needs a host element to search up from.
-   */
-  useEffect(() => {
-    const dialog = anchorRef.current?.closest('[role="dialog"]');
-    setPortalContainer(dialog instanceof HTMLElement ? dialog : undefined);
-  }, []);
-
-  return (
-    <div ref={anchorRef} className={cn(className)} data-testid={testId}>
-      <DatePicker
-        label={label}
-        value={toCalendarDate(value)}
-        onChange={(next: DateValue | null) => onChange(next ? next.toString() : '')}
-        minValue={toCalendarDate(minValue) ?? undefined}
-        maxValue={toCalendarDate(maxValue) ?? undefined}
-        isRequired={isRequired}
-        isDisabled={isDisabled}
-        isInvalid={isInvalid}
-        errorMessage={errorMessage}
-        granularity="day"
-        labelPlacement="outside"
-        // Without this a single-digit day renders as `8` while every other date in
-        // the app is zero-padded, and the segment width jumps as you type.
-        shouldForceLeadingZeros
-        variant="bordered"
-        radius="sm"
-        size="sm"
-        popoverProps={{
-          portalContainer,
-          // Radix already handles scroll locking for dialogs; letting HeroUI lock it
-          // too leaves the page stuck scrolled after the calendar closes.
-          shouldBlockScroll: false,
-        }}
+}: DateFieldProps) => (
+  <AriaDatePicker
+    data-testid={testId}
+    value={toCalendarDate(value)}
+    onChange={(next: DateValue | null) => onChange(next ? next.toString() : '')}
+    minValue={toCalendarDate(minValue) ?? undefined}
+    maxValue={toCalendarDate(maxValue) ?? undefined}
+    isRequired={isRequired}
+    isDisabled={isDisabled}
+    isInvalid={isInvalid}
+    granularity="day"
+    // Without this a single-digit day renders as `8` while every other date in
+    // the app is zero-padded, and the segment width jumps as you type.
+    shouldForceLeadingZeros
+    aria-label={label ? undefined : 'Date'}
+    className={cn('flex w-full flex-col gap-1.5', className)}
+  >
+    {label && <AriaLabel className="text-sm font-medium text-foreground">{label}</AriaLabel>}
+    <AriaGroup
+      data-ds-control="date"
+      className={cn(
         // Mirrors ui/input.tsx so a date field is indistinguishable from a text one.
-        // `font-mono tabular-nums` is DESIGN.md §3: all numeric data uses fixed-width
-        // digits so columns scan vertically.
-        classNames={{
-          base: 'w-full',
-          label: 'text-sm font-medium text-foreground',
-          inputWrapper:
-            'h-[38px] min-h-[38px] border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] shadow-none ring-offset-background hover:border-[var(--ds-field-border)] focus-within:border-ring focus-within:hover:border-ring focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2',
-          input: 'font-mono tabular-nums',
-          segment: 'font-mono tabular-nums text-sm',
-        }}
-      />
-    </div>
-  );
-};
+        'flex h-[38px] min-h-0 w-full items-center gap-2 rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 shadow-none',
+        'transition-[background-color,border-color,box-shadow] duration-200',
+        'focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20',
+        'invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
+      )}
+    >
+      {/* `font-mono tabular-nums` is DESIGN.md §3: all numeric data uses fixed-width
+          digits so columns scan vertically. */}
+      <AriaDateInput className="flex min-w-0 flex-1 items-center font-mono text-sm tabular-nums">
+        {(segment) => (
+          <AriaDateSegment
+            segment={segment}
+            className="rounded-sm px-0.5 text-foreground caret-transparent outline-none placeholder-shown:text-muted-foreground focus:bg-primary focus:text-primary-foreground data-[type=literal]:px-0 data-[placeholder]:text-muted-foreground"
+          />
+        )}
+      </AriaDateInput>
+      <AriaButton
+        data-ds-control="date-trigger"
+        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none"
+      >
+        <CalendarDays aria-hidden className="size-4" />
+      </AriaButton>
+    </AriaGroup>
+    {errorMessage && (
+      <AriaText slot="errorMessage" className="text-xs text-destructive">
+        {errorMessage}
+      </AriaText>
+    )}
+    <AriaPopover offset={4} className="z-[70] outline-none">
+      <AriaDialog className="rounded-md border bg-popover p-3 text-popover-foreground shadow-float outline-none">
+        <AriaCalendar className="w-64">
+          <header className="mb-2 flex items-center justify-between gap-1">
+            <AriaButton slot="previous" className={NAV_BUTTON}>
+              <ChevronLeft aria-hidden className="size-4 rtl:rotate-180" />
+            </AriaButton>
+            <AriaHeading className="text-sm font-semibold" />
+            <AriaButton slot="next" className={NAV_BUTTON}>
+              <ChevronRight aria-hidden className="size-4 rtl:rotate-180" />
+            </AriaButton>
+          </header>
+          <AriaCalendarGrid className="w-full border-separate border-spacing-0.5">
+            <AriaCalendarGridHeader>
+              {(day) => (
+                <AriaCalendarHeaderCell className="pb-1 text-center text-xs font-medium text-muted-foreground">
+                  {day}
+                </AriaCalendarHeaderCell>
+              )}
+            </AriaCalendarGridHeader>
+            <AriaCalendarGridBody>
+              {(date) => (
+                <AriaCalendarCell
+                  date={date}
+                  className="flex size-8 cursor-pointer items-center justify-center rounded-md font-mono text-sm tabular-nums outline-none transition-colors hover:bg-accent selected:bg-primary selected:text-primary-foreground outside-month:hidden disabled:cursor-not-allowed disabled:opacity-40 unavailable:line-through focus-visible:ring-2 focus-visible:ring-primary/40 pointer-coarse:size-11"
+                />
+              )}
+            </AriaCalendarGridBody>
+          </AriaCalendarGrid>
+        </AriaCalendar>
+      </AriaDialog>
+    </AriaPopover>
+  </AriaDatePicker>
+);

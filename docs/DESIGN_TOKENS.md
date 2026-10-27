@@ -1,8 +1,7 @@
 # Wasla Design System Tokens
 
 **Source of truth:** `frontend/app/styles/index.css` (`:root` and `.dark`). This page mirrors it;
-when the two disagree, the code wins and this page is corrected. HeroUI receives the same values
-through `frontend/tailwind.heroui.js` (locked by `tailwind.heroui.test.ts`).
+when the two disagree, the code wins and this page is corrected.
 
 **Philosophy:** Cockpit Dense Operational Dashboard (Density 8/10, Variance 5/10)  
 **Font Stack:** All text — Arabic & Latin, display & body: `Tajawal` (Fallback: `IBM Plex Sans Arabic`); Numerals: `Inter`, digits-only subset; Tabular/Mono: System Monospace with `Tajawal` behind it for Arabic  
@@ -79,7 +78,7 @@ Contrast ratios above are computed by `node artifacts/contrast-tokens.mjs`.
 |---|---|---|---|
 | — | `0.375rem` (6px) | `rounded-sm` | Chips inside dense rows |
 | `--radius-sm` | `0.5rem` (8px) | `rounded-md` | Inputs, small buttons |
-| `--radius-md` / `--radius` | `0.75rem` (12px) | `rounded-lg` | **Cards** (default; `Card` renders HeroUI `radius="md"` = 0.75rem) |
+| `--radius-md` / `--radius` | `0.75rem` (12px) | `rounded-lg` | **Cards** (default; `Card` uses `rounded-lg` = 0.75rem) |
 | `--radius-lg` | `1.0rem` (16px) | `rounded-xl` | Dialogs & modals |
 | `--radius-xl` | `1.25rem` (20px) | `rounded-2xl` | Not for cards |
 | `--radius-2xl` | `1.5rem` (24px) | `rounded-3xl` | Not for cards |

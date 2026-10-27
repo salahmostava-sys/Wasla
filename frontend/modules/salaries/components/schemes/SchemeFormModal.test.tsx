@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { HeroUiRootProvider } from '@app/providers/HeroUiProvider';
+import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { SchemeFormModal } from './SchemeFormModal';
 import type { Scheme, Tier } from '@modules/salaries/types/scheme.ui.types';
 
@@ -48,7 +48,7 @@ describe('SchemeFormModal', () => {
   it('renders every tier row even when the watched tiers lag behind the field array', () => {
     render(
       <MemoryRouter>
-        <HeroUiRootProvider>
+        <ReactAriaRootProvider>
           <SchemeFormModal
             open
             onOpenChange={vi.fn()}
@@ -57,7 +57,7 @@ describe('SchemeFormModal', () => {
             apps={[]}
             onSuccess={vi.fn()}
           />
-        </HeroUiRootProvider>
+        </ReactAriaRootProvider>
       </MemoryRouter>,
     );
 

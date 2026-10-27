@@ -4,15 +4,12 @@ import optimizeLocales from '@react-aria/optimize-locales-plugin';
 import { visualizer } from "rollup-plugin-visualizer";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import path from "node:path";
-import { createRequire } from 'node:module';
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isAnalyze = process.env.ANALYZE === 'true';
 const isBundleAudit = process.env.BUNDLE_AUDIT === 'true';
 const sentryRelease = process.env.SENTRY_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA;
-const requireFromHeroUI = createRequire(createRequire(import.meta.url).resolve('@heroui/react/package.json'));
-const heroUIThemeRoot = path.dirname(requireFromHeroUI.resolve('@heroui/theme/package.json'));
 
 const salarySlipModules = [
   '/services/salarySlipTemplateService',
@@ -24,7 +21,7 @@ const salarySlipModules = [
 const vendorChunkRules = [
   // Navigation progress and the preload helper share a small runtime chunk.
   { chunk: 'vendor-runtime', patterns: ['/node_modules/nprogress/'] },
-  { chunk: 'vendor-styling', patterns: ['@heroui/theme', '/tailwind-variants/', '/tailwind-merge/', '/clsx/'] },
+  { chunk: 'vendor-styling', patterns: ['/tailwind-variants/', '/tailwind-merge/', '/clsx/'] },
   { chunk: 'vendor-monitoring', patterns: ['@sentry'] },
   { chunk: 'vendor-pdf-runtime', patterns: ['jspdf', 'html2canvas'] },
   { chunk: 'vendor-excel', patterns: ['exceljs'] },
@@ -80,7 +77,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    // HeroUI follows the app's Arabic/English language switcher.
+    // React Aria follows the app's Arabic/English language switcher.
     { ...optimizeLocales.rollup({ locales: ['ar', 'en'] }), enforce: 'pre' },
     ...(isAnalyze
       ? [
@@ -117,7 +114,6 @@ export default defineConfig({
       '@react-stately/utils', '@react-stately/list',
     ],
     alias: {
-      '@heroui/theme': path.join(heroUIThemeRoot, 'dist', 'index.mjs'),
       "@app": path.resolve(__dirname, "./app"),
       "@services": path.resolve(__dirname, "./services"),
       "@modules": path.resolve(__dirname, "./modules"),
