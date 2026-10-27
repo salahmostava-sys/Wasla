@@ -13,7 +13,7 @@ export const createVehicleFormSchema = (t: TFunction) => {
       brand: z.string().trim().optional().or(z.literal('')),
       model: z.string().trim().optional().or(z.literal('')),
       year: z
-        .number({ invalid_type_error: INVALID_YEAR_MESSAGE })
+        .number({ error: INVALID_YEAR_MESSAGE })
         .int(INVALID_YEAR_MESSAGE)
         .min(1980, INVALID_YEAR_MESSAGE)
         .max(CURRENT_YEAR + 1, INVALID_YEAR_MESSAGE)

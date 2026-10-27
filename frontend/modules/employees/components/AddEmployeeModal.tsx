@@ -30,6 +30,7 @@ import {
 } from './add-modal/addEmployee.types';
 import {
   employeeFormSchema,
+  EmployeeFormInput,
   EmployeeFormValues,
   validateEmployeeStep,
 } from './add-modal/addEmployee.schema';
@@ -59,7 +60,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
 
-  const formApi = useForm<EmployeeFormValues>({
+  const formApi = useForm<EmployeeFormInput, unknown, EmployeeFormValues>({
     resolver: zodResolver(employeeFormSchema),
     defaultValues: buildEmployeeDefaultValues(editEmployee),
     mode: 'onBlur',
@@ -108,7 +109,8 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
     let uploadedDocumentPaths: string[] = [];
     try {
       const v = getValues();
-      const payload = buildEmployeePayload(v, editEmployee);
+      // Validated by `validateStep` before submit, so this is the schema's output shape.
+      const payload = buildEmployeePayload(v as EmployeeFormValues, editEmployee);
       const empId = await upsertEmployeeAndAudit(payload, isEdit, editEmployee?.id);
       if (!isEdit) createdEmployeeId = empId;
       uploadedDocumentPaths = await uploadNewEmployeeDocuments(

@@ -42,6 +42,7 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
     () =>
       z.object({
         vals: z.record(
+          z.string(),
           z
             .string()
             .optional()
@@ -56,10 +57,11 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
   );
 
   type FormValues = z.infer<typeof schema>;
+  type FormInput = z.input<typeof schema>;
 
-  const formApi = useForm<FormValues>({
+  const formApi = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: defaultValues as unknown as FormValues,
+    defaultValues,
     mode: 'onBlur',
   });
 
@@ -92,7 +94,7 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
   }, [onClose]);
 
   useEffect(() => {
-    reset(defaultValues as unknown as FormValues);
+    reset(defaultValues);
   }, [defaultValues, reset]);
 
   useEffect(() => {

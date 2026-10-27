@@ -7,10 +7,10 @@ export const createSchemeFormSchema = (t: TFunction) => {
 
   const tierSchema = z
     .object({
-      from: z.number({ invalid_type_error: t('formUiRequired') }).min(0, NOT_NEGATIVE_MESSAGE),
-      to: z.number({ invalid_type_error: t('formUiRequired') }),
+      from: z.number({ error: t('formUiRequired') }).min(0, NOT_NEGATIVE_MESSAGE),
+      to: z.number({ error: t('formUiRequired') }),
       pricePerOrder: z
-        .number({ invalid_type_error: t('formUiRequired') })
+        .number({ error: t('formUiRequired') })
         .min(0, NOT_NEGATIVE_MESSAGE),
       tierType: z.enum([
         'total_multiplier',

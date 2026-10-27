@@ -26,7 +26,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.10.0",
+    "@hookform/resolvers": "^5.9.2",
     "@internationalized/date": "^3.12.4",
     "@sentry/react": "^10.46.0",
     "@supabase/supabase-js": "^2.97.0",
@@ -54,7 +54,7 @@
     "tailwind-merge": "3.4.0",
     "tailwindcss-animate": "^1.0.7",
     "tailwindcss-react-aria-components": "^2.2.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
