@@ -18,7 +18,7 @@
  */
 import type React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMemo, useRef, memo, useCallback } from 'react';
+import { useEffect, useMemo, useRef, memo, useCallback } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Inbox, Search } from 'lucide-react';
 import { SalaryTableHeader } from '@modules/salaries/components/SalaryTableHeader';
@@ -107,6 +107,46 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
 
   // ── Scroll container ref — required by useVirtualizer ─────────────────────
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // ── Scroll hand-off: page first, then table ───────────────────────────────
+  // The table scrolls inside its own box, so a wheel over it would never move the
+  // cards above it. Scrolling down first consumes the page scroll until the table
+  // reaches the top of the viewport (header docked), and only then scrolls rows —
+  // giving the rows the whole screen. Scrolling back up chains to the page natively
+  // once the table is at its first row.
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return undefined;
+
+    const findPageScroller = (): HTMLElement | null => {
+      for (let el = container.parentElement; el; el = el.parentElement) {
+        const { overflowY } = getComputedStyle(el);
+        if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return el;
+      }
+      return null;
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY <= 0 || event.ctrlKey || event.shiftKey) return;
+      const scroller = findPageScroller();
+      if (!scroller) return;
+
+      const remaining = container.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      if (remaining <= 1) return;
+
+      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      const before = scroller.scrollTop;
+      scroller.scrollTop = before + Math.min(delta, remaining);
+      const moved = scroller.scrollTop - before;
+      if (moved <= 0) return;
+
+      event.preventDefault();
+      if (delta > moved) container.scrollTop += delta - moved;
+    };
+
+    container.addEventListener('wheel', onWheel, { passive: false });
+    return () => container.removeEventListener('wheel', onWheel);
+  }, []);
 
   // ── Stable callbacks for SalaryRowCells.memo ─────────────────────────────
   // React.memo only skips re-renders when ALL props are reference-equal.
@@ -367,7 +407,8 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
         ref={scrollContainerRef}
         className="salary-table-scroll-container overflow-auto custom-scrollbar"
         style={{
-          maxHeight: `calc((100dvh - 130px) / ${effectiveZoom})`,
+          // Fills everything under the 56px app header once the cards have scrolled away.
+          maxHeight: `calc((100dvh - 56px) / ${effectiveZoom})`,
           minHeight: '520px',
           contain: 'layout paint',
         }}

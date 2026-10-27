@@ -50,7 +50,7 @@ export function PerformanceScoreBadge({
   return (
     <div className="flex items-center gap-2">
       <div
-        className={`${sizeClasses[size]} ${bg} ${color} rounded-xl flex items-center justify-center font-black`}
+        className={`${sizeClasses[size]} ${bg} ${color} rounded-xl flex items-center justify-center font-semibold`}
       >
         {score}
       </div>
@@ -71,7 +71,7 @@ export function ScoreRing({ score }: Readonly<{ score: number }>) {
 
   return (
     <span
-      className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-xs font-black ${bg} ${color}`}
+      className={`inline-flex items-center justify-center w-8 h-8 rounded-lg text-xs font-semibold ${bg} ${color}`}
     >
       {score}
     </span>

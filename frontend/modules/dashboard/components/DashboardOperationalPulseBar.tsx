@@ -58,7 +58,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
         </div>
         {topPerformerToday && (
           <div className="text-end shrink-0">
-            <span className="text-base font-black text-foreground font-mono">
+            <span className="text-base font-semibold text-foreground font-mono">
               {topPerformerToday.totalOrders}
             </span>
             <span className="text-xs text-muted-foreground block">{t('dashPulseOrdersToday')}</span>
@@ -92,7 +92,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
         </div>
         {topPerformerMonth && (
           <div className="text-end shrink-0">
-            <span className="text-base font-black text-foreground font-mono">
+            <span className="text-base font-semibold text-foreground font-mono">
               {topPerformerMonth.totalOrders.toLocaleString('en-US')}
             </span>
             <span className="text-xs text-muted-foreground block">{t('dashPulseTotalOrders')}</span>
@@ -111,7 +111,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
               {t('dashPulseGrowthMomentum')}
             </span>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className={`text-sm font-black font-mono ${monthGrowthIsPositive ? 'text-success' : 'text-destructive'}`}>
+              <span className={`text-sm font-semibold font-mono ${monthGrowthIsPositive ? 'text-success' : 'text-destructive'}`}>
                 {monthGrowthIsPositive ? '+' : ''}{(month?.growthPct ?? 0).toFixed(1)}%
               </span>
               <span className="text-xs text-muted-foreground">{t('dashPulseMonthly')}</span>
@@ -136,7 +136,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
               {t('dashPulseActiveFleet')}
             </span>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="text-sm font-black text-foreground font-mono">
+              <span className="text-sm font-semibold text-foreground font-mono">
                 {activeRiders}
               </span>
               <span className="text-xs text-muted-foreground">

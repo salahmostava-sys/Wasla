@@ -200,7 +200,7 @@ export function DashboardTargetPacingCard({
             <span className="font-semibold text-foreground">{t('dashPacingRequiredRate')}</span>
             <Target size={13} className="text-primary" />
           </div>
-          <p className="text-xl font-black text-foreground font-mono">
+          <p className="text-lg font-semibold text-foreground font-mono">
             {requiredDailyRunRate > 0 ? requiredDailyRunRate.toFixed(1) : '—'}
           </p>
           <span className="text-xs text-muted-foreground block mt-1 font-mono">
@@ -220,7 +220,7 @@ export function DashboardTargetPacingCard({
               <TrendingDown size={13} className="text-warning" />
             )}
           </div>
-          <p className="text-xl font-black text-foreground font-mono">
+          <p className="text-lg font-semibold text-foreground font-mono">
             {dailyRunRate.toFixed(1)}
           </p>
           <span className="text-xs text-muted-foreground block mt-1">
@@ -234,7 +234,7 @@ export function DashboardTargetPacingCard({
             <span>{t('dashPacingRemainingOrders')}</span>
             <Clock size={13} className="text-muted-foreground" />
           </div>
-          <p className="text-xl font-black text-foreground font-mono">
+          <p className="text-lg font-semibold text-foreground font-mono">
             {remainingOrders.toLocaleString('en-US')}
           </p>
           <span className="text-xs text-muted-foreground block mt-1">
@@ -248,7 +248,7 @@ export function DashboardTargetPacingCard({
             <span>{t('dashPacingRemainingDays')}</span>
             <Calendar size={13} className="text-muted-foreground" />
           </div>
-          <p className="text-xl font-black text-foreground font-mono">
+          <p className="text-lg font-semibold text-foreground font-mono">
             {remainingDays}
           </p>
           <span className="text-xs text-muted-foreground block mt-1">

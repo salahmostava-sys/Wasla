@@ -80,7 +80,7 @@ function AppCard(props: Readonly<{
             {growthSign}{growthPct.toFixed(1)}%
           </span>
         </div>
-        <p className="text-2xl font-black text-foreground font-mono">{orders.toLocaleString('en-US')}</p>
+        <p className="text-xl font-semibold text-foreground font-mono">{orders.toLocaleString('en-US')}</p>
         <p className="text-xs text-muted-foreground mt-1">
           {t('dashRidersAndTarget', { riders, target: targetOrders.toLocaleString('en-US') })}
         </p>
@@ -331,7 +331,7 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
             {dashboard.monthlyTrend.map((m) => (
               <div key={m.monthYear} className="p-3 rounded-xl bg-muted/20 border border-border/30 text-center">
                 <span className="text-xs font-bold text-muted-foreground block font-mono">{m.monthYear}</span>
-                <span className="text-base font-black text-foreground font-mono block mt-1">
+                <span className="text-base font-semibold text-foreground font-mono block mt-1">
                   {m.totalOrders.toLocaleString('en-US')}
                 </span>
                 <span className="text-xs text-muted-foreground block mt-0.5">

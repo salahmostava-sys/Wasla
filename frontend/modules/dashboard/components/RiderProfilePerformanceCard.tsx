@@ -173,7 +173,7 @@ export function RiderProfilePerformanceCard({ data }: Readonly<RiderProfilePerfo
       <div className="bg-card p-5 shadow-card rounded-lg">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-black text-foreground">{profile.employeeName}</h2>
+            <h2 className="text-base font-semibold text-foreground">{profile.employeeName}</h2>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               {platforms.map((p) => (
                 <ColorBadge
@@ -298,7 +298,7 @@ export function RiderProfilePerformanceCard({ data }: Readonly<RiderProfilePerfo
               />
               <div className="flex items-center justify-between py-3 mt-1 border-t-2 border-foreground/10">
                 <span className="text-sm font-bold text-foreground">{t('dashProfileNetSalary')}</span>
-                <span className="text-lg font-black text-foreground">
+                <span className="text-base font-semibold text-foreground">
                   {formatCurrency(salary.netSalary)}
                 </span>
               </div>
@@ -364,7 +364,7 @@ export function RiderProfilePerformanceCard({ data }: Readonly<RiderProfilePerfo
                 <p className="text-xs font-bold" style={{ color: pb.brandColor }}>
                   {pb.appName}
                 </p>
-                <p className="text-lg font-black text-foreground mt-1">
+                <p className="text-base font-semibold text-foreground mt-1">
                   {pb.orders.toLocaleString('en-US')}
                 </p>
                 <p className="text-xs text-muted-foreground">{t('dashOrdersUnit')}</p>

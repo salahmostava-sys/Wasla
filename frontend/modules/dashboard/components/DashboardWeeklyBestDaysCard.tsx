@@ -31,7 +31,7 @@ interface Props {
 
 /** Rank 1 carries the primary accent; the number states the place (no decorative medal palette). */
 function getRankBadgeStyle(idx: number): string {
-  if (idx === 0) return 'bg-primary text-primary-foreground font-black shadow-sm';
+  if (idx === 0) return 'bg-primary text-primary-foreground font-semibold shadow-sm';
   if (idx === 1) return 'bg-muted text-foreground border border-border font-bold';
   if (idx === 2) return 'bg-muted text-foreground border border-border font-bold';
   return 'bg-muted text-muted-foreground font-semibold';
@@ -83,7 +83,7 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-black px-2 py-0.5 rounded-md bg-primary/10 text-primary">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
                         W{week.weekNumber}
                       </span>
                       <span className="text-sm font-bold text-foreground">{week.label}</span>
@@ -110,7 +110,7 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
                         </span>
                       )}
 
-                      <span className="text-sm font-black text-foreground">
+                      <span className="text-sm font-semibold text-foreground">
                         {week.totalOrders.toLocaleString('en-US')}{' '}
                         <span className="text-xs font-normal text-muted-foreground">{t('dashOrdersUnit')}</span>
                       </span>
@@ -170,10 +170,10 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between pt-1">
-                  <span className="text-lg font-black text-foreground">
+                  <span className="text-base font-semibold text-foreground">
                     {topPeakDay.dayName} - {topPeakDay.date}
                   </span>
-                  <span className="text-base font-black text-foreground">
+                  <span className="text-base font-semibold text-foreground">
                     {topPeakDay.orders.toLocaleString('en-US')} {t('dashOrdersUnit')}
                   </span>
                 </div>
@@ -205,7 +205,7 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
                     </div>
                   </div>
 
-                  <span className="text-sm font-black text-foreground">
+                  <span className="text-sm font-semibold text-foreground">
                     {peak.orders.toLocaleString('en-US')}{' '}
                     <span className="text-xs font-normal text-muted-foreground">{t('dashOrdersUnit')}</span>
                   </span>
@@ -277,7 +277,7 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
                           {dayItem.date}
                         </span>
                         {idx === 0 && (
-                          <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-primary text-primary-foreground me-2">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary text-primary-foreground me-2">
                             {t('dashRecord')}
                           </span>
                         )}
@@ -285,7 +285,7 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-black text-foreground">
+                      <span className="text-sm font-semibold text-foreground">
                         {dayItem.orders.toLocaleString('en-US')}
                       </span>
                       <span className="text-xs text-muted-foreground">{t('dashOrdersUnit')}</span>

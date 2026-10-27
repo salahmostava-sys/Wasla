@@ -169,7 +169,7 @@ export function DashboardFleetCommitmentCard({
             <span className="font-semibold text-foreground">{t('dashAvgDailyOnRoad')}</span>
             <Activity size={13} className="text-primary" />
           </div>
-          <p className="text-xl font-black text-foreground font-mono">
+          <p className="text-lg font-semibold text-foreground font-mono">
             {metrics.avgDailyRidersOnRoad > 0 ? metrics.avgDailyRidersOnRoad : '—'}
           </p>
           <span className="text-xs text-muted-foreground block mt-1 font-mono">
@@ -183,7 +183,7 @@ export function DashboardFleetCommitmentCard({
             <span>{t('dashFleetCommitRate')}</span>
             <CalendarCheck size={13} className="text-primary" />
           </div>
-          <p className={`text-xl font-black font-mono ${utilizationTextClass(metrics.fleetUtilizationPct)}`}>
+          <p className={`text-lg font-semibold font-mono ${utilizationTextClass(metrics.fleetUtilizationPct)}`}>
             {metrics.fleetUtilizationPct}%
           </p>
           <span className="text-xs text-muted-foreground block mt-1">
@@ -197,7 +197,7 @@ export function DashboardFleetCommitmentCard({
             <span>{t('dashActiveRidersActual')}</span>
             <Users size={13} className="text-muted-foreground" />
           </div>
-          <p className="text-xl font-black text-foreground font-mono">
+          <p className="text-lg font-semibold text-foreground font-mono">
             {metrics.effectiveWorkingCount}
           </p>
           <span className="text-xs text-muted-foreground block mt-1">
@@ -211,7 +211,7 @@ export function DashboardFleetCommitmentCard({
             <span>{t('dashAvgWorkDays')}</span>
             <Clock size={13} className="text-muted-foreground" />
           </div>
-          <p className="text-xl font-black text-foreground font-mono">{metrics.avgDaysPerRider}</p>
+          <p className="text-lg font-semibold text-foreground font-mono">{metrics.avgDaysPerRider}</p>
           <span className="text-xs text-muted-foreground block mt-1">
             {t('dashDaysOfElapsed', { elapsed: elapsedDays })}
           </span>
@@ -256,7 +256,7 @@ export function DashboardFleetCommitmentCard({
                     <Icon size={14} className={tier.colorClass} />
                     <span className="text-sm font-bold text-foreground">{tier.label}</span>
                   </div>
-                  <span className="text-xs font-black font-mono text-foreground">
+                  <span className="text-xs font-semibold font-mono text-foreground">
                     {count} ({pct}%)
                   </span>
                 </div>

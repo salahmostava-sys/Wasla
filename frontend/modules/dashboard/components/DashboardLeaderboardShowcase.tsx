@@ -64,7 +64,7 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, scor
                 className="bg-muted/25 rounded-xl p-3.5 border border-border/40 hover:border-primary/40 transition-colors flex flex-col justify-between gap-3 text-center relative overflow-hidden"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`text-xs font-black px-2 py-0.5 rounded-full ${medal.color}`}>
+                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${medal.color}`}>
                     {medal.label}
                   </span>
                   {score === undefined ? null : <ScoreRing score={score} />}
@@ -87,7 +87,7 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, scor
 
                 <div className="pt-2 border-t border-border/30 flex items-center justify-around">
                   <div>
-                    <span className="text-base font-black text-foreground font-mono block">
+                    <span className="text-base font-semibold text-foreground font-mono block">
                       {leader.totalOrders.toLocaleString('en-US')}
                     </span>
                     <span className="text-xs text-muted-foreground block">{t('dashOrdersCompleted')}</span>
@@ -156,7 +156,7 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, scor
 
               <div className="pt-2 border-t border-border/30 flex items-center justify-around">
                 <div>
-                  <span className="text-base font-black text-foreground font-mono block">
+                  <span className="text-base font-semibold text-foreground font-mono block">
                     {riser.totalOrders.toLocaleString('en-US')}
                   </span>
                   <span className="text-xs text-muted-foreground block">{t('dashOrdersCompleted')}</span>
