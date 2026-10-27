@@ -14,7 +14,7 @@ import { Label } from './label';
  * through. HeroUI's own `label` prop is replaced because this component renders the
  * label itself, through `Label`, and never forwards it.
  */
-export interface BaseInputProps extends Omit<InputProps, 'label'> {
+export interface BaseInputProps extends InputProps {
   label: string;
   error?: string;
   containerClassName?: string;

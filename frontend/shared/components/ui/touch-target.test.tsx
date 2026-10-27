@@ -72,7 +72,7 @@ describe('44px touch targets on coarse pointers', () => {
     // The textarea's 80px floor is already taller; a 44px min-height would undercut it.
     expect(TEXTAREA_CHROME).not.toContain('pointer-coarse:min-h-11');
 
-    const { container } = render(<Input aria-label="search" />);
-    expect(container.querySelector('[data-slot="input-wrapper"]')).toHaveClass('pointer-coarse:min-h-11');
+    render(<Input aria-label="search" />);
+    expect(screen.getByRole('textbox', { name: 'search' })).toHaveClass('pointer-coarse:min-h-11');
   });
 });

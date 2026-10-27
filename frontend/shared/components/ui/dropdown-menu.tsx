@@ -1,44 +1,48 @@
 import * as React from "react";
 import {
-  Dropdown as HeroDropdown,
-  DropdownItem as HeroDropdownItem,
-  DropdownMenu as HeroDropdownMenu,
-  DropdownSection as HeroDropdownSection,
-  DropdownTrigger as HeroDropdownTrigger,
-} from "@heroui/react";
+  Header as AriaHeader,
+  Menu as AriaMenu,
+  MenuItem as AriaMenuItem,
+  MenuSection as AriaMenuSection,
+  MenuTrigger as AriaMenuTrigger,
+  Popover as AriaPopover,
+  Pressable,
+  Separator as AriaSeparator,
+} from "react-aria-components";
+import { Check } from "lucide-react";
 
 import { cn } from "@shared/lib/utils";
+import { TOUCH_TARGET_HEIGHT } from "@shared/components/ui/touch-target";
 
 /**
- * HeroUI's Dropdown under the `DropdownMenu / DropdownMenuTrigger /
+ * React Aria Components' Menu under the `DropdownMenu / DropdownMenuTrigger /
  * DropdownMenuContent / DropdownMenuItem` API — 14 call sites.
  *
  * ── Why this is an assembler ──────────────────────────────────────────────────
- * Like the select, HeroUI's menu is a react-stately collection: it wants `DropdownItem`
- * children keyed by `key`, and it will not look through a wrapper to find them. The
- * previous API described a flat list where a `DropdownMenuLabel` was a heading, a
- * `DropdownMenuSeparator` was a rule, and both were siblings of the items rather than
- * containers.
- *
- * HeroUI has no standalone label or separator: a heading is a `DropdownSection`'s
- * `title`, and a rule is a section's `showDivider`. So `DropdownMenu` reads the flat
- * list and groups it — a label opens a new titled section, a separator closes the
- * current section with a divider after it. When a menu has neither (10 of the 14 do
+ * React Aria's menu is a collection: `MenuItem` children keyed by `id`, which it
+ * will not find through a wrapper. The previous API described a flat list where a
+ * `DropdownMenuLabel` was a heading, a `DropdownMenuSeparator` was a rule, and both
+ * were siblings of the items rather than containers. So `DropdownMenu` reads the flat
+ * list and groups it — a label opens a new titled `MenuSection`, a separator closes
+ * the current section with a rule after it. When a menu has neither (10 of the 14 do
  * not), the items are emitted directly with no section wrapper.
  *
  * ── Checkbox items ───────────────────────────────────────────────────────────
  * A collection item cannot own its checked state; selection belongs to the menu. So a
  * menu containing `DropdownMenuCheckboxItem`s switches to `selectionMode="multiple"`,
- * reports its checked keys through `selectedKeys`, and translates HeroUI's single
+ * reports its checked keys through `selectedKeys`, and translates React Aria's single
  * `onSelectionChange` back into the per-item `onCheckedChange` calls the call site
- * expects. `closeOnSelect` goes off for those menus, which is what the previous code
- * achieved by calling `preventDefault()` in `onSelect` — the columns menu is meant to
+ * expects. Multi-select menus stay open on each pick — the columns menu is meant to
  * stay open while several columns are toggled.
  *
+ * ── Trigger ──────────────────────────────────────────────────────────────────
+ * The app's `Button` is a plain `<button>`, which React Aria cannot hand press
+ * handlers to on its own, so the trigger is wrapped in `Pressable`.
+ *
  * ── Navigation items ─────────────────────────────────────────────────────────
- * `href` replaces the `asChild`-plus-`<Link>` pattern. It routes client-side rather
- * than reloading the page, because `HeroUiProvider` is already wired to react-router's
- * `navigate` and `useHref` — that wiring exists for exactly this.
+ * `href` routes client-side rather than reloading the page, because
+ * `ReactAriaRootProvider` is wired to react-router's `navigate` and `useHref` — that
+ * wiring exists for exactly this.
  */
 
 type Align = "start" | "center" | "end";
@@ -47,7 +51,7 @@ type Align = "start" | "center" | "end";
 const DEFAULT_ALIGN: Align = "start";
 
 export interface DropdownMenuItemProps {
-  /** Called once when HeroUI reports the menu action for this item. */
+  /** Called once when the menu reports the action for this item. */
   onClick?: () => void;
   disabled?: boolean;
   className?: string;
@@ -58,7 +62,7 @@ export interface DropdownMenuItemProps {
   textValue?: string;
 }
 
-/** Marker: `DropdownMenu` rebuilds these as HeroUI collection items. */
+/** Marker: `DropdownMenu` rebuilds these as React Aria menu items. */
 const DropdownMenuItem = (_props: DropdownMenuItemProps) => null;
 DropdownMenuItem.displayName = "DropdownMenuItem";
 
@@ -85,7 +89,7 @@ const DropdownMenuSeparator = (_props: { className?: string }) => null;
 DropdownMenuSeparator.displayName = "DropdownMenuSeparator";
 
 export interface DropdownMenuTriggerProps {
-  /** Accepted and ignored — HeroUI's trigger always clones its child. */
+  /** Accepted and ignored — the trigger element is always used directly. */
   asChild?: boolean;
   children: React.ReactElement;
 }
@@ -96,7 +100,7 @@ DropdownMenuTrigger.displayName = "DropdownMenuTrigger";
 
 export interface DropdownMenuContentProps {
   className?: string;
-  /** Classes for HeroUI's internal menu container when items need their own scroll region. */
+  /** Extra classes for the menu element itself when items need their own scroll region. */
   menuClassName?: string;
   align?: Align;
   sideOffset?: number;
@@ -191,6 +195,15 @@ export interface DropdownMenuProps {
   children?: React.ReactNode;
 }
 
+const ITEM_CLASS = cn(
+  "flex cursor-pointer flex-row items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none",
+  "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+  "disabled:cursor-not-allowed disabled:opacity-50",
+  TOUCH_TARGET_HEIGHT,
+);
+
+type AriaPlacement = NonNullable<React.ComponentProps<typeof AriaPopover>["placement"]>;
+
 const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMenuProps) => {
   let trigger: React.ReactElement | null = null;
   let content: DropdownMenuContentProps | undefined;
@@ -201,103 +214,97 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
     if (child.type === DropdownMenuContent) content = child.props as DropdownMenuContentProps;
   });
 
+  if (!trigger) return null;
+
   const entries = collectEntries(content?.children);
   const groups = groupEntries(entries);
   const checkboxes = entries.filter((entry): entry is Extract<Entry, { kind: "checkbox" }> => entry.kind === "checkbox");
   const hasCheckboxes = checkboxes.length > 0;
 
   const align = content?.align ?? DEFAULT_ALIGN;
-  const placement = align === "center" ? "bottom" : (`bottom-${align}` as const);
+  const placement: AriaPlacement = align === "center" ? "bottom" : `bottom ${align}`;
 
   const renderItem = (entry: Entry) => {
     if (entry.kind === "checkbox") {
       return (
-        <HeroDropdownItem
+        <AriaMenuItem
           key={entry.key}
+          id={entry.key}
           isDisabled={entry.props.disabled}
           textValue={entry.props.textValue}
-          className={cn("flex flex-row items-center gap-2 text-start justify-start", entry.props.className)}
-          classNames={{
-            base: "flex flex-row items-center gap-2 text-start justify-start",
-            wrapper: "flex flex-row items-center gap-2 text-start justify-start",
-            title: "flex flex-row items-center gap-2 text-start justify-start",
-          }}
+          className={cn(ITEM_CLASS, entry.props.className)}
         >
-          {entry.props.children}
-        </HeroDropdownItem>
+          {({ isSelected }) => (
+            <>
+              <span className="flex min-w-0 flex-1 flex-row items-center justify-start gap-2">{entry.props.children}</span>
+              {isSelected && <Check aria-hidden className="size-4 shrink-0 ms-auto" />}
+            </>
+          )}
+        </AriaMenuItem>
       );
     }
     if (entry.kind === "item") {
       return (
-        <HeroDropdownItem
+        <AriaMenuItem
           key={entry.key}
+          id={entry.key}
           href={entry.props.href}
           isDisabled={entry.props.disabled}
           textValue={entry.props.textValue}
-          className={cn("flex flex-row items-center gap-2 text-start justify-start", entry.props.className)}
-          classNames={{
-            base: "flex flex-row items-center gap-2 text-start justify-start",
-            wrapper: "flex flex-row items-center gap-2 text-start justify-start",
-            title: "flex flex-row items-center gap-2 text-start justify-start",
-          }}
+          // Dispatch from the menu action only, once per activation.
+          onAction={() => entry.props.onClick?.()}
+          className={cn(ITEM_CLASS, entry.props.className)}
         >
           {entry.props.children}
-        </HeroDropdownItem>
+        </AriaMenuItem>
       );
     }
     return null;
   };
 
   return (
-    <HeroDropdown
-      isOpen={open}
-      onOpenChange={onOpenChange}
-      placement={placement}
-      offset={content?.sideOffset}
-      shouldBlockScroll={modal}
-      classNames={{ content: cn("min-w-[8rem] rounded-md border bg-popover p-1 text-popover-foreground", content?.className) }}
-    >
-      <HeroDropdownTrigger>{trigger}</HeroDropdownTrigger>
-      <HeroDropdownMenu
-        classNames={{ base: content?.menuClassName }}
-        // Dispatch from the menu action only. Item onPress also participates in
-        // selection, which invokes actions twice in HeroUI 2.8 mixed menus.
-        onAction={(key) => {
-          const action = entries.find((entry) => entry.kind === "item" && entry.key === String(key));
-          if (action?.kind === "item" && !action.props.disabled) action.props.onClick?.();
-        }}
-        selectionMode={hasCheckboxes ? "multiple" : "none"}
-        selectedKeys={hasCheckboxes ? checkboxes.filter((entry) => entry.props.checked).map((entry) => entry.key) : undefined}
-        // The columns menu is toggled several times in a row; closing on each pick would
-        // make that four round trips through the trigger.
-        closeOnSelect={!hasCheckboxes}
-        onSelectionChange={(keys) => {
-          if (!hasCheckboxes) return;
-          const selected = new Set(Array.from(keys as Set<React.Key>).map(String));
-          checkboxes.forEach((entry) => {
-            const next = selected.has(entry.key);
-            if (next !== Boolean(entry.props.checked)) entry.props.onCheckedChange?.(next);
-          });
-        }}
-        itemClasses={{
-          base: "rounded-sm px-2 py-1.5 text-sm data-[hover=true]:bg-accent data-[hover=true]:text-accent-foreground flex flex-row items-center gap-2 text-start justify-start",
-          wrapper: "flex flex-row items-center gap-2 text-start justify-start",
-          title: "flex flex-row items-center gap-2 text-start justify-start",
-        }}
+    <AriaMenuTrigger isOpen={open} onOpenChange={onOpenChange}>
+      <Pressable>{trigger}</Pressable>
+      <AriaPopover
+        placement={placement}
+        offset={content?.sideOffset}
+        isNonModal={!modal}
+        className="z-[70] outline-none"
       >
-        {groups.length === 1 && groups[0].title === undefined && !groups[0].showDivider
-          ? groups[0].entries.map(renderItem)
-          : groups.map((group, index) => (
-              <HeroDropdownSection
-                key={`section-${index}`}
-                title={group.title as string | undefined}
-                showDivider={group.showDivider}
-              >
-                {group.entries.map(renderItem)}
-              </HeroDropdownSection>
-            ))}
-      </HeroDropdownMenu>
-    </HeroDropdown>
+        <AriaMenu
+          className={cn(
+            "min-w-[8rem] max-h-[min(24rem,var(--available-height,24rem))] overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-float outline-none",
+            content?.className,
+            content?.menuClassName,
+          )}
+          // The columns menu is toggled several times in a row; closing on each pick
+          // would make that several round trips through the trigger.
+          selectionMode={hasCheckboxes ? "multiple" : "none"}
+          shouldCloseOnSelect={!hasCheckboxes}
+          selectedKeys={hasCheckboxes ? checkboxes.filter((entry) => entry.props.checked).map((entry) => entry.key) : undefined}
+          onSelectionChange={(keys) => {
+            if (!hasCheckboxes) return;
+            const selected = keys === "all" ? new Set(checkboxes.map((entry) => entry.key)) : new Set(Array.from(keys).map(String));
+            checkboxes.forEach((entry) => {
+              const next = selected.has(entry.key);
+              if (next !== Boolean(entry.props.checked)) entry.props.onCheckedChange?.(next);
+            });
+          }}
+        >
+          {groups.length === 1 && groups[0].title === undefined && !groups[0].showDivider
+            ? groups[0].entries.map(renderItem)
+            : groups.flatMap((group, index) => [
+                <AriaMenuSection key={`section-${index}`}>
+                  {group.title !== undefined && (
+                    <AriaHeader className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">{group.title}</AriaHeader>
+                  )}
+                  {group.entries.map(renderItem)}
+                </AriaMenuSection>,
+                ...(group.showDivider ? [<AriaSeparator key={`divider-${index}`} className="-mx-1 my-1 h-px bg-border" />] : []),
+              ])}
+        </AriaMenu>
+      </AriaPopover>
+    </AriaMenuTrigger>
   );
 };
 

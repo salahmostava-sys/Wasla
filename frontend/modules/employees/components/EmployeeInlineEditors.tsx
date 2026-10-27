@@ -26,7 +26,7 @@ const InlineEditTrigger = forwardRef<HTMLButtonElement, Readonly<{
       className="group relative flex h-full w-full min-h-11 items-center justify-center rounded-sm px-1 py-0 transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40 cursor-text sm:min-h-[22px]"
       onClick={(event) => {
         event.stopPropagation();
-        onClick?.(event as React.MouseEvent<HTMLButtonElement>);
+        onClick?.(event);
       }}
       {...(rest)}
     >

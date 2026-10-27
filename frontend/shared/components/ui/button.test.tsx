@@ -29,15 +29,11 @@ describe('Button component', () => {
     );
     const button = screen.getByRole('button', { name: 'حذف' });
 
-    // `bg-danger` is HeroUI's name for the token; tailwind.heroui.js maps it to the
-    // app's `--destructive`, so this is the same red the class-based button used.
-    expect(button).toHaveClass('bg-danger');
+    expect(button).toHaveClass('bg-destructive');
     expect(button).toHaveClass('h-8');
   });
 
   it('keeps one corner radius across sizes', () => {
-    // HeroUI scales radius with size (`rounded-small` at sm, `rounded-large` at lg).
-    // The app has a single button radius, so every size must land on the middle step.
     render(
       <>
         <Button size="sm">s</Button>
@@ -45,14 +41,13 @@ describe('Button component', () => {
       </>,
     );
 
-    expect(screen.getByRole('button', { name: 's' })).toHaveClass('rounded-medium');
-    expect(screen.getByRole('button', { name: 'l' })).toHaveClass('rounded-medium');
+    expect(screen.getByRole('button', { name: 's' })).toHaveClass('rounded-lg');
+    expect(screen.getByRole('button', { name: 'l' })).toHaveClass('rounded-lg');
   });
 
-  it('constrains icons and drops HeroUI’s minimum width', () => {
+  it('constrains icons and has no minimum width', () => {
     // Both are load-bearing: lucide icons render at 24px unless sized down, and
-    // HeroUI floors a medium button at `min-w-20` (80px), which is wider than the
-    // toolbar and table-row buttons in this app.
+    // toolbar and table-row buttons in this app are narrower than 80px.
     render(<Button>x</Button>);
     const button = screen.getByRole('button', { name: 'x' });
 
@@ -61,20 +56,31 @@ describe('Button component', () => {
     expect(button).not.toHaveClass('min-w-20');
   });
 
-  it('disables through HeroUI rather than the bare attribute', () => {
-    // HeroUI reads `isDisabled`, not `disabled`. Passing the native attribute
-    // straight through would disable the element but leave it styled as enabled.
+  it('disables with the native attribute and dims itself', () => {
     render(<Button disabled>d</Button>);
     const button = screen.getByRole('button', { name: 'd' });
 
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('data-disabled', 'true');
-    expect(button).toHaveClass('opacity-disabled');
+    expect(button).toHaveClass('disabled:opacity-50');
+  });
+
+  it('defaults to type="button" and renders a polymorphic `as` element without a native disabled', () => {
+    const { rerender } = render(<Button>x</Button>);
+    expect(screen.getByRole('button', { name: 'x' })).toHaveAttribute('type', 'button');
+
+    rerender(
+      <Button as="a" href="/x" disabled>
+        link
+      </Button>,
+    );
+    const link = screen.getByRole('link', { name: 'link' });
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).not.toHaveAttribute('type');
   });
 
   it('forwards an explicit submit type', () => {
-    // HeroUI defaults to type="button" where a bare <button> defaults to "submit",
-    // so the one form in the app that submits relies on this passing through.
+    // The default is type="button", so the one form in the app that submits relies
+    // on an explicit type passing through.
     render(<Button type="submit">go</Button>);
     expect(screen.getByRole('button', { name: 'go' })).toHaveAttribute('type', 'submit');
   });

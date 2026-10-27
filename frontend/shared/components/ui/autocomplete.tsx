@@ -1,26 +1,31 @@
 import * as React from "react";
-import { Autocomplete as HeroAutocomplete, AutocompleteItem as HeroAutocompleteItem } from "@heroui/react";
+import {
+  ComboBox as AriaComboBox,
+  Input as AriaInput,
+  ListBox as AriaListBox,
+  ListBoxItem as AriaListBoxItem,
+  Popover as AriaPopover,
+} from "react-aria-components";
 
 import { cn } from "@shared/lib/utils";
-import { FIELD_CHROME, NESTED_FIELD_CONTROL } from "@shared/components/ui/field-chrome";
+import { INPUT_CHROME } from "@shared/components/ui/field-chrome";
 
 /**
- * HeroUI's Autocomplete — a search field that filters a list as you type.
+ * React Aria Components' ComboBox — a search field that filters a list as you type.
  *
  * This replaces the `command.tsx` that wrapped cmdk. That file existed to build a
  * filtered picker out of parts (an input, a list, an empty state, groups, items) and
  * had to be composed inside a Popover with a separate trigger button to be useful. One
  * call site used it: the employee picker in the advances dialog.
  *
- * HeroUI ships the whole thing as one component — input, popover, listbox, filtering,
- * keyboard navigation and the empty state — so keeping the parts-based API would have
- * meant reimplementing HeroUI's filtering by hand next to the version HeroUI already
- * has. That is the duplication this migration is meant to remove, so the call site now
- * uses this instead and `command.tsx` is gone.
+ * React Aria ships the whole thing as one component — input, popover, listbox,
+ * filtering, keyboard navigation and the empty state — so keeping the parts-based API
+ * would have meant reimplementing its filtering by hand. `items` is taken as data
+ * rather than as children, so each option's `id` is assigned here, the same way
+ * `select.tsx` rebuilds its items.
  *
- * `items` is taken as data rather than as children. HeroUI's collection needs each
- * item's `key`, which only the element's creator can set, and passing data lets this
- * adapter do that — the same reason `select.tsx` rebuilds its items.
+ * The input carries the same field chrome as `input.tsx` directly (there is no
+ * wrapper), and opens its list on focus: the picker has no separate trigger button.
  */
 
 export interface AutocompleteOption {
@@ -46,34 +51,37 @@ export interface AutocompleteProps {
 }
 
 const Autocomplete = React.forwardRef<HTMLInputElement, AutocompleteProps>(
-  ({ items, onSelect, placeholder, emptyContent, className, ...props }, ref) => (
-    <HeroAutocomplete
-      ref={ref}
-      variant="bordered"
-      radius="md"
-      placeholder={placeholder}
-      // The list is rebuilt from `items` on every keystroke, so there is nothing to gain
-      // from HeroUI holding a selection — the caller acts on the pick and closes.
+  ({ items, onSelect, placeholder, emptyContent, className, autoFocus, "aria-label": ariaLabel }, ref) => (
+    <AriaComboBox
+      aria-label={ariaLabel}
+      autoFocus={autoFocus}
       allowsEmptyCollection
-      listboxProps={{ emptyContent }}
-      inputProps={{
-        classNames: {
-          inputWrapper: cn(FIELD_CHROME, className),
-          input: NESTED_FIELD_CONTROL,
-        },
-      }}
-      popoverProps={{ classNames: { content: "rounded-md border bg-popover p-1 text-popover-foreground" } }}
+      menuTrigger="focus"
+      className="w-full"
       onSelectionChange={(key) => {
         if (key !== null && key !== undefined) onSelect(String(key));
       }}
-      {...props}
     >
-      {items.map((item) => (
-        <HeroAutocompleteItem key={item.value} textValue={item.textValue} isDisabled={item.disabled}>
-          {item.label ?? item.value}
-        </HeroAutocompleteItem>
-      ))}
-    </HeroAutocomplete>
+      <AriaInput ref={ref} placeholder={placeholder} className={cn(INPUT_CHROME, className)} />
+      <AriaPopover offset={4} className="z-[70] min-w-[var(--trigger-width)] outline-none">
+        <AriaListBox
+          renderEmptyState={() => <div className="p-2 text-sm text-muted-foreground">{emptyContent}</div>}
+          className="max-h-72 overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-float outline-none"
+        >
+          {items.map((item) => (
+            <AriaListBoxItem
+              key={item.value}
+              id={item.value}
+              textValue={item.textValue ?? (typeof item.label === "string" ? item.label : item.value)}
+              isDisabled={item.disabled}
+              className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus:bg-accent data-[disabled]:opacity-50 pointer-coarse:min-h-11"
+            >
+              {item.label ?? item.value}
+            </AriaListBoxItem>
+          ))}
+        </AriaListBox>
+      </AriaPopover>
+    </AriaComboBox>
   ),
 );
 Autocomplete.displayName = "Autocomplete";

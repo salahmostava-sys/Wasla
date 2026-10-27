@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Autocomplete } from './autocomplete';
 
 describe('Autocomplete component', () => {
-  it('keeps the native search input transparent inside the shared field wrapper', () => {
+  it('is itself the field box, carrying the shared field chrome', () => {
     render(
       <Autocomplete
         aria-label="Employee"
@@ -13,11 +13,8 @@ describe('Autocomplete component', () => {
     );
 
     const input = screen.getByRole('combobox', { name: 'Employee' });
-    const wrapper = document.querySelector<HTMLElement>('[data-slot="input-wrapper"]');
 
-    expect(wrapper).not.toBeNull();
-    expect(wrapper?.className).toContain('border-[var(--ds-field-border)]');
-    expect(input.className).toContain('!bg-transparent');
-    expect(input.className).toContain('!border-0');
+    expect(input.className).toContain('border-[var(--ds-field-border)]');
+    expect(input.className).toContain('pointer-coarse:min-h-11');
   });
 });

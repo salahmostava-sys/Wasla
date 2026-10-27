@@ -19,7 +19,7 @@ describe('AlertWorkflowDialog', () => {
   it('locks the fields and keeps the dialog open while a save is pending', () => {
     const onClose = vi.fn();
     render(<AlertWorkflowDialog alert={alert} users={[]} saving onClose={onClose} onSave={vi.fn()} />);
-    expect(screen.getByLabelText('حالة الإجراء')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: /حالة الإجراء/ })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'المسؤول' })).toBeDisabled();
     expect(screen.getByLabelText('التكلفة المتوقعة (ر.س)')).toBeDisabled();
     expect(screen.getByLabelText('ملاحظة المتابعة')).toBeDisabled();

@@ -1,68 +1,35 @@
 import * as React from "react";
-import { Textarea as HeroTextarea, type TextAreaProps as HeroTextareaProps } from "@heroui/react";
+import { TextArea as AriaTextArea } from "react-aria-components";
 
 import { cn } from "@shared/lib/utils";
-import { NESTED_FIELD_CONTROL, TEXTAREA_CHROME } from "@shared/components/ui/field-chrome";
+import { TEXTAREA_NATIVE_CHROME } from "@shared/components/ui/field-chrome";
 
 /**
- * HeroUI's Textarea, wired the same way as `input.tsx` — see that file for why the
- * outer slots are `display: contents` and why `className` targets the field box
- * rather than the element inside it.
+ * React Aria Components' `TextArea` — a real `<textarea>` — carrying the same field
+ * chrome as `input.tsx` directly on the element (see that file for why there is no
+ * wrapper and why the focus ring is `focus-within:`).
  *
- * Two HeroUI behaviours are switched off so the existing call sites keep working:
- *
- *  - **Autosize.** HeroUI grows a textarea to fit its content between `minRows` and
- *    `maxRows`, and drives the height from JS — which means it ignores `rows`. Every
- *    call site here sets `rows` (2, 3, 4 and 6), so autosize would quietly collapse
- *    all of them to HeroUI's default 3-row minimum. `disableAutosize` hands height
- *    back to the `rows` attribute.
- *  - **`resize-none`.** HeroUI locks the resize handle because it owns the height;
- *    with autosize off there is nothing to protect, and two call sites explicitly
- *    ask for `resize-y`. Those pass it through `inputClassName`, since `resize` only
- *    means something on the `<textarea>` itself.
+ * Height comes from the `rows` attribute plus the chrome's 80px floor — there is no
+ * JS autosize, which HeroUI's version had to be told to switch off because it
+ * ignored `rows`. `resize-none` is the default; the two call sites that want
+ * `resize-y` pass it through `className` / `inputClassName`, either of which wins
+ * over the default via tailwind-merge.
  */
-
-export type TextareaProps = Omit<
-  HeroTextareaProps,
-  // `color` goes for the same reason as in input.tsx: the chrome is painted from
-  // design tokens, so HeroUI's colour variants are inert, and the name collides with
-  // the legacy `color` DOM attribute.
-  "isDisabled" | "isReadOnly" | "isRequired" | "classNames" | "color" | "size"
-> & {
+export type TextareaProps = Omit<React.ComponentPropsWithoutRef<"textarea">, "color"> & {
   disabled?: boolean;
-  /**
-   * HeroUI drops `rows` from its prop type because autosize normally owns the
-   * height. With `disableAutosize` set it is honoured again — and it does reach the
-   * `<textarea>`, since react-aria's `filterDOMProps` passes it through — so it is
-   * added back here for the five call sites that size themselves that way.
-   */
-  rows?: number;
-  /** Classes for the `<textarea>` element itself, for the cases that need it (`resize-*`). */
+  /** Alias of `className`, kept for call sites written against the old wrapper split. */
   inputClassName?: string;
 };
 
 const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, inputClassName, disabled, ...props }, ref) => (
-    <HeroTextarea
+  ({ className, inputClassName, disabled, required, ...props }, ref) => (
+    <AriaTextArea
       ref={ref}
+      disabled={disabled}
+      required={required}
       // Same rule as Input: `required` is announced, a caller's `aria-required` wins.
-      aria-required={props.required ? true : undefined}
-      variant="bordered"
-      disableAutosize
-      isDisabled={disabled}
-      classNames={{
-        base: "contents",
-        mainWrapper: "contents",
-        inputWrapper: cn(TEXTAREA_CHROME, className),
-        innerWrapper: "h-full",
-        // As with Input, only the wrapper paints the field. These important resets
-        // protect the nested native textarea from legacy/global element selectors.
-        input: cn(
-          NESTED_FIELD_CONTROL,
-          "resize-none text-sm placeholder:text-muted-foreground",
-          inputClassName,
-        ),
-      }}
+      aria-required={required ? true : undefined}
+      className={cn(TEXTAREA_NATIVE_CHROME, "resize-none", className, inputClassName)}
       {...props}
     />
   ),

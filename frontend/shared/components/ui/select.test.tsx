@@ -1,9 +1,9 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 
 describe('Select component', () => {
-  it('puts the design-system field chrome on HeroUI trigger rather than a nested control', () => {
+  it('puts the design-system field chrome on the trigger button itself', () => {
     render(
       <Select>
         <SelectTrigger>
@@ -15,9 +15,9 @@ describe('Select component', () => {
       </Select>,
     );
 
-    const trigger = document.querySelector<HTMLElement>('[data-slot="trigger"]');
+    const trigger = screen.getByRole('button', { name: /Choose/ });
 
-    expect(trigger).not.toBeNull();
+    expect(trigger).toHaveAttribute('data-ds-control', 'select');
     expect(trigger?.className).toContain('border-[var(--ds-field-border)]');
     expect(trigger?.className).toContain('bg-[var(--ds-field-bg)]');
   });

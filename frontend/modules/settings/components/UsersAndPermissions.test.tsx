@@ -144,7 +144,11 @@ describe('UsersAndPermissions', () => {
     const adminActionsButton = within(adminRow as HTMLTableRowElement).getByRole('button', { name: /إجراءات Admin User/i });
     fireEvent.click(adminActionsButton);
     expect(screen.queryByRole('menuitem', { name: /حذف/i })).toBeNull();
-    fireEvent.click(adminActionsButton);
+    // A React Aria menu opens on press and closes on Escape or an outside press (a
+    // bare second click on its trigger only re-opens it), and hides everything outside
+    // it from assistive tech while open — so close it before reaching the next row.
+    fireEvent.keyDown(await screen.findByRole('menu'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 
     const secondUserCell = await screen.findByText('Second User');
     const secondUserRow = secondUserCell.closest('tr');

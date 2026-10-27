@@ -1,30 +1,21 @@
 import * as React from "react";
-import { Alert as HeroAlert } from "@heroui/react";
 import { type VariantProps, cva } from "class-variance-authority";
 
 import { cn } from "@shared/lib/utils";
 
 /**
- * HeroUI's Alert under the `Alert / AlertTitle / AlertDescription` API.
+ * A plain `role="alert"` block under the `Alert / AlertTitle / AlertDescription`
+ * API — no component library, since an alert is pure presentation (React Aria
+ * Components has no alert primitive either).
  *
- * Like the tooltip, the two libraries disagree about shape rather than about
- * behaviour: every call site writes an icon, a title and a description as children,
- * while HeroUI takes `icon`, `title` and `description` as props and lays out its own
- * slots. `Alert` reads its children and sorts them into those three props — the
- * `AlertTitle` and `AlertDescription` markers name which is which, and anything left
- * over (in practice a lucide icon) becomes the icon.
- *
- * `variant="destructive"` maps to HeroUI's `danger` colour, which
- * tailwind.heroui.js points at the app's `--destructive`. The default variant becomes
- * HeroUI's neutral `default`.
- *
- * Sorting children this way also fixes something the class-based version did by hand:
- * it positioned the icon with `[&>svg]:absolute [&>svg]:left-4` and reserved room with
- * `[&>svg~*]:pl-7`, which is left-hard-coded and so put the icon on the wrong side in
- * Arabic. HeroUI's icon slot is a flex sibling and follows the writing direction.
+ * Every call site writes an icon, a title and a description as children. `Alert`
+ * sorts them into slots: the `AlertTitle` and `AlertDescription` markers name which
+ * is which, and anything left over (in practice a lucide icon) becomes the icon.
+ * The icon is a flex sibling, so it follows the writing direction — the class-based
+ * original hard-coded `left-4` and put it on the wrong side in Arabic.
  */
 
-const alertVariants = cva("w-full rounded-lg border p-4", {
+const alertVariants = cva("flex w-full items-start gap-3 rounded-lg border p-4", {
   variants: {
     variant: {
       default: "bg-background text-foreground",
@@ -48,11 +39,6 @@ export interface AlertProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, "title" | "color">,
     VariantProps<typeof alertVariants> {}
 
-const HERO_COLOR = {
-  default: "default",
-  destructive: "danger",
-} as const;
-
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(({ className, variant, children, ...props }, ref) => {
   let title: React.ReactNode;
   let description: React.ReactNode;
@@ -70,17 +56,13 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(({ className, variant
   });
 
   return (
-    <HeroAlert
-      ref={ref}
-      color={HERO_COLOR[variant ?? "default"]}
-      variant="bordered"
-      title={title}
-      description={description}
-      icon={icons.length > 0 ? icons[0] : undefined}
-      hideIcon={icons.length === 0}
-      classNames={{ base: cn(alertVariants({ variant }), className) }}
-      {...props}
-    />
+    <div ref={ref} role="alert" className={cn(alertVariants({ variant }), className)} {...props}>
+      {icons.length > 0 && <span className="mt-0.5 shrink-0">{icons[0]}</span>}
+      <div className="min-w-0 flex-1 space-y-1">
+        {title && <div className="font-medium leading-none tracking-tight">{title}</div>}
+        {description && <div className="text-sm [&_p]:leading-relaxed">{description}</div>}
+      </div>
+    </div>
   );
 });
 Alert.displayName = "Alert";

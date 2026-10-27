@@ -1,47 +1,43 @@
 import * as React from "react";
-import { Select as HeroSelect, SelectItem as HeroSelectItem } from "@heroui/react";
+import {
+  Button as AriaButton,
+  ListBox as AriaListBox,
+  ListBoxItem as AriaListBoxItem,
+  Popover as AriaPopover,
+  Select as AriaSelect,
+  SelectValue as AriaSelectValue,
+} from "react-aria-components";
+import { Check, ChevronDown } from "lucide-react";
 
 import { cn } from "@shared/lib/utils";
-import { TRIGGER_CHROME } from "@shared/components/ui/field-chrome";
+import { TRIGGER_NATIVE_CHROME } from "@shared/components/ui/field-chrome";
 
 /**
- * HeroUI's Select under the `Select / SelectTrigger / SelectValue / SelectContent /
- * SelectItem` API — 29 call sites, 158 selects between them.
+ * React Aria Components' Select under the `Select / SelectTrigger / SelectValue /
+ * SelectContent / SelectItem` API — 29 call sites, 158 selects between them.
  *
- * ── Why this one is an assembler rather than a pass-through ───────────────────
- * HeroUI's Select is a react-stately *collection*: it takes its options as its own
- * direct `SelectItem` children, keyed by `key`, and renders the trigger, the popover
- * and the listbox itself. The previous API described the same thing as a tree — a
- * trigger holding a value placeholder, beside a content box holding items keyed by
- * `value`.
- *
- * The two cannot be composed, because a collection will not look through a wrapper to
- * find its items. So `SelectTrigger`, `SelectValue`, `SelectContent` and `SelectItem`
- * are markers here: they carry props and children, render nothing themselves, and
- * `Select` reads the tree and rebuilds it as one HeroUI Select. `SelectItem`'s `value`
- * becomes the collection `key`, which `Select` has to assign — `key` can only be set by
- * whoever creates the element, never from inside the component itself.
+ * React Aria's Select is a tree of a trigger `Button`, a `Popover` and a `ListBox`
+ * of `ListBoxItem`s. The previous API described the same thing as a trigger holding
+ * a value placeholder, beside a content box holding items keyed by `value`, so
+ * `SelectTrigger`, `SelectValue`, `SelectContent` and `SelectItem` are markers here:
+ * they carry props and children, render nothing themselves, and `Select` reads the
+ * tree and assembles one React Aria Select from it. `SelectItem`'s `value` becomes
+ * the item `id`.
  *
  * Items are collected recursively, because call sites build them with `.map()`, `&&`
  * guards and fragments; a flat `Children.forEach` would miss anything nested.
  *
  * ── Styling ──────────────────────────────────────────────────────────────────
- * `SelectTrigger`'s `className` reaches HeroUI's `trigger` slot, which is the element it
- * used to be. As in `input.tsx`, the two boxes HeroUI wraps around that trigger are set
- * to `display: contents`, so the trigger is still the element taking part in the
- * caller's layout — otherwise the `w-20`, `w-[92px]`, `flex-1` and `mx-auto` that call
- * sites pass would land on a box that no longer drives anything.
- *
- * `min-h-0` matters for the same reason it does on the input: HeroUI floors its trigger
- * at `min-h-10`, and a third of these selects are `h-7` or `h-8`.
+ * The Select root is `display: contents`, so the trigger is the element taking part
+ * in the caller's layout — the `w-20`, `w-[92px]`, `flex-1` and `mx-auto` that call
+ * sites pass on `SelectTrigger` land on it. `min-h-0` matters because a third of
+ * these selects are `h-7` or `h-8`.
  */
 
 /**
- * The marker prop types are written out rather than extended from DOM props, and that
- * is deliberate. These props are forwarded onto HeroUI's Select, which is typed against
- * `HTMLSelectElement`; inheriting `<button>` or `<div>` attributes drags in ~280 handler
- * types keyed to the wrong element and every one of them collides. Listing what the call
- * sites actually pass keeps the boundary honest and the errors readable.
+ * The marker prop types are written out rather than extended from DOM props:
+ * listing what the call sites actually pass keeps the boundary honest and the
+ * errors readable.
  */
 export interface SelectItemProps {
   value: string;
@@ -53,14 +49,14 @@ export interface SelectItemProps {
   /**
    * Runs when this option is chosen.
    *
-   * A collection item cannot carry its own handler — selection is reported once, by the
-   * Select, as a set of keys. So `Select` looks the chosen item up and calls this. One
-   * call site needs it: picking a nationality saves it immediately.
+   * Selection is reported once, by the Select, as a key — so `Select` looks the chosen
+   * item up and calls this. One call site needs it: picking a nationality saves it
+   * immediately.
    */
   onSelect?: () => void;
 }
 
-/** Marker: `Select` rebuilds these as HeroUI collection items. */
+/** Marker: `Select` rebuilds these as React Aria list box items. */
 const SelectItem = (_props: SelectItemProps) => null;
 SelectItem.displayName = "SelectItem";
 
@@ -117,9 +113,8 @@ const collectItems = (node: React.ReactNode, into: SelectItemProps[] = []): Sele
 };
 
 /**
- * The plain text inside a node. HeroUI uses it for typeahead and warns when an item's
- * children are not a bare string — which they often are not here, since several selects
- * render their options as coloured chips.
+ * The plain text inside a node, for typeahead — options are often coloured chips
+ * rather than bare strings.
  */
 const textFromNode = (node: React.ReactNode): string => {
   if (typeof node === "string" || typeof node === "number") return String(node);
@@ -156,16 +151,15 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
     }
   });
 
-  const { className: triggerClassName, children: _triggerChildren, ...triggerRest } = trigger ?? {};
+  const { className: triggerClassName, children: _triggerChildren, id: triggerId, dir: triggerDir, ...triggerRest } = trigger ?? {};
   const items = collectItems(content?.children);
-  // HeroUI's trigger is a button: an external <label htmlFor> does not reach its
-  // accessible name, and HeroUI warns once per render. A trigger with an id is
-  // named by the label whose id is `${id}-label` (set by the shared Label).
+  // The trigger is a button: an external <label htmlFor> does not reach its accessible
+  // name. A trigger with an id is named by the label whose id is `${id}-label` (set by
+  // the shared Label).
   const labelledBy = triggerRest["aria-labelledby"]
-    ?? (!triggerRest["aria-label"] && triggerRest.id ? `${triggerRest.id}-label` : undefined);
+    ?? (!triggerRest["aria-label"] && triggerId ? `${triggerId}-label` : undefined);
   // Last resort for a trigger nobody named (no id, no aria-label): describe it by its
-  // placeholder or its current option. Without any name HeroUI logs an accessibility
-  // warning on every render — dozens per page on the salary table.
+  // placeholder or its current option, so it is never announced as an anonymous button.
   const selectedItem = items.find((item) => item.value === (value ?? defaultValue));
   const fallbackLabel = triggerRest["aria-label"] || labelledBy
     ? undefined
@@ -174,15 +168,15 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
       || undefined;
 
   return (
-    <HeroSelect
-      // A select with nothing chosen has to report no keys at all. Passing `[""]` makes
-      // react-stately treat the empty string as a real selection, and the placeholder
-      // stops showing — which is how most of these selects render their "all" state.
-      selectedKeys={value === undefined || value === "" ? [] : [value]}
-      defaultSelectedKeys={defaultValue === undefined ? undefined : [defaultValue]}
-      onSelectionChange={(keys) => {
-        const [key] = Array.from(keys as Set<React.Key>);
-        if (key === undefined) return;
+    <AriaSelect
+      className="contents"
+      // A select with nothing chosen reports no key at all — `""` would be a real
+      // selection and the placeholder would stop showing, which is how most of these
+      // selects render their "all" state.
+      selectedKey={value === undefined ? undefined : value === "" ? null : value}
+      defaultSelectedKey={defaultValue === undefined || defaultValue === "" ? undefined : defaultValue}
+      onSelectionChange={(key) => {
+        if (key === null || key === undefined) return;
         onValueChange?.(String(key));
         items.find((item) => item.value === String(key))?.onSelect?.();
       }}
@@ -190,43 +184,56 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
       isOpen={open}
       onOpenChange={onOpenChange}
       placeholder={placeholder}
-      // The popover is portalled to the document body, outside the tree that carries the
-      // app's `dir`, so the two selects that render Arabic option lists pass it explicitly.
-      popoverProps={content?.dir === undefined ? undefined : { dir: content.dir }}
-      // No floating label — the trigger showed the selected option and nothing else — and
-      // no clearing the selection by re-picking it, which HeroUI allows by default.
-      disallowEmptySelection
-      variant="bordered"
-      radius="md"
-      classNames={{
-        base: "contents",
-        mainWrapper: "contents",
-        trigger: cn(TRIGGER_CHROME, triggerClassName),
-        value: "text-start font-medium flex flex-row items-center gap-1.5 whitespace-nowrap",
-        innerWrapper: "flex flex-row items-center gap-1.5 w-full",
-        popoverContent: cn("min-w-[8rem] rounded-md border bg-popover p-1 text-popover-foreground", content?.className),
-      }}
-      {...triggerRest}
       aria-label={triggerRest["aria-label"] ?? fallbackLabel}
       aria-labelledby={labelledBy}
+      aria-describedby={triggerRest["aria-describedby"]}
     >
-      {items.map((item) => (
-        <HeroSelectItem
-          key={item.value}
-          textValue={item.textValue ?? textFromNode(item.children)}
-          isDisabled={item.disabled}
-          className={cn("flex flex-row items-center gap-2 text-start justify-start", item.className)}
-          classNames={{
-            base: "flex flex-row items-center gap-2 text-start justify-start cursor-pointer",
-            wrapper: "flex flex-row items-center gap-2 text-start justify-start w-full",
-            title: "flex flex-row items-center gap-2 text-start justify-start w-full",
-            selectedIcon: "shrink-0 ms-auto",
-          }}
+      <AriaButton
+        id={triggerId}
+        dir={triggerDir}
+        data-ds-control="select"
+        className={cn(TRIGGER_NATIVE_CHROME, triggerClassName)}
+      >
+        <AriaSelectValue className="flex min-w-0 flex-1 flex-row items-center gap-1.5 whitespace-nowrap text-start font-medium data-[placeholder]:font-normal data-[placeholder]:text-[hsl(var(--placeholder-foreground))]" />
+        <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      </AriaButton>
+      <AriaPopover
+        // The popover is portalled to the document body, outside the tree that carries
+        // the app's `dir`, so the selects that render Arabic option lists pass it.
+        dir={content?.dir}
+        offset={4}
+        className="z-[70] min-w-[var(--trigger-width)] outline-none"
+      >
+        <AriaListBox
+          className={cn(
+            "max-h-72 min-w-[8rem] overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-float outline-none",
+            content?.className,
+          )}
         >
-          {item.children}
-        </HeroSelectItem>
-      ))}
-    </HeroSelect>
+          {items.map((item) => (
+            <AriaListBoxItem
+              key={item.value}
+              id={item.value}
+              textValue={item.textValue ?? textFromNode(item.children)}
+              isDisabled={item.disabled}
+              className={cn(
+                "flex cursor-pointer flex-row items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none",
+                "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+                "disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11",
+                item.className,
+              )}
+            >
+              {({ isSelected }) => (
+                <>
+                  <span className="flex min-w-0 flex-1 flex-row items-center justify-start gap-2">{item.children}</span>
+                  {isSelected && <Check aria-hidden className="size-4 shrink-0 ms-auto" />}
+                </>
+              )}
+            </AriaListBoxItem>
+          ))}
+        </AriaListBox>
+      </AriaPopover>
+    </AriaSelect>
   );
 };
 

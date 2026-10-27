@@ -9,16 +9,19 @@ describe('Textarea component', () => {
     expect(textarea).toBeDefined();
   });
 
-  it('does not paint a second field surface on the nested textarea', () => {
+  it('is itself the field box, with an 80px floor and no resize handle by default', () => {
     render(<Textarea aria-label="Notes" />);
 
     const textarea = screen.getByRole('textbox', { name: 'Notes' });
-    const wrapper = document.querySelector<HTMLElement>('[data-slot="input-wrapper"]');
 
-    expect(wrapper).not.toBeNull();
-    expect(wrapper?.className).toContain('border-[var(--ds-field-border)]');
-    expect(textarea.className).toContain('!bg-transparent');
-    expect(textarea.className).toContain('!border-0');
-    expect(textarea.className).toContain('!min-h-0');
+    expect(textarea.className).toContain('border-[var(--ds-field-border)]');
+    expect(textarea.className).toContain('min-h-[80px]');
+    expect(textarea).toHaveClass('resize-none');
+  });
+
+  it('lets a caller opt back into resizing', () => {
+    render(<Textarea aria-label="Notes" inputClassName="resize-y" />);
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveClass('resize-y');
+    expect(screen.getByRole('textbox', { name: 'Notes' })).not.toHaveClass('resize-none');
   });
 });

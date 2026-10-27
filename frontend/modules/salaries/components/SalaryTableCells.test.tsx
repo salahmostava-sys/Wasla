@@ -11,7 +11,7 @@ describe('EditableCell', () => {
 
     fireEvent.doubleClick(display);
 
-    const inputWrapper = screen.getByRole('spinbutton').parentElement?.parentElement;
-    expect(inputWrapper).toHaveClass('h-7', 'w-16', 'box-border');
+    // The input is itself the field box, so the sizing classes are on it directly.
+    expect(screen.getByRole('spinbutton')).toHaveClass('h-7', 'w-16', 'box-border');
   });
 });

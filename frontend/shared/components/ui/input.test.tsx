@@ -15,17 +15,27 @@ describe('Input component', () => {
     expect(input).toBeDefined();
   });
 
-  it('keeps field chrome on the wrapper and the nested input transparent', () => {
+  it('is itself the field box: chrome and touch floor live on the input', () => {
     render(<Input aria-label="Search" />);
 
     const input = screen.getByRole('textbox', { name: 'Search' });
-    const wrapper = document.querySelector<HTMLElement>('[data-slot="input-wrapper"]');
 
-    expect(wrapper).not.toBeNull();
-    expect(wrapper?.className).toContain('!static');
-    expect(wrapper?.className).toContain('border-[var(--ds-field-border)]');
-    expect(input.className).toContain('!bg-transparent');
-    expect(input.className).toContain('!border-0');
-    expect(input.className).toContain('!min-h-0');
+    expect(input.className).toContain('border-[var(--ds-field-border)]');
+    expect(input.className).toContain('pointer-coarse:min-h-11');
+    expect(input.className).toContain('focus-within:ring-2');
+  });
+
+  it('lets a caller drop the ring and merge className with inputClassName', () => {
+    render(<Input aria-label="Plain" className="focus-within:ring-0 h-9" inputClassName="font-mono" />);
+
+    const input = screen.getByRole('textbox', { name: 'Plain' });
+    expect(input).toHaveClass('focus-within:ring-0', 'h-9', 'font-mono');
+    expect(input).not.toHaveClass('focus-within:ring-2');
+    expect(input).not.toHaveClass('h-[38px]');
+  });
+
+  it('announces a required field', () => {
+    render(<Input aria-label="Name" required />);
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAttribute('aria-required', 'true');
   });
 });

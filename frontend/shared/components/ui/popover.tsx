@@ -1,36 +1,37 @@
 import * as React from "react";
 import {
-  Popover as HeroPopover,
-  PopoverContent as HeroPopoverContent,
-  PopoverTrigger as HeroPopoverTrigger,
-  usePopoverContext,
-} from "@heroui/react";
+  Dialog as AriaDialog,
+  DialogTrigger as AriaDialogTrigger,
+  Popover as AriaPopover,
+  Pressable,
+} from "react-aria-components";
 
 import { cn } from "@shared/lib/utils";
 
 /**
- * HeroUI's Popover under the `Popover / PopoverTrigger / PopoverContent` API the
- * app's six call sites use. The three components line up almost one-to-one; what
- * needs translating is where the position is declared, and two defaults.
+ * React Aria Components' Popover under the `Popover / PopoverTrigger / PopoverContent`
+ * API the app's six call sites use. A React Aria popover is a `DialogTrigger` holding
+ * a trigger and a `Popover` that holds a `Dialog`; this adapter assembles that from
+ * the Radix-shaped tree.
  *
  * ── Position ─────────────────────────────────────────────────────────────────
- * The previous API declared position on the *content* (`side` + `align`, from
- * Radix). HeroUI declares it on the *root*, as a single `placement` string. Rather
- * than move the props at every call site, `Popover` reads them off its
- * `PopoverContent` child and composes the placement — see `readPlacement`. The
- * content is always a direct child, so there is nothing to search recursively.
+ * The previous API declared position on the *content* (`side` + `align`); React
+ * Aria declares it on the popover as one `placement` string. `Popover` reads
+ * `side` / `align` / `sideOffset` off its `PopoverContent` child and composes it.
  *
  * ── Modality ─────────────────────────────────────────────────────────────────
- * Radix popovers are non-modal by default; HeroUI's are modal and block page
- * scroll. Left alone, every filter popover in the tables would lock the page behind
- * it. `modal` therefore defaults to `false` here and drives both HeroUI flags.
+ * Radix popovers are non-modal by default and every filter popover in the tables
+ * relies on that: a modal one would lock the page behind it. `modal` therefore
+ * defaults to `false` and drives `isNonModal`.
+ *
+ * ── Trigger ──────────────────────────────────────────────────────────────────
+ * The app's `Button` is a plain `<button>`, which React Aria cannot hand press
+ * handlers to on its own, so the trigger is wrapped in `Pressable`.
  *
  * ── Trigger width ────────────────────────────────────────────────────────────
  * `--popover-trigger-width` replaces Radix's `--radix-popover-trigger-width`, which
- * one call site uses to size a picker panel to its button. HeroUI has no equivalent,
- * so the content measures the trigger itself — it can reach it through
- * `usePopoverContext().triggerRef`, and a `ResizeObserver` keeps the value current
- * if the trigger reflows while the panel is open.
+ * one call site uses to size a picker panel to its button. React Aria exposes the
+ * same measurement as `--trigger-width`, which is forwarded under the old name.
  */
 
 type Align = "start" | "center" | "end";
@@ -40,7 +41,14 @@ type Side = "top" | "right" | "bottom" | "left";
 const DEFAULT_SIDE: Side = "bottom";
 const DEFAULT_ALIGN: Align = "center";
 
-const placementFor = (side: Side, align: Align) => (align === "center" ? side : (`${side}-${align}` as const));
+type AriaPlacement = NonNullable<React.ComponentProps<typeof AriaPopover>["placement"]>;
+
+/** React Aria spells off-centre placements `top start` / `left top`, not `top-start`. */
+const placementFor = (side: Side, align: Align): AriaPlacement => {
+  if (align === "center") return side;
+  if (side === "top" || side === "bottom") return `${side} ${align}`;
+  return `${side} ${align === "start" ? "top" : "bottom"}`;
+};
 
 export interface PopoverContentProps extends React.ComponentPropsWithoutRef<"div"> {
   side?: Side;
@@ -57,109 +65,57 @@ export interface PopoverProps {
   children?: React.ReactNode;
 }
 
-/**
- * Lifts the position props from the `PopoverContent` child up to the root, where
- * HeroUI wants them. Returns the defaults when there is no content child yet —
- * which is the normal state while the popover is closed.
- */
-const readPlacement = (children: React.ReactNode) => {
-  let side: Side = DEFAULT_SIDE;
-  let align: Align = DEFAULT_ALIGN;
-  let offset: number | undefined;
-
-  React.Children.forEach(children, (child) => {
-    if (!React.isValidElement<PopoverContentProps>(child) || child.type !== PopoverContent) return;
-    side = child.props.side ?? side;
-    align = child.props.align ?? align;
-    offset = child.props.sideOffset ?? offset;
-  });
-
-  return { placement: placementFor(side, align), offset };
-};
-
-const Popover = ({ open, defaultOpen, onOpenChange, modal = false, children }: PopoverProps) => {
-  const { placement, offset } = readPlacement(children);
-
-  return (
-    <HeroPopover
-      isOpen={open}
-      defaultOpen={defaultOpen}
-      onOpenChange={onOpenChange}
-      placement={placement}
-      offset={offset}
-      isNonModal={!modal}
-      shouldBlockScroll={modal}
-      // HeroUI shrinks the trigger slightly while the panel is open. The triggers here
-      // are table headers and inline cell editors, where a scale animation reads as
-      // the layout twitching.
-      triggerScaleOnOpen={false}
-    >
-      {/* HeroUI types this slot as an array (it expects a trigger plus content), so a
-          single ReactNode does not satisfy it even when two children were passed. */}
-      {React.Children.toArray(children)}
-    </HeroPopover>
-  );
-};
-
-/**
- * `asChild` is accepted and ignored: HeroUI's trigger always clones its single child
- * rather than rendering a wrapper, which is what `asChild` asked Radix to do. Keeping
- * the prop means the call sites did not have to change; dropping it from the type
- * would have been a lie in the other direction, since the behaviour it requested is
- * now unconditional.
- */
+/** Marker: `Popover` reads the trigger element off this. */
 export interface PopoverTriggerProps {
+  /** Accepted and ignored: the trigger element is always used directly, which is what `asChild` asked Radix for. */
   asChild?: boolean;
   children: React.ReactElement;
 }
 
-const PopoverTrigger = ({ children }: PopoverTriggerProps) => <HeroPopoverTrigger>{children}</HeroPopoverTrigger>;
+const PopoverTrigger = (_props: PopoverTriggerProps) => null;
+PopoverTrigger.displayName = "PopoverTrigger";
 
-/** Tracks the trigger's rendered width so content can size itself to match. */
-const useTriggerWidth = () => {
-  const { triggerRef } = usePopoverContext();
-  const [width, setWidth] = React.useState<number>();
-
-  React.useLayoutEffect(() => {
-    const node = triggerRef?.current;
-    if (!node) return;
-
-    const measure = () => setWidth(node.offsetWidth);
-    measure();
-
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [triggerRef]);
-
-  return width;
-};
-
-/**
- * HeroUI builds `PopoverContent` with its own polymorphic `forwardRef`, whose public
- * prop type omits `ref`. Retyped once here as what it renders as: a div that takes one.
- */
-const ContentSlot = HeroPopoverContent as unknown as React.ForwardRefExoticComponent<
-  React.ComponentPropsWithoutRef<"div"> & React.RefAttributes<HTMLDivElement>
->;
-
-const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
-  ({ className, style, side: _side, align: _align, sideOffset: _sideOffset, ...props }, ref) => {
-    const triggerWidth = useTriggerWidth();
-
-    return (
-      <ContentSlot
-        ref={ref}
-        className={cn("w-72 rounded-md border bg-popover p-4 text-popover-foreground", className)}
-        style={{
-          ...style,
-          ...(triggerWidth === undefined ? {} : { "--popover-trigger-width": `${triggerWidth}px` }),
-        }}
-        {...props}
-      />
-    );
-  },
-);
+/** Marker: `Popover` reads these props rather than rendering them. */
+const PopoverContent = (_props: PopoverContentProps) => null;
 PopoverContent.displayName = "PopoverContent";
+
+const Popover = ({ open, defaultOpen, onOpenChange, modal = false, children }: PopoverProps) => {
+  let trigger: React.ReactElement | undefined;
+  let content: PopoverContentProps | undefined;
+
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return;
+    if (child.type === PopoverTrigger) trigger = (child.props as PopoverTriggerProps).children;
+    if (child.type === PopoverContent) content = child.props as PopoverContentProps;
+  });
+
+  if (!trigger) return null;
+  const { className, side, align, sideOffset, children: body, ...rest } = content ?? {};
+  const triggerProps = trigger.props as { "aria-label"?: string; title?: string };
+  const triggerLabel = triggerProps["aria-label"] ?? triggerProps.title;
+
+  return (
+    <AriaDialogTrigger isOpen={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+      <Pressable>{trigger as React.ReactElement<React.DOMAttributes<HTMLElement>, string>}</Pressable>
+      <AriaPopover
+        placement={placementFor(side ?? DEFAULT_SIDE, align ?? DEFAULT_ALIGN)}
+        offset={sideOffset}
+        isNonModal={!modal}
+        className="z-50 outline-none"
+        style={{ "--popover-trigger-width": "var(--trigger-width)" } as React.CSSProperties}
+      >
+        <AriaDialog
+          // React Aria warns about an unnamed dialog; the trigger's own label is the
+          // nearest honest name for what it opens.
+          aria-label={rest["aria-label"] ?? triggerLabel}
+          {...(rest as Omit<typeof rest, "role">)}
+          className={cn("w-72 rounded-md border bg-popover p-4 text-popover-foreground shadow-float outline-none", className)}
+        >
+          {body}
+        </AriaDialog>
+      </AriaPopover>
+    </AriaDialogTrigger>
+  );
+};
 
 export { Popover, PopoverTrigger, PopoverContent };

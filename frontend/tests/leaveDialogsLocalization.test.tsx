@@ -64,7 +64,7 @@ async function chooseEmployeeAndType(language: 'ar' | 'en') {
   fireEvent.focus(representative);
   fireEvent.change(representative, { target: { value: 'Sam' } });
   fireEvent.click(await screen.findByRole('option', { name: 'Sam Rider' }));
-  const type = screen.getByRole('button', { name: language === 'en' ? 'Leave type' : 'نوع الإجازة' });
+  const type = screen.getByRole('button', { name: new RegExp(language === 'en' ? 'Leave type' : 'نوع الإجازة') });
   fireEvent.click(type);
   fireEvent.click(await screen.findByRole('option', { name: language === 'en' ? 'Annual leave' : 'إجازة سنوية' }));
   await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());

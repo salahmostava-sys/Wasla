@@ -12,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from '@shared/components/ui/alert
 import { Badge } from '@shared/components/ui/badge';
 import { Button } from '@shared/components/ui/button';
 import { Checkbox } from '@shared/components/ui/checkbox';
+import { Label } from '@shared/components/ui/label';
 import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { Textarea } from '@shared/components/ui/textarea';
 import { toast } from '@shared/components/ui/sonner';
@@ -268,14 +269,20 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
               </Alert>
             )}
 
-            <Textarea
-              label={tl('ملاحظة الإدارة (تُرسل مع هذا الإشعار فقط)')}
-              placeholder={tl('مثال: يرجى سداد المخالفات قبل نهاية الشهر أو سيتم خصمها من الراتب.')}
-              value={adminNote}
-              onChange={(event) => setAdminNote(event.target.value.slice(0, ADMIN_NOTE_MAX))}
-              rows={2}
-              description={tl('{{adminNoteCount}} / {{ADMIN_NOTE_MAX}} — ملاحظة كل مخالفة تُرسل تلقائياً مع تفاصيلها.', { adminNoteCount: adminNote.length, ADMIN_NOTE_MAX })}
-            />
+            <div className="space-y-1.5">
+              <Label htmlFor="unpaid-violations-admin-note">{tl('ملاحظة الإدارة (تُرسل مع هذا الإشعار فقط)')}</Label>
+              <Textarea
+                id="unpaid-violations-admin-note"
+                aria-describedby="unpaid-violations-admin-note-hint"
+                placeholder={tl('مثال: يرجى سداد المخالفات قبل نهاية الشهر أو سيتم خصمها من الراتب.')}
+                value={adminNote}
+                onChange={(event) => setAdminNote(event.target.value.slice(0, ADMIN_NOTE_MAX))}
+                rows={2}
+              />
+              <p id="unpaid-violations-admin-note-hint" className="text-xs text-muted-foreground">
+                {tl('{{adminNoteCount}} / {{ADMIN_NOTE_MAX}} — ملاحظة كل مخالفة تُرسل تلقائياً مع تفاصيلها.', { adminNoteCount: adminNote.length, ADMIN_NOTE_MAX })}
+              </p>
+            </div>
 
             <div className="flex items-center justify-between border-b pb-2 px-1 text-xs">
               <label className="flex items-center gap-2 font-medium cursor-pointer">

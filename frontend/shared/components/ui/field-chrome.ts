@@ -62,6 +62,37 @@ const TOUCH_FLOOR = "pointer-coarse:min-h-11";
 /** Single-line text field: `Input`, and the input inside `Autocomplete`. */
 export const FIELD_CHROME = `h-[38px] min-h-0 ${TOUCH_FLOOR} rounded-lg ${WRAPPING}`;
 
+/**
+ * A text field that IS the `<input>` (React Aria Components renders no wrapper): the
+ * same box as `FIELD_CHROME`, expressed on the element itself with native variants.
+ * `focus-within:` (not `focus:`) so a caller's `focus-within:ring-0` still overrides it.
+ */
+const NATIVE_FIELD = [
+  "w-full border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 text-foreground shadow-none outline-none",
+  "placeholder:text-[hsl(var(--placeholder-foreground))] transition-[background-color,border-color,color,box-shadow] duration-200",
+  "focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary",
+  "disabled:cursor-not-allowed disabled:opacity-50",
+].join(" ");
+
+/** Single-line field that is itself the input: `Input`. */
+export const INPUT_CHROME = `h-[38px] min-h-0 ${TOUCH_FLOOR} rounded-lg text-base md:text-sm ${NATIVE_FIELD}`;
+
+/** Multi-line field that is itself the textarea: `Textarea`. */
+export const TEXTAREA_NATIVE_CHROME = `min-h-[80px] rounded-md text-base md:text-sm ${NATIVE_FIELD}`;
+
+/**
+ * The trigger of a `Select`: a React Aria `Button`, so the box IS the focusable
+ * element and reacts to its own `focus-visible` / `aria-expanded`. Width is `w-full`
+ * until a call site says otherwise (`w-20`, `w-[92px]`, `flex-1`).
+ */
+export const TRIGGER_NATIVE_CHROME = [
+  `flex h-[38px] min-h-0 ${TOUCH_FLOOR} w-full items-center justify-between gap-2 rounded-lg text-sm text-foreground`,
+  "border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 shadow-none outline-none",
+  "transition-[background-color,border-color,color,box-shadow] duration-200",
+  "focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary aria-expanded:border-primary",
+  "disabled:cursor-not-allowed disabled:opacity-50",
+].join(" ");
+
 /** Multi-line field: `Textarea`. Grows from a floor rather than sitting at a fixed height. */
 export const TEXTAREA_CHROME = `min-h-[80px] rounded-md ${WRAPPING}`;
 
