@@ -148,6 +148,9 @@ describe('AuthContext', () => {
     queryClient.setQueryData(['private-fixture'], 'private data');
     vi.mocked(authService.fetchIsActive).mockResolvedValue(active);
     const calls = vi.mocked(authService.fetchIsActive).mock.calls.length;
+    // The subscription is registered by an effect that runs after the user renders, so
+    // under load it can lag the `user-id` assertion above.
+    await waitFor(() => expect(authService.subscribeToProfileActiveChanges).toHaveBeenCalled());
     const subscription = vi.mocked(authService.subscribeToProfileActiveChanges).mock.calls.at(-1);
     if (!subscription) throw new Error('Expected a profile activity subscription');
     const listener = subscription[1];
