@@ -201,7 +201,7 @@ export const StepsIndicator = React.forwardRef<HTMLDivElement, StepsIndicatorPro
             "border-primary bg-primary text-primary-foreground",
           // Current state: active ring, prominent number
           isCurrent &&
-            "border-primary bg-background text-primary ring-4 ring-primary/20 dark:ring-primary/30 font-black scale-105",
+            "border-primary bg-background text-primary ring-4 ring-primary/20 dark:ring-primary/30 font-semibold scale-105",
           // Upcoming state: muted gray circle and text
           !isCompleted &&
             !isCurrent &&

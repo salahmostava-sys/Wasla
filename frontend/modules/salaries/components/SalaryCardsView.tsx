@@ -124,7 +124,7 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                 )}
                 <div className="flex items-center justify-between bg-success/10 rounded-lg px-3 py-2 mt-auto">
                   <span className="text-xs text-muted-foreground">{tl('الصافي')}</span>
-                  <span className="text-base font-black text-success">{formatCurrency(c.netSalary)}</span>
+                  <span className="text-base font-semibold text-success">{formatCurrency(c.netSalary)}</span>
                 </div>
                 <div className="flex gap-2">
                   <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />

@@ -233,7 +233,7 @@ export function TreasuryTab() {
               {getAccountIcon(b.type)}
               <span className="text-sm font-semibold truncate">{b.name}</span>
             </div>
-            <span className={`text-xl font-black ${b.current_balance < 0 ? 'text-destructive' : 'text-foreground'}`}>
+            <span className={`text-xl font-semibold ${b.current_balance < 0 ? 'text-destructive' : 'text-foreground'}`}>
               {formatCurrency(b.current_balance)}
             </span>
             <div className="flex justify-between mt-2 text-xs text-muted-foreground border-t border-border/50 pt-2">
@@ -254,7 +254,7 @@ export function TreasuryTab() {
             {appRevenues.map(ar => (
               <div key={ar.id} className="bg-background shadow-sm border border-border rounded-lg px-3 py-2 flex items-center gap-3">
                 <span className="text-xs font-medium text-muted-foreground">{ar.name}</span>
-                <span className="text-sm font-black text-success">{formatCurrency(ar.amount)}</span>
+                <span className="text-sm font-semibold text-success">{formatCurrency(ar.amount)}</span>
               </div>
             ))}
           </div>

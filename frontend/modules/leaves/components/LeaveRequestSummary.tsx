@@ -254,7 +254,7 @@ function LeaveAvailableBalance({ balance }: Readonly<{ balance: LeaveBalance | u
     <div className="flex items-center justify-between text-xs pt-1">
       <span className="text-muted-foreground">{t('leaveAvailableNow')}</span>
       <span
-        className={`font-black font-mono ${balance && balance.available_days > 0 ? 'text-success' : 'text-destructive'}`}
+        className={`font-semibold font-mono ${balance && balance.available_days > 0 ? 'text-success' : 'text-destructive'}`}
       >
         {balance ? balance.available_days.toFixed(2) : '0.00'} {t('leaveDayUnit')}{' '}
       </span>

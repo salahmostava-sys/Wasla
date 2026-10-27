@@ -21,7 +21,7 @@ const NotFound = () => {
       dir={isRTL ? 'rtl' : 'ltr'}
     >
       <div className="text-center max-w-md space-y-4">
-        <h1 className="text-4xl font-black text-foreground">404</h1>
+        <h1 className="text-4xl font-semibold text-foreground">404</h1>
         <p className="text-lg text-muted-foreground">
           {t('pageNotFound')}
         </p>

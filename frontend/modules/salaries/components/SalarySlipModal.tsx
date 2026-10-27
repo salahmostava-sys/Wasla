@@ -186,7 +186,7 @@ export function SalaryDetailDialog(props: Readonly<SalaryDetailDialogProps>) {
 
           <div className="flex justify-between items-center py-3.5 bg-primary text-primary-foreground rounded-xl px-5">
             <span className="font-bold text-sm">{tl('صافي الراتب')}</span>
-            <span className="text-xl font-black font-mono tabular-nums">{formatCurrency(c.netSalary)}</span>
+            <span className="text-xl font-semibold font-mono tabular-nums">{formatCurrency(c.netSalary)}</span>
           </div>
 
           <div className="flex gap-2 justify-end pt-1">

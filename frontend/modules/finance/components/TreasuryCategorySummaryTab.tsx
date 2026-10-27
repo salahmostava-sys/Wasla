@@ -41,7 +41,7 @@ function KpiTile({
         <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${classes.iconBg}`}>{icon}</div>
         <span className="text-xs text-muted-foreground">{label}</span>
       </div>
-      <p className={`text-xl font-black tabular-nums ${classes.text}`}>{value}</p>
+      <p className={`text-xl font-semibold tabular-nums ${classes.text}`}>{value}</p>
       <p className="text-xs text-muted-foreground mt-0.5">{footer}</p>
     </div>
   );

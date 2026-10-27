@@ -176,7 +176,7 @@ export function FuelMetricTable({ metric, employees, dailyRows, year, month, sea
                 </td>
               );
             })}
-            <td className="ta-td text-center font-mono font-extrabold bg-primary/20 text-primary">
+            <td className="ta-td text-center font-mono font-semibold bg-primary/20 text-primary">
               {formatFuelNumber(grandTotal)}
             </td>
           </tr>

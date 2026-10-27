@@ -141,7 +141,7 @@ function AppEmployeeRow({
       <td className="ta-td">
         <span className={`${statusClass} text-xs`}>{statusLabel}</span>
       </td>
-      <td className="ta-td font-black" style={{ color: brandColor }}>
+      <td className="ta-td font-semibold" style={{ color: brandColor }}>
         {employee.monthOrders.toLocaleString('en-US')}
       </td>
       <td className="ta-td tabular-nums text-muted-foreground">

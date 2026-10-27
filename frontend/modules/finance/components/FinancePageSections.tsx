@@ -45,7 +45,7 @@ export function FinanceMonthlySummary({
         </div>
         <div>
           <p className="text-xs text-muted-foreground">{tr('pageUiRevenue')}</p>
-          <p className="text-2xl font-black text-foreground">
+          <p className="text-2xl font-semibold text-foreground">
             {formatCurrency(revenue, tr('pageUiSar'))}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -62,7 +62,7 @@ export function FinanceMonthlySummary({
         </div>
         <div>
           <p className="text-xs text-muted-foreground">{tr('pageUiExpenses')}</p>
-          <p className="text-2xl font-black text-foreground">
+          <p className="text-2xl font-semibold text-foreground">
             {formatCurrency(expenses, tr('pageUiSar'))}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -124,7 +124,7 @@ export function FinanceBalanceCard({ balance }: Readonly<{ balance: number }>) {
       </div>
       <div>
         <p className="text-xs text-muted-foreground">{tr('pageUiCurrentBalance')}</p>
-        <p className="text-2xl font-black text-foreground">
+        <p className="text-2xl font-semibold text-foreground">
           {appearance.prefix}
           {formatCurrency(balance, tr('pageUiSar'))}
         </p>

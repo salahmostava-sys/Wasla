@@ -159,13 +159,13 @@ export const AppCard = ({
         <div className="mt-3 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <span style={{ color: ink }}>{t('workingRiders')}</span>
-            <span className="font-black text-[15px]" style={{ color: ink }}>
+            <span className="font-semibold text-[15px]" style={{ color: ink }}>
               {app.employeeCount.toLocaleString('en-US')}
             </span>
           </div>
           <div className="flex items-center justify-between text-xs">
             <span style={{ color: ink }}>{t('totalOrders')}</span>
-            <span className="font-black text-[15px]" style={{ color: ink }}>
+            <span className="font-semibold text-[15px]" style={{ color: ink }}>
               {app.ordersCount.toLocaleString('en-US')}
             </span>
           </div>

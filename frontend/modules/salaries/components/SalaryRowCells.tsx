@@ -242,7 +242,7 @@ export const SalaryRowCells = memo(function SalaryRowCells({
       {isVisible(SALARY_COLUMN_IDS.totalDeductions) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass} font-bold text-foreground border-e border-border/20`}>
         {c.totalDeductions > 0 ? c.totalDeductions.toLocaleString('en-US') : <span className="text-muted-foreground/30">—</span>}
       </td>}
-      {isVisible(SALARY_COLUMN_IDS.netSalary) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} font-black text-foreground text-base ${c.netSalary < 0 ? 'text-destructive' : ''}`}>{c.netSalary.toLocaleString('en-US')}</td>}
+      {isVisible(SALARY_COLUMN_IDS.netSalary) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} font-semibold text-foreground text-base ${c.netSalary < 0 ? 'text-destructive' : ''}`}>{c.netSalary.toLocaleString('en-US')}</td>}
       {isVisible(SALARY_COLUMN_IDS.transfer) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={tdClass}>
         <EditableCell value={r.transfer} onChange={v => updateRow(r.id, { transfer: Math.max(0, Math.min(v, Math.max(0, c.netSalary))) })} />
       </td>}

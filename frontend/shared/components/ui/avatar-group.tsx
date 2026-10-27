@@ -130,7 +130,7 @@ export const AvatarGroupCount = React.forwardRef<HTMLDivElement, AvatarGroupCoun
         ref={ref}
         aria-label={`${count} more members`}
         className={cn(
-          "relative inline-flex shrink-0 items-center justify-center rounded-full font-extrabold select-none transition-transform duration-150",
+          "relative inline-flex shrink-0 items-center justify-center rounded-full font-semibold select-none transition-transform duration-150",
           "bg-muted text-muted-foreground dark:bg-muted/80 dark:text-foreground",
           "ring-2",
           ringColorClass,

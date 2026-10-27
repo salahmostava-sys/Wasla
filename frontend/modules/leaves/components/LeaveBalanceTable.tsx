@@ -191,7 +191,7 @@ function buildColumns(
       numeric: true,
       render: (row) => (
         <span
-          className={`font-mono text-xs font-black ${row.available_days <= 0 ? 'text-destructive ' : 'text-success '}`}
+          className={`font-mono text-xs font-semibold ${row.available_days <= 0 ? 'text-destructive ' : 'text-success '}`}
         >
           {formatDays(row.available_days)} {t('leaveDayUnit')} </span>
       ),
