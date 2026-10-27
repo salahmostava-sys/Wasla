@@ -1,7 +1,7 @@
 {
   "immutableThrough": "20261019120200",
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261021-postdeploy.json",
+  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261027-predeploy.json",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
   "baselineSqlFiles": [
@@ -170,6 +170,237 @@
         }
       ],
       "reason": "Exact schema/security transition approved by the human project operator on 2026-10-05 in Codex (user: اعتمد الترحيلات), after review of HIGH classification, verified backup restore, batch and 180-entry historical baseline. Authorization applies only to these fingerprints and this migration batch."
+    },
+    {
+      "classification": "APPROVED_PENDING_MIGRATION_CONFLICT",
+      "projectRef": "plxpehtkabmfkdlgjyin",
+      "immutableThrough": "20261019120200",
+      "section": "routines",
+      "id": "private|private.assign_platform_account(uuid,uuid,date,text,uuid)",
+      "kind": "field",
+      "field": "routine_body",
+      "historicalBoundaryFingerprint": "a7331e5afb1abc6ab5af1ffdd3b463adf7f69be3b2b4d5d9c22496a033cb1fd5",
+      "actualBeforeFingerprint": "c5039b13392ab0be5ea0d355122fad7fda498036c13a4518e321dacc6eedc15c",
+      "futureAfterFingerprint": "52dcb14dd97a5cc17ed3af644dc0d5c8eb0616b48f487a4230eb10646793b521",
+      "targetMigration": "20261027120000_permission_matrix_rls_gates.sql",
+      "targetMigrationContentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206",
+      "batchDigest": "db72167dc86c03932e41867b0789effcf8a879120672796b7193dcfabd6c8692",
+      "batchFiles": [
+        {
+          "version": "20261021131717",
+          "filename": "20261021131717_review_followup_delegate_downgrade_svg_allowlist.sql",
+          "contentDigest": "dfea09ab83894b40b267b5789a8e20759b8cf306817b5984b253e11cfde60b89"
+        },
+        {
+          "version": "20261023010000",
+          "filename": "20261023010000_schedule_monthly_leave_accrual.sql",
+          "contentDigest": "86546b2e322fd13f156114768b76ef3e639459a59ec902fd8adbc7faf736dd8c"
+        },
+        {
+          "version": "20261027120000",
+          "filename": "20261027120000_permission_matrix_rls_gates.sql",
+          "contentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206"
+        }
+      ],
+      "reason": "Exact Production transition approved by the human project operator on 2026-10-27 in Claude Code (user: \"اعتمد الدفعة: 20261021131717 و20261023010000 و20261027120000، بالتعارضات السبعة والـ baseline الجديد والنسخة الاحتياطية دي\"), after review of the HIGH classification, the seven conflict transitions, the storage.buckets backup restore (6 rows) and the replacement historical baseline. Authorization applies only to these fingerprints and this migration batch."
+    },
+    {
+      "classification": "APPROVED_PENDING_MIGRATION_CONFLICT",
+      "projectRef": "plxpehtkabmfkdlgjyin",
+      "immutableThrough": "20261019120200",
+      "section": "routines",
+      "id": "private|private.performance_dashboard_rpc_linter_impl(text,date)",
+      "kind": "field",
+      "field": "routine_body",
+      "historicalBoundaryFingerprint": "b41c644900b14fb5100443c8fd9e981de4ce60563feed507d23e50779e137e00",
+      "actualBeforeFingerprint": "a356f0a20b78a602d4a3188b244c0aeaa96bb402cc04286855c5649642bb0b1c",
+      "futureAfterFingerprint": "381676ebe894fc35755b81222f89f24ac26373a6758bda2f4f5c8e54241a4ec8",
+      "targetMigration": "20261027120000_permission_matrix_rls_gates.sql",
+      "targetMigrationContentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206",
+      "batchDigest": "db72167dc86c03932e41867b0789effcf8a879120672796b7193dcfabd6c8692",
+      "batchFiles": [
+        {
+          "version": "20261021131717",
+          "filename": "20261021131717_review_followup_delegate_downgrade_svg_allowlist.sql",
+          "contentDigest": "dfea09ab83894b40b267b5789a8e20759b8cf306817b5984b253e11cfde60b89"
+        },
+        {
+          "version": "20261023010000",
+          "filename": "20261023010000_schedule_monthly_leave_accrual.sql",
+          "contentDigest": "86546b2e322fd13f156114768b76ef3e639459a59ec902fd8adbc7faf736dd8c"
+        },
+        {
+          "version": "20261027120000",
+          "filename": "20261027120000_permission_matrix_rls_gates.sql",
+          "contentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206"
+        }
+      ],
+      "reason": "Exact Production transition approved by the human project operator on 2026-10-27 in Claude Code (user: \"اعتمد الدفعة: 20261021131717 و20261023010000 و20261027120000، بالتعارضات السبعة والـ baseline الجديد والنسخة الاحتياطية دي\"), after review of the HIGH classification, the seven conflict transitions, the storage.buckets backup restore (6 rows) and the replacement historical baseline. Authorization applies only to these fingerprints and this migration batch."
+    },
+    {
+      "classification": "APPROVED_PENDING_MIGRATION_CONFLICT",
+      "projectRef": "plxpehtkabmfkdlgjyin",
+      "immutableThrough": "20261019120200",
+      "section": "routines",
+      "id": "private|private.replace_daily_orders_month_rpc(text,jsonb,text,text,uuid)",
+      "kind": "field",
+      "field": "routine_body",
+      "historicalBoundaryFingerprint": "f84d705ae2581f91f92c6a42fa047b26eddd218ad79349e86a1fe2851789f287",
+      "actualBeforeFingerprint": "0ac048d8be6ce872f545b03e5c3234293de0e7c03858d7128f4dce61b75f10d6",
+      "futureAfterFingerprint": "b77039497ac4567db94527c76d6eb9931d57ac22defc1a9d6907143b06afb449",
+      "targetMigration": "20261027120000_permission_matrix_rls_gates.sql",
+      "targetMigrationContentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206",
+      "batchDigest": "db72167dc86c03932e41867b0789effcf8a879120672796b7193dcfabd6c8692",
+      "batchFiles": [
+        {
+          "version": "20261021131717",
+          "filename": "20261021131717_review_followup_delegate_downgrade_svg_allowlist.sql",
+          "contentDigest": "dfea09ab83894b40b267b5789a8e20759b8cf306817b5984b253e11cfde60b89"
+        },
+        {
+          "version": "20261023010000",
+          "filename": "20261023010000_schedule_monthly_leave_accrual.sql",
+          "contentDigest": "86546b2e322fd13f156114768b76ef3e639459a59ec902fd8adbc7faf736dd8c"
+        },
+        {
+          "version": "20261027120000",
+          "filename": "20261027120000_permission_matrix_rls_gates.sql",
+          "contentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206"
+        }
+      ],
+      "reason": "Exact Production transition approved by the human project operator on 2026-10-27 in Claude Code (user: \"اعتمد الدفعة: 20261021131717 و20261023010000 و20261027120000، بالتعارضات السبعة والـ baseline الجديد والنسخة الاحتياطية دي\"), after review of the HIGH classification, the seven conflict transitions, the storage.buckets backup restore (6 rows) and the replacement historical baseline. Authorization applies only to these fingerprints and this migration batch."
+    },
+    {
+      "classification": "APPROVED_PENDING_MIGRATION_CONFLICT",
+      "projectRef": "plxpehtkabmfkdlgjyin",
+      "immutableThrough": "20261019120200",
+      "section": "routines",
+      "id": "private|private.rider_profile_performance_rpc(uuid,text,date)",
+      "kind": "field",
+      "field": "routine_body",
+      "historicalBoundaryFingerprint": "1a70627c6fe495ee3186c910b873ab727f5610d0709b95c0ef9efa56c646f81c",
+      "actualBeforeFingerprint": "e941fba7a041030c6f01b1cb620ef930c2895a7bb159584f244497f4305ed43c",
+      "futureAfterFingerprint": "7ff0cd135f00473a398be4895884582436fcb8d6a03ee12cd1f0fb0f4e7e5093",
+      "targetMigration": "20261027120000_permission_matrix_rls_gates.sql",
+      "targetMigrationContentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206",
+      "batchDigest": "db72167dc86c03932e41867b0789effcf8a879120672796b7193dcfabd6c8692",
+      "batchFiles": [
+        {
+          "version": "20261021131717",
+          "filename": "20261021131717_review_followup_delegate_downgrade_svg_allowlist.sql",
+          "contentDigest": "dfea09ab83894b40b267b5789a8e20759b8cf306817b5984b253e11cfde60b89"
+        },
+        {
+          "version": "20261023010000",
+          "filename": "20261023010000_schedule_monthly_leave_accrual.sql",
+          "contentDigest": "86546b2e322fd13f156114768b76ef3e639459a59ec902fd8adbc7faf736dd8c"
+        },
+        {
+          "version": "20261027120000",
+          "filename": "20261027120000_permission_matrix_rls_gates.sql",
+          "contentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206"
+        }
+      ],
+      "reason": "Exact Production transition approved by the human project operator on 2026-10-27 in Claude Code (user: \"اعتمد الدفعة: 20261021131717 و20261023010000 و20261027120000، بالتعارضات السبعة والـ baseline الجديد والنسخة الاحتياطية دي\"), after review of the HIGH classification, the seven conflict transitions, the storage.buckets backup restore (6 rows) and the replacement historical baseline. Authorization applies only to these fingerprints and this migration batch."
+    },
+    {
+      "classification": "APPROVED_PENDING_MIGRATION_CONFLICT",
+      "projectRef": "plxpehtkabmfkdlgjyin",
+      "immutableThrough": "20261019120200",
+      "section": "routines",
+      "id": "public|accrue_monthly_leave(date)",
+      "kind": "field",
+      "field": "execute_acl",
+      "historicalBoundaryFingerprint": "4e3c97e3e2904d509f85cfcfa24f545cfe04d30b0795bfb2ad23e4901c56d8d4",
+      "actualBeforeFingerprint": "f70ab5b8f33d5c3f8936f2ec80a59d9fb596c5cfbd732f348523195c38faddda",
+      "futureAfterFingerprint": "d7dba074a2a985f918d718efdfccd82872358abbb50aff02a6d4bc9a0f7d4238",
+      "targetMigration": "20261023010000_schedule_monthly_leave_accrual.sql",
+      "targetMigrationContentDigest": "86546b2e322fd13f156114768b76ef3e639459a59ec902fd8adbc7faf736dd8c",
+      "batchDigest": "db72167dc86c03932e41867b0789effcf8a879120672796b7193dcfabd6c8692",
+      "batchFiles": [
+        {
+          "version": "20261021131717",
+          "filename": "20261021131717_review_followup_delegate_downgrade_svg_allowlist.sql",
+          "contentDigest": "dfea09ab83894b40b267b5789a8e20759b8cf306817b5984b253e11cfde60b89"
+        },
+        {
+          "version": "20261023010000",
+          "filename": "20261023010000_schedule_monthly_leave_accrual.sql",
+          "contentDigest": "86546b2e322fd13f156114768b76ef3e639459a59ec902fd8adbc7faf736dd8c"
+        },
+        {
+          "version": "20261027120000",
+          "filename": "20261027120000_permission_matrix_rls_gates.sql",
+          "contentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206"
+        }
+      ],
+      "reason": "Exact Production transition approved by the human project operator on 2026-10-27 in Claude Code (user: \"اعتمد الدفعة: 20261021131717 و20261023010000 و20261027120000، بالتعارضات السبعة والـ baseline الجديد والنسخة الاحتياطية دي\"), after review of the HIGH classification, the seven conflict transitions, the storage.buckets backup restore (6 rows) and the replacement historical baseline. Authorization applies only to these fingerprints and this migration batch."
+    },
+    {
+      "classification": "APPROVED_PENDING_MIGRATION_CONFLICT",
+      "projectRef": "plxpehtkabmfkdlgjyin",
+      "immutableThrough": "20261019120200",
+      "section": "routines",
+      "id": "public|capture_salary_month_snapshot(text)",
+      "kind": "field",
+      "field": "routine_body",
+      "historicalBoundaryFingerprint": "5819c91435f3f1550de322871f9cc5b37f5cef3009cf3ae69628f820a8b10b77",
+      "actualBeforeFingerprint": "81e69756a5b50753ccf4d4690129934d61ae005b76e60f969c5d8ec1ce83100f",
+      "futureAfterFingerprint": "d617efdf22a7dd08d6532edea4ceb3fa549fccd7b8f6ffc2a3c088c1aed4fc66",
+      "targetMigration": "20261027120000_permission_matrix_rls_gates.sql",
+      "targetMigrationContentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206",
+      "batchDigest": "db72167dc86c03932e41867b0789effcf8a879120672796b7193dcfabd6c8692",
+      "batchFiles": [
+        {
+          "version": "20261021131717",
+          "filename": "20261021131717_review_followup_delegate_downgrade_svg_allowlist.sql",
+          "contentDigest": "dfea09ab83894b40b267b5789a8e20759b8cf306817b5984b253e11cfde60b89"
+        },
+        {
+          "version": "20261023010000",
+          "filename": "20261023010000_schedule_monthly_leave_accrual.sql",
+          "contentDigest": "86546b2e322fd13f156114768b76ef3e639459a59ec902fd8adbc7faf736dd8c"
+        },
+        {
+          "version": "20261027120000",
+          "filename": "20261027120000_permission_matrix_rls_gates.sql",
+          "contentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206"
+        }
+      ],
+      "reason": "Exact Production transition approved by the human project operator on 2026-10-27 in Claude Code (user: \"اعتمد الدفعة: 20261021131717 و20261023010000 و20261027120000، بالتعارضات السبعة والـ baseline الجديد والنسخة الاحتياطية دي\"), after review of the HIGH classification, the seven conflict transitions, the storage.buckets backup restore (6 rows) and the replacement historical baseline. Authorization applies only to these fingerprints and this migration batch."
+    },
+    {
+      "classification": "APPROVED_PENDING_MIGRATION_CONFLICT",
+      "projectRef": "plxpehtkabmfkdlgjyin",
+      "immutableThrough": "20261019120200",
+      "section": "routines",
+      "id": "public|dashboard_overview_rpc(text,date)",
+      "kind": "field",
+      "field": "routine_body",
+      "historicalBoundaryFingerprint": "2be4946d63010bd30d1a9b5882a846da7ff3617d40a76a9ef52968f212cc9a88",
+      "actualBeforeFingerprint": "beb1229cc1d2dec2ae2d8d97442283eab82bf243f08f074e673dc6fa49ce827e",
+      "futureAfterFingerprint": "ec2206e7e0d998b37dcaddc555a023dd8d7d3e3b58ec27f999bc53124418215e",
+      "targetMigration": "20261027120000_permission_matrix_rls_gates.sql",
+      "targetMigrationContentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206",
+      "batchDigest": "db72167dc86c03932e41867b0789effcf8a879120672796b7193dcfabd6c8692",
+      "batchFiles": [
+        {
+          "version": "20261021131717",
+          "filename": "20261021131717_review_followup_delegate_downgrade_svg_allowlist.sql",
+          "contentDigest": "dfea09ab83894b40b267b5789a8e20759b8cf306817b5984b253e11cfde60b89"
+        },
+        {
+          "version": "20261023010000",
+          "filename": "20261023010000_schedule_monthly_leave_accrual.sql",
+          "contentDigest": "86546b2e322fd13f156114768b76ef3e639459a59ec902fd8adbc7faf736dd8c"
+        },
+        {
+          "version": "20261027120000",
+          "filename": "20261027120000_permission_matrix_rls_gates.sql",
+          "contentDigest": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206"
+        }
+      ],
+      "reason": "Exact Production transition approved by the human project operator on 2026-10-27 in Claude Code (user: \"اعتمد الدفعة: 20261021131717 و20261023010000 و20261027120000، بالتعارضات السبعة والـ baseline الجديد والنسخة الاحتياطية دي\"), after review of the HIGH classification, the seven conflict transitions, the storage.buckets backup restore (6 rows) and the replacement historical baseline. Authorization applies only to these fingerprints and this migration batch."
     }
   ],
   "approvedSqlPaths": [
