@@ -454,6 +454,45 @@ CREATE POLICY "unified_delete_policy" ON public.employee_scheme FOR DELETE TO au
   );
 
 -- ---------------------------------------------------------------------------
+-- Policies that already checked the matrix but OR'd a role branch beside it,
+-- which let the role override an explicit deny. The role branch is dropped;
+-- every role it named already holds the permission in its template.
+-- ---------------------------------------------------------------------------
+
+DROP POLICY IF EXISTS "advance_import_batches_read" ON public.advance_import_batches;
+CREATE POLICY "advance_import_batches_read" ON public.advance_import_batches FOR SELECT TO authenticated
+  USING (public.is_internal_user() AND public.has_permission('financials', 'write'));
+
+DROP POLICY IF EXISTS "advance_import_batches_insert" ON public.advance_import_batches;
+CREATE POLICY "advance_import_batches_insert" ON public.advance_import_batches FOR INSERT TO authenticated
+  WITH CHECK (public.is_internal_user() AND public.has_permission('financials', 'write'));
+
+DROP POLICY IF EXISTS "unified_select_policy" ON storage.objects;
+CREATE POLICY "unified_select_policy" ON storage.objects FOR SELECT
+  USING (
+    bucket_id = 'avatars'
+    OR (
+      bucket_id = 'employee-documents'
+      AND private.is_internal_user()
+      AND private.has_permission('employees', 'view')
+    )
+  );
+
+DROP POLICY IF EXISTS "unified_delete_policy" ON storage.objects;
+CREATE POLICY "unified_delete_policy" ON storage.objects FOR DELETE
+  USING (
+    (
+      bucket_id = 'avatars'
+      AND (storage.foldername(name))[1] = auth.uid()::text
+    )
+    OR (
+      bucket_id = 'employee-documents'
+      AND private.is_internal_user()
+      AND private.has_permission('employees', 'write')
+    )
+  );
+
+-- ---------------------------------------------------------------------------
 -- Routines. Their bodies are hundreds of lines, so only the authorization
 -- guard is replaced in place (the 20260802232024 pattern): each guard must
 -- occur exactly once in the deployed definition or the migration aborts.

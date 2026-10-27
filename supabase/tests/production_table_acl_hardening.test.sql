@@ -835,8 +835,15 @@ select is(
    join pg_class as relation on relation.oid = policy.polrelid
    join pg_namespace as namespace on namespace.oid = relation.relnamespace
    join expected_relation as expected on expected.schema_name = namespace.nspname and expected.relation_name = relation.relname),
-  254,
-  'the corrective migration preserves all 254 RLS policies'
+  254
+    -- 20261027120000 splits the maintenance_invoices FOR ALL policy into
+    -- INSERT, UPDATE and DELETE policies.
+    + case when exists (
+        select 1
+        from supabase_migrations.schema_migrations
+        where version = '20261027120000'
+      ) then 2 else 0 end,
+  'the corrective migration preserves all 254 RLS policies, plus later split policies when present'
 );
 
 select is(
