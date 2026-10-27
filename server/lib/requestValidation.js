@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import bodyLimits from '../../api/_requestBodyLimits.js';
 
-const uuidSchema = z.string().uuid();
+// zod 4 `.uuid()` enforces RFC 4122 version/variant bits; `guid()` keeps the zod 3 shape check.
+const uuidSchema = z.guid();
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const roleSchema = z.enum(['admin', 'hr', 'finance', 'operations', 'viewer']);
 const passwordSchema = z.string().min(8).max(128)
