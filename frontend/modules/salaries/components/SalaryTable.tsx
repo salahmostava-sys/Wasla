@@ -18,7 +18,7 @@
  */
 import type React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useMemo, useRef, memo, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, memo, useCallback } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Inbox, Search } from 'lucide-react';
 import { SalaryTableHeader } from '@modules/salaries/components/SalaryTableHeader';
@@ -107,6 +107,9 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
 
   // ── Scroll container ref — required by useVirtualizer ─────────────────────
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  // Height of the page's own scroller: once the cards have scrolled away the table
+  // fills exactly that, whatever the header above it measures on this breakpoint.
+  const [pageViewportHeight, setPageViewportHeight] = useState<number | null>(null);
 
   // ── Scroll hand-off: page first, then table ───────────────────────────────
   // The table scrolls inside its own box, so a wheel over it would never move the
@@ -125,6 +128,16 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
       }
       return null;
     };
+
+    const scroller = findPageScroller();
+    let observer: ResizeObserver | undefined;
+    if (scroller) {
+      setPageViewportHeight(scroller.clientHeight);
+      if (typeof ResizeObserver !== 'undefined') {
+        observer = new ResizeObserver(() => setPageViewportHeight(scroller.clientHeight));
+        observer.observe(scroller);
+      }
+    }
 
     const onWheel = (event: WheelEvent) => {
       if (event.deltaY <= 0 || event.ctrlKey || event.shiftKey) return;
@@ -145,7 +158,10 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
     };
 
     container.addEventListener('wheel', onWheel, { passive: false });
-    return () => container.removeEventListener('wheel', onWheel);
+    return () => {
+      container.removeEventListener('wheel', onWheel);
+      observer?.disconnect();
+    };
   }, []);
 
   // ── Stable callbacks for SalaryRowCells.memo ─────────────────────────────
@@ -407,8 +423,10 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
         ref={scrollContainerRef}
         className="salary-table-scroll-container overflow-auto custom-scrollbar"
         style={{
-          // Fills everything under the 56px app header once the cards have scrolled away.
-          maxHeight: `calc((100dvh - 56px) / ${effectiveZoom})`,
+          // Fills the page's scroller once the cards have scrolled away.
+          maxHeight: pageViewportHeight
+            ? `${pageViewportHeight / effectiveZoom}px`
+            : `calc((100dvh - 56px) / ${effectiveZoom})`,
           minHeight: '520px',
           contain: 'layout paint',
         }}
