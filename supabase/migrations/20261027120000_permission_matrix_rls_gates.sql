@@ -494,12 +494,68 @@ CREATE POLICY "unified_delete_policy" ON storage.objects FOR DELETE
 
 -- ---------------------------------------------------------------------------
 -- Routines. Their bodies are hundreds of lines, so only the authorization
--- guard is replaced in place (the 20260802232024 pattern): each guard must
--- occur exactly once in the deployed definition or the migration aborts.
--- CREATE OR REPLACE keeps the owner, ACL and security mode.
+-- guard is replaced in place (the 20260802232024 pattern). CREATE OR REPLACE
+-- keeps the owner, ACL and security mode.
+--
+-- Production's routine bodies drifted textually from the replayed ones: the
+-- same role disjunction is written with 'admin', 'admin'::app_role,
+-- 'admin'::public.app_role or _const_role_admin(), with or without the
+-- public. prefix and with CRLF line endings. replace_role_gate therefore
+-- matches the parenthesised has_role(auth.uid(), ...) OR ... group by
+-- pattern, requires exactly one such group, and requires its role set to be
+-- exactly the expected one before replacing it; anything else aborts the
+-- migration.
 -- ---------------------------------------------------------------------------
 
-CREATE FUNCTION pg_temp.replace_routine_guard(
+CREATE FUNCTION pg_temp.replace_role_gate(
+  p_routine regprocedure,
+  p_expected_roles text[],
+  p_replacement text
+)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  -- One has_role(auth.uid(), <role>) call in any of the deployed spellings.
+  c_call constant text :=
+    '(?:public\.)?has_role\(auth\.uid\(\),\s*(?:''[a-z_]+''(?:::(?:public\.)?app_role)?|(?:public\.)?_const_role_[a-z_]+\(\))\)';
+  v_group text := '\(\s*' || c_call || '(?:\s+OR\s+' || c_call || ')*\s*\)';
+  v_definition text := replace(pg_get_functiondef(p_routine), E'\r', '');
+  v_matches text[];
+  v_roles text[];
+BEGIN
+  SELECT array_agg(match[1])
+  INTO v_matches
+  FROM regexp_matches(v_definition, '(' || v_group || ')', 'g') AS match;
+
+  IF coalesce(array_length(v_matches, 1), 0) <> 1 THEN
+    RAISE EXCEPTION 'Expected one role gate in %, found %',
+      p_routine, coalesce(array_length(v_matches, 1), 0);
+  END IF;
+
+  SELECT array_agg(DISTINCT role.name ORDER BY role.name)
+  INTO v_roles
+  FROM regexp_matches(
+    v_matches[1],
+    '(?:''([a-z_]+)''|_const_role_([a-z_]+)\(\))',
+    'g'
+  ) AS role_match,
+  LATERAL (SELECT coalesce(role_match[1], role_match[2]) AS name) AS role;
+
+  IF v_roles IS DISTINCT FROM (
+    SELECT array_agg(expected ORDER BY expected) FROM unnest(p_expected_roles) AS expected
+  ) THEN
+    RAISE EXCEPTION 'Role gate in % names roles %, expected %',
+      p_routine, v_roles, p_expected_roles;
+  END IF;
+
+  -- Any other copy of the group's text would have matched the pattern too,
+  -- so a literal replace touches only this group.
+  EXECUTE replace(v_definition, v_matches[1], p_replacement);
+END;
+$$;
+
+CREATE FUNCTION pg_temp.replace_routine_text(
   p_routine regprocedure,
   p_old text,
   p_new text
@@ -508,8 +564,6 @@ RETURNS void
 LANGUAGE plpgsql
 AS $$
 DECLARE
-  -- Migration files may be checked out with CRLF line endings; compare and
-  -- re-create bodies with LF only.
   v_definition text := replace(pg_get_functiondef(p_routine), E'\r', '');
   v_old text := replace(p_old, E'\r', '');
   v_new text := replace(p_new, E'\r', '');
@@ -517,86 +571,42 @@ DECLARE
 BEGIN
   v_count := (length(v_definition) - length(replace(v_definition, v_old, ''))) / length(v_old);
   IF v_count <> 1 THEN
-    RAISE EXCEPTION 'Expected one authorization guard in %, found %', p_routine, v_count;
+    RAISE EXCEPTION 'Expected one guard text in %, found %', p_routine, v_count;
   END IF;
   EXECUTE replace(v_definition, v_old, v_new);
 END;
 $$;
 
 -- Dashboard payloads: key 'dashboard' (template rows added above).
-SELECT pg_temp.replace_routine_guard(
+SELECT pg_temp.replace_role_gate(
   'private.performance_dashboard_rpc_linter_impl(text, date)'::regprocedure,
-  $old$
-    public.is_active_user(auth.uid())
-    AND (
-      public.has_role(auth.uid(), 'admin')
-      OR public.has_role(auth.uid(), 'hr')
-      OR public.has_role(auth.uid(), 'finance')
-      OR public.has_role(auth.uid(), 'operations')
-    )
-  ) THEN$old$,
-  $new$
-    public.is_active_user(auth.uid())
-    AND public.has_permission('dashboard', 'view')
-  ) THEN$new$
+  ARRAY['admin', 'hr', 'finance', 'operations'],
+  $new$public.has_permission('dashboard', 'view')$new$
 );
 
-SELECT pg_temp.replace_routine_guard(
+SELECT pg_temp.replace_role_gate(
   'private.performance_dashboard_rpc(text, date)'::regprocedure,
-  $old$
-    public.is_active_user(auth.uid())
-    AND (
-      public.has_role(auth.uid(), _const_role_admin())
-      OR public.has_role(auth.uid(), _const_role_hr())
-      OR public.has_role(auth.uid(), _const_role_finance())
-      OR public.has_role(auth.uid(), _const_role_operations())
-    )
-  ) THEN$old$,
-  $new$
-    public.is_active_user(auth.uid())
-    AND public.has_permission('dashboard', 'view')
-  ) THEN$new$
+  ARRAY['admin', 'hr', 'finance', 'operations'],
+  $new$public.has_permission('dashboard', 'view')$new$
 );
 
-SELECT pg_temp.replace_routine_guard(
+SELECT pg_temp.replace_role_gate(
   'public.dashboard_overview_rpc(text, date)'::regprocedure,
-  $old$
-    is_active_user(auth.uid())
-    AND (
-      has_role(auth.uid(), 'admin')
-      OR has_role(auth.uid(), 'hr')
-      OR has_role(auth.uid(), 'finance')
-      OR has_role(auth.uid(), 'operations')
-    )
-  ) THEN$old$,
-  $new$
-    is_active_user(auth.uid())
-    AND has_permission('dashboard', 'view')
-  ) THEN$new$
+  ARRAY['admin', 'hr', 'finance', 'operations'],
+  $new$public.has_permission('dashboard', 'view')$new$
 );
 
 -- Rider profile (Employees > performance tab): key 'employees'. The salary
 -- snapshot is returned only to callers who may view salaries; the card
 -- already renders a null salary as "no record". Tightens: operations no
 -- longer receives rider salary figures (template salaries view false).
-SELECT pg_temp.replace_routine_guard(
+SELECT pg_temp.replace_role_gate(
   'private.rider_profile_performance_rpc(uuid, text, date)'::regprocedure,
-  $old$
-    public.is_active_user(auth.uid())
-    AND (
-      public.has_role(auth.uid(), 'admin')
-      OR public.has_role(auth.uid(), 'hr')
-      OR public.has_role(auth.uid(), 'finance')
-      OR public.has_role(auth.uid(), 'operations')
-    )
-  ) THEN$old$,
-  $new$
-    public.is_active_user(auth.uid())
-    AND public.has_permission('employees', 'view')
-  ) THEN$new$
+  ARRAY['admin', 'hr', 'finance', 'operations'],
+  $new$public.has_permission('employees', 'view')$new$
 );
 
-SELECT pg_temp.replace_routine_guard(
+SELECT pg_temp.replace_routine_text(
   'private.rider_profile_performance_rpc(uuid, text, date)'::regprocedure,
   $old$
       FROM public.salary_records
@@ -613,37 +623,37 @@ SELECT pg_temp.replace_routine_guard(
 
 -- Whole-month order replace: key 'orders' edit. Tightens: hr can no longer
 -- replace a month (template orders view-only).
-SELECT pg_temp.replace_routine_guard(
+SELECT pg_temp.replace_role_gate(
   'private.replace_daily_orders_month_rpc(text, jsonb, text, text, uuid)'::regprocedure,
-  $old$
-    public.is_active_user(auth.uid())
-    AND (
-      public.has_role(auth.uid(), 'admin'::public.app_role)
-      OR public.has_role(auth.uid(), 'operations'::public.app_role)
-      OR public.has_role(auth.uid(), 'hr'::public.app_role)
-    )
-  ) THEN$old$,
-  $new$
-    public.is_active_user(auth.uid())
-    AND public.has_permission('orders', 'edit')
-  ) THEN$new$
+  ARRAY['admin', 'operations', 'hr'],
+  $new$public.has_permission('orders', 'edit')$new$
 );
 
 -- Platform account assignment: key 'apps', like account_assignments writes.
-SELECT pg_temp.replace_routine_guard(
+SELECT pg_temp.replace_role_gate(
   'private.assign_platform_account(uuid, uuid, date, text, uuid)'::regprocedure,
-  $old$
-     OR NOT (
-       public.has_role(auth.uid(), 'admin')
-       OR public.has_role(auth.uid(), 'hr')
-     ) THEN$old$,
-  $new$
-     OR NOT public.has_permission('apps', 'edit') THEN$new$
+  ARRAY['admin', 'hr'],
+  $new$public.has_permission('apps', 'edit')$new$
+);
+
+-- Salary month snapshot: key 'salaries' edit (admin/finance template, same
+-- as the old role list).
+SELECT pg_temp.replace_role_gate(
+  'public.capture_salary_month_snapshot(text)'::regprocedure,
+  ARRAY['admin', 'finance'],
+  $new$public.has_permission('salaries', 'edit')$new$
+);
+
+-- Finance carry-over: key 'finance' edit (same as the old role list).
+SELECT pg_temp.replace_role_gate(
+  'public.carry_over_finance_expenses(text, text)'::regprocedure,
+  ARRAY['admin', 'finance'],
+  $new$public.has_permission('finance', 'edit')$new$
 );
 
 -- Salary preview: key 'salaries' view (finance gains preview, matching its
 -- salaries page access).
-SELECT pg_temp.replace_routine_guard(
+SELECT pg_temp.replace_routine_text(
   'public.preview_salary_for_month_v2(text)'::regprocedure,
   $old$
   -- Authorization check: only admin/HR may preview salary data for others.
@@ -656,35 +666,7 @@ SELECT pg_temp.replace_routine_guard(
     RAISE EXCEPTION 'Access denied: salary view permission required'$new$
 );
 
--- Salary month snapshot: key 'salaries' edit (admin/finance template, same
--- as the old role list).
-SELECT pg_temp.replace_routine_guard(
-  'public.capture_salary_month_snapshot(text)'::regprocedure,
-  $old$
-    public.is_active_user(auth.uid())
-    AND (
-      public.has_role(auth.uid(), 'admin')
-      OR public.has_role(auth.uid(), 'finance')
-    )
-  ) THEN$old$,
-  $new$
-    public.is_active_user(auth.uid())
-    AND public.has_permission('salaries', 'edit')
-  ) THEN$new$
-);
-
--- Finance carry-over: key 'finance' edit (same as the old role list).
-SELECT pg_temp.replace_routine_guard(
-  'public.carry_over_finance_expenses(text, text)'::regprocedure,
-  $old$
-  IF NOT (public.is_active_user(auth.uid()) AND
-      (public.has_role(auth.uid(), 'admin'::public.app_role) OR
-       public.has_role(auth.uid(), 'finance'::public.app_role))) THEN$old$,
-  $new$
-  IF NOT (public.is_active_user(auth.uid()) AND
-      public.has_permission('finance', 'edit')) THEN$new$
-);
-
-DROP FUNCTION pg_temp.replace_routine_guard(regprocedure, text, text);
+DROP FUNCTION pg_temp.replace_role_gate(regprocedure, text[], text);
+DROP FUNCTION pg_temp.replace_routine_text(regprocedure, text, text);
 
 COMMIT;

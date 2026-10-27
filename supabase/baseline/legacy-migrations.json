@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-27T08:36:00.557Z",
+  "generatedAt": "2026-10-27T09:25:31.234Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -1963,7 +1963,7 @@
       "version": "20261027120000",
       "filename": "20261027120000_permission_matrix_rls_gates.sql",
       "relativePath": "supabase/migrations/20261027120000_permission_matrix_rls_gates.sql",
-      "sha256": "77df9e4de1b391c65b06e87ccf1c92311b7c2cf13c3adfd6724e92da602f8f58"
+      "sha256": "094a2f04a3a783df04cd447af29703f8159f5159f3cbc0e645eefdea9f4c5206"
     }
   ]
 }
