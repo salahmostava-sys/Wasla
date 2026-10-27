@@ -246,8 +246,7 @@ test('the approved security release excludes exactly the two reviewed transition
 });
 
 test('the 20261027 permission-matrix release excludes exactly its nine reviewed entries from historical drift', () => {
-  const policy = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase/migration-policy.json'), 'utf8'));
-  const baseline = JSON.parse(readFileSync(path.join(REPO_ROOT, policy.approvedHistoricalDriftBaseline), 'utf8'));
+  const baseline = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase/baseline/production-drift-baseline-20261027-predeploy.json'), 'utf8'));
   const previous = JSON.parse(readFileSync(path.join(REPO_ROOT, 'supabase/baseline/production-drift-baseline-20261021-postdeploy.json'), 'utf8'));
   const removed = [
     // Approved pending-conflict transitions.
@@ -263,7 +262,7 @@ test('the 20261027 permission-matrix release excludes exactly its nine reviewed 
     ['public|maintenance_invoices|Admin/operations can manage maintenance_invoices|ALL', 'check_expression'],
   ];
   const isRemoved = (entry) => removed.some(([id, field]) => entry.id === id && entry.field === field);
-  assert.equal(baseline.baseline_through_migration, policy.immutableThrough);
+  assert.equal(baseline.baseline_through_migration, '20261019120200');
   assert.equal(previous.drift_entries.filter(isRemoved).length, removed.length);
   assert.equal(baseline.drift_count, 171);
   assert.equal(baseline.canonical_drift_hash, '1dac0942ba5d0edf10c4861b66b66b350c93642f90381108e9de2b8679280b07');
