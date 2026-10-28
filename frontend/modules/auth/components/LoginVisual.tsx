@@ -42,6 +42,20 @@ const COPY: Readonly<Record<'ar' | 'en', PanelCopy>> = {
   },
 };
 
+function ModuleRow({ module: { icon: Icon, title, detail } }: Readonly<{ module: Module }>) {
+  return (
+    <li className="flex items-center gap-4 px-5 py-4">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sidebar-active text-sidebar-primary">
+        <Icon size={20} aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-base font-semibold text-white">{title}</span>
+        <span className="text-sm text-sidebar-muted">{detail}</span>
+      </span>
+    </li>
+  );
+}
+
 /** The rail-coloured half of the login screen; desktop only, the form stands alone below lg. */
 export function LoginVisual({ isRtl }: Readonly<{ isRtl: boolean }>) {
   const copy = COPY[isRtl ? 'ar' : 'en'];
@@ -62,17 +76,7 @@ export function LoginVisual({ isRtl }: Readonly<{ isRtl: boolean }>) {
       </div>
 
       <ul className="divide-y divide-sidebar-border rounded-2xl border border-sidebar-border">
-        {copy.modules.map(({ icon: Icon, title, detail }) => (
-          <li key={title} className="flex items-center gap-4 px-5 py-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sidebar-active text-sidebar-primary">
-              <Icon size={20} aria-hidden />
-            </span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-base font-semibold text-white">{title}</span>
-              <span className="text-sm text-sidebar-muted">{detail}</span>
-            </span>
-          </li>
-        ))}
+        {copy.modules.map((module) => <ModuleRow key={module.title} module={module} />)}
       </ul>
 
       <p className="flex items-center gap-2 text-sm text-sidebar-muted">

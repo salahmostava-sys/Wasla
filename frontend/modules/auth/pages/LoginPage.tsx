@@ -202,20 +202,61 @@ function LoginSubmitButton({ loading, isRtl }: Readonly<{ loading: boolean; isRt
   );
 }
 
-export default function LoginPage() {
+function RememberMeField({ rememberMe, setRememberMe }: Readonly<{ rememberMe: boolean; setRememberMe: (v: boolean) => void }>) {
   const { t } = useTranslation();
-  const {
-    email, setEmail,
-    password, setPassword,
-    showPw, setShowPw,
-    rememberMe, setRememberMe,
-    loading, loginError, credentialsInvalid,
-    settings, capsLock, setCapsLock,
-    handleLogin,
-    isRtl, projectName, projectSubtitle,
-  } = useLoginForm();
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => { void handleLogin(event); };
+  return (
+    <Checkbox
+      id="remember-me"
+      checked={rememberMe}
+      onCheckedChange={(value) => setRememberMe(value === true)}
+      className="flex min-h-11 cursor-pointer select-none items-center gap-3"
+    >
+      <span className="text-sm leading-none text-foreground">{t('rememberMe')}</span>
+    </Checkbox>
+  );
+}
+
+function LoginFormSection({ form }: Readonly<{ form: ReturnType<typeof useLoginForm> }>) {
+  const { t } = useTranslation();
+  const errorId = form.loginError ? 'login-error' : undefined;
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => { void form.handleLogin(event); };
+
+  return (
+    <main className="flex w-full max-w-md flex-1 flex-col justify-center" aria-labelledby="login-title">
+      <div className="mb-6 text-start sm:mb-8">
+        <h1 id="login-title" className="font-display text-3xl font-semibold leading-tight text-foreground sm:text-4xl">{t('login')}</h1>
+        <p className="mt-3 max-w-sm text-base leading-7 text-muted-foreground">{t('welcomeBack')}</p>
+      </div>
+
+      <form onSubmit={onSubmit} className="space-y-4 sm:space-y-5" noValidate={false}>
+        <EmailField email={form.email} setEmail={form.setEmail} invalid={form.credentialsInvalid} errorId={errorId} />
+        <PasswordField
+          password={form.password}
+          setPassword={form.setPassword}
+          showPw={form.showPw}
+          setShowPw={form.setShowPw}
+          capsLock={form.capsLock}
+          setCapsLock={form.setCapsLock}
+          invalid={form.credentialsInvalid}
+          errorId={errorId}
+        />
+        <RememberMeField rememberMe={form.rememberMe} setRememberMe={form.setRememberMe} />
+        <LoginErrorAlert loginError={form.loginError} />
+        <LoginSubmitButton loading={form.loading} isRtl={form.isRtl} />
+      </form>
+
+      <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
+        <ShieldCheck size={17} className="shrink-0 text-success" aria-hidden />
+        {form.isRtl ? 'دخول آمن إلى مساحة عملك' : 'Secure access to your workspace'}
+      </p>
+    </main>
+  );
+}
+
+export default function LoginPage() {
+  const form = useLoginForm();
+  const { isRtl, settings, projectName, projectSubtitle } = form;
 
   return (
     // Split screen: the form column on the start side, the rail-coloured panel beside it
@@ -223,46 +264,7 @@ export default function LoginPage() {
     <div className="flex min-h-[100dvh] bg-card text-foreground" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flex w-full min-w-0 flex-col gap-10 px-5 py-6 sm:px-8 lg:w-[600px] lg:shrink-0 lg:px-[72px] lg:py-10">
         <LoginHeader settings={settings} projectName={projectName} projectSubtitle={projectSubtitle} />
-
-        <main className="flex w-full max-w-md flex-1 flex-col justify-center" aria-labelledby="login-title">
-          <div className="mb-6 text-start sm:mb-8">
-            <h1 id="login-title" className="font-display text-3xl font-semibold leading-tight text-foreground sm:text-4xl">{t('login')}</h1>
-            <p className="mt-3 max-w-sm text-base leading-7 text-muted-foreground">{t('welcomeBack')}</p>
-          </div>
-
-          <form onSubmit={onSubmit} className="space-y-4 sm:space-y-5" noValidate={false}>
-            <EmailField email={email} setEmail={setEmail} invalid={credentialsInvalid} errorId={loginError ? 'login-error' : undefined} />
-            <PasswordField
-              password={password}
-              setPassword={setPassword}
-              showPw={showPw}
-              setShowPw={setShowPw}
-              capsLock={capsLock}
-              setCapsLock={setCapsLock}
-              invalid={credentialsInvalid}
-              errorId={loginError ? 'login-error' : undefined}
-            />
-
-            <Checkbox
-              id="remember-me"
-              checked={rememberMe}
-              onCheckedChange={(value) => setRememberMe(value === true)}
-              className="flex min-h-11 cursor-pointer select-none items-center gap-3"
-            >
-              <span className="text-sm leading-none text-foreground">{t('rememberMe')}</span>
-            </Checkbox>
-
-            <LoginErrorAlert loginError={loginError} />
-
-            <LoginSubmitButton loading={loading} isRtl={isRtl} />
-          </form>
-
-          <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
-            <ShieldCheck size={17} className="shrink-0 text-success" aria-hidden />
-            {isRtl ? 'دخول آمن إلى مساحة عملك' : 'Secure access to your workspace'}
-          </p>
-        </main>
-
+        <LoginFormSection form={form} />
         <LoginFooter projectName={projectName} isRtl={isRtl} />
       </div>
       <LoginVisual isRtl={isRtl} />
