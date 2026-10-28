@@ -260,7 +260,7 @@ const AppSidebar = () => {
 
         {/* ── Logo / Brand ───────────────────────────────────── */}
         <div className={cn(
-          'h-16 flex items-center justify-between flex-shrink-0',
+          'h-16 flex items-center justify-between flex-shrink-0 mb-2 border-b border-sidebar-border',
           collapsed ? 'px-3 justify-center' : 'ps-4 pe-3',
         )}>
           <Link to="/" onClick={close} className="flex items-center gap-3 min-w-0">

@@ -2,8 +2,10 @@ import { type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail,
-  LogIn, ShieldCheck, Truck, TriangleAlert,
+  ShieldCheck, TriangleAlert,
 } from 'lucide-react';
+import { RouteMark } from '@shared/components/RouteMark';
+import { logError } from '@shared/lib/logger';
 import { ThemeToggle } from '@shared/components/ThemeToggle';
 import { LanguageToggle } from '@shared/components/LanguageToggle';
 import { brandLogoSrc } from '@shared/lib/brandLogo';
@@ -30,7 +32,7 @@ function LoginBrandMark({ settings, projectName }: Readonly<{ settings: SystemSe
 
   return (
     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-      <Truck size={25} aria-hidden />
+      <RouteMark size={28} />
     </span>
   );
 }
@@ -154,106 +156,122 @@ function LoadingDots() {
   );
 }
 
-export default function LoginPage() {
-  const { t } = useTranslation();
-  const {
-    email, setEmail,
-    password, setPassword,
-    showPw, setShowPw,
-    rememberMe, setRememberMe,
-    loading, loginError, credentialsInvalid,
-    settings, capsLock, setCapsLock,
-    handleLogin,
-    isRtl, projectName, projectSubtitle,
-  } = useLoginForm();
+function LoginHeader({ settings, projectName, projectSubtitle }: Readonly<{ settings: SystemSettings | null; projectName: string; projectSubtitle: string }>) {
+  return (
+    <header className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <LoginBrandMark settings={settings} projectName={projectName} />
+        <div className="min-w-0">
+          <p className="truncate font-display text-lg font-bold text-foreground">{projectName}</p>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">{projectSubtitle}</p>
+        </div>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <ThemeToggle />
+        <LanguageToggle />
+      </div>
+    </header>
+  );
+}
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => { void handleLogin(event); };
+function LoginFooter({ projectName, isRtl }: Readonly<{ projectName: string; isRtl: boolean }>) {
+  return (
+    <footer className="flex items-center justify-between gap-4 text-xs text-muted-foreground">
+      <span>{`© ${new Date().getFullYear()} ${projectName}`}</span>
+      <span>{isRtl ? 'مساحة عمل فريقك' : 'Your team’s workspace'}</span>
+    </footer>
+  );
+}
+
+function LoginSubmitButton({ loading, isRtl }: Readonly<{ loading: boolean; isRtl: boolean }>) {
+  const { t } = useTranslation();
   const DirectionArrow = isRtl ? ArrowLeft : ArrowRight;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[var(--ds-canvas)] text-foreground" dir={isRtl ? 'rtl' : 'ltr'}>
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 py-5 sm:px-8 lg:px-12">
-          <div className="flex min-w-0 items-center gap-3">
-            <LoginBrandMark settings={settings} projectName={projectName} />
-            <div className="min-w-0">
-              <p className="truncate text-base font-semibold text-foreground">{projectName}</p>
-              <p className="mt-0.5 truncate text-xs text-muted-foreground sm:text-sm">{projectSubtitle}</p>
-            </div>
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <ThemeToggle />
-            <LanguageToggle />
-          </div>
-        </div>
-      </header>
+    <Button
+      type="submit"
+      disabled={loading}
+      aria-busy={loading}
+      className="group h-12 w-full rounded-lg text-base font-semibold shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-70"
+    >
+      {loading ? <LoadingDots /> : null}
+      <span>{loading ? t('loginVerifying') : t('login')}</span>
+      {loading ? null : (
+        <DirectionArrow size={18} className="transition-transform group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden />
+      )}
+    </Button>
+  );
+}
 
-      <main className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-16 px-5 py-6 sm:px-8 sm:py-12 lg:grid-cols-2 lg:gap-20 lg:px-12 xl:gap-28">
-        <section className="mx-auto w-full max-w-md lg:max-w-sm xl:max-w-md" aria-labelledby="login-title">
-          <div className="mb-6 text-start sm:mb-8">
-            <span className="mb-6 hidden h-12 w-12 items-center justify-center rounded-xl border border-primary/20 text-primary sm:inline-flex" aria-hidden>
-              <LogIn size={24} strokeWidth={1.8} />
-            </span>
-            <h1 id="login-title" className="font-display text-3xl font-semibold leading-tight text-foreground sm:text-4xl">{t('login')}</h1>
-            <p className="mt-3 max-w-sm text-base leading-7 text-muted-foreground">{t('welcomeBack')}</p>
-          </div>
+function RememberMeField({ rememberMe, setRememberMe }: Readonly<{ rememberMe: boolean; setRememberMe: (v: boolean) => void }>) {
+  const { t } = useTranslation();
 
-          <form onSubmit={onSubmit} className="space-y-4 sm:space-y-5" noValidate={false}>
-            <EmailField email={email} setEmail={setEmail} invalid={credentialsInvalid} errorId={loginError ? 'login-error' : undefined} />
-            <PasswordField
-              password={password}
-              setPassword={setPassword}
-              showPw={showPw}
-              setShowPw={setShowPw}
-              capsLock={capsLock}
-              setCapsLock={setCapsLock}
-              invalid={credentialsInvalid}
-              errorId={loginError ? 'login-error' : undefined}
-            />
+  return (
+    <Checkbox
+      id="remember-me"
+      checked={rememberMe}
+      onCheckedChange={(value) => setRememberMe(value === true)}
+      className="flex min-h-11 cursor-pointer select-none items-center gap-3"
+    >
+      <span className="text-sm leading-none text-foreground">{t('rememberMe')}</span>
+    </Checkbox>
+  );
+}
 
-            <Checkbox
-              id="remember-me"
-              checked={rememberMe}
-              onCheckedChange={(value) => setRememberMe(value === true)}
-              className="flex min-h-11 cursor-pointer select-none items-center gap-3"
-            >
-              <span className="text-sm leading-none text-foreground">{t('rememberMe')}</span>
-            </Checkbox>
+function LoginFormSection({ form }: Readonly<{ form: ReturnType<typeof useLoginForm> }>) {
+  const { t } = useTranslation();
+  const errorId = form.loginError ? 'login-error' : undefined;
+  // handleLogin reports its own failures; this catch only logs anything it missed.
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    form.handleLogin(event).catch((err: unknown) => logError('[Login] submit failed', err));
+  };
 
-            <LoginErrorAlert loginError={loginError} />
+  return (
+    <main className="flex w-full max-w-md flex-1 flex-col justify-center" aria-labelledby="login-title">
+      <div className="mb-6 text-start sm:mb-8">
+        <h1 id="login-title" className="font-display text-3xl font-semibold leading-tight text-foreground sm:text-4xl">{t('login')}</h1>
+        <p className="mt-3 max-w-sm text-base leading-7 text-muted-foreground">{t('welcomeBack')}</p>
+      </div>
 
-            <Button
-              type="submit"
-              disabled={loading}
-              aria-busy={loading}
-              className="group h-12 w-full rounded-lg text-base font-semibold shadow-none transition-colors disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {loading ? (
-                <>
-                  <LoadingDots />
-                  <span>{t('loginVerifying')}</span>
-                </>
-              ) : (
-                <>
-                  <span>{t('login')}</span>
-                  <DirectionArrow size={18} className="transition-transform group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden />
-                </>
-              )}
-            </Button>
-          </form>
+      <form onSubmit={onSubmit} className="space-y-4 sm:space-y-5" noValidate={false}>
+        <EmailField email={form.email} setEmail={form.setEmail} invalid={form.credentialsInvalid} errorId={errorId} />
+        <PasswordField
+          password={form.password}
+          setPassword={form.setPassword}
+          showPw={form.showPw}
+          setShowPw={form.setShowPw}
+          capsLock={form.capsLock}
+          setCapsLock={form.setCapsLock}
+          invalid={form.credentialsInvalid}
+          errorId={errorId}
+        />
+        <RememberMeField rememberMe={form.rememberMe} setRememberMe={form.setRememberMe} />
+        <LoginErrorAlert loginError={form.loginError} />
+        <LoginSubmitButton loading={form.loading} isRtl={form.isRtl} />
+      </form>
 
-          <p className="mt-6 flex items-center justify-center gap-2 text-sm text-foreground">
-            <ShieldCheck size={17} className="shrink-0 text-primary" aria-hidden />
-            {isRtl ? 'دخول آمن إلى مساحة عملك' : 'Secure access to your workspace'}
-          </p>
-        </section>
-        <LoginVisual isRtl={isRtl} />
-      </main>
+      <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
+        <ShieldCheck size={17} className="shrink-0 text-success" aria-hidden />
+        {form.isRtl ? 'دخول آمن إلى مساحة عملك' : 'Secure access to your workspace'}
+      </p>
+    </main>
+  );
+}
 
-      <footer className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 border-t border-border px-5 py-5 text-xs text-muted-foreground sm:px-8 lg:px-12">
-        <span>{`© ${new Date().getFullYear()} ${projectName}`}</span>
-        <span>{isRtl ? 'مساحة عمل فريقك' : 'Your team’s workspace'}</span>
-      </footer>
+export default function LoginPage() {
+  const form = useLoginForm();
+  const { isRtl, settings, projectName, projectSubtitle } = form;
+
+  return (
+    // Split screen: the form column on the start side, the rail-coloured panel beside it
+    // from lg up. Below lg the form column is the whole page.
+    <div className="flex min-h-[100dvh] bg-card text-foreground" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="flex w-full min-w-0 flex-col gap-10 px-5 py-6 sm:px-8 lg:w-[600px] lg:shrink-0 lg:px-[72px] lg:py-10">
+        <LoginHeader settings={settings} projectName={projectName} projectSubtitle={projectSubtitle} />
+        <LoginFormSection form={form} />
+        <LoginFooter projectName={projectName} isRtl={isRtl} />
+      </div>
+      <LoginVisual isRtl={isRtl} />
     </div>
   );
 }
