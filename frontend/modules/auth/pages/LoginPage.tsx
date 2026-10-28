@@ -5,6 +5,7 @@ import {
   ShieldCheck, TriangleAlert,
 } from 'lucide-react';
 import { RouteMark } from '@shared/components/RouteMark';
+import { logError } from '@shared/lib/logger';
 import { ThemeToggle } from '@shared/components/ThemeToggle';
 import { LanguageToggle } from '@shared/components/LanguageToggle';
 import { brandLogoSrc } from '@shared/lib/brandLogo';
@@ -220,7 +221,10 @@ function RememberMeField({ rememberMe, setRememberMe }: Readonly<{ rememberMe: b
 function LoginFormSection({ form }: Readonly<{ form: ReturnType<typeof useLoginForm> }>) {
   const { t } = useTranslation();
   const errorId = form.loginError ? 'login-error' : undefined;
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => { void form.handleLogin(event); };
+  // handleLogin reports its own failures; this catch only logs anything it missed.
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    form.handleLogin(event).catch((err: unknown) => logError('[Login] submit failed', err));
+  };
 
   return (
     <main className="flex w-full max-w-md flex-1 flex-col justify-center" aria-labelledby="login-title">
