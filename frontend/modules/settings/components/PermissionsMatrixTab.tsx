@@ -5,6 +5,7 @@ import { Checkbox } from '@shared/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Badge } from '@shared/components/ui/badge';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { MD_BREAKPOINT_QUERY, useMediaQuery } from '@shared/hooks/useMediaQuery';
 import type { AppRole, PagePermission } from '@shared/hooks/usePermissions';
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 import {
@@ -39,6 +40,9 @@ type PermissionsMatrixTabProps = Readonly<{
 
 export function PermissionsMatrixTab(props: PermissionsMatrixTabProps) {
   const { t } = useTranslation();
+  // One layout at a time: each renders a checkbox per page × action (~1,000 nodes), so
+  // mounting both and hiding one with CSS doubled every re-render of the matrix.
+  const isDesktop = useMediaQuery(MD_BREAKPOINT_QUERY, true);
   if (!props.selectedUser) {
     return (
       <div className="border bg-card rounded-2xl p-5 flex flex-col items-center justify-center h-[300px] text-muted-foreground">
@@ -55,11 +59,10 @@ export function PermissionsMatrixTab(props: PermissionsMatrixTabProps) {
           <div className="py-10 flex items-center justify-center text-sm text-muted-foreground">
             {t('permissionsLoading')}
           </div>
+        ) : isDesktop ? (
+          <PermissionTableDesktop {...props} role={props.selectedUser.role} />
         ) : (
-          <>
-            <PermissionTableDesktop {...props} role={props.selectedUser.role} />
-            <PermissionCardsMobile {...props} role={props.selectedUser.role} />
-          </>
+          <PermissionCardsMobile {...props} role={props.selectedUser.role} />
         )}
       </div>
     </div>
@@ -184,7 +187,7 @@ function PermissionTableDesktop({
   const { lang } = useLanguage();
 
   return (
-    <div className="hidden md:block space-y-6">
+    <div className="space-y-6">
       {PERMISSION_GROUPS.map((group) => {
         const entries = PERMISSION_PAGE_ENTRIES.filter((e) => group.keys.includes(e.key));
         if (entries.length === 0) return null;
@@ -263,7 +266,7 @@ function PermissionCardsMobile({
   const { lang } = useLanguage();
 
   return (
-    <div className="md:hidden space-y-4">
+    <div className="space-y-4">
       {PERMISSION_GROUPS.map((group) => {
         const entries = PERMISSION_PAGE_ENTRIES.filter((e) => group.keys.includes(e.key));
         if (entries.length === 0) return null;

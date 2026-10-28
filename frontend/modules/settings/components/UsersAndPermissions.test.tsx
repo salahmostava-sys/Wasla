@@ -270,13 +270,38 @@ describe('UsersAndPermissions', () => {
 
     // The checkbox is a real `<input type="checkbox">`, so its state is the `checked`
     // property. It used to be a button with `aria-checked`, which is null here.
-    const headerCheckboxView = (await screen.findAllByRole<HTMLInputElement>('checkbox', {
-      name: /Select all — View — Human Resources|تحديد الكل — عرض — الموارد البشرية/,
-    }))[0];
+    // Found by its aria-label, not by role: the matrix renders ~2,000 nodes and a role
+    // query computes every checkbox's accessible name on each retry (~1s per pass here,
+    // 10x that on a loaded CI runner), which pushed this test past its timeout.
+    const headerCheckboxView = (await screen.findAllByLabelText<HTMLInputElement>(
+      /Select all — View — Human Resources|تحديد الكل — عرض — الموارد البشرية/,
+    ))[0];
     const initial = headerCheckboxView.checked;
     fireEvent.click(headerCheckboxView);
 
     await waitFor(() => expect(headerCheckboxView.checked).not.toEqual(initial));
+  }, 15000);
+
+  it('mounts only the card layout of the matrix on narrow screens', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      render(<UsersAndPermissions />);
+
+      const permissionsTab = screen.getByRole('tab', { name: 'الصلاحيات' });
+      fireEvent.mouseDown(permissionsTab, { button: 0 });
+      fireEvent.click(permissionsTab);
+
+      // Card checkboxes are named by their action alone; table ones lead with the page name.
+      expect((await screen.findAllByLabelText(/^عرض/)).length).toBeGreaterThan(0);
+      expect(screen.queryAllByLabelText(/تحديد الكل — عرض/)).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   }, 15000);
 
   it('P21 keeps unsaved permission edits when the user list refreshes in the background', async () => {
@@ -286,9 +311,10 @@ describe('UsersAndPermissions', () => {
     fireEvent.mouseDown(permissionsTab, { button: 0 });
     fireEvent.click(permissionsTab);
 
-    const headerCheckboxView = (await screen.findAllByRole<HTMLInputElement>('checkbox', {
-      name: /تحديد الكل — عرض — الموارد البشرية/,
-    }))[0];
+    // By aria-label rather than role, for the same cost reason as the select-all test above.
+    const headerCheckboxView = (await screen.findAllByLabelText<HTMLInputElement>(
+      /تحديد الكل — عرض — الموارد البشرية/,
+    ))[0];
     await waitFor(() => expect(userPermissionServiceMock.getUserPermissions).toHaveBeenCalledTimes(1));
     const initial = headerCheckboxView.checked;
     fireEvent.click(headerCheckboxView);
