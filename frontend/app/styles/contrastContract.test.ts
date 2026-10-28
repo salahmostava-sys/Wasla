@@ -102,10 +102,19 @@ describe('contrast contract (WCAG 2.x)', () => {
     }
   });
 
-  it('keeps sidebar labels readable on the dark rail', () => {
+  it.each([
+    ['light', ':root'],
+    ['dark', '.dark'],
+  ] as const)('keeps %s sidebar labels readable on the rail and on its hover and selected rows', (_name, selector) => {
+    const theme = tokens(selector);
     for (const ink of ['--sidebar-foreground', '--sidebar-muted', '--sidebar-primary']) {
-      expect(contrast(fromHsl(light[ink]), fromHsl(light['--sidebar-background']))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(fromHsl(theme[ink]), fromHsl(theme['--sidebar-background']))).toBeGreaterThanOrEqual(4.5);
     }
+    // Selected and hovered rows set their label in white over these fills.
+    for (const fill of ['--sidebar-active', '--sidebar-accent']) {
+      expect(contrast(WHITE, fromHsl(theme[fill]))).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(fromHsl(theme['--sidebar-primary']), fromHsl(theme['--sidebar-active']))).toBeGreaterThanOrEqual(3);
   });
 
   it('draws field borders at 3:1 or more against their surface in both themes (WCAG 1.4.11)', () => {

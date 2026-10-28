@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Sparkles, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { memo, useState, type ComponentType } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@shared/components/ui/collapsible';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { cn } from '@shared/lib/utils';
+import { RouteMark } from '@shared/components/RouteMark';
 
 export type SidebarNavItemData = {
   label: string;
@@ -229,12 +230,10 @@ export function SidebarLogo({ logoSrc }: Readonly<{ logoSrc?: string }>) {
       />
     );
   }
+  // A white tile, not a primary-blue one: blue on the royal-blue rail would vanish.
   return (
-    <div
-      className="w-9 h-9 rounded-lg flex items-center justify-center text-white flex-shrink-0"
-      style={{ background: 'var(--ds-primary)' }}
-    >
-      <Sparkles size={18} aria-hidden />
+    <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-white text-primary">
+      <RouteMark size={22} />
     </div>
   );
 }

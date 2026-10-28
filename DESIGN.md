@@ -10,7 +10,7 @@
 
 ## 1. Visual Theme & Atmosphere — "Dispatch board"
 A dense operations back-office for a delivery company, read for numbers and exceptions.
-A **cool grey canvas** carries **white working surfaces**, framed by a **dark navy rail**
+A **cool grey canvas** carries **white working surfaces**, framed by a **royal-blue rail**
 (the sidebar). Surfaces sit flat — separated by tone and a hairline, never by shadow.
 Colour is reserved for actions (blue) and status. The one expressive element is type:
 page titles and headline figures are set in a display face.
@@ -34,7 +34,7 @@ system; every token below is re-tuned to still clear the ratios in §2's Contras
 | `--muted-foreground` | `#4c5668` | Secondary ink: labels, meta, descriptions (7.4:1) |
 | `--placeholder-foreground` | ~`#667085` | Hints and placeholders (4.7:1) |
 | `--primary` | `#1e40af` | Primary actions, focus rings, links |
-| `--sidebar-background` | `#0f172a` | The navy rail; `--sidebar-active` marks the current page, `--sidebar-primary` `#7fa3ee` its indicator bar |
+| `--sidebar-background` | `#2b4c9b` | The royal-blue rail (a deeper blue in dark mode, not near-black); `--sidebar-active` `#3a5cae` marks the current page, `--sidebar-primary` `#bcd0ff` its indicator bar. The login screen's side panel uses the same tokens |
 
 Legacy `text-gray-*` / `bg-gray-*` map onto these ink steps and surfaces (tailwind.config.js),
 so secondary text and quiet fills are no longer flattened to black and white.
@@ -93,8 +93,12 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 - **Badges:** tinted fill, darker text, 6px radius, semibold.
 
 ## 4a. App shell
-- **Rail:** navy, 248px (64px collapsed). Group headers are quiet secondary labels; the
+- **Rail:** royal blue, 248px (64px collapsed). The fallback brand mark is a white tile with
+  the blue route mark (`RouteMark`), since a primary-blue tile would vanish on the rail. Group headers are quiet secondary labels; the
   current page is a lighter band with a light-blue bar on its start edge.
+- **Login:** split screen from `lg` — a white form column (600px) on the start side and a
+  rail-coloured panel listing the workspace's modules. The panel never shows live figures:
+  nothing on the page may expose data before sign-in. Below `lg` the form stands alone.
 - **Header:** one 56px white row on desktop — search on the start side; month, alerts,
   theme, language and user on the end side. Below `lg`: brand row, then search and month
   side by side. Pages title themselves; the header carries no breadcrumb.
