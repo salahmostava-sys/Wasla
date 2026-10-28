@@ -26,3 +26,19 @@ export const PERMISSION_PAGE_ENTRIES: { key: string; labelAr: string; labelEn: s
   { key: 'wallet', labelAr: 'المحفظة', labelEn: 'Wallet' },
   { key: 'treasury', labelAr: 'الخزينة', labelEn: 'Treasury' },
 ];
+
+/**
+ * Pages whose database checks use the approve / pay capabilities
+ * (has_permission('<key>', 'approve' | 'pay')). Every other page only has
+ * view / edit / delete, so its approve and pay flags are always false.
+ */
+const APPROVAL_PAGE_KEYS: ReadonlySet<string> = new Set(['salaries', 'leaves']);
+const PAYMENT_PAGE_KEYS: ReadonlySet<string> = new Set(['salaries']);
+
+export function pageHasApproval(pageKey: string): boolean {
+  return APPROVAL_PAGE_KEYS.has(pageKey);
+}
+
+export function pageHasPayment(pageKey: string): boolean {
+  return PAYMENT_PAGE_KEYS.has(pageKey);
+}

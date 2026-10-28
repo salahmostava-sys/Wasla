@@ -1,4 +1,5 @@
 import type { PagePermission, PermissionMap } from '@services/permissionsService';
+import { pageHasApproval, pageHasPayment } from '@shared/constants/permissionPages';
 
 export type PermissionAction = 'view' | 'edit' | 'delete' | 'approve' | 'pay';
 
@@ -12,7 +13,8 @@ const ACTION_FIELD: Record<PermissionAction, keyof PagePermission> = {
 
 /** Pure helper for checking an already-loaded permission map. */
 export function can(map: PermissionMap, resource: string, action: PermissionAction): boolean {
-  if ((action === 'approve' || action === 'pay') && resource !== 'salaries') return false;
+  if (action === 'approve' && !pageHasApproval(resource)) return false;
+  if (action === 'pay' && !pageHasPayment(resource)) return false;
   const permissions = map[resource];
   return Boolean(permissions?.[ACTION_FIELD[action]]);
 }

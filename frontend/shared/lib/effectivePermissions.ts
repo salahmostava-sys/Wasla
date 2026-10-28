@@ -5,7 +5,7 @@
  * 3. explicit user_permissions row -> authoritative TRUE/FALSE
  * 4. missing row -> role template default
  */
-import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
+import { PERMISSION_PAGE_ENTRIES, pageHasApproval, pageHasPayment } from '@shared/constants/permissionPages';
 import { DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/hooks/usePermissions';
 import type { PermissionMap } from '@services/permissionsService';
 
@@ -26,13 +26,12 @@ const FULL: PagePermission = {
 };
 
 function normalizePagePermission(source: PagePermission, pageKey: string): PagePermission {
-  const isSalaryPage = pageKey === 'salaries';
   return {
     can_view: Boolean(source.can_view),
     can_edit: Boolean(source.can_edit),
     can_delete: Boolean(source.can_delete),
-    can_approve: isSalaryPage && Boolean(source.can_approve),
-    can_pay: isSalaryPage && Boolean(source.can_pay),
+    can_approve: pageHasApproval(pageKey) && Boolean(source.can_approve),
+    can_pay: pageHasPayment(pageKey) && Boolean(source.can_pay),
   };
 }
 

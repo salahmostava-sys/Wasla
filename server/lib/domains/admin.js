@@ -130,7 +130,7 @@ async function dispatchAction(supabaseAdmin, normalizedAction, { user_id, passwo
 // none of the client phrases below, so creating a duplicate user surfaced as a
 // generic 500 "Internal server error".
 const DUPLICATE_EMAIL_PATTERN = /already (?:been )?registered|already exists|email_exists|user_already_exists/iu;
-// Refusals this module throws on purpose (see dispatchAction / assertDelegateAllowed).
+// Refusals this module throws on purpose (see dispatchAction / assertSuperAdminTargetProtected).
 const INTENDED_FORBIDDEN_PATTERN = /^(?:Only admins can |Only Super Admin can |Not authenticated)/u;
 const INTENDED_CLIENT_MESSAGES = new Set(['You cannot delete your own account', 'Unsupported action']);
 
@@ -147,8 +147,10 @@ export function classifyAdminError(message) {
   return { status: 500, safeMessage: 'Internal server error' };
 }
 
-// Returns the caller's user-management access level:
-//   { allowed, isSuperAdmin, isAdmin, isDelegate }
+// Returns the caller's user-management access level: { allowed, isSuperAdmin, isAdmin }.
+// Only Super Admin, or the admin role with settings management access, manages
+// other users — the same rule as the user_roles / user_permissions RLS policies
+// (supabase/migrations/20261028090100_admin_only_permission_management.sql).
 async function resolveUserManagementAccess(callerClient, callerUserId) {
   const { data: profileRow, error: profileError } = await callerClient
     .from('profiles')
@@ -157,7 +159,7 @@ async function resolveUserManagementAccess(callerClient, callerUserId) {
     .maybeSingle();
   if (profileError) throw new Error(profileError.message);
   if (profileRow?.is_super_admin === true) {
-    return { allowed: true, isSuperAdmin: true, isAdmin: false, isDelegate: false };
+    return { allowed: true, isSuperAdmin: true, isAdmin: false };
   }
 
   const { data: roleRows, error: roleError } = await callerClient
@@ -165,12 +167,12 @@ async function resolveUserManagementAccess(callerClient, callerUserId) {
     .select('role')
     .eq('user_id', callerUserId);
   if (roleError) throw new Error(roleError.message);
-
-  const callerRoles = new Set((roleRows ?? []).map(r => r.role));
-  if (callerRoles.has('admin')) {
-    return { allowed: true, isSuperAdmin: false, isAdmin: true, isDelegate: false };
+  if (!(roleRows ?? []).some(r => r.role === 'admin')) {
+    return { allowed: false, isSuperAdmin: false, isAdmin: false };
   }
 
+  // Effective settings edit: an explicit row wins; without one the admin role
+  // template grants it.
   const { data: settingsPerm, error: settingsPermError } = await callerClient
     .from('user_permissions')
     .select('can_edit')
@@ -178,8 +180,8 @@ async function resolveUserManagementAccess(callerClient, callerUserId) {
     .eq('permission_key', 'settings')
     .maybeSingle();
   if (settingsPermError) throw new Error(settingsPermError.message);
-  const isDelegate = Boolean(settingsPerm?.can_edit);
-  return { allowed: isDelegate, isSuperAdmin: false, isAdmin: false, isDelegate };
+  const canManageSettings = settingsPerm ? settingsPerm.can_edit === true : true;
+  return { allowed: canManageSettings, isSuperAdmin: false, isAdmin: canManageSettings };
 }
 
 async function assertSuperAdminTargetProtected(supabaseAdmin, user_id) {
@@ -195,35 +197,6 @@ async function assertSuperAdminTargetProtected(supabaseAdmin, user_id) {
   }
 }
 
-// Roles a settings delegate may grant or manage. Mirrored by the user_roles RLS
-// policies (supabase/migrations/20261018160000_restrict_delegate_role_management.sql).
-const DELEGATE_MANAGEABLE_ROLES = ['operations', 'viewer'];
-
-// Delegates may grant only regular roles, manage only regular accounts and cannot
-// modify their own account.
-async function assertDelegateAllowed(supabaseAdmin, action, { user_id, role }, callerId) {
-  if ((action === 'create_user' || action === 'update_user') && role !== undefined && !DELEGATE_MANAGEABLE_ROLES.includes(role)) {
-    throw new Error('Only admins can assign privileged roles');
-  }
-  if (action !== 'create_user' && user_id === callerId) {
-    throw new Error('Only admins can modify their own account');
-  }
-  const targetsExistingUser = ['update_user', 'update_password', 'delete_user', 'revoke_session'].includes(action);
-  if (targetsExistingUser && user_id) {
-    await assertSuperAdminTargetProtected(supabaseAdmin, user_id);
-    const { data: targetRoles, error } = await supabaseAdmin
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', user_id);
-    if (error) throw new Error(error.message);
-    // A finance/hr/admin account is as sensitive as the role itself: resetting its
-    // password or e-mail would hand the delegate that role's access.
-    if ((targetRoles ?? []).some(r => !DELEGATE_MANAGEABLE_ROLES.includes(r.role))) {
-      throw new Error('Only admins can modify a privileged account');
-    }
-  }
-}
-
 export async function adminUpdateUserHandler(req, res) {
   const requestId = beginRequest(res);
   try {
@@ -233,7 +206,7 @@ export async function adminUpdateUserHandler(req, res) {
 
     const access = await resolveUserManagementAccess(callerClient, callerUser.id);
     if (!access.allowed) {
-      return res.status(403).json({ error: 'Only admins or users with settings management access can update users' });
+      return res.status(403).json({ error: 'Only admins with settings management access can update users' });
     }
 
     const supabaseAdmin = getAdminClient();
@@ -249,10 +222,7 @@ export async function adminUpdateUserHandler(req, res) {
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const { user_id, password, email, name, role, is_active, action: normalizedAction } = validation.value;
 
-    // Delegated managers may only grant regular roles or manage regular accounts.
-    if (!access.isSuperAdmin && !access.isAdmin) {
-      await assertDelegateAllowed(supabaseAdmin, normalizedAction, { user_id, role }, callerUser.id);
-    } else if (!access.isSuperAdmin && access.isAdmin) {
+    if (!access.isSuperAdmin) {
       const targetsExistingUser = ['update_user', 'update_password', 'delete_user', 'revoke_session'].includes(normalizedAction);
       if (targetsExistingUser && user_id) {
         await assertSuperAdminTargetProtected(supabaseAdmin, user_id);

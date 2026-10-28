@@ -16,12 +16,12 @@ function query(result) {
   };
 }
 
-// A settings delegate (non-admin) must not take over an account that already holds a
-// privileged role: no password reset, email change, deletion or session revocation.
-test('settings delegate cannot modify accounts that hold privileged roles', async () => {
+// Settings edit without the admin role no longer delegates user management:
+// such a caller may not create, edit, reset, delete or sign out any account.
+test('settings editor without the admin role manages no account', async () => {
   const originalAuth = api.requireAuth;
   const originalAdmin = api.getAdminClient;
-  let targetRole = 'finance';
+  let targetRole = 'viewer';
   const mutations = [];
   api.requireAuth = async () => ({
     user: { id: actor },
@@ -41,6 +41,7 @@ test('settings delegate cannot modify accounts that hold privileged roles', asyn
       return { data: null, error: null };
     },
     auth: { admin: {
+      createUser: async () => { mutations.push('createUser'); return { data: { user: { id: target } }, error: null }; },
       updateUserById: async () => { mutations.push('updateUserById'); return { error: null }; },
       deleteUser: async () => { mutations.push('deleteUser'); return { error: null }; },
     } },
@@ -61,23 +62,21 @@ test('settings delegate cannot modify accounts that hold privileged roles', asyn
       return res;
     };
     const attempts = [
+      { action: 'create_user', email: 'new@example.test', password: 'new-password-1', name: 'New', role: 'viewer' },
       { action: 'update_password', user_id: target, password: 'new-password-1' },
       { action: 'update_user', user_id: target, email: 'takeover@example.test' },
+      { action: 'update_user', user_id: target, role: 'operations' },
       { action: 'delete_user', user_id: target },
       { action: 'revoke_session', user_id: target },
     ];
-    for (const role of ['finance', 'hr', 'admin']) {
+    for (const role of ['viewer', 'operations', 'finance', 'hr', 'admin']) {
       targetRole = role;
       for (const body of attempts) {
         const response = await invoke(body);
         assert.equal(response.code, 403, `${body.action} on a ${role} account must require an admin`);
       }
     }
-    assert.deepEqual(mutations, [], 'no privileged account may be mutated by a delegate');
-
-    targetRole = 'viewer';
-    assert.equal((await invoke(attempts[0])).code, 200, 'regular accounts remain manageable');
-    assert.deepEqual(mutations, ['updateUserById']);
+    assert.deepEqual(mutations, [], 'a non-admin caller may not mutate any account');
   } finally {
     api.requireAuth = originalAuth;
     api.getAdminClient = originalAdmin;

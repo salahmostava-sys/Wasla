@@ -3,7 +3,7 @@ import { userPermissionService } from '@services/userPermissionService';
 import { auditService } from '@services/auditService';
 import { getErrorMessage } from '@services/serviceError';
 import { DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/hooks/usePermissions';
-import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
+import { PERMISSION_PAGE_ENTRIES, pageHasApproval, pageHasPayment } from '@shared/constants/permissionPages';
 import type { AppLanguage } from '@app/i18n/language';
 import { cn } from '@shared/lib/utils';
 import {
@@ -133,7 +133,7 @@ export const PERMISSION_GROUPS: { id: string; labelKey: string; keys: string[] }
 
 export function getRoleDefaultValue(role: AppRole, pageKey: string, field: PermissionField): boolean {
   const def = DEFAULT_PERMISSIONS[role]?.[pageKey]?.[field];
-  if ((field === 'can_approve' || field === 'can_pay') && pageKey !== 'salaries') return false;
+  if (!isPermissionFieldApplicable(pageKey, field)) return false;
   return Boolean(def);
 }
 
@@ -152,11 +152,7 @@ export function permissionRowDiffersFromRole(role: AppRole, row: DbPermissionRow
   for (const { field } of PERMISSION_COLUMNS) {
     if (!isPermissionFieldApplicable(row.permission_key, field)) continue;
     const roleVal = getRoleDefaultValue(role, row.permission_key, field);
-    const rowVal =
-      field === 'can_approve' || field === 'can_pay'
-        ? row.permission_key === 'salaries' && Boolean(row[field])
-        : Boolean(row[field]);
-    if (roleVal !== rowVal) return true;
+    if (roleVal !== Boolean(row[field])) return true;
   }
   return false;
 }
@@ -216,9 +212,11 @@ export function filterUserRows(
   });
 }
 
-/** Only the salaries page exposes approval and payment capability columns. */
+/** Approval is exposed for salaries and leaves, payment for salaries only. */
 export function isPermissionFieldApplicable(pageKey: string, field: PermissionField): boolean {
-  return (field !== 'can_approve' && field !== 'can_pay') || pageKey === 'salaries';
+  if (field === 'can_approve') return pageHasApproval(pageKey);
+  if (field === 'can_pay') return pageHasPayment(pageKey);
+  return true;
 }
 
 export function getSearchClasses(isRTL: boolean) {
@@ -264,8 +262,8 @@ export function buildApplyDefaultsMessage(t: TFunction, user: UserRow | null): s
 /**
  * Merges saved permission rows onto the role's defaults, so a page the admin
  * never explicitly saved still renders with its role-appropriate checkboxes
- * instead of all-false. Approval and payment are forced off outside salaries
- * even if a stale row carries either field, since the UI never exposes them.
+ * instead of all-false. Approval and payment are forced off on pages that do
+ * not expose them, even if a stale row carries either field.
  */
 export function mergeMatrix(
   role: AppRole,
@@ -295,13 +293,13 @@ export function mergeMatrix(
           can_view: row.can_view,
           can_edit: row.can_edit,
           can_delete: row.can_delete,
-          can_approve: key === 'salaries' && row.can_approve,
-          can_pay: key === 'salaries' && row.can_pay,
+          can_approve: pageHasApproval(key) && row.can_approve,
+          can_pay: pageHasPayment(key) && row.can_pay,
         }
       : {
           ...def,
-          can_approve: key === 'salaries' && Boolean(def.can_approve),
-          can_pay: key === 'salaries' && Boolean(def.can_pay),
+          can_approve: pageHasApproval(key) && Boolean(def.can_approve),
+          can_pay: pageHasPayment(key) && Boolean(def.can_pay),
         };
   }
   return out;

@@ -37,4 +37,22 @@ describe('mergeEffectivePermissions', () => {
     expect(effective.salaries.can_view).toBe(true);
     expect(effective.settings.can_edit).toBe(true);
   });
+
+  it('carries leave approval from the saved row, so the leaves page shows its approve action', () => {
+    const dbMap: PermissionMap = {
+      leaves: { can_view: true, can_edit: true, can_delete: false, can_approve: true, can_pay: true },
+    };
+    const effective = mergeEffectivePermissions('viewer', dbMap);
+    expect(effective.leaves.can_approve).toBe(true);
+    expect(effective.leaves.can_pay).toBe(false);
+  });
+
+  it('drops approval on pages that do not expose it', () => {
+    const dbMap: PermissionMap = {
+      orders: { can_view: true, can_edit: true, can_delete: true, can_approve: true, can_pay: true },
+    };
+    const effective = mergeEffectivePermissions('admin', dbMap);
+    expect(effective.orders.can_approve).toBe(false);
+    expect(effective.orders.can_pay).toBe(false);
+  });
 });

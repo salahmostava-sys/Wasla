@@ -12,6 +12,7 @@ const {
   auditServiceMock,
   queryRowsMock,
   languageState,
+  authState,
   refreshedRows,
 } = vi.hoisted(() => ({
   toastMock: vi.fn(),
@@ -34,6 +35,7 @@ const {
     { id: 'user-2', name: 'Second User', email: 'user@test.com', isActive: true, role: 'viewer' },
   ],
   languageState: { lang: 'ar' as 'ar' | 'en', isRTL: true },
+  authState: { role: 'admin' as string, isSuperAdmin: false },
   /** Replaces the user-list data to simulate a background refresh (new array identity). */
   refreshedRows: { current: null as null | Array<Record<string, unknown>> },
 }));
@@ -59,7 +61,8 @@ vi.mock('@shared/hooks/use-toast', () => ({
 vi.mock('@app/providers/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'admin-1' },
-    role: 'admin',
+    role: authState.role,
+    isSuperAdmin: authState.isSuperAdmin,
     loading: false,
   }),
 }));
@@ -101,11 +104,29 @@ describe('UsersAndPermissions', () => {
     vi.clearAllMocks();
     languageState.lang = 'ar';
     languageState.isRTL = true;
+    authState.role = 'admin';
+    authState.isSuperAdmin = false;
     refreshedRows.current = null;
     await i18n.changeLanguage('ar');
     refetchMock.mockResolvedValue(undefined);
     authServiceMock.createManagedUser.mockResolvedValue({ user_id: 'user-3' });
     authServiceMock.deleteManagedUser.mockResolvedValue(undefined);
+  });
+
+  it('hides user management from a non-admin even with settings edit permission', async () => {
+    authState.role = 'hr';
+    render(<UsersAndPermissions />);
+
+    expect(await screen.findByText('Admin User')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'إضافة مستخدم' })).not.toBeInTheDocument();
+  });
+
+  it('lets a Super Admin manage users whatever their role', async () => {
+    authState.role = 'viewer';
+    authState.isSuperAdmin = true;
+    render(<UsersAndPermissions />);
+
+    expect(await screen.findByRole('button', { name: 'إضافة مستخدم' })).toBeInTheDocument();
   });
 
   it('allows admins to open the add-user dialog and submit a new user', async () => {

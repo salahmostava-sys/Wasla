@@ -79,11 +79,13 @@ describe('countActiveSuperAdmins', () => {
 });
 
 describe('isPermissionFieldApplicable', () => {
-  it('hides approval and payment capability outside salaries', () => {
+  it('shows approval on salaries and leaves, and payment on salaries only', () => {
     expect(isPermissionFieldApplicable('orders', 'can_approve')).toBe(false);
     expect(isPermissionFieldApplicable('salaries', 'can_approve')).toBe(true);
+    expect(isPermissionFieldApplicable('leaves', 'can_approve')).toBe(true);
     expect(isPermissionFieldApplicable('orders', 'can_pay')).toBe(false);
     expect(isPermissionFieldApplicable('salaries', 'can_pay')).toBe(true);
+    expect(isPermissionFieldApplicable('leaves', 'can_pay')).toBe(false);
   });
 
   it('shows every other field on every page', () => {
@@ -312,6 +314,22 @@ describe('mergeMatrix', () => {
     ]);
     expect(matrix.salaries.can_approve).toBe(true);
     expect(matrix.salaries.can_pay).toBe(true);
+  });
+
+  it('keeps leave approval from the saved row but never leave payment', () => {
+    const matrix = mergeMatrix('viewer', [
+      { permission_key: 'leaves', can_view: true, can_edit: true, can_delete: false, can_approve: true, can_pay: true },
+    ]);
+    expect(matrix.leaves.can_approve).toBe(true);
+    expect(matrix.leaves.can_pay).toBe(false);
+  });
+
+  it('defaults leave approval on for admin and hr only', () => {
+    expect(mergeMatrix('admin', []).leaves.can_approve).toBe(true);
+    expect(mergeMatrix('hr', []).leaves.can_approve).toBe(true);
+    for (const role of ['finance', 'operations', 'viewer'] as const) {
+      expect(mergeMatrix(role, []).leaves.can_approve).toBe(false);
+    }
   });
 
   it('falls back to viewer defaults for an unrecognised role', () => {

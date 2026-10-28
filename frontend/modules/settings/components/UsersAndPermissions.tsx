@@ -64,14 +64,17 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const { toast } = useToast();
-  const { user, loading: authLoading, isSuperAdmin: callerIsSuperAdmin } = useAuth();
+  const { user, loading: authLoading, isSuperAdmin: callerIsSuperAdmin, role: callerRole } = useAuth();
   const queryClient = useQueryClient();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { permissions: settingsPerm } = usePermissions('settings');
   const canView = settingsPerm.can_view;
-  const canEdit = settingsPerm.can_edit;
-  const canDelete = settingsPerm.can_delete;
+  // Only Super Admin, or an admin with settings management access, manages
+  // other users (the same rule as the user_roles / user_permissions RLS).
+  const managesUsers = callerIsSuperAdmin || callerRole === 'admin';
+  const canEdit = managesUsers && settingsPerm.can_edit;
+  const canDelete = managesUsers && settingsPerm.can_delete;
 
   const [rows, setRows] = useState<UserRow[]>([]);
   const {
