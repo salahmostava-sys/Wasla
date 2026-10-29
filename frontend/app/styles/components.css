@@ -172,7 +172,7 @@
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
-    border-bottom: 1px solid var(--ds-border-strong);
+    border-bottom: 2px solid var(--ds-table-header-rule);
   }
 .salary-platform-th {
     background: var(--salary-platform-header-bg, var(--ds-table-header-bg));
@@ -241,7 +241,7 @@
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
-    border-bottom: 1px solid var(--ds-border-strong);
+    border-bottom: 2px solid var(--ds-table-header-rule);
   }
 .ta-tr {
     @apply transition-colors;
@@ -292,7 +292,7 @@
     height: 2.25rem;
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
-    border-bottom: 1px solid var(--ds-surface-container);
+    border-bottom: 2px solid var(--ds-table-header-rule);
   }
 .employees-table .ta-td {
     @apply px-2 py-0 text-[13px] leading-4 font-normal text-start;
@@ -372,7 +372,7 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    box-shadow: 0 1px 0 var(--ds-border-strong);
+    box-shadow: 0 2px 0 var(--ds-table-header-rule);
   }
 .data-table tbody tr {
     border-bottom: 1px solid var(--ds-outline-variant);
@@ -419,7 +419,7 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    box-shadow: 0 1px 0 var(--ds-border-strong);
+    box-shadow: 0 2px 0 var(--ds-table-header-rule);
   }
 .dense-grid-table tbody td {
     height: var(--table-row-height);
@@ -430,6 +430,12 @@
   }
 .dense-grid-table tbody tr:hover {
     background: var(--ds-hover-surface);
+  }
+/* Even rows are striped so a long row stays traceable; hover still wins. Sticky cells
+   paint their own fill (bg-card) to cover scrolled content, so they take the stripe too. */
+:is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(:hover),
+  :is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(:hover) > .sticky {
+    background: var(--ds-table-stripe);
   }
 .salary-table-surface {
     border-radius: var(--radius-lg);
