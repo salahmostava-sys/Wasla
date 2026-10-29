@@ -47,4 +47,19 @@ describe('table density contract', () => {
       '2.625rem',
     );
   });
+
+  it('rules every table header in the shared blue header rule', () => {
+    expect(declarationValues('.ta-th', 'border-bottom')).toContain(
+      '2px solid var(--ds-table-header-rule)',
+    );
+    expect(declarationValues('.employees-table .ta-th', 'border-bottom')).toContain(
+      '2px solid var(--ds-table-header-rule)',
+    );
+    expect(declarationValues('.data-table thead th', 'box-shadow')).toContain(
+      '0 2px 0 var(--ds-table-header-rule)',
+    );
+    expect(declarationValues('.dense-grid-table thead th', 'box-shadow')).toContain(
+      '0 2px 0 var(--ds-table-header-rule)',
+    );
+  });
 });

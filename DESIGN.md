@@ -85,9 +85,11 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   white pill with a 1px soft shadow.
 - **Inputs:** label above, error below; `--ds-field-border` outline; search fields are a
   quiet filled pill that turns white with a blue ring on focus.
-- **Tables:** header row on `--ds-table-header-bg` (`#f7f8fb`) in secondary ink, semibold
-  12px, ruled by `--ds-border-strong`; cells **start-aligned** by default (figures/actions
-  opt into `text-center` / `.data-table-numeric`); row hover `--ds-hover-surface`. 40px rows.
+- **Tables:** header row on `--ds-table-header-bg` (`#e6edfb`, a pale blue) in
+  `--ds-table-header-text` (`#1e3a8a`, 9.4:1), semibold 12px, ruled 2px by
+  `--ds-table-header-rule` (the rail blue); cells **start-aligned** by default (figures/actions
+  opt into `text-center` / `.data-table-numeric`); even rows striped `--ds-table-stripe`,
+  row hover `--ds-hover-surface`. 40px rows.
 - **Floating layers** (menus, popovers, dialogs) are the only things with a shadow: `shadow-float`.
 - **Loaders:** skeletons matching the layout; spinners only inside the control that is busy.
 - **Badges:** tinted fill, darker text, 6px radius, semibold.
@@ -99,7 +101,8 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 - **Login:** split screen from `lg` — a white form column (600px) on the start side and a
   rail-coloured panel listing the workspace's modules. The panel never shows live figures:
   nothing on the page may expose data before sign-in. Below `lg` the form stands alone.
-- **Header:** one 56px white row on desktop — search on the start side; month, alerts,
+- **Header:** one 56px white row on desktop, closed by a 2px `--ds-header-rule` (rail blue)
+  so it reads as part of the frame — search on the start side; month, alerts,
   theme, language and user on the end side. Below `lg`: brand row, then search and month
   side by side. Pages title themselves; the header carries no breadcrumb.
 
