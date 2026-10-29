@@ -274,7 +274,7 @@ describe('UsersAndPermissions', () => {
     // query computes every checkbox's accessible name on each retry (~1s per pass here,
     // 10x that on a loaded CI runner), which pushed this test past its timeout.
     const headerCheckboxView = (await screen.findAllByLabelText<HTMLInputElement>(
-      /Select all — View — Human Resources|تحديد الكل — عرض — الموارد البشرية/,
+      /Select all — View — Human Resources|تحديد الكل — عرض — الموارد البشرية/u,
     ))[0];
     const initial = headerCheckboxView.checked;
     fireEvent.click(headerCheckboxView);
@@ -297,8 +297,8 @@ describe('UsersAndPermissions', () => {
       fireEvent.click(permissionsTab);
 
       // Card checkboxes are named by their action alone; table ones lead with the page name.
-      expect((await screen.findAllByLabelText(/^عرض/)).length).toBeGreaterThan(0);
-      expect(screen.queryAllByLabelText(/تحديد الكل — عرض/)).toHaveLength(0);
+      expect((await screen.findAllByLabelText(/^عرض/u)).length).toBeGreaterThan(0);
+      expect(screen.queryAllByLabelText(/تحديد الكل — عرض/u)).toHaveLength(0);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -313,7 +313,7 @@ describe('UsersAndPermissions', () => {
 
     // By aria-label rather than role, for the same cost reason as the select-all test above.
     const headerCheckboxView = (await screen.findAllByLabelText<HTMLInputElement>(
-      /تحديد الكل — عرض — الموارد البشرية/,
+      /تحديد الكل — عرض — الموارد البشرية/u,
     ))[0];
     await waitFor(() => expect(userPermissionServiceMock.getUserPermissions).toHaveBeenCalledTimes(1));
     const initial = headerCheckboxView.checked;

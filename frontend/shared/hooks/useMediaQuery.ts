@@ -12,7 +12,11 @@ export const MD_BREAKPOINT_QUERY = '(min-width: 768px)';
 export function useMediaQuery(query: string, fallback = false): boolean {
   const subscribe = useCallback((onStoreChange: () => void) => {
     const list = globalThis.matchMedia?.(query);
-    if (!list) return () => {};
+    if (!list) {
+      return () => {
+        // No media query list was created, so there is no listener to remove.
+      };
+    }
     list.addEventListener('change', onStoreChange);
     return () => list.removeEventListener('change', onStoreChange);
   }, [query]);

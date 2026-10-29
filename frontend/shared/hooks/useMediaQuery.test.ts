@@ -27,7 +27,7 @@ describe('useMediaQuery', () => {
   });
 
   it('returns the fallback where matchMedia does not exist', () => {
-    vi.stubGlobal('matchMedia', undefined);
+    vi.stubGlobal('matchMedia', null);
 
     expect(renderHook(() => useMediaQuery('(min-width: 768px)', true)).result.current).toBe(true);
     expect(renderHook(() => useMediaQuery('(min-width: 768px)')).result.current).toBe(false);
