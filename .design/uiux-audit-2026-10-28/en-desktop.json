@@ -1,0 +1,1548 @@
+[
+  {
+    "id": "dashboard",
+    "title": "لوحة التحكم",
+    "path": "/",
+    "findings": [
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "div > div.flex.items-center > span.text-xs.font-bold",
+        "text": "Absence and dropout",
+        "detail": "4.03:1 < 4.5:1 (rgb(220, 40, 40) على rgb(249,231,232))"
+      }
+    ],
+    "counts": {
+      "contrast": 1
+    },
+    "url": "/",
+    "dir": "ltr",
+    "theme": "",
+    "h1": [
+      "Dashboard"
+    ],
+    "documentWidth": 1280,
+    "viewport": 1280,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "app-content-shell flex-1 overflow-auto min-h-0 flex flex-col page-enter focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset foc",
+        "client": 1032,
+        "scroll": 1047,
+        "tabindex": "-1",
+        "role": null,
+        "label": null
+      },
+      {
+        "tag": "DIV",
+        "className": "overflow-x-auto",
+        "client": 971,
+        "scroll": 982,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "Dashboard\n\nWednesday، 28 October 2026\n\nExecutive report\nStar of the day (top performer)\nWaiting for today's first orders\nMonth leader (#1)\nمحمد علي\n42\ntotal orders\nGrowth and momentum\n+17.0%\nmonthly\n|\n+17.0%\nweekly\nActive field fleet\n3\nof 3 riders\n100% active\n\nTotal orders\n\n117\n\n↑ +17%\n\ncompleted orders\n\nTarget attainment\n\n29%\n\nTarget: 400\n• projected: 130\n\nDaily order rate\n\n4.2\n\n↑ +25.4%\n\n3 pooled rider work days\n\nActive field fleet\n\n3 riders\n\n100% of 3 registered\n\nRider productivity\n\n39.0\n\n↑ +17%\n\norders / active rider\n\nFleet quality index\n\n74/100\n\n1 excellent • 0 need follow-up\n\nTarget pacing and remaining run-rate\n\nRaise the pace to 94.3 orders/day to close the gap before month end\n\nBehind schedule (-244 orders)\nDaily rate required to hit the target\n\n94.3\n\n283 orders left ÷ 3 days\nActual daily rate\n\n4.2\n\norders / day completed so far\nRemaining orders\n\n283\n\nof 400 orders\nRemaining days\n\n3\n\ndays left (28 of 31 elapsed)\nTarget orders completed\n29% (117 / 400)\nShare of the month elapsed\n90% (28 / 31 days)\n\nProjected by month end:\n130 orders\n(33% of target)\n\nMonthly rider effectiveness and commitment\n\nActual field presence and daily fleet stability (from field orders)\n\n28 of 31 days elapsed\nAverage daily riders on the road\n\n0.3\n\nriders / day in the field\nFleet commitment rate\n\n10%\n\nDaily field-fleet attendance share\nActually active riders\n\n3\n\nof 3 registered employees\nAverage working days\n\n3\n\ndays out of 28 elapsed\nRiders by commitment and attendance level\nSelect a segment to list its riders\nFull-time committed\n0 (0%)\nAttendance 75%+ (21+ days)\nModerate / irregular\n0 (0%)\nAttendance 40% to under 75% (12 - 20 days)\nIntermittent / weak attendance\n3 (100%)\nUnder 40% (fewer than 12 days)\nOperational insight to improve coverage:\nDaily turnout is irregular: average daily riders on the road (0.3) are only 10% of the active workforce (3 riders). Encouraging irregular riders to show up more often covers demand without hiring new riders.\nAI operational insights\nRecommendation engine\n\nOperational insights and suggested decisions for field supervisors\n\nHide details\n\nThe team has 3 active riders • with 117 orders in total (↑ +17%) • Average score: 74/100 • Excellent: 1 riders • Rider performance alerts: 3\n\nTotal orders rose 17.0% compared with last month — excellent team performance\nTop rated: محمد علي — score 74/100, 42 orders (Good)\nSuggested operational actions\n1 recommended decisions\nAbsent or inactive riders\nAbsence and dropout\n\nWorked fewer than 3 days: 3 riders\n\nمحمد علي\n3 working days — 42 orders\nKhaled Hassan\n3 working days — 41 orders\nأحمد محمد\n3 working days — 40 orders\nProductivity podium\n\nRiders with the highest delivery rates this month\n\nTop 3\n3rd place\n74\nمحمد علي\nRiyadh\n42\norders completed\n13.0\nper day\n2nd place\n74\nKhaled Hassan Rider – long name f",
+    "buttons": [
+      {
+        "text": "Executive report",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Full-time committed0 (0%)Attendance 75%+ (21+ days)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Moderate / irregular0 (0%)Attendance 40% to under 75% (12 - ",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Intermittent / weak attendance3 (100%)Under 40% (fewer than ",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Hide details",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Khaled Hassan",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمد",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Khaled Hassan Rider – long name for responsive testing",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Khaled Hassan Rider – long name for responsive testing",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Show the ranking of every day this month (1 days)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "All",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Excellent",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Good",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Average",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Weak",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "#",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Rider",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Orders",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Avg/day",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Score",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Growth",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Consistency",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Options for أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Options for Khaled Hassan Rider – long name for responsive testing",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Options for محمد علي",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "en-desktop-dashboard.png"
+  },
+  {
+    "id": "employees",
+    "title": "الموظفون",
+    "path": "/employees",
+    "findings": [
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.ta-td.employee-ltr-cell > div.flex.items-center > span",
+        "text": "•",
+        "detail": "2.86:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(255,255,255))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.ta-td > div.flex.items-center > span",
+        "text": "•",
+        "detail": "2.86:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(255,255,255))"
+      }
+    ],
+    "counts": {
+      "contrast": 9
+    },
+    "url": "/employees",
+    "dir": "ltr",
+    "theme": "",
+    "h1": [
+      "Employees"
+    ],
+    "documentWidth": 1280,
+    "viewport": 1280,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "employees-table-scroll w-full overflow-x-auto [scrollbar-width:thin]",
+        "client": 979,
+        "scroll": 3400,
+        "tabindex": "0",
+        "role": "region",
+        "label": "Employee Table"
+      }
+    ],
+    "overflow": [],
+    "text": "Human Resources\n/\nEmployees\nEmployees\n3 of 3 results\nEmployee Table\nPerformance Indicators\nFiles\nColumns\nCommercial Records\nAdd Employee\nEmployee Table\n#\n\t\nEmployee Name\n\t\nName (English)\n\t\nNational ID\n\t\nJob Title\n\t\nCities\n\t\nPhone\n\t\nNationality\n\t\nPlatform\n\t\nCommercial Registration\n\t\nQiwa Contract Value\n\t\nSponsorship\n\t\nEmployee Status\n\t\nJoin Date\n\t\nBirth Date\n\t\nProbation End Date\n\t\nResidency\n\t\nHealth Insurance Expiry\n\t\nLicense\n\t\nLicense Expiry\n\t\nBank Account\n\t\nEmail\n\t\nActions\n\n1\t\nKT\nKhaled Hassan Rider – long name for responsive testing\n\t\nRider 1\n\t2000000001\t\nمندوب توصيل\n\t\nالرياض\n\t\n0500000001\n\t\nمصر\n\t\nتطبيق التوصيل الرئيسي\n\t\nمؤسسة وصلة لخدمات النقل والتوصيل\n\t\n•\n\t\n\t\nActive\n\t\n2024-01-01\n\t\n•\n\t\n•\n\t\n2026-10-12\nExpired 16 day(s) ago\n\t\n2026-10-15\nExpired 13 day(s) ago\n\t\n\t\n2026-10-18\nExpired 10 day(s) ago\n\t\n000000000\n\tFIXTURE1@EXAMPLE.INVALID\t\n\n2\t\nأا\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\n\t\nRider 0\n\t2000000000\t\nمندوب توصيل\n\t\nالرياض\n\t\n0500000000\n\t\nمصر\n\t\nتطبيق التوصيل الرئيسي\n\t\nمؤسسة وصلة لخدمات النقل والتوصيل\n\t\n•\n\t\n\t\nActive\n\t\n2024-01-01\n\t\n•\n\t\n•\n\t\n2026-10-12\nExpired 16 day(s) ago\n\t\n2026-10-15\nExpired 13 day(s) ago\n\t\n\t\n2026-10-18\nExpired 10 day(s) ago\n\t\n000000000\n\tFIXTURE0@EXAMPLE.INVALID\t\n\n3\t\nمع\nمحمد علي\n\t\nRider 2\n\t2000000002\t\nمندوب توصيل\n\t\nالرياض\n\t\n0500000002\n\t\nمصر\n\t\nتطبيق التوصيل الرئيسي\n\t\nمؤسسة وصلة لخدمات النقل والتوصيل\n\t\n•\n\t\n\t\nActive\n\t\n2024-01-01\n\t\n•\n\t\n•\n\t\n2026-10-12\nExpired 16 day(s) ago\n\t\n2026-10-15\nExpired 13 day(s) ago\n\t\n\t\n2026-10-18\nExpired 10 day(s) ago\n\t\n000000000\n\tFIXTURE2@EXAMPLE.INVALID\t\nShow:\n50\n \n25\n50\n100\nper page\n1-3 of 3",
+    "buttons": [
+      {
+        "text": "Employee Table",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Performance Indicators",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Files",
+        "label": "File and data actions",
+        "disabled": false
+      },
+      {
+        "text": "Columns",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Commercial Records",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Add Employee",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Employee Name",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Employee Name",
+        "disabled": false
+      },
+      {
+        "text": "Name (English)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Name (English)",
+        "disabled": false
+      },
+      {
+        "text": "National ID",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter National ID",
+        "disabled": false
+      },
+      {
+        "text": "Job Title",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Job Title",
+        "disabled": false
+      },
+      {
+        "text": "Cities",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Cities",
+        "disabled": false
+      },
+      {
+        "text": "Phone",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Phone",
+        "disabled": false
+      },
+      {
+        "text": "Nationality",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Nationality",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Platform",
+        "disabled": false
+      },
+      {
+        "text": "Commercial Registration",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Commercial Registration",
+        "disabled": false
+      },
+      {
+        "text": "Qiwa Contract Value",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Qiwa Contract Value",
+        "disabled": false
+      },
+      {
+        "text": "Sponsorship",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Sponsorship",
+        "disabled": false
+      },
+      {
+        "text": "Employee Status",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Employee Status",
+        "disabled": false
+      },
+      {
+        "text": "Join Date",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Join Date",
+        "disabled": false
+      },
+      {
+        "text": "Birth Date",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Birth Date",
+        "disabled": false
+      },
+      {
+        "text": "Probation End Date",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Probation End Date",
+        "disabled": false
+      },
+      {
+        "text": "Residency",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Residency",
+        "disabled": false
+      },
+      {
+        "text": "Health Insurance Expiry",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Health Insurance Expiry",
+        "disabled": false
+      },
+      {
+        "text": "License",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter License",
+        "disabled": false
+      },
+      {
+        "text": "License Expiry",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter License Expiry",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Bank Account",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Filter Email",
+        "disabled": false
+      },
+      {
+        "text": "KTKhaled Hassan Rider – long name for responsive testing",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Rider 1",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الرياض",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مصر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تطبيق التوصيل الرئيسي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Actions for Khaled Hassan Rider – long name for responsive testing",
+        "disabled": false
+      },
+      {
+        "text": "أاأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Rider 0",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الرياض",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مصر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تطبيق التوصيل الرئيسي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Actions for أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "disabled": false
+      },
+      {
+        "text": "معمحمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Rider 2",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الرياض",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مصر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تطبيق التوصيل الرئيسي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Actions for محمد علي",
+        "disabled": false
+      },
+      {
+        "text": "50",
+        "label": "Rows per page",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "en-desktop-employees.png",
+    "rechecked": true
+  },
+  {
+    "id": "orders",
+    "title": "الطلبات",
+    "path": "/orders",
+    "findings": [
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "section.gap-2.flex > div.flex.items-center > span.hidden.text-xs",
+        "text": "Orders · Shift · Hybrid",
+        "detail": "4.25:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.8) على rgb(243,245,249))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.86:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(255,255,255))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.85:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(254,254,254))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.84:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(253,253,254))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.66:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(232,235,247))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-t-2.border-border > td.text-center.font-bold > span",
+        "text": "—",
+        "detail": "2.83:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(251,251,253))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-t-2.border-border > td.text-center.font-bold > span",
+        "text": "—",
+        "detail": "2.66:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(232,235,247))"
+      }
+    ],
+    "counts": {
+      "contrast": 113
+    },
+    "url": "/orders",
+    "dir": "ltr",
+    "theme": "",
+    "h1": [
+      " Daily Orders"
+    ],
+    "documentWidth": 1280,
+    "viewport": 1280,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "bg-card shadow-card overflow-x-auto w-full rounded-2xl",
+        "client": 971,
+        "scroll": 1774,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "Home\n/\nDaily Orders\nDaily Orders\nDaily Orders\nShifts\nPlatform Report\nMonth Summary\nWallet\nFiles\nSend orders\nSave\nTotal orders: 117 orders\nMonthly: 39 /day\nRiders: 3 of 3\n|\nPlatforms:\nOrders · Shift · Hybrid\nAll (117)\nتطبيق التوصيل الرئيسي\n(117)\n\nClick a day cell to enter orders — shift platforms are recorded from the Shifts tab\n\n#\tRider / Platform\t1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12\t13\t14\t15\t16\t17\t18\t19\t20\t21\t22\t23\t24\t25\t26\t27\t28\t29\t30\t31\tTotal\n1\t\nأحمد محمد\nتطبي\n\t\n11\n\t\n12\n\t\n13\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t36\n2\t\nKhaled Hassan\nتطبي\n\t\n12\n\t\n13\n\t\n14\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t39\n3\t\nمحمد علي\nتطبي\n\t\n13\n\t\n14\n\t\n15\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t42\n—\tTotal\t36\t39\t42\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t117",
+    "buttons": [
+      {
+        "text": "Daily Orders",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Shifts",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Platform Report",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Month Summary",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Wallet",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Files",
+        "label": "File and data actions",
+        "disabled": false
+      },
+      {
+        "text": "Send orders",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Save",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "All (117)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تطبيق التوصيل الرئيسي(117)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمدتطبي",
+        "label": "Show أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات platforms",
+        "disabled": false
+      },
+      {
+        "text": "11",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 1: 11",
+        "disabled": false
+      },
+      {
+        "text": "12",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 2: 12",
+        "disabled": false
+      },
+      {
+        "text": "13",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 3: 13",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 4: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 5: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 6: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 7: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 8: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 9: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 10: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 11: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 12: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 13: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 14: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 15: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 16: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 17: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 18: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 19: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 20: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 21: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 22: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 23: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 24: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 25: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 26: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 27: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 28: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 29: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 30: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات orders on day 31: 0",
+        "disabled": false
+      },
+      {
+        "text": "Khaled Hassanتطبي",
+        "label": "Show Khaled Hassan Rider – long name for responsive testing platforms",
+        "disabled": false
+      },
+      {
+        "text": "12",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 1: 12",
+        "disabled": false
+      },
+      {
+        "text": "13",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 2: 13",
+        "disabled": false
+      },
+      {
+        "text": "14",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 3: 14",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 4: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 5: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 6: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 7: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 8: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 9: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 10: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 11: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 12: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 13: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 14: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 15: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 16: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 17: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 18: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 19: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 20: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 21: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 22: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 23: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 24: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 25: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 26: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 27: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 28: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 29: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 30: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "Khaled Hassan Rider – long name for responsive testing orders on day 31: 0",
+        "disabled": false
+      },
+      {
+        "text": "محمد عليتطبي",
+        "label": "Show محمد علي platforms",
+        "disabled": false
+      },
+      {
+        "text": "13",
+        "label": "محمد علي orders on day 1: 13",
+        "disabled": false
+      },
+      {
+        "text": "14",
+        "label": "محمد علي orders on day 2: 14",
+        "disabled": false
+      },
+      {
+        "text": "15",
+        "label": "محمد علي orders on day 3: 15",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 4: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 5: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 6: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 7: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 8: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 9: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 10: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 11: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 12: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 13: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 14: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 15: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 16: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 17: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 18: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 19: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 20: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 21: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 22: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 23: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 24: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 25: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 26: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 27: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 28: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 29: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 30: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "محمد علي orders on day 31: 0",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "en-desktop-orders.png"
+  },
+  {
+    "id": "salaries",
+    "title": "الرواتب",
+    "path": "/salaries",
+    "findings": [
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.ta-td.border > span.inline-flex.h-7 > span",
+        "text": "0",
+        "detail": "1.90:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.4) على rgb(242,249,252))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.px-2.text-xs > span.inline-flex.h-7 > span",
+        "text": "0",
+        "detail": "1.89:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.4) على rgb(242,249,245))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-b.border-border > td.px-2.text-xs > span",
+        "text": "—",
+        "detail": "1.59:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.3) على rgb(253,242,242))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.px-2.text-xs > span.inline-flex.h-7 > span",
+        "text": "0",
+        "detail": "1.92:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.4) على rgb(255,255,255))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-b.border-border > td.ta-td.border > span",
+        "text": "—",
+        "detail": "1.59:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.3) على rgb(242,249,252))"
+      }
+    ],
+    "counts": {
+      "contrast": 16
+    },
+    "url": "/salaries",
+    "dir": "ltr",
+    "theme": "",
+    "h1": [
+      " Monthly Payroll"
+    ],
+    "documentWidth": 1280,
+    "viewport": 1280,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "salary-table-scroll-container overflow-auto custom-scrollbar",
+        "client": 1224,
+        "scroll": 2471,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "Home\n/\nMonthly Payroll\nMonthly Payroll\nEngine connected\nDaily Orders\nShifts\n\nTotal salaries\n\n300\n\nSaudi riyal\n\nتطبيق التوصيل الرئيسي\n\n600\n\nSaudi riyal\n\nAdministrative salaries\n\n0\n\nSaudi riyal\n\nAll statuses\n \nAll statuses\nDraft\nApproved\nPaid\nColumns\nApprove all (3)\nFiles\n80%\n#\tRider details\tRider monthly details\tPlatforms: activity and salary\tTotal orders + base salary\tAdditions\tDeductions\tDue\tPayment details\tPayment method\tActions\n\tName \tJob title \tNational ID \tIncome \tWorking days \tFuel \tKilometers \t\nتطبيق التوصيل الرئيسي\nActivity / salary \n\tTotal orders \tBase salary \tIncentives \tSick leave \tTotal with salary \tAdvances \tViolations \tTotal deductions \tDue \tTransferred \tRemaining \tPayment method \tActions\n1\t\nأحمد محمد عبدالرحمن\n\tRider\t2000000000\t\n0\n\t1\t25\t150\t\n40\n200.00 ر.س\n\t\n40\nActivity\n\t200\t\n0\n\t\n0\n\t200\t100\t—\t100\t100\t\n0\n\t100\t\nBank\n \nCash\nBank\n\t\nApprove\nSlip\n\n2\t\nKhaled Hassan Rider\n\tRider\t2000000001\t\n0\n\t1\t26\t151\t\n40\n200.00 ر.س\n\t\n40\nActivity\n\t200\t\n0\n\t\n0\n\t200\t100\t—\t100\t100\t\n0\n\t100\t\nBank\n \nCash\nBank\n\t\nApprove\nSlip\n\n3\t\nمحمد علي\n\tRider\t2000000002\t\n0\n\t—\t27\t152\t\n40\n200.00 ر.س\n\t\n40\nActivity\n\t200\t\n0\n\t\n0\n\t200\t100\t—\t100\t100\t\n0\n\t100\t\nBank\n \nCash\nBank\n\t\nApprove\nSlip\n\n—\tTotal\t\t\t0\t1\t78\t453\t\n120 orders\n600.00 ر.س\n\t\n120 orders\n\t600\t0\t0\t600\t300\t0\t300\t300\t0\t300\t\t",
+    "buttons": [
+      {
+        "text": "All statuses",
+        "label": "Filter salary status",
+        "disabled": false
+      },
+      {
+        "text": "Columns",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Approve all (3)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Files",
+        "label": "File and data actions",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Zoom out",
+        "disabled": false
+      },
+      {
+        "text": "80%",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Zoom in",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Table view",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Card view",
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمد عبدالرحمن",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "40Activity",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Bank",
+        "label": "Payment method: Bank. Residency expired less than two months ago — bank is allowed",
+        "disabled": false
+      },
+      {
+        "text": "Approve",
+        "label": null,
+        "disabled": true
+      },
+      {
+        "text": "Slip",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Khaled Hassan Rider",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "40Activity",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Bank",
+        "label": "Payment method: Bank. Residency expired less than two months ago — bank is allowed",
+        "disabled": false
+      },
+      {
+        "text": "Approve",
+        "label": null,
+        "disabled": true
+      },
+      {
+        "text": "Slip",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "40Activity",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Bank",
+        "label": "Payment method: Bank. Residency expired less than two months ago — bank is allowed",
+        "disabled": false
+      },
+      {
+        "text": "Approve",
+        "label": null,
+        "disabled": true
+      },
+      {
+        "text": "Slip",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "en-desktop-salaries.png",
+    "rechecked": true
+  },
+  {
+    "id": "maintenance",
+    "title": "الصيانة والمخزون",
+    "path": "/maintenance",
+    "findings": [],
+    "counts": {},
+    "url": "/maintenance",
+    "dir": "ltr",
+    "theme": "",
+    "h1": [
+      "Maintenance and Inventory"
+    ],
+    "documentWidth": 1280,
+    "viewport": 1280,
+    "scrollers": [],
+    "overflow": [],
+    "text": "Home\n/\nMaintenance and Inventory\nMaintenance and Inventory\n\nTrack vehicle maintenance, spare-parts inventory, and purchase costs\n\nMaintenance Log\nInventory and Spare Parts\nInvoices and prices\nVehicle Reports\n\n3\n\nTotal records\n\n270\n\nTotal costs (SAR)\n\nSelect a date range\n3 of 3\nAdd maintenance\nOil change\nأ ب ج 1234\n(Motorcycle)\nOctober 28, 2026\n90.00 SAR\n\nتم تغيير الزيت والفلتر وفحص الفرامل والإطارات مع وصف طويل لاختبار عرض تفاصيل الصيانة.\n\nSpare parts used:\n\nفلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n2 Part × 45.00 SAR\nOil change\nأ ب ج 1235\n(Motorcycle)\nOctober 28, 2026\n90.00 SAR\n\nتم تغيير الزيت والفلتر وفحص الفرامل والإطارات مع وصف طويل لاختبار عرض تفاصيل الصيانة.\n\nSpare parts used:\n\nفلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n2 Part × 45.00 SAR\nOil change\nأ ب ج 1236\n(Motorcycle)\nOctober 28, 2026\n90.00 SAR\n\nتم تغيير الزيت والفلتر وفحص الفرامل والإطارات مع وصف طويل لاختبار عرض تفاصيل الصيانة.\n\nSpare parts used:\n\nفلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n2 Part × 45.00 SAR",
+    "buttons": [
+      {
+        "text": "Maintenance Log",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Inventory and Spare Parts",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Invoices and prices",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Vehicle Reports",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Select a date range",
+        "label": "Open date range picker",
+        "disabled": false
+      },
+      {
+        "text": "Add maintenance",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "en-desktop-maintenance.png"
+  },
+  {
+    "id": "settings",
+    "title": "إعدادات النظام",
+    "path": "/settings",
+    "findings": [],
+    "counts": {},
+    "url": "/settings",
+    "dir": "ltr",
+    "theme": "",
+    "h1": [
+      "Advanced System Settings"
+    ],
+    "documentWidth": 1280,
+    "viewport": 1280,
+    "scrollers": [],
+    "overflow": [],
+    "text": "Settings\n/\nSystem Settings\nAdvanced System Settings\n\nControl your organization identity, employee permissions, and integrations from one place.\n\nSystem Settings\nOrganization Info\nTelegram\nSalary Schemes\nPayslip Template\nUsers & Permissions\nActivity Log\nMy Profile\nCompany Identity\nCompany Name (Arabic)\nCompany Name (English)\nCompany Logo\n+\nUpload Logo\n\nPNG, JPG, WebP - Max 2MB\n\nLanguage & Theme\nDefault Language\nالعربية\nEnglish\nSystem Theme\nLight\nDark\nAlert Settings\nIqama expiry alert (employees) before\n\nAn automatic alert shows when an employee iqama expires within this many days.\n\ndays\nBackup\n\nDownload a full database backup including: employees, attendance, advances, orders, salaries, vehicles, and alerts.\n\nExports two files: JSON + Excel\n\nDownload Backup\nUpload Backup\n\nOnly accepts the JSON file exported by the download button above. Matching records (by ID) are updated, new ones are added, and nothing is deleted automatically.\n\nSave Settings",
+    "buttons": [
+      {
+        "text": "Upload Logo",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "العربية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "English",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Light",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Dark",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Download Backup",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Upload Backup",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Save Settings",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "en-desktop-settings.png"
+  }
+]

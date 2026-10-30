@@ -1,0 +1,52 @@
+{
+  "violationSuggestions": [
+    "الموارد البشرية",
+    "العمليات",
+    "المالية",
+    "إدارة الحركة",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "EN",
+    "ممدقق الواجهةمدير النظام",
+    "أ ب ج 1234ABC 1234هوندا · دراجة",
+    "أ ب ج 1235ABC 1235هوندا · دراجة",
+    "أ ب ج 1236ABC 1236هوندا · دراجة",
+    "بدون وقت",
+    "بحث عن المخالفات",
+    ""
+  ],
+  "violationSelectedAfterEnter": 0,
+  "violationSelectedAfterClick": 1,
+  "walletButtons": [
+    "",
+    "",
+    "",
+    "",
+    "EN",
+    "ممدقق الواجهةمدير النظام",
+    "تسجيل كاش",
+    "شحن المحفظة",
+    "",
+    "تسجيل كاش",
+    "شحن المحفظة",
+    "",
+    "تسجيل كاش",
+    "شحن المحفظة",
+    ""
+  ],
+  "walletCandidateCount": 3,
+  "walletTitleA": [
+    "تسجيل استلام كاش - أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات"
+  ],
+  "walletTitleB": [
+    "تسجيل استلام كاش - Khaled Hassan Rider – long name for responsive testing"
+  ],
+  "walletAmountB": "875",
+  "walletNotesB": "ملاحظات المندوب الأول",
+  "mobileMenuCount": 1,
+  "drawerDialog": 1,
+  "drawerRestoredFocus": true
+}
