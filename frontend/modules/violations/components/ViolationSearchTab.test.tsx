@@ -23,7 +23,7 @@ function VehicleSuggestionHarness() {
     violation_date_only: '', amount: '', note: '', place: '', use_time: true,
   });
   const [showSuggestions, setShowSuggestions] = useState(true);
-  const noop = () => {};
+  const noop = () => { /* the search tab does not exercise these callbacks */ };
 
   return (
     <ViolationSearchTab
@@ -47,15 +47,15 @@ describe('UX-03 vehicle suggestion keyboard activation', () => {
   it('selects a focused vehicle without requiring a mouse-down event', async () => {
     await i18n.changeLanguage('ar');
     render(<VehicleSuggestionHarness />);
-    const suggestion = screen.getByRole('button', { name: /ا ب ج 1234/ });
+    const suggestion = screen.getByRole('button', { name: /ا ب ج 1234/u });
     suggestion.focus();
 
     // Enter/Space activation emits a click with detail=0 and no mouse-down.
     // jsdom does not synthesize this native default action from key events.
     fireEvent.click(suggestion, { detail: 0 });
 
-    expect(screen.getByLabelText(/رقم لوحة المركبة/)).toHaveValue('ا ب ج 1234');
-    expect(screen.queryByRole('button', { name: /ا ب ج 1234/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/رقم لوحة المركبة/u)).toHaveValue('ا ب ج 1234');
+    expect(screen.queryByRole('button', { name: /ا ب ج 1234/u })).not.toBeInTheDocument();
   });
 });
 

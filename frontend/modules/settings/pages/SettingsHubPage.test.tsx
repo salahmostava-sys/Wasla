@@ -56,7 +56,7 @@ describe('SettingsHubPage layout', () => {
     expect(sectionLinks).toHaveLength(7);
     expect(sectionLinks[0]).toHaveAttribute('href', '/settings?tab=general');
     expect(sectionLinks[3]).toHaveAttribute('href', '/settings?tab=payslip');
-    expect(within(navigation).queryByRole('link', { name: /تيليجرام|Telegram/ })).not.toBeInTheDocument();
+    expect(within(navigation).queryByRole('link', { name: /تيليجرام|Telegram/u })).not.toBeInTheDocument();
     expect(within(navigation).queryByText(/المنشأة والتكاملات|Organization & Integrations/)).not.toBeInTheDocument();
     expect(within(navigation).queryByText(/الرواتب والمالية|Payroll & Finance/)).not.toBeInTheDocument();
     expect(within(navigation).queryByText(/الحسابات والرقابة|Accounts & Governance/)).not.toBeInTheDocument();

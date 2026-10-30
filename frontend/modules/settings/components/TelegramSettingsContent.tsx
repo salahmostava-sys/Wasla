@@ -214,7 +214,7 @@ export default function TelegramSettingsContent() {
             group, the rider message template, the rider menu and test sends. These
             were two tabs and the rider token could be entered in both. */}
         <TabsContent value="bots" className="space-y-6">
-          <TelegramBotRolesPanel canEdit={canEdit} onSaved={() => void retrySettings()} />
+          <TelegramBotRolesPanel canEdit={canEdit} onSaved={() => retrySettings()} />
           <TelegramBotSettingsTab
             settings={settings}
             onSettingsChange={setSettings}

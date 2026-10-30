@@ -42,8 +42,8 @@ export function getSaudiBankName(iban: string | null | undefined): string | null
  */
 function saudiBankCodeOf(iban: string | null | undefined): string | null {
   if (!iban) return null;
-  let cleanIban = iban.replace(/[\s-]+/g, '').toUpperCase();
-  if (/^\d{22}$/.test(cleanIban)) cleanIban = `SA${cleanIban}`;
+  let cleanIban = iban.replace(/[\s-]+/gu, '').toUpperCase();
+  if (/^\d{22}$/u.test(cleanIban)) cleanIban = `SA${cleanIban}`;
   if (!cleanIban.startsWith('SA') || cleanIban.length < 6) return null;
   return cleanIban.substring(4, 6);
 }

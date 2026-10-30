@@ -28,9 +28,9 @@ describe('UX-01 wallet draft isolation', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 28, 12));
     vi.stubGlobal('ResizeObserver', class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
+      observe() { /* layout is not measured in jsdom */ }
+      unobserve() { /* nothing to release */ }
+      disconnect() { /* nothing to release */ }
     });
   });
 
@@ -53,21 +53,21 @@ describe('UX-01 wallet draft isolation', () => {
       </QueryClientProvider>,
     );
 
-    const firstRow = await screen.findByRole('row', { name: /Ahmad Al-Sayed/ });
+    const firstRow = await screen.findByRole('row', { name: /Ahmad Al-Sayed/u });
     fireEvent.click(within(firstRow).getByRole('button', { name: 'Record Cash' }));
     fireEvent.change(await screen.findByLabelText('Amount (SAR)'), { target: { value: '175.5' } });
     fireEvent.change(screen.getByLabelText('Notes (Optional)'), { target: { value: 'Ahmad branch collection' } });
-    fireEvent.keyDown(screen.getByRole('spinbutton', { name: /day/i }), { key: 'ArrowDown' });
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: /day/iu }), { key: 'ArrowDown' });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    const nextRow = screen.getByRole('row', { name: new RegExp(employee) });
+    const nextRow = screen.getByRole('row', { name: new RegExp(employee, 'u') });
     fireEvent.click(within(nextRow).getByRole('button', { name: action }));
     const nextDialog = await screen.findByRole('dialog', { name: title });
 
     expect(within(nextDialog).getByLabelText('Amount (SAR)')).toHaveValue(null);
     expect(within(nextDialog).getByLabelText('Notes (Optional)')).toHaveValue('');
-    expect(within(nextDialog).getByRole('spinbutton', { name: /day/i })).toHaveAttribute('aria-valuenow', '28');
+    expect(within(nextDialog).getByRole('spinbutton', { name: /day/iu })).toHaveAttribute('aria-valuenow', '28');
     queryClient.clear();
   });
 });

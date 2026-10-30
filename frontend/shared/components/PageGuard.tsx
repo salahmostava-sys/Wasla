@@ -24,7 +24,7 @@ const PageGuard = ({ pageKey, children }: Readonly<PageGuardProps>) => {
   }
 
   if (error) {
-    return <div className="p-6"><QueryErrorRetry error={error} onRetry={() => void refetch()} isFetching={isFetching} /></div>;
+    return <div className="p-6"><QueryErrorRetry error={error} onRetry={() => refetch()} isFetching={isFetching} /></div>;
   }
 
   if (!permissions.can_view) {

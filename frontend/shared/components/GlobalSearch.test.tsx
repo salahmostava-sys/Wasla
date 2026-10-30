@@ -28,7 +28,7 @@ describe('global search', () => {
     );
 
     fireEvent.change(renderSearch(), { target: { value: '2147' } });
-    const result = await screen.findByRole('link', { name: /أ ب ج 2147/ });
+    const result = await screen.findByRole('link', { name: /أ ب ج 2147/u });
     const destination = new URL(result.getAttribute('href')!, window.location.origin);
 
     expect(destination.pathname).toBe('/motorcycles');

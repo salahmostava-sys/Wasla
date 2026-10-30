@@ -72,7 +72,7 @@ describe('payroll platform cell keyboard access (UX-04)', () => {
 
   it('offers a focusable calculation control whose explanation can be dismissed with Escape', async () => {
     render(<PlatformCellHarness />);
-    const details = screen.getByRole('button', { name: /تفاصيل|شرح|حساب|breakdown|calculation/i });
+    const details = screen.getByRole('button', { name: /تفاصيل|شرح|حساب|breakdown|calculation/iu });
     details.focus();
     expect(details).toHaveFocus();
 

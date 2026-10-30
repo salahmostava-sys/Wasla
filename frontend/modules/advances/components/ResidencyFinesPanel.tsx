@@ -254,7 +254,7 @@ export function ResidencyFinesPanel({
           {formError ? <p role="alert" className="text-sm text-destructive">{formError}</p> : null}
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={closeAdd}>{t('cancel')}</Button>
-            <Button onClick={() => void save()} disabled={saving}>{saving ? t('saving') : t('save')}</Button>
+            <Button onClick={() => save()} disabled={saving}>{saving ? t('saving') : t('save')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -270,7 +270,7 @@ export function ResidencyFinesPanel({
         confirmLabel={t('delete')}
         pending={deleting}
         onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
-        onConfirm={() => void confirmDelete()}
+        onConfirm={() => confirmDelete()}
       />
     </section>
   );
