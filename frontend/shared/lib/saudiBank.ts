@@ -44,6 +44,7 @@ export const SAUDI_BANK_NAMES: Record<string, { ar: string; en: string }> = {
   '71': { ar: 'بنك البحرين الوطني', en: 'National Bank of Bahrain' },
   '75': { ar: 'بنك الكويت الوطني', en: 'National Bank of Kuwait' },
   '76': { ar: 'بنك مسقط', en: 'Bank Muscat' },
+  '78': { ar: 'بنك إس تي سي', en: 'STC Bank' },
   '80': { ar: 'مصرف الراجحي', en: 'Al Rajhi Bank' },
   '81': { ar: 'دويتشه بنك', en: 'Deutsche Bank' },
   '82': { ar: 'البنك الوطني الباكستاني', en: 'National Bank of Pakistan' },
