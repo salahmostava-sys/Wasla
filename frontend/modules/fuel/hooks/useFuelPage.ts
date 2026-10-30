@@ -33,6 +33,7 @@ import {
   filterOrderRowsByPlatform,
 } from '@modules/fuel/types/fuel.types';
 import { useTemporalContext } from '@app/providers/TemporalContext';
+import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 
 const ISO_DATE_FORMAT = 'yyyy-MM-dd';
 
@@ -49,8 +50,8 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   const [yearStr, monthStr] = globalMonth.split('-');
   const selectedMonth = monthStr;
   const selectedYear = yearStr;
-  const [search, setSearch] = useState('');
-  const [platformTab, setPlatformTab] = useState('all');
+  const [search, setSearch] = useUrlParamState('search');
+  const [platformTab, setPlatformTab] = useUrlParamState('platform', 'all');
 
   const [apps, setApps] = useState<AppRow[]>([]);
   const [employeeAppLinks, setEmployeeAppLinks] = useState<{ employee_id: string; app_id: string }[]>([]);

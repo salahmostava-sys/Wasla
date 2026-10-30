@@ -55,7 +55,7 @@ export function EnrichedStatCard({
         <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${iconBg} ${iconColor}`} aria-hidden>
           <Icon size={16} />
         </span>
-        <p className="min-w-0 flex-1 truncate text-sm font-medium text-muted-foreground">{label}</p>
+        <p className="min-w-0 flex-1 break-words text-sm font-medium leading-6 text-muted-foreground">{label}</p>
       </div>
       <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <p className="kpi-value text-xl text-foreground">{value}</p>

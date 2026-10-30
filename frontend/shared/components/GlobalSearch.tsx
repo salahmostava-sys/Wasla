@@ -57,7 +57,7 @@ export default function GlobalSearch() {
           label: v.plate_number,
           sub: [v.brand, v.model].filter(Boolean).join(' ') || undefined,
           type: 'vehicle',
-          href: '/motorcycles',
+          href: `/motorcycles?vehicle=${encodeURIComponent(v.id)}`,
         });
       });
 

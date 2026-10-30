@@ -108,9 +108,9 @@ const OrdersPage = () => {
       <div className="flex flex-col gap-3 w-full" dir={isRTL ? 'rtl' : 'ltr'}>
         <PageHeader
           className="flex-shrink-0"
-          breadcrumbs={[t('home'), t('dailyOrders')]}
+          breadcrumbs={[t('home'), t('dailyOrders'), ...(tab === 'wallet' ? [t('wallet')] : [])]}
           breadcrumbLabel={t('currentPagePath')}
-          title={<><Package size={18} aria-hidden /> {t('dailyOrders')}</>}
+          title={<><Package size={18} aria-hidden /> {t(tab === 'wallet' ? 'wallet' : 'dailyOrders')}</>}
         />
 
         <Tabs value={tab} onValueChange={onTabChange} dir={isRTL ? 'rtl' : 'ltr'} className="w-full">

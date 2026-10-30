@@ -3,6 +3,7 @@ import { ShieldX } from 'lucide-react';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { useTranslation } from 'react-i18next';
+import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 
 interface PageGuardProps {
   pageKey: string;
@@ -10,7 +11,7 @@ interface PageGuardProps {
 }
 
 const PageGuard = ({ pageKey, children }: Readonly<PageGuardProps>) => {
-  const { permissions, loading } = usePermissions(pageKey);
+  const { permissions, loading, error, refetch, isFetching } = usePermissions(pageKey);
   const { i18n } = useTranslation();
   const isRtl = i18n.language === 'ar';
 
@@ -20,6 +21,10 @@ const PageGuard = ({ pageKey, children }: Readonly<PageGuardProps>) => {
         <SkeletonPage label={isRtl ? 'جاري التحميل...' : 'Loading...'} />
       </div>
     );
+  }
+
+  if (error) {
+    return <div className="p-6"><QueryErrorRetry error={error} onRetry={() => void refetch()} isFetching={isFetching} /></div>;
   }
 
   if (!permissions.can_view) {

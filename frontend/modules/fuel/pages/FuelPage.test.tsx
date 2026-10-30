@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
 import { useFuelPage } from '@modules/fuel/hooks/useFuelPage';
 import FuelPage from './FuelPage';
+import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@app/providers/LanguageContext', () => ({ useLanguage: () => ({ isRTL: true }) }));
 vi.mock('@shared/hooks/useAuthQueryGate', () => ({ useAuthQueryGate: () => ({ authLoading: false }) }));
@@ -32,7 +33,7 @@ describe('P12 fuel mileage failure', () => {
 
   it('shows a retryable error instead of zero totals and disables file actions', () => {
     mockFuelPage(new Error('network down'));
-    render(<FuelPage />);
+    render(<MemoryRouter><FuelPage /></MemoryRouter>);
 
     expect(screen.getByText(i18n.t('fuelFetchDataError'))).toBeInTheDocument();
     expect(screen.getByText('network down')).toBeInTheDocument();
@@ -46,7 +47,7 @@ describe('P12 fuel mileage failure', () => {
 
   it('shows totals, table and enabled file actions when mileage loads', () => {
     mockFuelPage(null);
-    render(<FuelPage />);
+    render(<MemoryRouter><FuelPage /></MemoryRouter>);
 
     expect(screen.getByText(i18n.t('fuelTotalKm'))).toBeInTheDocument();
     expect(screen.getByTestId('fuel-summary-table')).toBeInTheDocument();

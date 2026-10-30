@@ -23,18 +23,18 @@ import {
 } from '@modules/employees/lib/employeeFieldValidation';
 import type { EmployeeFormValues } from './addEmployee.schema';
 import { F, SectionTitle, employeeFieldAccessibility } from './AddEmployeeComponents';
+import { tlKey, useTl } from '@app/i18n/literals';
 
-// Stored values, not UI copy: these strings are written to `job_title` and
-// `nationality`, so they are deliberately left untranslated — localising them here
-// would change the submitted payload and split existing records across two spellings.
-const JOB_TITLES = ['مندوب توصيل', 'سائق', 'محاسب', 'مشرف', 'موظف إداري', 'مدير'];
+// Keep canonical stored values while translating their presentation.
+const JOB_TITLES = [tlKey('مندوب توصيل'), tlKey('سائق'), tlKey('محاسب'), tlKey('مشرف'), tlKey('موظف إداري'), tlKey('مدير')];
 const NATIONALITIES = [
-  'سعودي', 'يمني', 'باكستاني', 'مصري', 'سوداني', 'بنغالي', 'هندي',
-  'فلبيني', 'فلسطيني', 'سوري', 'أردني', 'إثيوبي', 'نيبالي', 'أخرى',
+  tlKey('سعودي'), tlKey('يمني'), tlKey('باكستاني'), tlKey('مصري'), tlKey('سوداني'), tlKey('بنغالي'), tlKey('هندي'),
+  tlKey('فلبيني'), tlKey('فلسطيني'), tlKey('سوري'), tlKey('أردني'), tlKey('إثيوبي'), tlKey('نيبالي'), tlKey('أخرى'),
 ];
 
 export function EmployeeBasicInfoStep() {
   const { t } = useTranslation();
+  const tl = useTl();
   const [citySelectValue, setCitySelectValue] = useState('');
   const { setValue, getValues, control, formState } = useFormContext<EmployeeFormValues>();
   const form = useWatch({ control });
@@ -104,8 +104,15 @@ export function EmployeeBasicInfoStep() {
         <Input
           {...employeeFieldAccessibility('employee-job-title', t('jobTitle'))}
           id="employee-job-title"
-          value={form.job_title ?? ''}
-          onChange={(event) => setField('job_title', event.target.value)}
+          value={JOB_TITLES.includes(form.job_title ?? '') ? tl(form.job_title ?? '') : form.job_title ?? ''}
+          // The box shows a stored title in the UI language, so typing that translation
+          // ("Driver") has to land on the stored value ("سائق") or the same job would be
+          // saved under two spellings. Anything else is a custom title and kept as typed.
+          onChange={(event) => {
+            const typed = event.target.value;
+            const canonical = JOB_TITLES.find((jobTitle) => tl(jobTitle).localeCompare(typed, undefined, { sensitivity: 'accent' }) === 0);
+            setField('job_title', canonical ?? typed);
+          }}
           placeholder={t('jobTitlePlaceholder')}
           className="h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
         />
@@ -122,7 +129,7 @@ export function EmployeeBasicInfoStep() {
                   : 'border-border/70 bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-foreground'
               }`}
             >
-              {jobTitle}
+              {tl(jobTitle)}
             </Button>
           ))}
         </div>
@@ -199,7 +206,7 @@ export function EmployeeBasicInfoStep() {
           </SelectTrigger>
           <SelectContent>
             {NATIONALITIES.map((nationality) => (
-              <SelectItem key={nationality} value={nationality}>{nationality}</SelectItem>
+              <SelectItem key={nationality} value={nationality}>{tl(nationality)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -243,6 +250,7 @@ export function EmployeeBasicInfoStep() {
       </F>
 
       {/* 10. الراتب الأساسي في قوى */}
+      <div className="sm:col-span-2"><SectionTitle title={tl('العقد والبيانات البنكية')} /></div>
       <F label={t('qiwaBasicSalary')} htmlFor="employee-qiwa-basic-salary" error={errors.qiwa_basic_salary?.message}>
         <Input
           {...employeeFieldAccessibility('employee-qiwa-basic-salary', t('qiwaBasicSalary'), errors.qiwa_basic_salary?.message)}

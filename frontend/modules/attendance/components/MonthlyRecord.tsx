@@ -156,10 +156,7 @@ const CellEditorDialog = ({
             </Select>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>{t('checkInTime')}</Label>
-              <Input type="time" value={checkIn} onChange={e => setCheckIn(e.target.value)} />
-            </div>
+            <BaseInput label={t('checkInTime')} type="time" value={checkIn} onChange={e => setCheckIn(e.target.value)} />
             <BaseInput label={t('checkOutTime')} type="time" value={checkOut} onChange={e => setCheckOut(e.target.value)} />
           </div>
           <ResizableTextarea

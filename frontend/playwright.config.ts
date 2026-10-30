@@ -37,7 +37,7 @@ export default defineConfig({
   projects: [
     {
       name: 'public',
-      testMatch: ['login.spec.ts', 'auth.spec.ts'],
+      testMatch: ['login.spec.ts', 'auth.spec.ts', 'auth-session.spec.ts'],
       use: {
         ...devices['Desktop Chrome'],
         storageState: { cookies: [], origins: [] },
@@ -46,10 +46,9 @@ export default defineConfig({
     { name: 'setup', testMatch: /\.setup\.ts$/ },
     {
       name: 'chromium',
-      testIgnore: ['login.spec.ts', 'auth.spec.ts', 'ui-review.spec.ts'],
+      testIgnore: ['login.spec.ts', 'auth.spec.ts', 'auth-session.spec.ts', 'ui-review.spec.ts'],
       use: {
         ...devices['Desktop Chrome'],
-        storageState: 'playwright/.auth/user.json',
       },
       dependencies: ['setup'],
     },

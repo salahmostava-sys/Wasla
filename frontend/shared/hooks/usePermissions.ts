@@ -166,16 +166,22 @@ export const usePermissionMap = () => {
   });
 
   const loading = Boolean(user) && query.isLoading;
-  const permissionsByPage = user && !loading && !query.isError ? (query.data ?? {}) : {};
+  // A failed background refresh keeps the last map that loaded for this same user and
+  // role (the key changes with either), so an open page is not swapped for an error
+  // screen. Only a load that never succeeded is an error. The database's RLS policies
+  // enforce access either way; this map only shapes the UI.
+  const hasMap = query.data !== undefined;
+  const permissionsByPage = user && !loading && hasMap ? query.data : {};
+  const error = hasMap ? null : query.error;
 
-  return { permissionsByPage, loading };
+  return { permissionsByPage, loading, error, refetch: query.refetch, isFetching: query.isFetching };
 };
 
 export const usePermissions = (pageKey: string) => {
-  const { permissionsByPage, loading } = usePermissionMap();
+  const { permissionsByPage, loading, error, refetch, isFetching } = usePermissionMap();
   const permissions = permissionsByPage[pageKey] ?? DENY_ALL;
 
-  return { permissions, loading };
+  return { permissions, loading, error, refetch, isFetching };
 };
 
 export { can };

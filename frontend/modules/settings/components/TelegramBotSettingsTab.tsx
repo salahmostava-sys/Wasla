@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { useMemo, useState } from 'react';
 import { Send, Save, Loader2, MessageSquare, Bot, Sparkles, AlertTriangle, ListChecks, LayoutDashboard, ClipboardList, Radio, UserCheck, Boxes, Megaphone, History, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,7 @@ import { Input } from '@shared/components/ui/input';
 import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Label } from '@shared/components/ui/label';
 import { Badge } from '@shared/components/ui/badge';
-import { TabsList, TabsTrigger } from '@shared/components/ui/tabs';
+import { ResponsiveTabBar } from '@shared/components/ResponsiveTabBar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { useToast } from '@shared/hooks/use-toast';
 import {
@@ -30,53 +30,39 @@ const TEMPLATE_ISSUES_ID = 'rider-template-issues';
 
 type TestMessageType = 'rider_menu' | 'generic' | 'campaign_preview' | 'operations_alert' | 'executive_summary';
 
-export function TelegramSettingsTabsList({ pendingRequests }: Readonly<{ pendingRequests: number }>) {
+export function TelegramSettingsTabsList({ pendingRequests, activeTab, onTabChange }: Readonly<{ pendingRequests: number; activeTab: string; onTabChange: (value: string) => void }>) {
   const tl = useTl();
   const { t } = useTranslation();
+  const tab = (Icon: typeof Boxes, label: string, extra?: ReactNode) => (
+    <span className="flex items-center gap-2 text-xs font-bold"><Icon className="h-4 w-4" aria-hidden /><span>{label}</span>{extra}</span>
+  );
+  const requestsLabel = tl('طلبات المندوبين');
+  // Eight tabs wrap into three rows on a phone, so below md the shared bar swaps them
+  // for a section picker, as Orders and Maintenance do.
   return (
-    <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-lg border border-border bg-muted/40 p-1">
-      <TabsTrigger value="bots" className="gap-2 font-bold px-4 py-2 text-xs">
-        <Boxes className="h-4 w-4" />
-        <span>{tl('البوتات والإعداد')}</span>
-      </TabsTrigger>
-
-      <TabsTrigger value="overview" className="gap-2 font-bold px-4 py-2 text-xs">
-        <LayoutDashboard className="h-4 w-4" />
-        <span>{tl('ملخص العمليات')}</span>
-      </TabsTrigger>
-
-      <TabsTrigger value="requests" className="gap-2 font-bold px-4 py-2 text-xs relative">
-        <ClipboardList className="h-4 w-4" />
-        <span>{tl('طلبات المندوبين')}</span>
-        {pendingRequests > 0 && (
-          <Badge className="bg-warning text-warning-foreground text-xs px-1.5 py-0 h-5 min-w-5 justify-center rounded-full">
-            {pendingRequests}
-          </Badge>
-        )}
-      </TabsTrigger>
-
-      <TabsTrigger value="broadcast" className="gap-2 font-bold px-4 py-2 text-xs">
-        <Radio className="h-4 w-4" />
-        <span>{tl('البث الجماعي والجمهور')}</span>
-      </TabsTrigger>
-
-      <TabsTrigger value="campaigns" className="gap-2 font-bold px-4 py-2 text-xs">
-        <Megaphone className="h-4 w-4" />
-        <span>{tl('حملات تحديث البيانات')}</span>
-      </TabsTrigger>
-
-      <TabsTrigger value="history" className="gap-2 font-bold px-4 py-2 text-xs">
-        <History className="h-4 w-4" /><span>{t('telegramSentHistory')}</span>
-      </TabsTrigger>
-
-      <TabsTrigger value="access" className="gap-2 font-bold px-4 py-2 text-xs">
-        <UserCheck className="h-4 w-4" /><span>{tl('العمليات والإدارة')}</span>
-      </TabsTrigger>
-
-      <TabsTrigger value="simulator" className="gap-2 font-bold px-4 py-2 text-xs">
-        <Eye className="h-4 w-4" /><span>{t('telegramSimulatorTab')}</span>
-      </TabsTrigger>
-    </TabsList>
+    <ResponsiveTabBar
+      value={activeTab}
+      onValueChange={onTabChange}
+      tabsListClassName="h-auto w-full flex-wrap justify-start gap-1 rounded-lg border border-border bg-muted/40 p-1"
+      options={[
+        { value: 'bots', label: tab(Boxes, tl('البوتات والإعداد')), selectLabel: tl('البوتات والإعداد') },
+        { value: 'overview', label: tab(LayoutDashboard, tl('ملخص العمليات')), selectLabel: tl('ملخص العمليات') },
+        {
+          value: 'requests',
+          label: tab(ClipboardList, requestsLabel, pendingRequests > 0 && (
+            <Badge className="bg-warning text-warning-foreground text-xs px-1.5 py-0 h-5 min-w-5 justify-center rounded-full">
+              {pendingRequests}
+            </Badge>
+          )),
+          selectLabel: pendingRequests > 0 ? `${requestsLabel} (${pendingRequests})` : requestsLabel,
+        },
+        { value: 'broadcast', label: tab(Radio, tl('البث الجماعي والجمهور')), selectLabel: tl('البث الجماعي والجمهور') },
+        { value: 'campaigns', label: tab(Megaphone, tl('حملات تحديث البيانات')), selectLabel: tl('حملات تحديث البيانات') },
+        { value: 'history', label: tab(History, t('telegramSentHistory')), selectLabel: t('telegramSentHistory') },
+        { value: 'access', label: tab(UserCheck, tl('العمليات والإدارة')), selectLabel: tl('العمليات والإدارة') },
+        { value: 'simulator', label: tab(Eye, t('telegramSimulatorTab')), selectLabel: t('telegramSimulatorTab') },
+      ]}
+    />
   );
 }
 

@@ -27,7 +27,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
   const weekGrowthIsPositive = (week?.growthPct ?? 0) >= 0;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+    <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-3">
       {/* 1. نجم اليوم */}
       <div data-summary-tone="primary" className="summary-tone-card bg-card p-3.5 rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3 group">
         <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -110,7 +110,7 @@ export function DashboardOperationalPulseBar({ summary, comparison, onRiderClick
             <span className="text-xs font-semibold text-muted-foreground block">
               {t('dashPulseGrowthMomentum')}
             </span>
-            <div className="flex items-center gap-2 mt-0.5">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className={`text-sm font-semibold font-mono ${monthGrowthIsPositive ? 'text-success' : 'text-destructive'}`}>
                 {monthGrowthIsPositive ? '+' : ''}{(month?.growthPct ?? 0).toFixed(1)}%
               </span>

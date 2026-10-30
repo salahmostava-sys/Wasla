@@ -10,6 +10,9 @@ import { Input } from '@shared/components/ui/input';
 import { useTranslation } from 'react-i18next';
 import { getPayrollColumnTone, type PayrollColumnType } from './salaryTableLayout';
 import { tl, useTl } from '@app/i18n/literals';
+import { Button } from '@shared/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@shared/components/ui/popover';
+import { useLanguage } from '@app/providers/LanguageContext';
 
 export const EditableCell = ({
   value, onChange, className = '', min = 0, accentColor,
@@ -76,18 +79,17 @@ interface SalaryBreakdownProps {
 
 const SalaryBreakdown = ({ orders, scheme, salary, children }: Readonly<SalaryBreakdownProps>) => {
   const tl = useTl();
-  const [show, setShow] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const { isRTL } = useLanguage();
+  const [open, setOpen] = useState(false);
 
-  // FIX W7: close tooltip on click-outside (touch devices don't fire mouseLeave)
   useEffect(() => {
-    if (!show) return;
-    const handler = (e: PointerEvent) => {
-      if (!containerRef.current?.contains(e.target as Node)) setShow(false);
+    if (!open) return;
+    const dismiss = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
     };
-    document.addEventListener('pointerdown', handler);
-    return () => document.removeEventListener('pointerdown', handler);
-  }, [show]);
+    document.addEventListener('keydown', dismiss);
+    return () => document.removeEventListener('keydown', dismiss);
+  }, [open]);
 
   if (!scheme || orders === 0) return <>{children}</>;
   const tiers = scheme.salary_scheme_tiers || [];
@@ -105,20 +107,15 @@ const SalaryBreakdown = ({ orders, scheme, salary, children }: Readonly<SalaryBr
     scheme.target_orders ?? null,
     scheme.target_bonus ?? null,
   );
-  // FIX W4: wrap both trigger and tooltip in a single container that handles
-  // onMouseLeave. This way hovering from the trigger onto the tooltip itself
-  // doesn't fire onMouseLeave, so the tooltip stays visible.
   return (
-    <div ref={containerRef} className="relative inline-block" onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)}>
-      {children}
-      {show && (
-        <div
-          className="absolute bottom-full mb-1 start-0 z-50 bg-popover border border-border rounded-xl shadow-xl p-3 text-xs w-64 text-start"
-          dir="rtl"
-          // Prevent the tooltip's own mouse events from bubbling to parent onMouseLeave
-          onMouseEnter={() => setShow(true)}
-          onMouseLeave={() => setShow(false)}
-        >
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" className="h-auto p-0" aria-label={tl('تفاصيل احتساب الراتب')}
+          onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') event.stopPropagation(); }}>
+          {children}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="start" className="w-64 max-w-[calc(100vw-2rem)] p-3 text-xs text-start" dir={isRTL ? 'rtl' : 'ltr'}>
           <p className="font-bold text-foreground mb-2 border-b border-border/50 pb-1">{scheme.name}</p>
           <p className="text-muted-foreground mb-1">{tl('الطلبات:')}{' '}<span className="font-semibold text-foreground">{orders}</span></p>
           <div className="space-y-0.5 mb-2">
@@ -130,9 +127,8 @@ const SalaryBreakdown = ({ orders, scheme, salary, children }: Readonly<SalaryBr
             <span>{tl('الإجمالي')}</span>
             <span>{formatCurrency(salary)}</span>
           </div>
-        </div>
-      )}
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 };
 
@@ -235,11 +231,20 @@ export const PlatformOrderCell = ({
       onDoubleClick={() => {
         if (isEditable) setEditingCell({ rowId, platform: platformName });
       }}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget || !isEditable || isEditing) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          event.stopPropagation();
+          setEditingCell({ rowId, platform: platformName });
+        }
+      }}
     >
       {isEditing && isEditable ? (
         <Input
           autoFocus
           type="number"
+          aria-label={tl('طلبات المنصة {{name}}', { name: platformName })}
           defaultValue={ordersForScheme}
           className="h-7 w-20 box-border text-center border rounded px-1 text-xs font-medium bg-transparent"
           style={{ borderColor: pc?.focusBorder }}

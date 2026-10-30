@@ -13,11 +13,17 @@ import { financeService, type FinanceTransaction, type TransactionType } from '@
 import { useToast } from '@shared/hooks/use-toast';
 import { toast as sonnerToast } from '@shared/components/ui/sonner';
 import { usePermissions } from '@shared/hooks/usePermissions';
+import { useUrlTab } from '@shared/hooks/useUrlTab';
 import { Tabs, TabsContent } from '@shared/components/ui/tabs';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { FinanceMonthlySummary, financeBalanceAppearance, FinanceDeleteConfirmation, FinancePageActions, FinanceSectionTabs, FinanceTreasuryPanels, FinanceRecommendations, FinanceTransactionSection } from '@modules/finance/components/FinancePageSections';
 
+type FinanceTab = 'monthly' | 'treasury' | 'category-summary' | 'settings';
+const isFinanceTab = (value: string | null): value is FinanceTab =>
+  value === 'monthly' || value === 'treasury' || value === 'category-summary' || value === 'settings';
+
 export default function FinancePage() {
+  const { tab, onTabChange } = useUrlTab(isFinanceTab, 'monthly', { replace: false });
   const { t: tr, i18n } = useTranslation();
   const { selectedMonth } = useTemporalContext();
   const queryClient = useQueryClient();
@@ -219,7 +225,7 @@ export default function FinancePage() {
         }
       />
 
-      <Tabs defaultValue="monthly" className="w-full">
+      <Tabs value={!treasuryPerms.can_view && (tab === 'treasury' || tab === 'settings') ? 'monthly' : tab} onValueChange={onTabChange} className="w-full">
         <FinanceSectionTabs canViewTreasury={treasuryPerms.can_view} />
 
         <TabsContent value="monthly" className="mt-4 space-y-5">

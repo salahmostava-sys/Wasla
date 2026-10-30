@@ -62,7 +62,7 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!mutation.isPending) onOpenChange(next); }}>
       <DialogContent className="sm:max-w-[400px]" dir={isRTL ? 'rtl' : 'ltr'}>
         <DialogHeader>
           <DialogTitle className="text-start">{title}</DialogTitle>
@@ -74,6 +74,7 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
               min="1"
               step="any"
               value={amount}
+              disabled={mutation.isPending}
               onChange={(e) => setAmount(e.target.value)}
               placeholder={t('walletAmountPlaceholder')}
               autoFocus />
@@ -90,6 +91,7 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
             label={t('walletNotesOptional')}
             id="notes"
             value={notes}
+            disabled={mutation.isPending}
             onChange={(e) => setNotes(e.target.value)}
             placeholder={t('walletNotesPlaceholder')}
             resizeMode="vertical"

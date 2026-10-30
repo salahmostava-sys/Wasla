@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import type { Session } from '@supabase/supabase-js';
 import { AuthProvider } from '@app/providers/AuthContext';
@@ -11,6 +11,7 @@ import { TemporalProvider } from '@app/providers/TemporalContext';
 import { Toaster, toast } from '@shared/components/ui/sonner';
 import { financeService, type FinanceTransaction } from '@services/financeService';
 import { permissionsService } from '@services/permissionsService';
+import { UndoProvider } from '@shared/context/UndoContext';
 import FinancePage from './FinancePage';
 
 const session: Session = {
@@ -32,6 +33,10 @@ vi.mock('@services/financeService', () => ({ financeService: {
   getMonthlySummary: vi.fn(), getByMonth: vi.fn(), getPlatformStats: vi.fn().mockResolvedValue(null),
   create: vi.fn(), carryOverExpenses: vi.fn(), delete: vi.fn(),
 } }));
+vi.mock('@services/treasuryService', () => ({ treasuryService: {
+  getAccounts: async () => [], getApps: async () => [], getCategories: async () => [],
+  getAccountBalances: async () => [], getTransactions: async () => [],
+} }));
 const transaction: FinanceTransaction = {
   id: 'tx-1', type: 'revenue', category: 'إيرادات', description: 'تسوية أكتوبر', amount: 125,
   month_year: '2026-10', date: '2026-10-06', is_auto: false, reference_type: null,
@@ -39,11 +44,16 @@ const transaction: FinanceTransaction = {
 };
 let storedTransactions: FinanceTransaction[];
 let queryClient: QueryClient;
-async function renderFinance() {
-  render(<QueryClientProvider client={queryClient}><MemoryRouter><AuthProvider><TemporalProvider>
-    <FinancePage /><Toaster />
-  </TemporalProvider></AuthProvider></MemoryRouter></QueryClientProvider>);
-  await screen.findByText('تسوية أكتوبر');
+function CurrentFinanceUrl() {
+  const location = useLocation();
+  return <output aria-label="Current finance URL">{location.pathname}{location.search}</output>;
+}
+async function renderFinance(initialEntry = '/finance', waitForMonthly = true) {
+  render(<QueryClientProvider client={queryClient}><MemoryRouter initialEntries={[initialEntry]}><AuthProvider><TemporalProvider><UndoProvider>
+    <FinancePage /><Toaster /><CurrentFinanceUrl />
+  </UndoProvider></TemporalProvider></AuthProvider></MemoryRouter></QueryClientProvider>);
+  if (waitForMonthly) await screen.findByText('تسوية أكتوبر');
+  else await screen.findByRole('tab', { name: 'ملخص البنود' });
 }
 function requestDeletion() {
   fireEvent.click(screen.getByRole('button', { name: 'حذف' }));
@@ -76,6 +86,24 @@ describe('monthly finance actions', () => {
     });
   });
   afterEach(() => { queryClient.clear(); toast.dismiss(); vi.unstubAllGlobals(); });
+
+  it('UX-12 restores the category-summary tab from a shared finance URL', async () => {
+    await renderFinance('/finance?tab=category-summary', false);
+
+    expect(screen.getByRole('tab', { name: 'ملخص البنود' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('UX-12 records a selected finance tab in the URL without losing other parameters', async () => {
+    await renderFinance('/finance?search=October');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'ملخص البنود' }));
+
+    await waitFor(() => {
+      const url = new URL(screen.getByLabelText('Current finance URL').textContent!, 'https://wasla.test');
+      expect(url.searchParams.get('tab')).toBe('category-summary');
+      expect(url.searchParams.get('search')).toBe('October');
+    });
+  });
 
   it('reports an atomic RPC failure without partially copying expenses', async () => {
     storedTransactions = [

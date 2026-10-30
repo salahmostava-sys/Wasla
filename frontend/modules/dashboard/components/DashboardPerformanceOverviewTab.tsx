@@ -173,12 +173,12 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
   if (loading || !dashboard || !fleetSummary) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-3">
           {Array.from({ length: 4 }, (_, index) => (
             <Skeleton key={`pulse-${index}`} className="bg-card h-20 shadow-card rounded-lg" />
           ))}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-3">
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={`stat-${index}`} className="bg-card h-32 shadow-card rounded-lg" />
           ))}
@@ -200,7 +200,7 @@ export function DashboardPerformanceOverviewTab(props: Readonly<{
       />
 
       {/* ── 2. Executive Stat Cards (6 Key Operational Signals) ─────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-3">
         <EnrichedStatCard
           label={t('dashTotalOrders')}
           value={summary.totalOrders.toLocaleString('en-US')}

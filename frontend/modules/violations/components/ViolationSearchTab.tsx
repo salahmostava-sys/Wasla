@@ -113,7 +113,7 @@ export default function ViolationSearchTab({
                 {suggestions.map(v => (
                   <Button variant="ghost" type="button"
                     key={v.id}
-                    onMouseDown={() => selectVehicle(v)}
+                    onClick={() => selectVehicle(v)}
                     className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-muted/60 text-sm text-start transition-colors"
                   >
                     <span className="font-semibold text-foreground">{v.plate_number}</span>

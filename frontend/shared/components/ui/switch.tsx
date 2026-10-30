@@ -59,7 +59,7 @@ const Switch = React.forwardRef<HTMLLabelElement, SwitchProps>(
       onChange={onCheckedChange}
       isDisabled={disabled}
       className={cn(
-        "group peer inline-flex items-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+        "group peer inline-flex min-h-11 min-w-11 items-center justify-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0 md:min-w-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
         className,
       )}
       {...props}

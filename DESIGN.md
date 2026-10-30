@@ -80,7 +80,10 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   below in `.kpi-value`, delta inline after it. No coloured top bars, no washed fills.
 - **Buttons:** primary = solid blue; outline = white with a `--ds-border-strong` hairline
   (a button is identified by its label, so it does not need the field outline); ghost =
-  no chrome. Semibold labels. Pressed state moves 1px; nothing scales.
+  no chrome. Semibold labels. Pressed state moves 1px; nothing scales. In dark mode the
+  filled primary and destructive buttons carry a navy label (`222 47% 11%`), not white:
+  their fills stay light enough to read as links and rings on dark surfaces, and white on
+  them is only ~3.3:1 where navy clears 5.3:1. `contrastContract.test.ts` holds both themes to 4.5:1.
 - **Segmented tabs:** a `--ds-surface-container` track with no border; the active tab is a
   white pill with a 1px soft shadow.
 - **Inputs:** label above, error below; `--ds-field-border` outline; search fields are a

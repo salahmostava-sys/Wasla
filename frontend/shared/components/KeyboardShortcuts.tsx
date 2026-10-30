@@ -27,6 +27,25 @@ type Shortcut = {
   handler: () => void;
 };
 
+/** Ctrl/⌘ + key → route. */
+const NAV_SHORTCUTS: Readonly<Record<string, string>> = {
+  d: '/',
+  e: '/employees',
+  o: '/orders',
+  s: '/salaries',
+  m: '/maintenance',
+  ',': '/settings',
+};
+
+const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"]';
+
+/** A modal (dialog, alert, sheet) is open. Popovers also carry role="dialog" but sit in a
+ *  `[data-placement]` wrapper; they are transient and must not switch the shortcuts off. */
+function modalIsOpen() {
+  return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')]
+    .some((el) => !el.closest('[data-placement]'));
+}
+
 /** يعرض صفاً واحداً لاختصار لوحة مفاتيح (الأيقونة، الوصف، ومفاتيحه). */
 function ShortcutRow({ shortcut }: Readonly<{ shortcut: Shortcut }>) {
   return (
@@ -128,6 +147,15 @@ export function KeyboardShortcuts() {
   ];
 
   const handleKeyDown = useCallback((e: globalThis.KeyboardEvent) => {
+    if (e.defaultPrevented || e.isComposing) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (!open && (target?.closest(EDITABLE) || modalIsOpen())) {
+      // Navigating here would drop a draft, so the combo does nothing — but it is still
+      // the app's combo, so it must not fall through to the browser's Save / Bookmark / Open.
+      if ((e.ctrlKey || e.metaKey) && NAV_SHORTCUTS[e.key.toLowerCase()]) e.preventDefault();
+      return;
+    }
+
     // Shift+? opens the modal
     if (e.shiftKey && e.key === '?') {
       e.preventDefault();
@@ -150,19 +178,10 @@ export function KeyboardShortcuts() {
     if (!ctrl) return;
 
     // Navigation shortcuts (only when modal closed)
-    const map: Record<string, string> = {
-      d: '/',
-      e: '/employees',
-      o: '/orders',
-      s: '/salaries',
-      m: '/maintenance',
-      ',': '/settings',
-    };
-
-    const key = e.key.toLowerCase();
-    if (map[key]) {
+    const route = NAV_SHORTCUTS[e.key.toLowerCase()];
+    if (route) {
       e.preventDefault();
-      navigate(map[key]);
+      navigate(route);
     }
   }, [open, navigate]);
 

@@ -18,6 +18,23 @@ function searchRow(name: string) {
 }
 
 describe('global search', () => {
+  it('links a vehicle result to that selected vehicle instead of the unfiltered inventory (UX-10)', async () => {
+    const vehicle = { id: 'vehicle-214', plate_number: 'أ ب ج 2147', brand: 'هوندا', model: 'Wave', status: 'active' };
+    server.use(
+      http.get('*/api/data', ({ request }) => {
+        const path = new URL(request.url).searchParams.get('path') ?? '';
+        return HttpResponse.json(path.startsWith('/rest/v1/vehicles?') ? [vehicle] : []);
+      }),
+    );
+
+    fireEvent.change(renderSearch(), { target: { value: '2147' } });
+    const result = await screen.findByRole('link', { name: /أ ب ج 2147/ });
+    const destination = new URL(result.getAttribute('href')!, window.location.origin);
+
+    expect(destination.pathname).toBe('/motorcycles');
+    expect(destination.searchParams.get('vehicle')).toBe(vehicle.id);
+  });
+
   it('shows a service failure separately from no matches and allows retrying', async () => {
     let failing = true;
     server.use(

@@ -27,8 +27,10 @@ import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { buildFuelPrintDocument, FUEL_PRINT_CSS } from '@modules/fuel/lib/fuelPrint';
 import { printHtmlDocument } from '@shared/lib/printing';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
+import { useUrlTab } from '@shared/hooks/useUrlTab';
 
 type PageTab = 'summary' | 'fuel' | 'km';
+const isFuelTab = (value: string | null): value is PageTab => value === 'summary' || value === 'fuel' || value === 'km';
 
 const PAGE_TABS: { key: PageTab; labelKey: string }[] = [
   { key: 'summary', labelKey: 'summary' },
@@ -230,7 +232,7 @@ export default function FuelPage() {
   const { t } = useTranslation();
   const { authLoading } = useAuthQueryGate();
   const page = useFuelPage();
-  const [pageTab, setPageTab] = useState<PageTab>('summary');
+  const { tab: pageTab, onTabChange: setPageTab } = useUrlTab(isFuelTab, 'summary', { replace: false });
   const [importOpen, setImportOpen] = useState(false);
   const reportedExportFailure = useRef(false);
 

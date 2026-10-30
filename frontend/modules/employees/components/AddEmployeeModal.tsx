@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { useBlocker } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import {
@@ -72,6 +73,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   const hasDocumentChanges = Object.values(documentUploads.files).some(Boolean)
     || documentUploads.removedDocuments.length > 0;
   const hasUnsavedChanges = formApi.formState.isDirty || hasDocumentChanges;
+  const navigationBlocker = useBlocker(hasUnsavedChanges);
 
   useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -208,7 +210,10 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
         </div>
       </DialogContent>
       </Dialog>
-      <AlertDialog open={discardDialogOpen} onOpenChange={setDiscardDialogOpen}>
+      <AlertDialog open={discardDialogOpen || navigationBlocker.state === 'blocked'} onOpenChange={(isOpen) => {
+        setDiscardDialogOpen(isOpen);
+        if (!isOpen && navigationBlocker.state === 'blocked') navigationBlocker.reset();
+      }}>
         <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-w-sm">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('discardEmployeeChangesTitle')}</AlertDialogTitle>
@@ -218,7 +223,13 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
             <AlertDialogCancel>{t('continueEditing')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={onClose}
+              disabled={saving}
+              onClick={(event) => {
+                if (navigationBlocker.state === 'blocked') {
+                  event.preventDefault();
+                  navigationBlocker.proceed();
+                } else onClose();
+              }}
             >
               {t('discardChanges')}
             </AlertDialogAction>

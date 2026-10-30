@@ -27,7 +27,7 @@ export const navLinkClassName = ({
   cn(
     // One row recipe for every link on the dark rail. The selected row is a lighter
     // band with a light-blue bar on its start edge; nothing else is coloured.
-    'relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm motion-safe:transition-[background-color,color] motion-safe:duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+    'relative flex h-10 min-h-11 items-center gap-3 rounded-lg px-3 text-sm motion-safe:transition-[background-color,color] motion-safe:duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:min-h-0 pointer-coarse:min-h-11',
     collapsed && 'justify-center px-0',
     nested && 'h-9',
     active
@@ -183,7 +183,7 @@ export function ExpandedNavGroup({
       <CollapsibleTrigger
         type="button"
         className={cn(
-          'flex h-8 w-full items-center gap-2 rounded-md px-3 text-start text-xs font-semibold transition-colors duration-150',
+          'flex h-8 min-h-11 w-full items-center gap-2 rounded-md px-3 text-start text-xs font-semibold transition-colors duration-150 lg:min-h-0 pointer-coarse:min-h-11',
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring',
           hasActiveChild ? 'text-sidebar-foreground' : 'text-sidebar-muted hover:text-sidebar-foreground',
         )}

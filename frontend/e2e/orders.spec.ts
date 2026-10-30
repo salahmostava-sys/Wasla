@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './authFixtures';
 
 const email = process.env.E2E_DASHBOARD_EMAIL;
 const password = process.env.E2E_DASHBOARD_PASSWORD;

@@ -208,7 +208,7 @@ export default function TelegramSettingsContent() {
 
       {/* Main Tabs Architecture */}
       <Tabs defaultValue="bots" value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TelegramSettingsTabsList pendingRequests={stats?.pending_rider_requests ?? 0} />
+        <TelegramSettingsTabsList pendingRequests={stats?.pending_rider_requests ?? 0} activeTab={activeTab} onTabChange={setActiveTab} />
 
         {/* Bots and setup: each bot's token and connection, then the shared admin
             group, the rider message template, the rider menu and test sends. These

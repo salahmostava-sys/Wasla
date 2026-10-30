@@ -1,8 +1,8 @@
-import { createRef, type RefObject } from 'react';
+import { createRef, useState, type RefObject } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
-import type { ResultRow } from '@modules/violations/types/violation.types';
+import type { ResultRow, ViolationForm } from '@modules/violations/types/violation.types';
 import ViolationSearchTab from './ViolationSearchTab';
 
 const recordedRow: ResultRow = {
@@ -16,6 +16,48 @@ const recordedRow: ResultRow = {
   status: 'recorded',
   external_deduction_id: 'ded-1',
 };
+
+function VehicleSuggestionHarness() {
+  const [form, setForm] = useState<ViolationForm>({
+    plate_number: '123', selected_vehicle_id: null, violation_datetime: '',
+    violation_date_only: '', amount: '', note: '', place: '', use_time: true,
+  });
+  const [showSuggestions, setShowSuggestions] = useState(true);
+  const noop = () => {};
+
+  return (
+    <ViolationSearchTab
+      form={form} setForm={setForm}
+      suggestions={[{ id: 'vehicle-1', plate_number: 'ا ب ج 1234', plate_number_en: null, brand: 'Honda', type: 'motorcycle' }]}
+      showSuggestions={showSuggestions} setShowSuggestions={setShowSuggestions}
+      suggRef={createRef<HTMLDivElement>() as RefObject<HTMLDivElement>}
+      selectVehicle={(vehicle) => {
+        setForm((current) => ({ ...current, selected_vehicle_id: vehicle.id, plate_number: vehicle.plate_number }));
+        setShowSuggestions(false);
+      }}
+      handleSearch={noop} handleReset={noop} searching={false} noVehicle={false} results={null}
+      dateDisplay="" perms={{ can_edit: true, can_delete: true }} assigningEmployeeId={null}
+      handleAssign={noop} handleDeleteSearchResultRow={noop} handleTransferSearchRowToSaved={noop}
+      deletingSearchDeductionId={null} setResults={noop} setNoVehicle={noop} setAssigningEmployeeId={noop}
+    />
+  );
+}
+
+describe('UX-03 vehicle suggestion keyboard activation', () => {
+  it('selects a focused vehicle without requiring a mouse-down event', async () => {
+    await i18n.changeLanguage('ar');
+    render(<VehicleSuggestionHarness />);
+    const suggestion = screen.getByRole('button', { name: /ا ب ج 1234/ });
+    suggestion.focus();
+
+    // Enter/Space activation emits a click with detail=0 and no mouse-down.
+    // jsdom does not synthesize this native default action from key events.
+    fireEvent.click(suggestion, { detail: 0 });
+
+    expect(screen.getByLabelText(/رقم لوحة المركبة/)).toHaveValue('ا ب ج 1234');
+    expect(screen.queryByRole('button', { name: /ا ب ج 1234/ })).not.toBeInTheDocument();
+  });
+});
 
 describe('ViolationSearchTab delete confirmation', () => {
   it('deletes a recorded search result only after confirming in the app dialog', async () => {

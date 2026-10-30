@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@shared/components/ui/sheet';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Input } from '@shared/components/ui/input';
+import { BaseInput } from '@shared/components/ui/base-input';
 import { Label } from '@shared/components/ui/label';
 import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { Button } from '@shared/components/ui/button';
@@ -109,14 +110,11 @@ export function BulkAttendanceDialog({
         <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <BaseInput label={t('date')} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               <div className="space-y-2">
-                <Label>{t('date')}</Label>
-                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>{t('status')}</Label>
+                <Label htmlFor="bulk-attendance-status">{t('status')}</Label>
                 <Select value={status} onValueChange={(v) => setStatus(v as AttendanceStatus)}>
-                  <SelectTrigger>
+                  <SelectTrigger id="bulk-attendance-status" aria-label={t('status')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -132,14 +130,8 @@ export function BulkAttendanceDialog({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>{t('checkInTime')}</Label>
-                <Input type="time" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>{t('checkOutTime')}</Label>
-                <Input type="time" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
-              </div>
+              <BaseInput label={t('checkInTime')} type="time" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+              <BaseInput label={t('checkOutTime')} type="time" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
             </div>
 
             <ResizableTextarea
