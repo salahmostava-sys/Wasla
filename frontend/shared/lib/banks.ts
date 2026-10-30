@@ -24,7 +24,7 @@ export const SAUDI_BANK_COLORS: Record<string, string> = {
   '80': 'text-blue-800',
   '90': 'text-red-500',
   '95': 'text-blue-600',
-}
+};
 
 /**
  * Extracts the bank name from a Saudi IBAN.

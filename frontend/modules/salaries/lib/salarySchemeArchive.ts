@@ -18,6 +18,7 @@ export function salarySchemeUsage(
   pinnedMonths: readonly { month_year: string }[] | undefined,
 ) {
   const appNames = apps.filter((app) => app.scheme_id === schemeId).map((app) => app.name);
-  const months = [...new Set((pinnedMonths ?? []).map((snapshot) => snapshot.month_year))].sort();
+  const months = [...new Set((pinnedMonths ?? []).map((snapshot) => snapshot.month_year))]
+    .sort((a, b) => a.localeCompare(b));
   return { appNames, months, inUse: appNames.length > 0 || months.length > 0 };
 }
