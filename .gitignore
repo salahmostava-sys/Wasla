@@ -109,3 +109,7 @@ frontend/deployment.json
 
 # Playwright authentication state is local to each developer.
 frontend/playwright/.auth/
+
+# The impeccable skill's launcher downloads its engine binary (~20 MB per platform)
+# on first run and verifies it against scripts/engine-checksums.txt.
+.agents/skills/impeccable/scripts/bin/
