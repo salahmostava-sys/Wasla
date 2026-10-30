@@ -53,11 +53,24 @@ describe('SettingsHubPage layout', () => {
     const aside = navigation.closest('aside');
     expect(aside).toHaveClass('hidden', 'md:flex', 'md:sticky');
     const sectionLinks = within(navigation).getAllByRole('link');
-    expect(sectionLinks).toHaveLength(8);
+    expect(sectionLinks).toHaveLength(7);
     expect(sectionLinks[0]).toHaveAttribute('href', '/settings?tab=general');
-    expect(sectionLinks[4]).toHaveAttribute('href', '/settings?tab=payslip');
+    expect(sectionLinks[3]).toHaveAttribute('href', '/settings?tab=payslip');
+    expect(within(navigation).queryByRole('link', { name: /تيليجرام|Telegram/ })).not.toBeInTheDocument();
     expect(within(navigation).queryByText(/المنشأة والتكاملات|Organization & Integrations/)).not.toBeInTheDocument();
     expect(within(navigation).queryByText(/الرواتب والمالية|Payroll & Finance/)).not.toBeInTheDocument();
     expect(within(navigation).queryByText(/الحسابات والرقابة|Accounts & Governance/)).not.toBeInTheDocument();
+  });
+
+  it('sends old Telegram tab links to the standalone Telegram page', () => {
+    render(
+      <MemoryRouter initialEntries={['/settings?tab=telegram']}>
+        <Routes>
+          <Route path="/settings" element={<SettingsHub />} />
+          <Route path="/telegram" element={<p>telegram page</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('telegram page')).toBeInTheDocument();
   });
 });

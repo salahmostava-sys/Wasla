@@ -20,7 +20,18 @@ describe('banks utility', () => {
       // SA + 80 (check digits) + 80 (Al Rajhi code)
       expect(getSaudiBankName('SA8080000000123456789012')).toBe('مصرف الراجحي');
       // SA + 00 (check digits) + 10 (SNB code)
-      expect(getSaudiBankName('sa 00 1000 0000 1234 5678 9012')).toBe('البنك الأهلي السعودي (SNB)');
+      expect(getSaudiBankName('sa 00 1000 0000 1234 5678 9012')).toBe('البنك الأهلي السعودي');
+    });
+
+    it('names the banks whose codes an older table had swapped', () => {
+      expect(getSaudiBankName('SA0505000068201234567000')).toBe('مصرف الإنماء');
+      expect(getSaudiBankName('SA1515000000123456789012')).toBe('بنك البلاد');
+      expect(getSaudiBankName('SA5555000000123456789012')).toBe('البنك السعودي الفرنسي');
+      expect(getSaudiBankName('SA6060000000123456789012')).toBe('بنك الجزيرة');
+    });
+
+    it('reads an IBAN typed without its SA prefix', () => {
+      expect(getSaudiBankName('0380000000608010167519')).toBe('مصرف الراجحي');
     });
 
     it('returns null for unknown bank code', () => {

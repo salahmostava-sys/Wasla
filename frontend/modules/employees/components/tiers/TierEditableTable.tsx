@@ -105,8 +105,8 @@ export function TierEditableTable({
   };
 
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col rounded-2xl border border-border/50 bg-card shadow-sm">
-        <TableScrollRegion ariaLabel={t('communicationsTable')} className="min-h-0 w-full flex-1">
+    <div className="flex w-full flex-col rounded-2xl border border-border/50 bg-card shadow-sm">
+        <TableScrollRegion ariaLabel={t('communicationsTable')} className="w-full">
           <table data-sort-managed aria-busy={loading} className="data-table w-full min-w-[1040px] table-fixed text-sm">
             <colgroup>
               <col className="w-[5%]" />

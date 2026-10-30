@@ -8,7 +8,7 @@ import {
   type ElementType,
   type LazyExoticComponent,
 } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Building2,
   FileText,
@@ -17,7 +17,6 @@ import {
   User,
   Users,
   Wallet,
-  Bot,
 } from 'lucide-react';
 
 import { useLanguage } from '@app/providers/LanguageContext';
@@ -27,7 +26,7 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { Skeleton } from '@shared/components/ui/skeleton';
 
-type TabKey = 'general' | 'company' | 'schemes' | 'payslip' | 'users' | 'activity' | 'profile' | 'telegram';
+type TabKey = 'general' | 'company' | 'schemes' | 'payslip' | 'users' | 'activity' | 'profile';
 
 type Tab = {
   key: TabKey;
@@ -43,7 +42,6 @@ type TabModule = {
 const TABS: Tab[] = [
   { key: 'general', labelAr: 'إعدادات النظام', labelEn: 'System Settings', icon: Settings2 },
   { key: 'company', labelAr: 'بيانات المنشأة', labelEn: 'Organization Info', icon: Building2 },
-  { key: 'telegram', labelAr: 'تيليجرام', labelEn: 'Telegram', icon: Bot },
   { key: 'schemes', labelAr: 'مخططات الرواتب', labelEn: 'Salary Schemes', icon: Wallet },
   { key: 'payslip', labelAr: 'تخصيص كشف الراتب', labelEn: 'Payslip Template', icon: FileText },
   { key: 'users', labelAr: 'المستخدمون والصلاحيات', labelEn: 'Users & Permissions', icon: Users },
@@ -54,7 +52,6 @@ const TABS: Tab[] = [
 const TAB_TITLES: Record<TabKey, { ar: string; en: string }> = {
   general: { ar: 'إعدادات النظام', en: 'System Settings' },
   company: { ar: 'بيانات المنشأة', en: 'Organization Info' },
-  telegram: { ar: 'تيليجرام', en: 'Telegram' },
   schemes: { ar: 'مخططات الرواتب', en: 'Salary Schemes' },
   payslip: { ar: 'تخصيص كشف الراتب', en: 'Payslip Template' },
   users: { ar: 'المستخدمون والصلاحيات', en: 'Users & Permissions' },
@@ -67,7 +64,6 @@ const SETTINGS_SHELL_MAX_WIDTH = '1600px';
 const tabLoaders: Record<TabKey, () => Promise<TabModule>> = {
   general: () => import('@modules/settings/components/GeneralSettingsContent'),
   company: () => import('@modules/settings/components/CompanySettingsContent'),
-  telegram: () => import('@modules/settings/components/TelegramSettingsContent'),
   schemes: () => import('@modules/settings/pages/SalarySchemesPage'),
   payslip: () => import('@modules/settings/components/PayslipTemplateContent'),
   users: () => import('@modules/settings/components/UsersContent'),
@@ -78,7 +74,6 @@ const tabLoaders: Record<TabKey, () => Promise<TabModule>> = {
 const tabComponents: Record<TabKey, LazyExoticComponent<ComponentType>> = {
   general: lazy(tabLoaders.general),
   company: lazy(tabLoaders.company),
-  telegram: lazy(tabLoaders.telegram),
   schemes: lazy(tabLoaders.schemes),
   payslip: lazy(tabLoaders.payslip),
   users: lazy(tabLoaders.users),
@@ -139,6 +134,8 @@ export default function SettingsHub() {
   const title = TAB_TITLES[active];
   const ActiveContent = tabComponents[active];
 
+  // Telegram moved to its own page; keep old bookmarks and links working.
+  if (searchParams.get('tab') === 'telegram') return <Navigate to="/telegram" replace />;
   if (settingsLoading) return <SettingsContentFallback />;
 
   return (

@@ -157,7 +157,11 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
         data-state={isSelected ? "active" : "inactive"}
         className={cn(
           TOUCH_TARGET,
-          "relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-1.5 text-sm font-semibold leading-none ring-offset-background transition-[color,background-color,border-color,box-shadow] duration-150 hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[0_1px_2px_rgba(14,24,48,0.08)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+          // The active pill is `--card` (white) on a `--ds-surface-container` track —
+          // close enough in lightness that the 1px shadow alone didn't read reliably.
+          // A border on the active state, not color, keeps the selection unmistakable
+          // without reaching for an accent colour here.
+          "relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-1.5 text-sm font-semibold leading-none ring-offset-background transition-[color,background-color,border-color,box-shadow] duration-150 hover:text-foreground data-[state=active]:border-[var(--ds-border-strong)] data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[0_1px_2px_rgba(14,24,48,0.08)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
           className,
         )}
         onClick={(event) => {

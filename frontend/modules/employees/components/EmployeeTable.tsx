@@ -206,11 +206,14 @@ function EmployeeDetailedTableInner() {
                   aria-sort={ariaSort}
                   className={`ta-th !px-1 select-none whitespace-nowrap text-center ${col.key === "name" ? "!px-2 text-start" : ""}`}
                 >
-                  <div className={`relative flex min-w-0 items-center ${col.key === "name" ? "justify-start" : "justify-center"}`}>
+                  {/* The filter trigger sits beside the label, not pinned to the cell edge, so a
+                      long label truncates instead of running under it or reading as the
+                      neighbouring column's control. */}
+                  <div className={`flex min-w-0 items-center gap-0.5 ${col.key === "name" ? "justify-start" : "justify-center"}`}>
                     {col.sortable ? (
                       <Button variant="ghost"
                         type="button"
-                        className={`flex w-full min-w-0 items-center gap-1.5 bg-transparent px-2 text-current cursor-pointer hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded ${col.key === "name" ? "justify-start" : "justify-center"}`}
+                        className="flex min-w-0 items-center gap-1.5 bg-transparent px-1 text-current cursor-pointer hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded"
                         onClick={() => handleSort(col.key)}
                         title={t('sortBy', { label: columnLabel })}
                       >
@@ -226,10 +229,10 @@ function EmployeeDetailedTableInner() {
                         </span>
                       </Button>
                     ) : (
-                      <span className="px-2">{columnLabel}</span>
+                      <span className="truncate px-1">{columnLabel}</span>
                     )}
                     {isFilterable && filterContent && (
-                      <span className="absolute end-0 flex items-center justify-center">
+                      <span className="flex shrink-0 items-center justify-center">
                         <ColumnFilterPopover
                           label={columnLabel}
                           active={isActive}

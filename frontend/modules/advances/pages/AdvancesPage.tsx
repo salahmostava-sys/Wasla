@@ -20,6 +20,8 @@ import { AdvanceFilters } from '@modules/advances/components/AdvanceFilters';
 import { AdvanceTable } from '@modules/advances/components/AdvanceTable';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
+import { ResidencyFinesPanel } from '@modules/advances/components/ResidencyFinesPanel';
 const loadTransactionsModal = () => import('@modules/advances/components/AdvanceTransactionsModal');
 const loadManagementDialogs = () => import('@modules/advances/components/AdvanceManagementDialogs');
 const loadWriteOffDialogs = () => import('@modules/advances/components/AdvanceWriteOffDialogs');
@@ -96,6 +98,7 @@ const Advances = () => {
   });
   const [search, setSearch] = useUrlParamState('search');
   const [statusFilter, setStatusFilter] = useUrlParamState('status', 'all');
+  const [section, setSection] = useUrlParamState('section', 'advances');
   const { filters, setFilter, resetFilters, activeCount } = useAdvancedFilter(ADVANCES_FILTERS);
   const [showWrittenOff, setShowWrittenOff] = useState(false);
   const [editAdvance, setEditAdvance] = useState<Advance | null>(null);
@@ -179,14 +182,14 @@ const Advances = () => {
   return (
     <div className="advances-page space-y-4" dir={i18n.dir()}>
       <PageHeader
-        breadcrumbs={[t('home'), t('advances')]}
+        breadcrumbs={[t('home'), t('advancesAndResidencyFines')]}
         breadcrumbLabel={t('advanceBreadcrumb')}
         title={
           <>
-            <CreditCard size={20} aria-hidden /> {t('advances')}
+            <CreditCard size={20} aria-hidden /> {t('advancesAndResidencyFines')}
           </>
         }
-        actions={
+        actions={section !== 'advances' ? undefined : (
           <AdvancePageActions
             canEdit={permissions.can_edit}
             showWrittenOff={showWrittenOff}
@@ -197,8 +200,16 @@ const Advances = () => {
             handleImportAdvances={handleImportAdvances}
             handlePrintTable={handlePrintTable}
           />
-        }
+        )}
       />
+
+      <Tabs value={section} onValueChange={setSection} dir={i18n.dir()}>
+      <TabsList aria-label={t('advancesSectionLabel')}>
+        <TabsTrigger value="advances">{t('advances')}</TabsTrigger>
+        <TabsTrigger value="residency">{t('residencyFines')}</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="advances" className="mt-4 space-y-4">
 
       {/* Four figures read side by side: two per row on a phone, one row from md.
           Amounts stay in the body ink — colour is kept for status, and "remaining"
@@ -256,6 +267,18 @@ const Advances = () => {
           setDeleteEmployeeAdvancesId(value);
         }}
       />
+      </TabsContent>
+
+      <TabsContent value="residency" className="mt-4">
+        <ResidencyFinesPanel
+          uid={uid}
+          enabled={enabled}
+          employees={employees}
+          canEdit={permissions.can_edit}
+          canDelete={permissions.can_delete}
+        />
+      </TabsContent>
+      </Tabs>
 
       <AdvancePageDialogs
         editAdvance={editAdvance}

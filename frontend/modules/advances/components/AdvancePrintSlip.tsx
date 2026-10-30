@@ -42,36 +42,49 @@ export function PrintSlip({ employeeName, nationalId, totalDebt, totalPaid, rema
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="advances-dialog max-h-[90vh] max-w-3xl overflow-y-auto" dir={i18n.dir()}>
         <DialogHeader><DialogTitle className="flex items-center gap-2"><Printer size={18} /> {t('advancePrintTitle')}</DialogTitle></DialogHeader>
+        {/*
+          This div is cloned as-is into the print iframe (`handlePrint`), which carries
+          its own `header`/`stat`/`stat-val`/`red`/`green`/`blue` CSS injected only into
+          that iframe's document — so the on-screen dialog never saw any of it and
+          rendered as bare, unstyled HTML. The classNames below stay, so the print
+          clone still matches them; the Tailwind classes alongside are what the dialog
+          itself renders with, and never reach the print document (its stylesheet is
+          the separate `css` string above, not the app's build).
+        */}
         <div ref={printRef}>
-          <div className="header">
-            <h2 style={{ margin: 0, fontSize: 18 }}>{t('advanceStatementTitle')}</h2>
-            <p style={{ margin: '4px 0 0', color: '#061735', fontSize: 13 }}>{t('advancePrintDate')} {format(new Date(), 'yyyy-MM-dd')}</p>
+          <div className="header border-b-2 border-primary pb-3 mb-4">
+            <h2 className="m-0 text-lg font-semibold text-foreground">{t('advanceStatementTitle')}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t('advancePrintDate')} {format(new Date(), 'yyyy-MM-dd')}</p>
           </div>
-          <div className="mb-3">
-            <p><strong>{t('name')}:</strong> {employeeName}</p>
-            <p><strong>{t('advanceResidencyNumber')}:</strong> {nationalId}</p>
+          <div className="mb-4 space-y-1 text-sm">
+            <p><strong className="font-semibold">{t('name')}:</strong> {employeeName}</p>
+            <p><strong className="font-semibold">{t('advanceResidencyNumber')}:</strong> {nationalId}</p>
           </div>
-          <div style={{ display: 'flex', gap: 24, marginBottom: 16 }}>
-            <div className="stat"><div className="stat-val blue">{formatCurrency(totalDebt, t('currencySar'))}</div><div>{t('advanceTotalDebt')}</div></div>
-            <div className="stat"><div className="stat-val green">{formatCurrency(totalPaid, t('currencySar'))}</div><div>{t('advanceTotalPaid')}</div></div>
-            <div className="stat"><div className={`stat-val ${remaining > 0 ? 'red' : 'green'}`}>{formatCurrency(remaining, t('currencySar'))}</div><div>{t('advanceRemaining')}</div></div>
+          <div className="mb-4 flex flex-wrap gap-6">
+            <div className="stat"><div className="stat-val blue text-lg font-bold text-primary">{formatCurrency(totalDebt, t('currencySar'))}</div><div className="text-xs text-muted-foreground">{t('advanceTotalDebt')}</div></div>
+            <div className="stat"><div className="stat-val green text-lg font-bold text-success">{formatCurrency(totalPaid, t('currencySar'))}</div><div className="text-xs text-muted-foreground">{t('advanceTotalPaid')}</div></div>
+            <div className="stat"><div className={`stat-val text-lg font-bold ${remaining > 0 ? 'red text-destructive' : 'green text-success'}`}>{formatCurrency(remaining, t('currencySar'))}</div><div className="text-xs text-muted-foreground">{t('advanceRemaining')}</div></div>
           </div>
-          <table>
-            <thead><tr><th>#</th><th>{t('month')}</th><th>{t('advanceDate')}</th><th>{t('advanceAmountColumn')}</th><th>{t('advancePaid')}</th><th>{t('status')}</th><th>{t('notes')}</th></tr></thead>
-            <tbody>
-              {installments.map((installment, index) => (
-                <tr key={installment.id}>
-                  <td>{index + 1}</td>
-                  <td dir="ltr">{installment.month_year}</td>
-                  <td>{installment.advanceDate}</td>
-                  <td>{formatCurrency(installment.advanceTotal, t('currencySar'))}</td>
-                  <td>{installment.status === 'deducted' ? formatCurrency(installment.amount, t('currencySar')) : '—'}</td>
-                  <td>{t(`advanceInstallmentStatus_${installment.status}`)}</td>
-                  <td>{installment.notes || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="data-table-wrapper">
+            <table className="data-table">
+              <thead><tr><th>#</th><th>{t('month')}</th><th>{t('advanceDate')}</th><th>{t('advanceAmountColumn')}</th><th>{t('advancePaid')}</th><th>{t('status')}</th><th>{t('notes')}</th></tr></thead>
+              <tbody>
+                {installments.length === 0 ? (
+                  <tr><td colSpan={7} className="py-6 text-center text-sm text-muted-foreground">{t('advanceNoTransactions')}</td></tr>
+                ) : installments.map((installment, index) => (
+                  <tr key={installment.id}>
+                    <td className="data-table-numeric">{index + 1}</td>
+                    <td dir="ltr">{installment.month_year}</td>
+                    <td>{installment.advanceDate}</td>
+                    <td className="data-table-numeric">{formatCurrency(installment.advanceTotal, t('currencySar'))}</td>
+                    <td className="data-table-numeric">{installment.status === 'deducted' ? formatCurrency(installment.amount, t('currencySar')) : '—'}</td>
+                    <td>{t(`advanceInstallmentStatus_${installment.status}`)}</td>
+                    <td>{installment.notes || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
         <DialogFooter className="mt-4 gap-2">
           <Button variant="outline" onClick={onClose}>{t('close')}</Button>

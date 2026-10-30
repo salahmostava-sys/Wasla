@@ -63,7 +63,7 @@ describe('advances page language and permissions', () => {
     await i18n.changeLanguage('en');
     mocks.canEdit = true;
     renderPage();
-    const heading = screen.getByRole('heading', { name: 'Advances' });
+    const heading = screen.getByRole('heading', { name: 'Advances and residency fines' });
     expect(heading.closest('[dir]')).toHaveAttribute('dir', 'ltr');
     expect(screen.getByRole('navigation', { name: 'Page breadcrumb' })).toHaveTextContent('Home');
     expect(screen.getByText('Total debt')).toBeInTheDocument();

@@ -9,7 +9,6 @@ import { useToast } from '@shared/hooks/use-toast';
 import {
   getTelegramSettings,
   updateTelegramSettings,
-  saveTelegramBotToken,
   DEFAULT_RIDER_TEMPLATE,
   getTelegramDashboardStats,
   type TelegramSettings,
@@ -129,14 +128,8 @@ export default function TelegramSettingsContent() {
     if (!canEdit || loading || settingsError) return;
     setSaving(true);
     try {
-      // A new token is stored through the write-only `save_bot_token` action — this
-      // field is the rider bot's legacy `bot_token` column — and never rides along with
-      // `update_settings`. Clear it locally once stored so a retry does not resend it.
-      const newBotToken = settings.bot_token.trim();
-      if (newBotToken) {
-        await saveTelegramBotToken('rider', newBotToken);
-        setSettings((prev) => ({ ...prev, bot_token: '', bot_token_configured: true }));
-      }
+      // Tokens are saved only from the bot setup dialog (write-only `save_bot_token`),
+      // never through `update_settings`.
       const updated = await updateTelegramSettings(settings);
       setSettings(updated);
       toast({
@@ -167,7 +160,7 @@ export default function TelegramSettingsContent() {
   // shell already sets it from the same source; pinning this one to RTL was an override
   // that left the tab reading right-to-left while the app was in English.
   return (
-    <div className="mx-auto max-w-6xl space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="w-full space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
       {settingsError && (
         <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
           <span>{t('telegramSettingsLoadError')}</span>
@@ -187,9 +180,9 @@ export default function TelegramSettingsContent() {
             <Bot size={20} />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+            <h1 className="page-title flex items-center gap-2">
               <span>{t('telegramPageTitle')}</span>
-            </h2>
+            </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
               {t('telegramPageDescription')}
             </p>
@@ -197,16 +190,6 @@ export default function TelegramSettingsContent() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
-            onClick={() => setInspectorOpen(true)}
-            variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs font-bold bg-card shadow-sm"
-          >
-            <Search className="h-4 w-4 text-primary" />
-            {tl('فحص واستعلام بوت')}
-          </Button>
-
           <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
             <Switch
               id="telegram-enabled"
@@ -227,49 +210,11 @@ export default function TelegramSettingsContent() {
       <Tabs defaultValue="bots" value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TelegramSettingsTabsList pendingRequests={stats?.pending_rider_requests ?? 0} />
 
-        {/* Tab 1: Bot roles */}
+        {/* Bots and setup: each bot's token and connection, then the shared admin
+            group, the rider message template, the rider menu and test sends. These
+            were two tabs and the rider token could be entered in both. */}
         <TabsContent value="bots" className="space-y-6">
-          <TelegramBotRolesPanel canEdit={canEdit} />
-        </TabsContent>
-
-        {/* Tab 2: Overview */}
-        <TabsContent value="overview" className="space-y-6">
-          <TelegramDashboardOverview
-            stats={stats}
-            loading={loadingStats}
-            onNavigateRequests={() => setActiveTab('requests')}
-          />
-        </TabsContent>
-
-        <TabsContent value="history"><TelegramSentHistoryPanel canEdit={canEdit} /></TabsContent>
-        <TabsContent value="simulator"><TelegramRiderSimulatorPanel /></TabsContent>
-        <TabsContent value="operations"><TelegramOperationsPanel canEdit={canEdit} /></TabsContent>
-        <TabsContent value="executive"><TelegramExecutiveAccessPanel canEdit={canEdit} /></TabsContent>
-
-        {/* Tab 2: Rider Requests */}
-        <TabsContent value="requests" className="space-y-6">
-          <TelegramRequestsTable
-            canEdit={canEdit}
-            onRequestResolved={fetchStats}
-            onPendingCountChange={handlePendingCountChange}
-          />
-        </TabsContent>
-
-        {/* Tab: Profile & document-renewal campaigns (T3) */}
-        <TabsContent value="campaigns" className="space-y-6">
-          <TelegramCampaignsPanel canEdit={canEdit} canView={permissions.can_view} />
-        </TabsContent>
-
-        {/* Tab 3: Broadcast & Audience */}
-        <TabsContent value="broadcast" className="space-y-6">
-          <TelegramAudiencePanel
-            canEdit={canEdit}
-            canSend={settings.bot_token_configured && !settings.bot_token.trim() && settings.enabled}
-          />
-        </TabsContent>
-
-        {/* Tab 4: Settings & Templates */}
-        <TabsContent value="settings" className="space-y-6">
+          <TelegramBotRolesPanel canEdit={canEdit} onSaved={() => void retrySettings()} />
           <TelegramBotSettingsTab
             settings={settings}
             onSettingsChange={setSettings}
@@ -280,7 +225,56 @@ export default function TelegramSettingsContent() {
             isRTL={isRTL}
             onStatsChanged={fetchStats}
           />
+          <div className="flex justify-end">
+            <Button
+              onClick={() => setInspectorOpen(true)}
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs font-bold"
+            >
+              <Search className="h-4 w-4 text-primary" aria-hidden />
+              {tl('فحص واستعلام بوت')}
+            </Button>
+          </div>
         </TabsContent>
+
+        <TabsContent value="overview" className="space-y-6">
+          <TelegramDashboardOverview
+            stats={stats}
+            loading={loadingStats}
+            onNavigateRequests={() => setActiveTab('requests')}
+          />
+        </TabsContent>
+
+        <TabsContent value="requests" className="space-y-6">
+          <TelegramRequestsTable
+            canEdit={canEdit}
+            onRequestResolved={fetchStats}
+            onPendingCountChange={handlePendingCountChange}
+          />
+        </TabsContent>
+
+        <TabsContent value="broadcast" className="space-y-6">
+          <TelegramAudiencePanel
+            canEdit={canEdit}
+            canSend={settings.bot_token_configured && settings.enabled}
+          />
+        </TabsContent>
+
+        <TabsContent value="campaigns" className="space-y-6">
+          <TelegramCampaignsPanel canEdit={canEdit} canView={permissions.can_view} />
+        </TabsContent>
+
+        <TabsContent value="history"><TelegramSentHistoryPanel canEdit={canEdit} /></TabsContent>
+
+        {/* Operations alerts and executive access both decide who in management hears
+            from which bot, so they share one tab. */}
+        <TabsContent value="access" className="space-y-6">
+          <TelegramOperationsPanel canEdit={canEdit} />
+          <TelegramExecutiveAccessPanel canEdit={canEdit} />
+        </TabsContent>
+
+        <TabsContent value="simulator"><TelegramRiderSimulatorPanel /></TabsContent>
       </Tabs>
     </div>
   );

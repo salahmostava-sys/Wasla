@@ -233,7 +233,9 @@ function renderExpiryDateCell(key: string, field: string, ctx: CellContext): Rea
 function renderActionsCell(ctx: CellContext): React.ReactNode {
   const { emp, permissions, setSelectedEmployee, setEditEmployee, setShowAddModal, setDeleteEmployee, t } = ctx;
   return (
-    <td key="actions" className="ta-td !px-1 text-center">
+    // This is the table's last column, so its outer edge is the table's own outer
+    // edge; the trigger sits there (`text-end`) instead of floating mid-column.
+    <td key="actions" className="ta-td !px-1 text-end">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

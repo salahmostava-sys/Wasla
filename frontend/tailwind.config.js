@@ -147,7 +147,6 @@ const config = {
           container: "var(--ds-surface-container)",
           high: "var(--ds-surface-high)",
         },
-        "header-rule": "var(--ds-header-rule)",
         "on-surface": {
           DEFAULT: "var(--ds-on-surface)",
           variant: "var(--ds-on-surface-variant)",

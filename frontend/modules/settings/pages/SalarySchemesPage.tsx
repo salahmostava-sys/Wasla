@@ -33,7 +33,7 @@ import {
 } from '@modules/salaries/components/schemes/SchemeSnapshotPinPanel';
 import { SchemeFormModal } from '@modules/salaries/components/schemes/SchemeFormModal';
 import { Skeleton } from '@shared/components/ui/skeleton';
-import { partitionSalarySchemes } from '@modules/salaries/lib/salarySchemeArchive';
+import { partitionSalarySchemes, salarySchemeUsage } from '@modules/salaries/lib/salarySchemeArchive';
 import { ArchivedSchemePreviewDialog } from '@modules/salaries/components/schemes/ArchivedSchemePreviewDialog';
 import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import type { TFunction } from 'i18next';
@@ -48,7 +48,7 @@ function getAppAssignmentLabel(schemeId: string | null | undefined, assignScheme
 
 type PendingSchemeRemoval =
   | { kind: 'unpin'; schemeId: string; monthYear: string }
-  | { kind: 'unlink'; appId: string; appName: string };
+  | { kind: 'unlink'; appId: string; appName: string; pinnedMonths: string[] };
 
 function formatSnapshotMonth(monthYear: string, language: string | undefined) {
   return language === 'en'
@@ -63,9 +63,14 @@ function removalDialogCopy(
   language: string | undefined,
 ) {
   if (removal?.kind === 'unlink') {
+    const pinnedWarning = removal.pinnedMonths.length > 0
+      ? ` ${tr('confirmUnlinkAppPinnedWarning', {
+        months: removal.pinnedMonths.map((m) => formatSnapshotMonth(m, language)).join('، '),
+      })}`
+      : '';
     return {
       title: tr('confirmUnlinkAppTitle'),
-      description: tr('confirmUnlinkAppDescription', { name: removal.appName }),
+      description: tr('confirmUnlinkAppDescription', { name: removal.appName }) + pinnedWarning,
       confirmLabel: tr('confirmUnlinkAppAction'),
       pendingLabel: tr('unlinkingApp'),
     };
@@ -247,6 +252,22 @@ const SalarySchemes = () => {
 
   const handleArchive = async (id: string, currentStatus: string) => {
     const newStatus = currentStatus === 'active' ? 'archived' : 'active';
+    if (newStatus === 'archived') {
+      const usage = salarySchemeUsage(id, apps, snapshots[id]);
+      if (usage.inUse) {
+        const monthNames = usage.months.map((m) => formatSnapshotMonth(m, i18n.resolvedLanguage)).join('، ');
+        toast({
+          title: tr('pageUiSchemeInUseTitle'),
+          description: [
+            usage.appNames.length > 0 ? tr('pageUiSchemeInUseApps', { apps: usage.appNames.join('، ') }) : null,
+            usage.months.length > 0 ? tr('pageUiSchemeInUseMonths', { months: monthNames }) : null,
+            tr('pageUiSchemeInUseHint'),
+          ].filter(Boolean).join(' '),
+          variant: 'destructive',
+        });
+        return;
+      }
+    }
     try {
       await salarySchemeService.updateSchemeStatus(id, newStatus);
       setSchemes(prev => prev.map(s => s.id === id ? { ...s, status: newStatus } : s));
@@ -492,7 +513,7 @@ const SalarySchemes = () => {
                         <span key={a.id} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary rounded-full px-2.5 py-1">
                           {a.name}
                           {perms.can_edit && (
-                            <Button variant="ghost" type="button" aria-label={tr('pageUiRemoveApp')} onClick={() => setPendingRemoval({ kind: 'unlink', appId: a.id, appName: a.name })} className="hover:text-destructive me-0.5"><X size={10} /></Button>
+                            <Button variant="ghost" type="button" aria-label={tr('pageUiRemoveApp')} onClick={() => setPendingRemoval({ kind: 'unlink', appId: a.id, appName: a.name, pinnedMonths: salarySchemeUsage(s.id, apps, snapshots[s.id]).months })} className="hover:text-destructive me-0.5"><X size={10} /></Button>
                           )}
                         </span>
                       ))}

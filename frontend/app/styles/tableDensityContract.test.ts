@@ -48,18 +48,18 @@ describe('table density contract', () => {
     );
   });
 
-  it('rules every table header in the shared blue header rule', () => {
+  it('rules every table header with the shared header hairline', () => {
     expect(declarationValues('.ta-th', 'border-bottom')).toContain(
-      '2px solid var(--ds-table-header-rule)',
+      '1px solid var(--ds-table-header-rule)',
     );
     expect(declarationValues('.employees-table .ta-th', 'border-bottom')).toContain(
-      '2px solid var(--ds-table-header-rule)',
+      '1px solid var(--ds-table-header-rule)',
     );
     expect(declarationValues('.data-table thead th', 'box-shadow')).toContain(
-      '0 2px 0 var(--ds-table-header-rule)',
+      '0 1px 0 var(--ds-table-header-rule)',
     );
     expect(declarationValues('.dense-grid-table thead th', 'box-shadow')).toContain(
-      '0 2px 0 var(--ds-table-header-rule)',
+      '0 1px 0 var(--ds-table-header-rule)',
     );
   });
 });

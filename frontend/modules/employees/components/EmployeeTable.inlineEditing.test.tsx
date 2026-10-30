@@ -248,4 +248,16 @@ describe('Employee table inline editing allowlist', () => {
     expect(await screen.findByRole('menu')).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: i18n.t('editData') })).not.toBeInTheDocument();
   });
+
+  it('keeps the column filter beside its label instead of pinned over the cell edge', () => {
+    render(<EmployeeDetailedTable {...createTableProps('job_title', true)} />);
+    const header = within(screen.getByRole('columnheader'));
+    const label = i18n.t('jobTitle');
+
+    const sort = header.getByTitle(i18n.t('sortBy', { label }));
+    const filterSlot = header.getByRole('button', { name: i18n.t('filterBy', { label }) }).parentElement;
+
+    expect(filterSlot).not.toHaveClass('absolute');
+    expect(filterSlot?.parentElement).toBe(sort.parentElement);
+  });
 });
