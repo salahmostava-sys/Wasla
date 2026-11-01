@@ -36,6 +36,6 @@ describe('salarySchemeUsage', () => {
   });
 
   it('lets an unlinked, unpinned scheme be archived', () => {
-    expect(salarySchemeUsage('s3', apps, undefined)).toEqual({ appNames: [], months: [], inUse: false });
+    expect(salarySchemeUsage('s3', apps)).toEqual({ appNames: [], months: [], inUse: false });
   });
 });

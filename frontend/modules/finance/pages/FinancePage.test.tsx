@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import type { Session } from '@supabase/supabase-js';
+import type { ReactNode } from 'react';
 import { AuthProvider } from '@app/providers/AuthContext';
 import { TemporalProvider } from '@app/providers/TemporalContext';
 import { Toaster, toast } from '@shared/components/ui/sonner';
@@ -34,8 +35,8 @@ vi.mock('@services/financeService', () => ({ financeService: {
   create: vi.fn(), carryOverExpenses: vi.fn(), delete: vi.fn(),
 } }));
 vi.mock('@services/treasuryService', () => ({ treasuryService: {
-  getAccounts: async () => [], getApps: async () => [], getCategories: async () => [],
-  getAccountBalances: async () => [], getTransactions: async () => [],
+  getAccounts: () => Promise.resolve([]), getApps: () => Promise.resolve([]), getCategories: () => Promise.resolve([]),
+  getAccountBalances: () => Promise.resolve([]), getTransactions: () => Promise.resolve([]),
 } }));
 const transaction: FinanceTransaction = {
   id: 'tx-1', type: 'revenue', category: 'إيرادات', description: 'تسوية أكتوبر', amount: 125,
@@ -48,10 +49,18 @@ function CurrentFinanceUrl() {
   const location = useLocation();
   return <output aria-label="Current finance URL">{location.pathname}{location.search}</output>;
 }
+function RoutedApp({ initialEntry, children }: Readonly<{ initialEntry: string; children: ReactNode }>) {
+  return <QueryClientProvider client={queryClient}><MemoryRouter initialEntries={[initialEntry]}><AuthProvider>
+    {children}
+  </AuthProvider></MemoryRouter></QueryClientProvider>;
+}
+function AppState({ children }: Readonly<{ children: ReactNode }>) {
+  return <TemporalProvider><UndoProvider>{children}</UndoProvider></TemporalProvider>;
+}
 async function renderFinance(initialEntry = '/finance', waitForMonthly = true) {
-  render(<QueryClientProvider client={queryClient}><MemoryRouter initialEntries={[initialEntry]}><AuthProvider><TemporalProvider><UndoProvider>
+  render(<RoutedApp initialEntry={initialEntry}><AppState>
     <FinancePage /><Toaster /><CurrentFinanceUrl />
-  </UndoProvider></TemporalProvider></AuthProvider></MemoryRouter></QueryClientProvider>);
+  </AppState></RoutedApp>);
   if (waitForMonthly) await screen.findByText('تسوية أكتوبر');
   else await screen.findByRole('tab', { name: 'ملخص البنود' });
 }
@@ -61,6 +70,10 @@ function requestDeletion() {
 }
 describe('monthly finance actions', () => {
   beforeEach(async () => {
+    // The fixtures are October 2026 rows, so the page must open on that month whatever
+    // today's date is.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 15, 12));
     await i18n.changeLanguage('ar');
     vi.clearAllMocks();
     vi.mocked(permissionsService.getUserPermissions).mockResolvedValue({ treasury: { can_view: false, can_edit: true, can_delete: true } });
@@ -85,7 +98,7 @@ describe('monthly finance actions', () => {
       return Promise.resolve({ ...created, created_by: session.user.id, updated_at: transaction.created_at });
     });
   });
-  afterEach(() => { queryClient.clear(); toast.dismiss(); vi.unstubAllGlobals(); });
+  afterEach(() => { queryClient.clear(); toast.dismiss(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
   it('UX-12 restores the category-summary tab from a shared finance URL', async () => {
     await renderFinance('/finance?tab=category-summary', false);
@@ -99,7 +112,7 @@ describe('monthly finance actions', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'ملخص البنود' }));
 
     await waitFor(() => {
-      const url = new URL(screen.getByLabelText('Current finance URL').textContent!, 'https://wasla.test');
+      const url = new URL(screen.getByLabelText('Current finance URL').textContent ?? '', 'https://wasla.test');
       expect(url.searchParams.get('tab')).toBe('category-summary');
       expect(url.searchParams.get('search')).toBe('October');
     });

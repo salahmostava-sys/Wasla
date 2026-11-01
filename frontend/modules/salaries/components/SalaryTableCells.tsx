@@ -83,7 +83,7 @@ const SalaryBreakdown = ({ orders, scheme, salary, children }: Readonly<SalaryBr
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     const dismiss = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
     };

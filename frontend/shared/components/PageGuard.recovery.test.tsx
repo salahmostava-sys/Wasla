@@ -31,7 +31,7 @@ describe('permission load recovery (UX-11)', () => {
     server.use(
       http.get('*/api/data', ({ request }) => {
         const path = new URL(request.url).searchParams.get('path') ?? '';
-        if (!path.startsWith('/rest/v1/user_permissions?')) return;
+        if (!path.startsWith('/rest/v1/user_permissions?')) return undefined;
         return unavailable
           ? HttpResponse.json({ message: 'Permission service unavailable' }, { status: 400 })
           : HttpResponse.json([permissionRow(true)]);
@@ -55,7 +55,7 @@ describe('permission load recovery (UX-11)', () => {
     server.use(
       http.get('*/api/data', ({ request }) => {
         const path = new URL(request.url).searchParams.get('path') ?? '';
-        if (!path.startsWith('/rest/v1/user_permissions?')) return;
+        if (!path.startsWith('/rest/v1/user_permissions?')) return undefined;
         return unavailable
           ? HttpResponse.json({ message: 'Permission service unavailable' }, { status: 400 })
           : HttpResponse.json([permissionRow(true)]);
@@ -77,7 +77,7 @@ describe('permission load recovery (UX-11)', () => {
     server.use(
       http.get('*/api/data', ({ request }) => {
         const path = new URL(request.url).searchParams.get('path') ?? '';
-        if (path.startsWith('/rest/v1/user_permissions?')) return HttpResponse.json([permissionRow(false)]);
+        return path.startsWith('/rest/v1/user_permissions?') ? HttpResponse.json([permissionRow(false)]) : undefined;
       }),
     );
     renderPayrollGuard();

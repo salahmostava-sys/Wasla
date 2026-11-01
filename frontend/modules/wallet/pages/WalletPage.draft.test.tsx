@@ -14,11 +14,11 @@ vi.mock('@shared/hooks/useAuthQueryGate', () => ({
 }));
 vi.mock('@services/walletService', () => ({
   default: {
-    getWalletBalances: async () => [
+    getWalletBalances: () => Promise.resolve([
       { employee_id: 'ahmad', employee_name: 'Ahmad Al-Sayed', employee_status: 'active', balance: 500 },
       { employee_id: 'khaled', employee_name: 'Khaled Hassan', employee_status: 'active', balance: 350 },
-    ],
-    getEmployeeHistory: async () => [],
+    ]),
+    getEmployeeHistory: () => Promise.resolve([]),
   },
 }));
 
@@ -28,9 +28,9 @@ describe('UX-01 wallet draft isolation', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 28, 12));
     vi.stubGlobal('ResizeObserver', class {
-      observe() { /* layout is not measured in jsdom */ }
-      unobserve() { /* nothing to release */ }
-      disconnect() { /* nothing to release */ }
+      observe = () => { /* layout is not measured in jsdom */ };
+      unobserve = () => { /* nothing to release */ };
+      disconnect = () => { /* nothing to release */ };
     });
   });
 

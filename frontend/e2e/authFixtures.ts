@@ -8,7 +8,7 @@ const authDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../play
 const sessionFile = path.join(authDir, 'session.json');
 const stateFile = path.join(authDir, 'user.json');
 
-export const test = base.extend<{ restoreSession: boolean; sessionReady: void }>({
+export const test = base.extend<{ restoreSession: boolean; sessionReady: undefined }>({
   restoreSession: [true, { option: true }],
   // Playwright requires the fixture parameter object even when no dependencies are needed.
   // eslint-disable-next-line no-empty-pattern

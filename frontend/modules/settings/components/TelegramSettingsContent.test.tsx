@@ -68,7 +68,7 @@ describe('TelegramSettingsContent', () => {
     it('saves the shared settings without ever sending a token', async () => {
       render(<TelegramSettingsContent />);
       await waitFor(() => expect(screen.getByRole('switch')).toBeChecked());
-      await act(async () => {
+      act(() => {
         fireEvent.click(screen.getByRole('button', { name: 'حفظ التغييرات والقالب' }));
       });
 

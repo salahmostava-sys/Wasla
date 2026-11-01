@@ -15,7 +15,7 @@ export function partitionSalarySchemes<T extends SchemeWithStatus>(schemes: read
 export function salarySchemeUsage(
   schemeId: string,
   apps: readonly { name: string; scheme_id?: string | null }[],
-  pinnedMonths: readonly { month_year: string }[] | undefined,
+  pinnedMonths?: readonly { month_year: string }[],
 ) {
   const appNames = apps.filter((app) => app.scheme_id === schemeId).map((app) => app.name);
   const months = [...new Set((pinnedMonths ?? []).map((snapshot) => snapshot.month_year))]
