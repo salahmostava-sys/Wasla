@@ -26,7 +26,7 @@ export const test = base.extend<{ restoreSession: boolean; sessionReady: undefin
       if (!baseURL) throw new Error('A baseURL is required to restore the authenticated session.');
       await restoreAuthSession(context, sessionFile, baseURL);
     }
-    await provide();
+    await provide(undefined);
   }, { auto: true }],
 });
 
