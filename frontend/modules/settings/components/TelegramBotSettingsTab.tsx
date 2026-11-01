@@ -192,7 +192,7 @@ function TemplateSettingsCard({ settings, onSettingsChange, canEdit, saveBlocked
         issues={templateIssues}
         canEdit={canEdit}
         onChange={(rider_message_template) => patch({ rider_message_template })}
-        onInsert={(tag) => onSettingsChange((prev) => ({ ...prev, rider_message_template: prev.rider_message_template + ' ' + tag }))}
+        onInsert={(tag) => onSettingsChange((prev) => ({ ...prev, rider_message_template: `${prev.rider_message_template} ${tag}` }))}
       />
       <SaveSettingsButton canSave={canSave} saving={saving} onSave={onSave} />
     </SettingsCard>

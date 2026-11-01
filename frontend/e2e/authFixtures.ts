@@ -19,7 +19,7 @@ function requireSessionFile(testInfo: TestInfo) {
   testInfo.skip(true, 'Authenticated E2E tests need E2E_DASHBOARD_EMAIL and E2E_DASHBOARD_PASSWORD.');
 }
 
-export const test = base.extend<{ restoreSession: boolean; sessionReady: undefined }>({
+export const test = base.extend<{ restoreSession: boolean; sessionReady: null }>({
   restoreSession: [true, { option: true }],
   // Playwright requires the fixture parameter object even when no dependencies are needed.
   // eslint-disable-next-line no-empty-pattern
@@ -32,7 +32,7 @@ export const test = base.extend<{ restoreSession: boolean; sessionReady: undefin
       if (!baseURL) throw new Error('A baseURL is required to restore the authenticated session.');
       await restoreAuthSession(context, sessionFile, baseURL);
     }
-    await provide(undefined);
+    await provide(null);
   }, { auto: true }],
 });
 

@@ -138,7 +138,8 @@ const tabLabel = (tab: Tab, lang: HubLanguage) => (lang === 'ar' ? tab.labelAr :
 const visibleSettingsTabs = (canViewSettings: boolean) => (canViewSettings ? TABS : TABS.filter((tab) => tab.key === 'schemes'));
 
 const prefetchTab = (key: TabKey) => {
-  tabLoaders[key]().catch(() => {});
+  // Best effort: a failed prefetch just means the tab loads when it is opened.
+  tabLoaders[key]().catch(() => undefined);
 };
 
 export default function SettingsHub() {

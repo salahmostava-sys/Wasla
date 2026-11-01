@@ -27,10 +27,9 @@ describe('UX-01 wallet draft isolation', () => {
     localStorage.setItem(APP_LANGUAGE_STORAGE_KEY, 'en');
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 28, 12));
-    vi.stubGlobal('ResizeObserver', class {
-      observe = () => { /* layout is not measured in jsdom */ };
-      unobserve = () => { /* nothing to release */ };
-      disconnect = () => { /* nothing to release */ };
+    // jsdom measures no layout, so the observer only has to exist.
+    vi.stubGlobal('ResizeObserver', function ResizeObserverStub() {
+      return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
     });
   });
 

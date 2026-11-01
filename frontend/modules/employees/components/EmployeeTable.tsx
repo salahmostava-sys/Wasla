@@ -260,7 +260,7 @@ function EmployeeDetailedTableInner() {
                         t,
                       })
                     : null}
-                  filterActive={!!colFilters[col.key]}
+                  filterActive={Boolean(colFilters[col.key])}
                   onClearFilter={() => setColFilter(col.key, "")}
                 />
               );
