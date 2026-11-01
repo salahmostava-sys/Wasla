@@ -147,6 +147,11 @@ export type PlatformOrderCellProps = {
   colIdx?: number;
 };
 
+/** Enter or Space on the cell itself, not on a control inside it, opens its editor. */
+function opensCellEditor(event: KeyboardEvent<HTMLElement>, canEdit: boolean) {
+  return canEdit && event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ');
+}
+
 function platformOrdersSalaryMeta(
   salary: number,
   primaryCount: number,
@@ -232,12 +237,10 @@ export const PlatformOrderCell = ({
         if (isEditable) setEditingCell({ rowId, platform: platformName });
       }}
       onKeyDown={(event) => {
-        if (event.target !== event.currentTarget || !isEditable || isEditing) return;
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          event.stopPropagation();
-          setEditingCell({ rowId, platform: platformName });
-        }
+        if (!opensCellEditor(event, isEditable && !isEditing)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setEditingCell({ rowId, platform: platformName });
       }}
     >
       {isEditing && isEditable ? (

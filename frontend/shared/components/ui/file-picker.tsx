@@ -58,13 +58,7 @@ export function FilePicker({ id, file, onChange, accept, disabled, className }: 
         <Paperclip size={13} aria-hidden />
         {t('chooseFile')}
       </label>
-      <span
-        className={cn('min-w-0 flex-1 truncate text-xs', file ? 'text-foreground' : 'text-muted-foreground')}
-        dir={file ? 'auto' : undefined}
-        title={file?.name}
-      >
-        {file ? file.name : t('noFileChosen')}
-      </span>
+      <ChosenFileName file={file} />
       {file && !disabled ? (
         <button
           type="button"
@@ -77,4 +71,10 @@ export function FilePicker({ id, file, onChange, accept, disabled, className }: 
       ) : null}
     </div>
   );
+}
+
+function ChosenFileName({ file }: Readonly<{ file: File | null }>) {
+  const { t } = useTranslation();
+  if (!file) return <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{t('noFileChosen')}</span>;
+  return <span className="min-w-0 flex-1 truncate text-xs text-foreground" dir="auto" title={file.name}>{file.name}</span>;
 }

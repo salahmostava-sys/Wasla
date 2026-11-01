@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, type MouseEvent } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
@@ -27,6 +27,7 @@ import { logError } from '@shared/lib/logger';
 import { useLanguage } from '@app/providers/LanguageContext';
 import {
   AddEmployeeModalProps as Props,
+  EmployeeData,
   STEPS,
 } from './add-modal/addEmployee.types';
 import {
@@ -51,29 +52,22 @@ import { EmployeeResidencyStep } from './add-modal/EmployeeResidencyStep';
 import { useEmployeeDocumentUploads } from './add-modal/useEmployeeDocumentUploads';
 import { useTl } from '@app/i18n/literals';
 
-const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>) => {
-  const tl = useTl();
-  const isEdit = !!editEmployee;
-  const [step, setStep] = useState(0);
-  const { toast } = useToast();
-  const [saving, setSaving] = useState(false);
-  const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
-  const { t } = useTranslation();
-  const { isRTL } = useLanguage();
+type DocumentUploads = ReturnType<typeof useEmployeeDocumentUploads>;
+type Dir = 'rtl' | 'ltr';
 
-  const formApi = useForm<EmployeeFormInput, unknown, EmployeeFormValues>({
-    resolver: zodResolver(employeeFormSchema),
-    defaultValues: buildEmployeeDefaultValues(editEmployee),
-    mode: 'onBlur',
-  });
+const LAST_STEP = STEPS.length - 1;
 
-  const { trigger, getValues } = formApi;
+const hasPendingDocumentChanges = (uploads: DocumentUploads) =>
+  Object.values(uploads.files).some(Boolean) || uploads.removedDocuments.length > 0;
 
-  const documentUploads = useEmployeeDocumentUploads(editEmployee);
-  const hasDocumentChanges = Object.values(documentUploads.files).some(Boolean)
-    || documentUploads.removedDocuments.length > 0;
-  const hasUnsavedChanges = formApi.formState.isDirty || hasDocumentChanges;
+/**
+ * Unsaved edits survive neither a route change nor a closed tab: in-app navigation is
+ * held for the discard dialog and the browser's own leave prompt covers the tab.
+ */
+function useDiscardGuard(hasUnsavedChanges: boolean, onClose: () => void) {
+  const [askOpen, setAskOpen] = useState(false);
   const navigationBlocker = useBlocker(hasUnsavedChanges);
+  const blocked = navigationBlocker.state === 'blocked';
 
   useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -85,13 +79,102 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [hasUnsavedChanges]);
 
-  const requestClose = () => {
-    if (saving) return;
-    if (formApi.formState.isDirty || hasDocumentChanges) {
-      setDiscardDialogOpen(true);
+  const onOpenChange = (isOpen: boolean) => {
+    setAskOpen(isOpen);
+    if (!isOpen && blocked) navigationBlocker.reset();
+  };
+
+  const discard = (event: MouseEvent) => {
+    if (!blocked) {
+      onClose();
       return;
     }
-    onClose();
+    event.preventDefault();
+    navigationBlocker.proceed();
+  };
+
+  return { open: askOpen || blocked, ask: () => setAskOpen(true), onOpenChange, discard };
+}
+
+type SaveOptions = Readonly<{
+  editEmployee?: EmployeeData | null;
+  documentUploads: DocumentUploads;
+  getValues: () => EmployeeFormInput;
+  onDone: () => void;
+}>;
+
+/** What a failed save must undo: the row it created and the files it uploaded. */
+type SaveRollback = { createdEmployeeId: string | null; uploadedDocumentPaths: string[] };
+
+function useEmployeeSave({ editEmployee, documentUploads, getValues, onDone }: SaveOptions) {
+  const tl = useTl();
+  const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const isEdit = Boolean(editEmployee);
+
+  const persistEmployee = async (values: EmployeeFormInput, rollback: SaveRollback) => {
+    // Validated by `validateStep` before submit, so this is the schema's output shape.
+    const payload = buildEmployeePayload(values as EmployeeFormValues, editEmployee);
+    const empId = await upsertEmployeeAndAudit(payload, isEdit, editEmployee?.id);
+    if (!isEdit) rollback.createdEmployeeId = empId;
+    rollback.uploadedDocumentPaths = await uploadNewEmployeeDocuments(
+      empId,
+      documentUploads.files,
+      documentUploads.setUploadState,
+    );
+    await clearRemovedDocumentsOnEdit(empId, documentUploads.removedDocuments, isEdit);
+  };
+
+  const reportSaveFailure = async (err: unknown, rollback: SaveRollback) => {
+    logError('[AddEmployeeModal] save failed', err);
+    const rollbackFatal = await rollbackNewEmployeeAfterSaveFailure(rollback.createdEmployeeId, rollback.uploadedDocumentPaths, toast);
+    if (rollbackFatal) return;
+    toast({ title: tl('خطأ في الحفظ'), description: getErrorMessage(err), variant: 'destructive' });
+  };
+
+  const save = async () => {
+    setSaving(true);
+    const rollback: SaveRollback = { createdEmployeeId: null, uploadedDocumentPaths: [] };
+    try {
+      const values = getValues();
+      await persistEmployee(values, rollback);
+      toast({
+        title: isEdit ? tl('تم تحديث بيانات المندوب') : tl('تم إضافة المندوب بنجاح'),
+        description: values.name,
+      });
+      onDone();
+    } catch (err: unknown) {
+      await reportSaveFailure(err, rollback);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return { saving, save };
+}
+
+const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>) => {
+  const isEdit = Boolean(editEmployee);
+  const [step, setStep] = useState(0);
+  const { isRTL } = useLanguage();
+  const dir: Dir = isRTL ? 'rtl' : 'ltr';
+
+  const formApi = useForm<EmployeeFormInput, unknown, EmployeeFormValues>({
+    resolver: zodResolver(employeeFormSchema),
+    defaultValues: buildEmployeeDefaultValues(editEmployee),
+    mode: 'onBlur',
+  });
+  const { trigger, getValues } = formApi;
+
+  const documentUploads = useEmployeeDocumentUploads(editEmployee);
+  const hasUnsavedChanges = formApi.formState.isDirty || hasPendingDocumentChanges(documentUploads);
+  const discardGuard = useDiscardGuard(hasUnsavedChanges, onClose);
+  const { saving, save } = useEmployeeSave({ editEmployee, documentUploads, getValues, onDone: onSuccess ?? onClose });
+
+  const requestClose = () => {
+    if (saving) return;
+    if (hasUnsavedChanges) discardGuard.ask();
+    else onClose();
   };
 
   const validateStep = useCallback((s: number) => validateEmployeeStep(s, trigger), [trigger]);
@@ -99,145 +182,179 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   const next = async () => {
     const ok = await validateStep(step);
     if (!ok) return;
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    setStep((s) => Math.min(s + 1, LAST_STEP));
   };
   const back = () => setStep(s => Math.max(s - 1, 0));
-
-  const save = async () => {
+  const submit = async () => {
     const ok = await validateStep(step);
-    if (!ok) return;
-    setSaving(true);
-    let createdEmployeeId: string | null = null;
-    let uploadedDocumentPaths: string[] = [];
-    try {
-      const v = getValues();
-      // Validated by `validateStep` before submit, so this is the schema's output shape.
-      const payload = buildEmployeePayload(v as EmployeeFormValues, editEmployee);
-      const empId = await upsertEmployeeAndAudit(payload, isEdit, editEmployee?.id);
-      if (!isEdit) createdEmployeeId = empId;
-      uploadedDocumentPaths = await uploadNewEmployeeDocuments(
-        empId,
-        documentUploads.files,
-        documentUploads.setUploadState,
-      );
-
-      await clearRemovedDocumentsOnEdit(empId, documentUploads.removedDocuments, isEdit);
-
-      toast({
-        title: isEdit ? tl('تم تحديث بيانات المندوب') : tl('تم إضافة المندوب بنجاح'),
-        description: v.name,
-      });
-
-      if (onSuccess) onSuccess();
-      else onClose();
-    } catch (err: unknown) {
-      logError('[AddEmployeeModal] save failed', err);
-      const rollbackFatal = await rollbackNewEmployeeAfterSaveFailure(createdEmployeeId, uploadedDocumentPaths, toast);
-      if (rollbackFatal) return;
-      toast({ title: tl('خطأ في الحفظ'), description: getErrorMessage(err), variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
+    if (ok) await save();
   };
-  const footerActionContent = getFooterActionContent(step, saving, isEdit);
-  const showNextStepIcon = !saving && step !== STEPS.length - 1;
 
   return (
     <FormProvider {...formApi}>
       <Dialog open onOpenChange={(isOpen) => !isOpen && requestClose()}>
-      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[92vh] overflow-hidden p-0 flex flex-col border border-border/80 rounded-2xl shadow-2xl bg-card" dir={isRTL ? 'rtl' : 'ltr'}>
-        {/* Header */}
-        <div className="px-6 py-4 pe-14 border-b border-border/70 shrink-0 bg-muted/15">
-          <DialogTitle className="text-lg font-bold text-foreground">
-            {isEdit ? t('editEmployee') : t('addEmployee')}
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            {isEdit ? t('editEmployeeFormDescription') : t('addEmployeeFormDescription')}
-          </DialogDescription>
-        </div>
-
-        {/* Steps indicator */}
+      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[92vh] overflow-hidden p-0 flex flex-col border border-border/80 rounded-2xl shadow-2xl bg-card" dir={dir}>
+        <EmployeeModalHeader isEdit={isEdit} />
         <StepIndicator step={step} />
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
-          {/* Step 0 */}
-          {step === 0 && <EmployeeBasicInfoStep />}
-
-          {/* Step 1 */}
-          {step === 1 && <EmployeeResidencyStep />}
-
-          {/* Step 2 */}
-          {step === 2 && (
-            <EmployeeDocumentsStep
-              employee={editEmployee}
-              files={documentUploads.files}
-              uploadState={documentUploads.uploadState}
-              uploadedFilesCount={documentUploads.uploadedFilesCount}
-              totalUploadSlots={documentUploads.totalUploadSlots}
-              uploadProgressPercentage={documentUploads.uploadProgressPercentage}
-              onSelectFile={documentUploads.selectFile}
-              onRemoveFile={documentUploads.removeFile}
-            />
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-border/70 shrink-0 bg-muted/15">
-          <Button
-            variant="outline"
-            onClick={step === 0 ? requestClose : back}
-            disabled={saving}
-            className="min-h-11 gap-1.5 px-4 rounded-xl text-xs font-medium border-border/80 sm:min-h-9"
-          >
-            {step === 0 ? (
-              t('cancel')
-            ) : (
-              <>
-                {isRTL ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
-                <span>{t('previous')}</span>
-              </>
-            )}
-          </Button>
-          <Button
-            onClick={step === STEPS.length - 1 ? save : next}
-            disabled={saving}
-            className="min-h-11 gap-2 px-5 rounded-xl text-xs font-semibold shadow-xs sm:min-h-9"
-          >
-            {footerActionContent}
-            {showNextStepIcon && (isRTL ? <ChevronLeft size={15} /> : <ChevronRight size={15} />)}
-          </Button>
-        </div>
+        <EmployeeStepContent step={step} editEmployee={editEmployee} documentUploads={documentUploads} />
+        <EmployeeModalFooter
+          step={step}
+          saving={saving}
+          isEdit={isEdit}
+          isRTL={isRTL}
+          onCancel={requestClose}
+          onBack={back}
+          onNext={next}
+          onSave={submit}
+        />
       </DialogContent>
       </Dialog>
-      <AlertDialog open={discardDialogOpen || navigationBlocker.state === 'blocked'} onOpenChange={(isOpen) => {
-        setDiscardDialogOpen(isOpen);
-        if (!isOpen && navigationBlocker.state === 'blocked') navigationBlocker.reset();
-      }}>
-        <AlertDialogContent dir={isRTL ? 'rtl' : 'ltr'} className="max-w-sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('discardEmployeeChangesTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('discardEmployeeChangesDescription')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel>{t('continueEditing')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={saving}
-              onClick={(event) => {
-                if (navigationBlocker.state === 'blocked') {
-                  event.preventDefault();
-                  navigationBlocker.proceed();
-                } else onClose();
-              }}
-            >
-              {t('discardChanges')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DiscardChangesDialog
+        open={discardGuard.open}
+        dir={dir}
+        saving={saving}
+        onOpenChange={discardGuard.onOpenChange}
+        onDiscard={discardGuard.discard}
+      />
     </FormProvider>
   );
 };
+
+function EmployeeModalHeader({ isEdit }: Readonly<{ isEdit: boolean }>) {
+  const { t } = useTranslation();
+  return (
+    <div className="px-6 py-4 pe-14 border-b border-border/70 shrink-0 bg-muted/15">
+      <DialogTitle className="text-lg font-bold text-foreground">
+        {isEdit ? t('editEmployee') : t('addEmployee')}
+      </DialogTitle>
+      <DialogDescription className="sr-only">
+        {isEdit ? t('editEmployeeFormDescription') : t('addEmployeeFormDescription')}
+      </DialogDescription>
+    </div>
+  );
+}
+
+function EmployeeStepContent({ step, editEmployee, documentUploads }: Readonly<{
+  step: number;
+  editEmployee?: EmployeeData | null;
+  documentUploads: DocumentUploads;
+}>) {
+  return (
+    <div className="flex-1 overflow-y-auto px-6 py-5">
+      {step === 0 && <EmployeeBasicInfoStep />}
+      {step === 1 && <EmployeeResidencyStep />}
+      {step === 2 && (
+        <EmployeeDocumentsStep
+          employee={editEmployee}
+          files={documentUploads.files}
+          uploadState={documentUploads.uploadState}
+          uploadedFilesCount={documentUploads.uploadedFilesCount}
+          totalUploadSlots={documentUploads.totalUploadSlots}
+          uploadProgressPercentage={documentUploads.uploadProgressPercentage}
+          onSelectFile={documentUploads.selectFile}
+          onRemoveFile={documentUploads.removeFile}
+        />
+      )}
+    </div>
+  );
+}
+
+type FooterProps = Readonly<{
+  step: number;
+  saving: boolean;
+  isEdit: boolean;
+  isRTL: boolean;
+  onCancel: () => void;
+  onBack: () => void;
+  onNext: () => void;
+  onSave: () => void;
+}>;
+
+function EmployeeModalFooter({ step, saving, isEdit, isRTL, onCancel, onBack, onNext, onSave }: FooterProps) {
+  return (
+    <div className="flex items-center justify-between px-6 py-3.5 border-t border-border/70 shrink-0 bg-muted/15">
+      <BackButton step={step} saving={saving} isRTL={isRTL} onCancel={onCancel} onBack={onBack} />
+      <NextButton step={step} saving={saving} isEdit={isEdit} isRTL={isRTL} onNext={onNext} onSave={onSave} />
+    </div>
+  );
+}
+
+function BackButton({ step, saving, isRTL, onCancel, onBack }: Readonly<{
+  step: number;
+  saving: boolean;
+  isRTL: boolean;
+  onCancel: () => void;
+  onBack: () => void;
+}>) {
+  const { t } = useTranslation();
+  const isFirst = step === 0;
+  return (
+    <Button
+      variant="outline"
+      onClick={isFirst ? onCancel : onBack}
+      disabled={saving}
+      className="min-h-11 gap-1.5 px-4 rounded-xl text-xs font-medium border-border/80 sm:min-h-9"
+    >
+      {isFirst ? t('cancel') : (
+        <>
+          {isRTL ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+          <span>{t('previous')}</span>
+        </>
+      )}
+    </Button>
+  );
+}
+
+function NextButton({ step, saving, isEdit, isRTL, onNext, onSave }: Readonly<{
+  step: number;
+  saving: boolean;
+  isEdit: boolean;
+  isRTL: boolean;
+  onNext: () => void;
+  onSave: () => void;
+}>) {
+  const isLast = step === LAST_STEP;
+  const showNextStepIcon = !saving && !isLast;
+  return (
+    <Button
+      onClick={isLast ? onSave : onNext}
+      disabled={saving}
+      className="min-h-11 gap-2 px-5 rounded-xl text-xs font-semibold shadow-xs sm:min-h-9"
+    >
+      {getFooterActionContent(step, saving, isEdit)}
+      {showNextStepIcon && (isRTL ? <ChevronLeft size={15} /> : <ChevronRight size={15} />)}
+    </Button>
+  );
+}
+
+function DiscardChangesDialog({ open, dir, saving, onOpenChange, onDiscard }: Readonly<{
+  open: boolean;
+  dir: Dir;
+  saving: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDiscard: (event: MouseEvent) => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent dir={dir} className="max-w-sm">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('discardEmployeeChangesTitle')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('discardEmployeeChangesDescription')}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2">
+          <AlertDialogCancel>{t('continueEditing')}</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            disabled={saving}
+            onClick={onDiscard}
+          >
+            {t('discardChanges')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 export default AddEmployeeModal;

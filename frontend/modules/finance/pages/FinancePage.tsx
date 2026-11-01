@@ -22,6 +22,10 @@ type FinanceTab = 'monthly' | 'treasury' | 'category-summary' | 'settings';
 const isFinanceTab = (value: string | null): value is FinanceTab =>
   value === 'monthly' || value === 'treasury' || value === 'category-summary' || value === 'settings';
 
+/** Treasury and its settings need the treasury permission; a link to either opens on Monthly instead. */
+const visibleFinanceTab = (tab: FinanceTab, canViewTreasury: boolean): FinanceTab =>
+  canViewTreasury || (tab !== 'treasury' && tab !== 'settings') ? tab : 'monthly';
+
 export default function FinancePage() {
   const { tab, onTabChange } = useUrlTab(isFinanceTab, 'monthly', { replace: false });
   const { t: tr, i18n } = useTranslation();
@@ -225,7 +229,7 @@ export default function FinancePage() {
         }
       />
 
-      <Tabs value={!treasuryPerms.can_view && (tab === 'treasury' || tab === 'settings') ? 'monthly' : tab} onValueChange={onTabChange} className="w-full">
+      <Tabs value={visibleFinanceTab(tab, treasuryPerms.can_view)} onValueChange={onTabChange} className="w-full">
         <FinanceSectionTabs canViewTreasury={treasuryPerms.can_view} />
 
         <TabsContent value="monthly" className="mt-4 space-y-5">

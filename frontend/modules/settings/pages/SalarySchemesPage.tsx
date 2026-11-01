@@ -250,33 +250,34 @@ const SalarySchemes = () => {
     }
   };
 
+  /** Why a scheme cannot be archived yet — the platforms and pinned months still using
+   *  it — or null when nothing does. */
+  const schemeInUseReason = (id: string) => {
+    const usage = salarySchemeUsage(id, apps, snapshots[id]);
+    if (!usage.inUse) return null;
+    const monthNames = usage.months.map((m) => formatSnapshotMonth(m, i18n.resolvedLanguage)).join('، ');
+    return [
+      usage.appNames.length > 0 ? tr('pageUiSchemeInUseApps', { apps: usage.appNames.join('، ') }) : null,
+      usage.months.length > 0 ? tr('pageUiSchemeInUseMonths', { months: monthNames }) : null,
+      tr('pageUiSchemeInUseHint'),
+    ].filter(Boolean).join(' ');
+  };
+
+  const statusChangedToast = (status: 'archived' | 'active') => (status === 'archived'
+    ? { title: tr('pageUiSchemeArchived'), description: tr('pageUiArchiveRestoreHint') }
+    : { title: tr('pageUiSchemeRestored'), description: tr('pageUiSchemeRestoredHint') });
+
   const handleArchive = async (id: string, currentStatus: string) => {
     const newStatus = currentStatus === 'active' ? 'archived' : 'active';
-    if (newStatus === 'archived') {
-      const usage = salarySchemeUsage(id, apps, snapshots[id]);
-      if (usage.inUse) {
-        const monthNames = usage.months.map((m) => formatSnapshotMonth(m, i18n.resolvedLanguage)).join('، ');
-        toast({
-          title: tr('pageUiSchemeInUseTitle'),
-          description: [
-            usage.appNames.length > 0 ? tr('pageUiSchemeInUseApps', { apps: usage.appNames.join('، ') }) : null,
-            usage.months.length > 0 ? tr('pageUiSchemeInUseMonths', { months: monthNames }) : null,
-            tr('pageUiSchemeInUseHint'),
-          ].filter(Boolean).join(' '),
-          variant: 'destructive',
-        });
-        return;
-      }
+    const inUseReason = newStatus === 'archived' ? schemeInUseReason(id) : null;
+    if (inUseReason) {
+      toast({ title: tr('pageUiSchemeInUseTitle'), description: inUseReason, variant: 'destructive' });
+      return;
     }
     try {
       await salarySchemeService.updateSchemeStatus(id, newStatus);
       setSchemes(prev => prev.map(s => s.id === id ? { ...s, status: newStatus } : s));
-      toast({
-        title: newStatus === 'archived' ? tr('pageUiSchemeArchived') : tr('pageUiSchemeRestored'),
-        description: newStatus === 'archived'
-          ? tr('pageUiArchiveRestoreHint')
-          : tr('pageUiSchemeRestoredHint'),
-      });
+      toast(statusChangedToast(newStatus));
       await invalidateRelatedQueries();
     } catch (err: unknown) {
       const message = getErrorMessage(err, tr('pageUiUnexpectedError'));

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
 
@@ -21,6 +21,23 @@ import type { InlineRowProps } from '@modules/advances/types/advance.types';
 import { format } from 'date-fns';
 
 const FIELD_LABEL = 'mb-1.5 block text-xs font-medium text-muted-foreground';
+
+function QuickField({ id, label, required, className = 'min-w-0', children }: Readonly<{
+  id: string;
+  label: string;
+  required?: boolean;
+  className?: string;
+  children: ReactNode;
+}>) {
+  return (
+    <div className={className}>
+      <label id={`${id}-label`} htmlFor={id} className={FIELD_LABEL}>
+        {label}{required ? <>{' '}<span className="text-destructive" aria-hidden>*</span></> : null}
+      </label>
+      {children}
+    </div>
+  );
+}
 
 const QUICK_TOAST_OPTIONS = {
   id: 'advance-create',
@@ -101,13 +118,7 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
     >
       <h3 id="quick-advance-title" className="mb-4 text-sm font-semibold text-foreground">{t('advanceAdd')}</h3>
       <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-3">
-        <div className="min-w-0">
-          <label
-            id="quick-advance-amount-label" htmlFor="quick-advance-amount"
-            className={FIELD_LABEL}
-          >
-            {t('advanceAmount', { currency: t('currencySar') })} <span className="text-destructive" aria-hidden>*</span>
-          </label>
+        <QuickField id="quick-advance-amount" label={t('advanceAmount', { currency: t('currencySar') })} required>
           <Input
             id="quick-advance-amount"
             type="number"
@@ -120,11 +131,8 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
             {...fieldErrorProps('quick-advance-amount', amountError)}
           />
           <FieldError id="quick-advance-amount" message={amountError} />
-        </div>
-        <div className="min-w-0">
-          <label id="quick-advance-date-label" htmlFor="quick-advance-date" className={FIELD_LABEL}>
-            {t('advanceDisbursementDate')} <span className="text-destructive" aria-hidden>*</span>
-          </label>
+        </QuickField>
+        <QuickField id="quick-advance-date" label={t('advanceDisbursementDate')} required>
           <Input
             id="quick-advance-date"
             type="date"
@@ -133,11 +141,8 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
             {...fieldErrorProps('quick-advance-date', dateError)}
           />
           <FieldError id="quick-advance-date" message={dateError} />
-        </div>
-        <div className="min-w-0">
-          <label id="quick-advance-month-label" htmlFor="quick-advance-month" className={FIELD_LABEL}>
-            {t('advanceFirstDeductionMonth')} <span className="text-destructive" aria-hidden>*</span>
-          </label>
+        </QuickField>
+        <QuickField id="quick-advance-month" label={t('advanceFirstDeductionMonth')} required>
           <Input
             id="quick-advance-month"
             type="month"
@@ -147,29 +152,23 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
             {...fieldErrorProps('quick-advance-month', monthError)}
           />
           <FieldError id="quick-advance-month" message={monthError} />
-        </div>
-        <div className="min-w-0 sm:col-span-2">
-          <label id="quick-advance-note-label" htmlFor="quick-advance-note" className={FIELD_LABEL}>
-            {t('notes')}
-          </label>
+        </QuickField>
+        <QuickField id="quick-advance-note" label={t('notes')} className="min-w-0 sm:col-span-2">
           <Input
             id="quick-advance-note"
             value={form.note}
             onChange={(e) => setForm((p) => ({ ...p, note: e.target.value }))}
             placeholder={t('advanceReasonPlaceholder')}
           />
-        </div>
-        <div className="min-w-0">
-          <label id="quick-advance-file-label" htmlFor="quick-advance-file" className={FIELD_LABEL}>
-            {t('advanceAttachmentOptional')}
-          </label>
+        </QuickField>
+        <QuickField id="quick-advance-file" label={t('advanceAttachmentOptional')}>
           <FilePicker
             id="quick-advance-file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
             file={file}
             onChange={setFile}
           />
-        </div>
+        </QuickField>
       </div>
       <div className="mt-4 flex justify-end gap-2 border-t border-border pt-4">
         <Button variant="outline" className="gap-1.5" onClick={onCancel}>

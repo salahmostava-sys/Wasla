@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { formatCurrency } from '@shared/lib/formatters';
 import { printInIframe } from '@shared/lib/printing';
 import type { PrintSlipProps } from '../types/advance.types';
-import { advanceTransactionRows } from '../lib/advanceTransactions';
+import { advanceTransactionRows, type AdvanceTransactionRow } from '../lib/advanceTransactions';
 
 export function PrintSlip({ employeeName, nationalId, totalDebt, totalPaid, remaining, advances, onClose }: Readonly<PrintSlipProps>) {
   const { t, i18n } = useTranslation();
@@ -41,7 +41,7 @@ export function PrintSlip({ employeeName, nationalId, totalDebt, totalPaid, rema
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="advances-dialog max-h-[90vh] max-w-3xl overflow-y-auto" dir={i18n.dir()}>
-        <DialogHeader><DialogTitle className="flex items-center gap-2"><Printer size={18} /> {t('advancePrintTitle')}</DialogTitle></DialogHeader>
+        <SlipDialogTitle />
         {/*
           This div is cloned as-is into the print iframe (`handlePrint`), which carries
           its own `header`/`stat`/`stat-val`/`red`/`green`/`blue` CSS injected only into
@@ -52,45 +52,113 @@ export function PrintSlip({ employeeName, nationalId, totalDebt, totalPaid, rema
           the separate `css` string above, not the app's build).
         */}
         <div ref={printRef}>
-          <div className="header border-b-2 border-primary pb-3 mb-4">
-            <h2 className="m-0 text-lg font-semibold text-foreground">{t('advanceStatementTitle')}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{t('advancePrintDate')} {format(new Date(), 'yyyy-MM-dd')}</p>
-          </div>
-          <div className="mb-4 space-y-1 text-sm">
-            <p><strong className="font-semibold">{t('name')}:</strong> {employeeName}</p>
-            <p><strong className="font-semibold">{t('advanceResidencyNumber')}:</strong> {nationalId}</p>
-          </div>
-          <div className="mb-4 flex flex-wrap gap-6">
-            <div className="stat"><div className="stat-val blue text-lg font-bold text-primary">{formatCurrency(totalDebt, t('currencySar'))}</div><div className="text-xs text-muted-foreground">{t('advanceTotalDebt')}</div></div>
-            <div className="stat"><div className="stat-val green text-lg font-bold text-success">{formatCurrency(totalPaid, t('currencySar'))}</div><div className="text-xs text-muted-foreground">{t('advanceTotalPaid')}</div></div>
-            <div className="stat"><div className={`stat-val text-lg font-bold ${remaining > 0 ? 'red text-destructive' : 'green text-success'}`}>{formatCurrency(remaining, t('currencySar'))}</div><div className="text-xs text-muted-foreground">{t('advanceRemaining')}</div></div>
-          </div>
-          <div className="data-table-wrapper">
-            <table className="data-table">
-              <thead><tr><th>#</th><th>{t('month')}</th><th>{t('advanceDate')}</th><th>{t('advanceAmountColumn')}</th><th>{t('advancePaid')}</th><th>{t('status')}</th><th>{t('notes')}</th></tr></thead>
-              <tbody>
-                {installments.length === 0 ? (
-                  <tr><td colSpan={7} className="py-6 text-center text-sm text-muted-foreground">{t('advanceNoTransactions')}</td></tr>
-                ) : installments.map((installment, index) => (
-                  <tr key={installment.id}>
-                    <td className="data-table-numeric">{index + 1}</td>
-                    <td dir="ltr">{installment.month_year}</td>
-                    <td>{installment.advanceDate}</td>
-                    <td className="data-table-numeric">{formatCurrency(installment.advanceTotal, t('currencySar'))}</td>
-                    <td className="data-table-numeric">{installment.status === 'deducted' ? formatCurrency(installment.amount, t('currencySar')) : '—'}</td>
-                    <td>{t(`advanceInstallmentStatus_${installment.status}`)}</td>
-                    <td>{installment.notes || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <SlipStatement
+            employeeName={employeeName}
+            nationalId={nationalId}
+            totalDebt={totalDebt}
+            totalPaid={totalPaid}
+            remaining={remaining}
+            installments={installments}
+          />
         </div>
-        <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>{t('close')}</Button>
-          <Button onClick={handlePrint} className="gap-2"><Printer size={14} /> {t('print')}</Button>
-        </DialogFooter>
+        <SlipFooter onClose={onClose} onPrint={handlePrint} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SlipDialogTitle() {
+  const { t } = useTranslation();
+  return (
+    <DialogHeader>
+      <DialogTitle className="flex items-center gap-2"><Printer size={18} /> {t('advancePrintTitle')}</DialogTitle>
+    </DialogHeader>
+  );
+}
+
+function SlipFooter({ onClose, onPrint }: Readonly<{ onClose: () => void; onPrint: () => void }>) {
+  const { t } = useTranslation();
+  return (
+    <DialogFooter className="mt-4 gap-2">
+      <Button variant="outline" onClick={onClose}>{t('close')}</Button>
+      <Button onClick={onPrint} className="gap-2"><Printer size={14} /> {t('print')}</Button>
+    </DialogFooter>
+  );
+}
+
+type SlipStatementProps = Readonly<Omit<PrintSlipProps, 'advances' | 'onClose'> & {
+  installments: readonly AdvanceTransactionRow[];
+}>;
+
+function SlipStatement({ employeeName, nationalId, totalDebt, totalPaid, remaining, installments }: SlipStatementProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <div className="header border-b-2 border-primary pb-3 mb-4">
+        <h2 className="m-0 text-lg font-semibold text-foreground">{t('advanceStatementTitle')}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t('advancePrintDate')} {format(new Date(), 'yyyy-MM-dd')}</p>
+      </div>
+      <div className="mb-4 space-y-1 text-sm">
+        <p><strong className="font-semibold">{t('name')}:</strong> {employeeName}</p>
+        <p><strong className="font-semibold">{t('advanceResidencyNumber')}:</strong> {nationalId}</p>
+      </div>
+      <div className="mb-4 flex flex-wrap gap-6">
+        <SlipStat tone="blue text-primary" value={totalDebt} label={t('advanceTotalDebt')} />
+        <SlipStat tone="green text-success" value={totalPaid} label={t('advanceTotalPaid')} />
+        <SlipStat tone={remaining > 0 ? 'red text-destructive' : 'green text-success'} value={remaining} label={t('advanceRemaining')} />
+      </div>
+      <SlipInstallmentsTable installments={installments} />
+    </>
+  );
+}
+
+/** `tone` carries both the print stylesheet's colour class and the on-screen one. */
+function SlipStat({ tone, value, label }: Readonly<{ tone: string; value: number; label: string }>) {
+  const { t } = useTranslation();
+  return (
+    <div className="stat">
+      <div className={`stat-val ${tone} text-lg font-bold`}>{formatCurrency(value, t('currencySar'))}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+function SlipInstallmentsTable({ installments }: Readonly<{ installments: readonly AdvanceTransactionRow[] }>) {
+  const { t } = useTranslation();
+  return (
+    <div className="data-table-wrapper">
+      <table className="data-table">
+        <SlipTableHead />
+        <tbody>
+          {installments.length === 0 ? (
+            <tr><td colSpan={7} className="py-6 text-center text-sm text-muted-foreground">{t('advanceNoTransactions')}</td></tr>
+          ) : installments.map((installment, index) => (
+            <SlipInstallmentRow key={installment.id} installment={installment} index={index} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SlipTableHead() {
+  const { t } = useTranslation();
+  return (
+    <thead><tr><th>#</th><th>{t('month')}</th><th>{t('advanceDate')}</th><th>{t('advanceAmountColumn')}</th><th>{t('advancePaid')}</th><th>{t('status')}</th><th>{t('notes')}</th></tr></thead>
+  );
+}
+
+function SlipInstallmentRow({ installment, index }: Readonly<{ installment: AdvanceTransactionRow; index: number }>) {
+  const { t } = useTranslation();
+  return (
+    <tr>
+      <td className="data-table-numeric">{index + 1}</td>
+      <td dir="ltr">{installment.month_year}</td>
+      <td>{installment.advanceDate}</td>
+      <td className="data-table-numeric">{formatCurrency(installment.advanceTotal, t('currencySar'))}</td>
+      <td className="data-table-numeric">{installment.status === 'deducted' ? formatCurrency(installment.amount, t('currencySar')) : '—'}</td>
+      <td>{t(`advanceInstallmentStatus_${installment.status}`)}</td>
+      <td>{installment.notes || '—'}</td>
+    </tr>
   );
 }

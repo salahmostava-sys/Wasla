@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -44,6 +45,46 @@ const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditabl
 function modalIsOpen() {
   return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')]
     .some((el) => !el.closest('[data-placement]'));
+}
+
+type ShortcutAction =
+  | { type: 'toggleHelp' }
+  | { type: 'closeHelp' }
+  | { type: 'navigate'; route: string }
+  /** The app's own combo pressed where it must not act: swallowed, so it does not
+   *  fall through to the browser's Save / Bookmark / Open. */
+  | { type: 'swallow' };
+
+const isHelpKey = (e: globalThis.KeyboardEvent) => e.shiftKey && e.key === '?';
+const isCtrlCombo = (e: globalThis.KeyboardEvent) => e.ctrlKey || e.metaKey;
+const routeFor = (e: globalThis.KeyboardEvent) => (isCtrlCombo(e) ? NAV_SHORTCUTS[e.key.toLowerCase()] : undefined);
+
+/** Typing in a field or working in a modal, where navigating would drop a draft. */
+function isBusyTarget(e: globalThis.KeyboardEvent) {
+  const target = e.target instanceof Element ? e.target : null;
+  return Boolean(target?.closest(EDITABLE)) || modalIsOpen();
+}
+
+function shortcutWhileHelpOpen(e: globalThis.KeyboardEvent): ShortcutAction | null {
+  if (isHelpKey(e)) return { type: 'toggleHelp' };
+  return e.key === 'Escape' ? { type: 'closeHelp' } : null;
+}
+
+function shortcutWhileHelpClosed(e: globalThis.KeyboardEvent): ShortcutAction | null {
+  const route = routeFor(e);
+  if (isBusyTarget(e)) return route ? { type: 'swallow' } : null;
+  if (isHelpKey(e)) return { type: 'toggleHelp' };
+  return route ? { type: 'navigate', route } : null;
+}
+
+function applyShortcut(
+  action: ShortcutAction,
+  navigate: (route: string) => void,
+  setOpen: Dispatch<SetStateAction<boolean>>,
+) {
+  if (action.type === 'navigate') navigate(action.route);
+  else if (action.type === 'toggleHelp') setOpen((prev) => !prev);
+  else if (action.type === 'closeHelp') setOpen(false);
 }
 
 /** يعرض صفاً واحداً لاختصار لوحة مفاتيح (الأيقونة، الوصف، ومفاتيحه). */
@@ -148,41 +189,10 @@ export function KeyboardShortcuts() {
 
   const handleKeyDown = useCallback((e: globalThis.KeyboardEvent) => {
     if (e.defaultPrevented || e.isComposing) return;
-    const target = e.target instanceof Element ? e.target : null;
-    if (!open && (target?.closest(EDITABLE) || modalIsOpen())) {
-      // Navigating here would drop a draft, so the combo does nothing — but it is still
-      // the app's combo, so it must not fall through to the browser's Save / Bookmark / Open.
-      if ((e.ctrlKey || e.metaKey) && NAV_SHORTCUTS[e.key.toLowerCase()]) e.preventDefault();
-      return;
-    }
-
-    // Shift+? opens the modal
-    if (e.shiftKey && e.key === '?') {
-      e.preventDefault();
-      setOpen(prev => !prev);
-      return;
-    }
-
-    // If modal is closed, still check navigation shortcuts
-    if (open) {
-      // Escape closes
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setOpen(false);
-        return;
-      }
-      return; // Don't trigger navigation while modal is open
-    }
-
-    const ctrl = e.ctrlKey || e.metaKey;
-    if (!ctrl) return;
-
-    // Navigation shortcuts (only when modal closed)
-    const route = NAV_SHORTCUTS[e.key.toLowerCase()];
-    if (route) {
-      e.preventDefault();
-      navigate(route);
-    }
+    const action = open ? shortcutWhileHelpOpen(e) : shortcutWhileHelpClosed(e);
+    if (!action) return;
+    e.preventDefault();
+    applyShortcut(action, navigate, setOpen);
   }, [open, navigate]);
 
   useEffect(() => {
