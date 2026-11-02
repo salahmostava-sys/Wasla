@@ -1,6 +1,7 @@
 import { telegramT } from '../core/i18n.js';
 import { matchRiderMenuAction, riderMenuVisibleActions } from '../core/riderMenu.js';
 import { readRiderDailyRows } from '../../riderDailyRows.js';
+import { isRealIsoDate } from './parse.js';
 
 
 async function readLatestOrderDate(adminClient, employeeId) {
@@ -13,12 +14,6 @@ async function readLatestOrderDate(adminClient, employeeId) {
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data?.date ?? null;
-}
-
-function isRealIsoDate(value) {
-  if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/u.test(value)) return false;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 /**

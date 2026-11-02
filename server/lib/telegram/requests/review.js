@@ -1,0 +1,163 @@
+/** Resolving a rider request: promoting submitted documents and the transactional RPC. */
+
+import { telegramT } from '../core/i18n.js';
+import { callTelegramBotEnvelope, fetchTelegramFile, sendTelegramMessage } from '../core/client.js';
+import { resolveTelegramLocale } from '../core/locale.js';
+
+/** document_update_* request_type → the one employees column it may promote to. */
+const DOCUMENT_REQUEST_COLUMNS = {
+  document_update_id: 'id_photo_url',
+  document_update_iqama: 'iqama_photo_url',
+  document_update_license: 'license_photo_url',
+  document_update_personal: 'personal_photo_url',
+};
+
+const DOCUMENT_MIME_EXTENSIONS = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'application/pdf': 'pdf',
+};
+
+function documentExtensionFor(mimeType, telegramFilePath) {
+  if (mimeType && DOCUMENT_MIME_EXTENSIONS[mimeType]) return DOCUMENT_MIME_EXTENSIONS[mimeType];
+  const fromPath = /\.([a-zA-Z0-9]+)$/u.exec(telegramFilePath ?? '')?.[1];
+  return fromPath ? fromPath.toLowerCase() : 'jpg';
+}
+
+/**
+ * Downloads a rider-submitted document from Telegram and uploads it into the
+ * canonical `employee-documents` bucket, returning the resulting storage path.
+ *
+ * Runs BEFORE resolve_telegram_rider_request: Postgres cannot call the Telegram
+ * or Storage APIs, so the RPC only ever receives a path already sitting in the
+ * bucket, never a client-declared one. Mirrors getRiderRequestPhoto's download
+ * (bot token stays server-side) but writes the bytes to Storage instead of
+ * returning them.
+ */
+async function promoteRiderDocument(adminClient, request, {
+  botToken, callBot, fetchImpl,
+}) {
+  const fileResponse = await callBot(botToken, 'getFile', { file_id: request.telegram_photo_file_id }, fetchImpl);
+  if (!fileResponse?.ok || !fileResponse?.result?.file_path) {
+    throw new Error('Telegram document file not found or expired');
+  }
+
+  const fileFetchResponse = await fetchTelegramFile(botToken, fileResponse.result.file_path, { fetchImpl });
+  if (!fileFetchResponse.ok) throw new Error('Telegram document could not be downloaded');
+
+  const buffer = Buffer.from(await fileFetchResponse.arrayBuffer());
+  const extension = documentExtensionFor(request.telegram_document_mime_type, fileResponse.result.file_path);
+  const slot = request.request_type.replace('document_update_', '');
+  const storagePath = `${request.employee_id}/${slot}-telegram-${Date.now()}.${extension}`;
+
+  const { error: uploadError } = await adminClient.storage
+    .from('employee-documents')
+    .upload(storagePath, buffer, {
+      contentType: request.telegram_document_mime_type || 'image/jpeg',
+      upsert: true,
+    });
+  if (uploadError) throw new Error(uploadError.message);
+
+  return storagePath;
+}
+
+/**
+ * Resolves one rider request through the transactional RPC.
+ *
+ * Everything that used to happen here as separate statements — read, check
+ * pending, write attendance or IBAN, mark resolved — now happens inside
+ * resolve_telegram_rider_request under a row lock. Two things that were broken
+ * are fixed by that move rather than by anything in this file:
+ *
+ *  - a crash between the attendance write and the status update left attendance
+ *    recorded against a still-pending request, so approving again wrote it twice;
+ *  - two administrators approving simultaneously both read status = 'pending'
+ *    and both applied the effect.
+ *
+ * `allowedTypes` is the caller's authorized request types. It is passed into the
+ * transaction and checked against the row's real request_type under lock, so an
+ * attendance-scoped caller cannot resolve an iban_update by guessing its id.
+ * Callers that omit it get the attendance/settings-free default of nothing,
+ * which fails closed.
+ *
+ * `botToken` drives two T3 additions, both best-effort towards the rider but
+ * mandatory for the document case:
+ *  - a document_update_* approval MUST promote the file before the RPC runs —
+ *    without a token there is nothing to call Telegram with, so this throws
+ *    rather than marking the request resolved with no file actually moved;
+ *  - every resolution (old types included) then notifies the rider, in their
+ *    own language, replacing the admin-group callback path's previous
+ *    hardcoded-Arabic notice. A failure here is swallowed: the decision has
+ *    already been applied and must not be undone by a delivery hiccup.
+ */
+export async function resolveRiderRequest(adminClient, {
+  requestId,
+  decision,
+  allowedTypes,
+  resolvedBy = null,
+  resolvedByAdminName,
+  botToken = null,
+  callBot: callBotOverride,
+  fetchImpl,
+}) {
+  const { data: request, error: readError } = await adminClient
+    .from('telegram_rider_requests')
+    .select('*, employees(id, name, telegram_chat_id, preferred_language)')
+    .eq('id', requestId)
+    .maybeSingle();
+  if (readError) throw new Error(readError.message);
+
+  let promotedDocumentPath = null;
+  if (decision === 'approve' && request && DOCUMENT_REQUEST_COLUMNS[request.request_type]) {
+    if (!botToken) throw new Error('Cannot approve a document update without a configured bot token');
+    const callBot = callBotOverride ?? callTelegramBotEnvelope;
+    promotedDocumentPath = await promoteRiderDocument(adminClient, request, { botToken, callBot, fetchImpl });
+  }
+
+  const { data, error } = await adminClient.rpc('resolve_telegram_rider_request', {
+    p_request_id: requestId,
+    p_decision: decision,
+    p_allowed_types: Array.isArray(allowedTypes) ? allowedTypes : [],
+    p_resolved_by: resolvedBy,
+    p_resolved_by_label: resolvedByAdminName ?? null,
+    p_resolution_note: null,
+    p_promoted_document_path: promotedDocumentPath,
+  });
+
+  if (error) {
+    // WS011 is the RPC's "type not in allowed set". Surfaced as a refusal rather
+    // than a crash so the caller can report it, but never as a success.
+    if (error.code === 'WS011') return { success: false, reason: 'forbidden_request_type' };
+    throw new Error(error.message);
+  }
+
+  const outcome = Array.isArray(data) ? data[0] : data;
+  if (!outcome || outcome.applied !== true) {
+    if (outcome?.outcome === 'already_resolved') {
+      return { success: false, reason: 'already_resolved', status: outcome.current_status };
+    }
+    return { success: false, reason: 'not_found' };
+  }
+
+  const riderChatId = request?.telegram_chat_id || request?.employees?.telegram_chat_id;
+  if (riderChatId && botToken) {
+    const noticeLocale = resolveTelegramLocale({ employeePreferredLanguage: request?.employees?.preferred_language });
+    const noticeKey = outcome.current_status === 'resolved'
+      ? 'rider.notice.request_approved'
+      : 'rider.notice.request_rejected';
+    try {
+      await sendTelegramMessage(botToken, riderChatId, telegramT(noticeLocale, noticeKey), { fetchImpl });
+    } catch {
+      // The decision is already applied; a notification failure must not undo it.
+    }
+  }
+
+  return {
+    success: true,
+    status: outcome.current_status,
+    request,
+    employeeName: request?.employees?.name ?? 'المندوب',
+    riderChatId,
+  };
+}

@@ -8,6 +8,12 @@ import {
   TelegramAuthorizationError,
 } from './core/authorization.js';
 import { assertNoPayrollFields } from './core/denyPolicy.js';
+import {
+  formatAdminRiderCard,
+  formatMultipleRidersFound,
+  getOperationsDailyStats,
+  searchRiderForAdmin,
+} from './operations/readModels.js';
 import { updateChatId, updateCommandText, updateSender } from './router.js';
 import {
   beginTelegramDeliveryAttempt,
@@ -67,14 +73,12 @@ export async function readOperationsData(adminClient, intent) {
   }
   if (intent.action === 'employee') {
     if (!intent.query) return { ar: 'استخدم /employee ثم اسم أو رقم الموظف.', en: 'Use /employee followed by an employee name or number.' };
-    const { searchRiderForAdmin, formatAdminRiderCard, formatMultipleRidersFound } = await import('../telegramRiderSelfService.js');
     const result = await searchRiderForAdmin(adminClient, intent.query);
     const text = result.kind === 'single' ? formatAdminRiderCard(result)
       : (result.kind === 'multiple' ? formatMultipleRidersFound(result.query, result.employees) : `No employee found: ${result.query}`);
     return { ar: text, en: text };
   }
   if (intent.action === 'orders') {
-    const { getOperationsDailyStats } = await import('../telegramRiderSelfService.js');
     const stats = await getOperationsDailyStats(adminClient);
     return { ar: `الطلبات: ${stats.dailyOrders} · المناديب النشطون: ${stats.activeRiders}`, en: `Orders: ${stats.dailyOrders} · Active riders: ${stats.activeRiders}` };
   }
