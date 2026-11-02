@@ -1,3 +1,5 @@
+import { riderKeyboard } from './riderMenu.js';
+
 const TELEGRAM_API_BASE = 'https://api.telegram.org';
 export const TELEGRAM_REQUEST_TIMEOUT_MS = 15_000;
 export const TELEGRAM_DOCUMENT_TIMEOUT_MS = 30_000;
@@ -84,4 +86,58 @@ export async function callTelegramBot(botToken, method, payload, fetchImpl = fet
     throw new TelegramWebhookError(envelope?.description || 'Telegram rejected the request', 502);
   }
   return envelope.result;
+}
+
+/**
+ * Sends one message.
+ *
+ * No `parse_mode`, and that is load-bearing rather than an omission: these messages
+ * interpolate rider- and operator-controlled values — names, violation notes, vehicle
+ * data — and with no parse mode there is no markup for any of them to break out of.
+ * Turning Markdown on would mean escaping every interpolated value at every call site.
+ *
+ * `options.keyboard` asks for the rider reply keyboard. It takes the locale so the
+ * keyboard is drawn in the rider's language; `options.locale` defaults to Arabic, which
+ * is the behaviour every caller had before locales existed.
+ */
+export async function sendTelegramMessage(botToken, chatId, text, options = {}) {
+  return callTelegramBot(botToken, 'sendMessage', {
+    chat_id: chatId,
+    text,
+    ...(options.replyMarkup
+      ? { reply_markup: options.replyMarkup }
+      : options.keyboard ? { reply_markup: riderKeyboard(options.locale) } : {}),
+  }, options.fetchImpl);
+}
+
+/**
+ * Fetches the bytes endpoint for a Telegram file path under the bounded deadline.
+ * Returns the raw Response so a caller can keep its own status mapping. The URL holds
+ * the bot token, but fetchTelegram never puts it in a thrown message.
+ */
+export function fetchTelegramFile(botToken, filePath, {
+  fetchImpl = fetch,
+  timeoutMs = TELEGRAM_DOCUMENT_TIMEOUT_MS,
+} = {}) {
+  return fetchTelegram(`${TELEGRAM_API_BASE}/file/bot${botToken}/${filePath}`, {}, fetchImpl, timeoutMs);
+}
+
+/** getFile, then download the file, both under the bounded deadline. */
+export async function downloadTelegramFile(botToken, fileId, {
+  fetchImpl = fetch,
+  timeoutMs = TELEGRAM_DOCUMENT_TIMEOUT_MS,
+} = {}) {
+  const getFileResponse = await fetchTelegram(`${TELEGRAM_API_BASE}/bot${botToken}/getFile`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ file_id: fileId }),
+  }, fetchImpl, timeoutMs);
+  const envelope = await readTelegramResponse(getFileResponse);
+  if (!getFileResponse.ok || envelope?.ok !== true) {
+    throw new TelegramWebhookError(envelope?.description || 'Telegram rejected the request', 502);
+  }
+  const filePath = envelope.result?.file_path;
+  const response = await fetchTelegramFile(botToken, filePath, { fetchImpl, timeoutMs });
+  if (!response.ok) throw new TelegramWebhookError('Failed to download Telegram file', 502);
+  return { bytes: new Uint8Array(await response.arrayBuffer()), filePath };
 }

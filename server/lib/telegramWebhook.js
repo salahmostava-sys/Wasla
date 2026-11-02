@@ -32,7 +32,6 @@ import { resolveTelegramLocale } from './telegram/core/locale.js';
 import {
   matchRiderMenuAction,
   riderCommands,
-  riderKeyboard,
   riderMenuVisibleActions,
 } from './telegram/core/riderMenu.js';
 import { redactTokens, redactingLogger } from './telegram/core/redact.js';
@@ -40,14 +39,14 @@ import { routeTelegramUpdate, updateChatId, updateSender } from './telegram/rout
 import { handleOperationsUpdate } from './telegram/operations.js';
 import { handleExecutiveUpdate } from './telegram/executive.js';
 import { sendOperationsAlerts } from './telegram/alerts.js';
-import { callTelegramBot, TelegramWebhookError } from './telegram/core/client.js';
+import { callTelegramBot, sendTelegramMessage, TelegramWebhookError } from './telegram/core/client.js';
 import {
   hasEffectiveWaslaPermission,
   permissionForTelegramCapability,
   resolveTelegramActor,
 } from './telegram/actors.js';
 import { OPERATIONS_IBAN_REVIEW_CAPABILITY } from './telegram/core/authorization.js';
-export { callTelegramBot, callTelegramBotEnvelope, TelegramWebhookError } from './telegram/core/client.js';
+export { callTelegramBot, callTelegramBotEnvelope, TelegramWebhookError, sendTelegramMessage } from './telegram/core/client.js';
 
 const require = createRequire(import.meta.url);
 const {
@@ -235,28 +234,6 @@ export async function configureTelegramRiderMenu(options) {
     commands: riderCommands('ar').map(({ command }) => command),
     admin_commands: ADMIN_GROUP_COMMANDS.map(({ command }) => command),
   };
-}
-
-/**
- * Sends one message.
- *
- * No `parse_mode`, and that is load-bearing rather than an omission: these messages
- * interpolate rider- and operator-controlled values — names, violation notes, vehicle
- * data — and with no parse mode there is no markup for any of them to break out of.
- * Turning Markdown on would mean escaping every interpolated value at every call site.
- *
- * `options.keyboard` asks for the rider reply keyboard. It takes the locale so the
- * keyboard is drawn in the rider's language; `options.locale` defaults to Arabic, which
- * is the behaviour every caller had before locales existed.
- */
-export async function sendTelegramMessage(botToken, chatId, text, options = {}) {
-  return callTelegramBot(botToken, 'sendMessage', {
-    chat_id: chatId,
-    text,
-    ...(options.replyMarkup
-      ? { reply_markup: options.replyMarkup }
-      : options.keyboard ? { reply_markup: riderKeyboard(options.locale) } : {}),
-  }, options.fetchImpl);
 }
 
 /**

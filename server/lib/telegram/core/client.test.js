@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   callTelegramBotEnvelope,
+  downloadTelegramFile,
+  sendTelegramMessage,
   fetchTelegram,
   isAmbiguousTelegramError,
   TelegramWebhookError,
@@ -113,4 +115,70 @@ test('an unreadable Telegram response is ambiguous for a side-effecting caller',
     )),
     isAmbiguousTelegramError,
   );
+});
+
+const FILE_TOKEN = '123456:SECRET-file-token';
+
+test('downloadTelegramFile aborts after the timeout', async () => {
+  const fetchImpl = async (url, init) => {
+    if (url.includes('/getFile')) {
+      return new Response(JSON.stringify({ ok: true, result: { file_path: 'docs/a.xlsx' } }));
+    }
+    return new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => {
+        reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+      }, { once: true });
+    });
+  };
+  const started = Date.now();
+  await assert.rejects(
+    downloadTelegramFile(FILE_TOKEN, 'file-1', { fetchImpl, timeoutMs: 10 }),
+    (error) => error instanceof TelegramWebhookError
+      && error.status === 504
+      && !error.message.includes(FILE_TOKEN),
+  );
+  assert.ok(Date.now() - started < 1000);
+});
+
+test('downloadTelegramFile returns bytes and filePath on success', async () => {
+  const urls = [];
+  const fetchImpl = async (url) => {
+    urls.push(url);
+    if (url.includes('/getFile')) {
+      return new Response(JSON.stringify({ ok: true, result: { file_path: 'docs/a.xlsx' } }));
+    }
+    return new Response(new Uint8Array([1, 2, 3]));
+  };
+  const result = await downloadTelegramFile(FILE_TOKEN, 'file-1', { fetchImpl });
+  assert.equal(result.filePath, 'docs/a.xlsx');
+  assert.deepEqual([...result.bytes], [1, 2, 3]);
+  assert.equal(urls[1], `https://api.telegram.org/file/bot${FILE_TOKEN}/docs/a.xlsx`);
+});
+
+test('downloadTelegramFile maps a failed getFile to a TelegramWebhookError without leaking the token', async () => {
+  const fetchImpl = async () => new Response(
+    JSON.stringify({ ok: false, description: 'Bad Request: file is too big' }),
+    { status: 400 },
+  );
+  await assert.rejects(
+    downloadTelegramFile(FILE_TOKEN, 'file-1', { fetchImpl }),
+    (error) => error instanceof TelegramWebhookError && !error.message.includes(FILE_TOKEN),
+  );
+});
+
+test('downloadTelegramFile maps a failed file download to a token-free TelegramWebhookError', async () => {
+  const fetchImpl = async (url) => (url.includes('/getFile')
+    ? new Response(JSON.stringify({ ok: true, result: { file_path: 'docs/a.xlsx' } }))
+    : new Response('nope', { status: 404 }));
+  await assert.rejects(
+    downloadTelegramFile(FILE_TOKEN, 'file-1', { fetchImpl }),
+    (error) => error instanceof TelegramWebhookError
+      && error.status === 502
+      && !error.message.includes(FILE_TOKEN),
+  );
+});
+
+test('sendTelegramMessage is exported from core/client.js and re-exported by telegramWebhook.js (same function reference)', async () => {
+  const webhook = await import('../../telegramWebhook.js');
+  assert.equal(webhook.sendTelegramMessage, sendTelegramMessage);
 });

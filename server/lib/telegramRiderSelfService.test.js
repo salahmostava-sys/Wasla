@@ -1253,7 +1253,7 @@ test('approving a document_update_* request downloads from Telegram, uploads to 
     resolvedByAdminName: 'الإدارة',
     botToken: 'TEST_TOKEN',
     callBot,
-    fetchImpl: async (url, opts) => (opts ? notifyFetch(url, opts) : fetchImpl(url)),
+    fetchImpl: async (url, opts) => (opts?.body ? notifyFetch(url, opts) : fetchImpl(url)),
   });
 
   assert.equal(result.success, true);

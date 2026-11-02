@@ -17,8 +17,10 @@ import {
 import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
 import {
   fetchTelegram,
+  fetchTelegramFile,
   isAmbiguousTelegramError,
   readTelegramResponse,
+  TELEGRAM_REQUEST_TIMEOUT_MS,
 } from '../telegram/core/client.js';
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
 import { redactTokens } from '../telegram/core/redact.js';
@@ -1264,8 +1266,9 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
     throw new TelegramRequestError('Telegram photo file not found or expired', 404);
   }
 
-  const downloadUrl = `https://api.telegram.org/file/bot${settings.bot_token}/${fileResponse.result.file_path}`;
-  const imageResponse = await fetchTelegram(downloadUrl);
+  const imageResponse = await fetchTelegramFile(settings.bot_token, fileResponse.result.file_path, {
+    timeoutMs: TELEGRAM_REQUEST_TIMEOUT_MS,
+  });
   if (!imageResponse.ok) {
     throw new TelegramRequestError('Telegram photo could not be downloaded', 502);
   }

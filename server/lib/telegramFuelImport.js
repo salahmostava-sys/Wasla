@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { parseFuelMatrix, buildFuelImportRows, buildDailyLookup } from '../../shared/fuelImportCore.js';
-import { TelegramWebhookError, callTelegramBot, sendTelegramMessage } from './telegramWebhook.js';
+import { TelegramWebhookError, callTelegramBot, downloadTelegramFile, sendTelegramMessage } from './telegram/core/client.js';
 
 const require = createRequire(import.meta.url);
 const { getErrorMessage, logError } = require('../../api/_lib.js');
@@ -129,13 +129,6 @@ export async function handleAdminImportCommand({ adminClient, botToken, chatId, 
 // -----------------------------------------------------------------------------
 // Downloading the uploaded file
 // -----------------------------------------------------------------------------
-
-async function downloadTelegramFile(botToken, fileId, fetchImpl = fetch) {
-  const { file_path: filePath } = await callTelegramBot(botToken, 'getFile', { file_id: fileId }, fetchImpl);
-  const response = await fetchImpl(`https://api.telegram.org/file/bot${botToken}/${filePath}`);
-  if (!response.ok) throw new TelegramWebhookError('Failed to download Telegram file', 502);
-  return Buffer.from(await response.arrayBuffer());
-}
 
 // -----------------------------------------------------------------------------
 // Employees + vehicle-assignment history (server-side equivalents of
@@ -365,7 +358,7 @@ export async function handleAdminFuelDocumentUpload({ adminClient, botToken, cha
 
   let buffer;
   try {
-    buffer = await downloadTelegramFile(botToken, document.file_id, fetchImpl);
+    buffer = Buffer.from((await downloadTelegramFile(botToken, document.file_id, { fetchImpl })).bytes);
   } catch (error) {
     logError('Telegram fuel import: file download failed', { chat_id: String(chatId), error: getErrorMessage(error) });
     await send('⚠️ تعذر تنزيل الملف من تيليجرام. حاول رفعه مرة أخرى.');

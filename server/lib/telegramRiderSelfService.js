@@ -25,6 +25,7 @@
  */
 
 import { telegramT } from './telegram/core/i18n.js';
+import { fetchTelegramFile } from './telegram/core/client.js';
 import { TELEGRAM_DEFAULT_LOCALE, resolveTelegramLocale } from './telegram/core/locale.js';
 import {
   matchRiderMenuAction,
@@ -1677,8 +1678,7 @@ async function promoteRiderDocument(adminClient, request, {
     throw new Error('Telegram document file not found or expired');
   }
 
-  const downloadUrl = `https://api.telegram.org/file/bot${botToken}/${fileResponse.result.file_path}`;
-  const fileFetchResponse = await (fetchImpl ?? fetch)(downloadUrl);
+  const fileFetchResponse = await fetchTelegramFile(botToken, fileResponse.result.file_path, { fetchImpl });
   if (!fileFetchResponse.ok) throw new Error('Telegram document could not be downloaded');
 
   const buffer = Buffer.from(await fileFetchResponse.arrayBuffer());
