@@ -154,16 +154,6 @@ export const orderService = {
     });
   },
 
-  getAll: async () => {
-    const { data, error } = await supabase
-      .from('daily_orders')
-      .select('id, date, employee_id, app_id, platform_account_id, orders_count, notes')
-      .order('date', { ascending: false })
-      .limit(1000);
-    if (error) throw toServiceError(error, 'orderService.getAll');
-    return data ?? [];
-  },
-
   getOrdersByEmployeeMonth: async (employeeId: string, monthYear: string) => {
     const [year, month] = monthYear.split('-');
     const from = `${year}-${month}-01`;

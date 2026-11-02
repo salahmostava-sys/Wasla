@@ -18,7 +18,7 @@ import type { TFunction } from "i18next";
 import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { readablePlatformText } from '@shared/lib/colorContrast';
 
-export const DATE_FILTER_KEYS = new Set([
+const DATE_FILTER_KEYS = new Set([
   "join_date",
   "birth_date",
   "probation_end_date",
@@ -26,9 +26,6 @@ export const DATE_FILTER_KEYS = new Set([
   "health_insurance_expiry",
   "license_expiry",
 ]);
-
-// Moved to shared/lib so other modules (dashboard rider profile) can use it; re-exported for existing imports.
-export { getContrastTextColor } from '@shared/lib/colorContrast';
 
 export type FilterContext = {
   col: ColumnDef;
@@ -48,7 +45,7 @@ export type FilterContext = {
   t: TFunction;
 };
 
-export function buildCityFilter(ctx: FilterContext): React.ReactNode {
+function buildCityFilter(ctx: FilterContext): React.ReactNode {
   const { colFilters, cityOptions, setColFilter } = ctx;
   const selected = colFilters.city
     ? colFilters.city.split(",").map((s) => s.trim()).filter(Boolean)
@@ -95,7 +92,7 @@ export function buildCityFilter(ctx: FilterContext): React.ReactNode {
   );
 }
 
-export function buildPlatformAppsFilter(ctx: FilterContext): React.ReactNode {
+function buildPlatformAppsFilter(ctx: FilterContext): React.ReactNode {
   const { colFilters, availableApps, setColFilter, t } = ctx;
   const selected = colFilters.platform_apps
     ? colFilters.platform_apps.split(",").map((value) => value.trim()).filter(Boolean)
@@ -127,7 +124,7 @@ export function buildPlatformAppsFilter(ctx: FilterContext): React.ReactNode {
   );
 }
 
-export function buildSponsorshipFilter(ctx: FilterContext): React.ReactNode {
+function buildSponsorshipFilter(ctx: FilterContext): React.ReactNode {
   const { colFilters, setColFilter, t } = ctx;
   const kafalaOptions = [
     { v: "sponsored", l: t('sponsored') },
@@ -162,7 +159,7 @@ export function buildSponsorshipFilter(ctx: FilterContext): React.ReactNode {
   );
 }
 
-export function buildDateRangeFilter(ctx: FilterContext): React.ReactNode {
+function buildDateRangeFilter(ctx: FilterContext): React.ReactNode {
   const { col, colFilters, setColFilter, t } = ctx;
   const rangeVal = colFilters[col.key] || "";
   const [rangeFrom = "", rangeTo = ""] = rangeVal.includes("..") ? rangeVal.split("..") : [rangeVal, ""];
@@ -185,7 +182,7 @@ export function buildDateRangeFilter(ctx: FilterContext): React.ReactNode {
   );
 }
 
-export function buildSelectFilter(filterKey: string, label: string, options: { value: string; label: string }[], ctx: FilterContext): React.ReactNode {
+function buildSelectFilter(filterKey: string, label: string, options: { value: string; label: string }[], ctx: FilterContext): React.ReactNode {
   const { colFilters, setColFilter } = ctx;
   return (
     <Select value={colFilters[filterKey] || "all"} onValueChange={(v) => setColFilter(filterKey, v)}>

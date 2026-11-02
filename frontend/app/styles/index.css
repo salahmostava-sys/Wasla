@@ -348,14 +348,6 @@
     color: hsl(var(--foreground));
   }
   
-  .bg-noise {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 50;
-    opacity: 0.035;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-  }
 
   /* Tables read from the start edge, like the text they hold. Columns that should be
      centred or end-aligned (figures, actions) say so on the cell. */
@@ -367,10 +359,10 @@
   }
 
   /* Pressing a button nudges it 1px; surfaces never move. */
-  button, [role="button"], .ds-btn, .ds-btn-primary {
+  button, [role="button"] {
     transition: transform 120ms ease, background-color 120ms ease, color 120ms ease, border-color 120ms ease;
   }
-  button:active:not(:disabled), .ds-btn:active:not(:disabled), .ds-btn-primary:active:not(:disabled) {
+  button:active:not(:disabled) {
     transform: translateY(1px);
   }
 }

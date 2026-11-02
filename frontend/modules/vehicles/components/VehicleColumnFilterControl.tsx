@@ -13,13 +13,13 @@ import { type VehicleColumnFilters } from '@modules/vehicles/lib/vehicleFilters'
 import { DateRangeField } from '@shared/components/DateRangeField';
 import { vehicleStatusLabel } from '@modules/vehicles/lib/motorcycleDisplay';
 
-export const VEHICLE_DATE_FILTER_KEYS = new Set<keyof VehicleColumnFilters>([
+const VEHICLE_DATE_FILTER_KEYS = new Set<keyof VehicleColumnFilters>([
   'insuranceExpiry',
   'registrationExpiry',
   'authorizationExpiry',
 ]);
 
-export const VEHICLE_SELECT_FILTER_OPTIONS: Partial<
+const VEHICLE_SELECT_FILTER_OPTIONS: Partial<
   Record<keyof VehicleColumnFilters, Array<{ value: string; label: string }>>
 > = {
   chip: [
@@ -38,7 +38,7 @@ export const VEHICLE_SELECT_FILTER_OPTIONS: Partial<
   ],
 };
 
-export function VehicleDateColumnFilter({
+function VehicleDateColumnFilter({
   value,
   onChange,
 }: Readonly<{ value: string; onChange: (value: string) => void }>) {

@@ -33,57 +33,6 @@
       min-height: 44px;
     }
   }
-.ds-section-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.875rem 1.25rem;
-    border-bottom: 1px solid var(--ds-outline-variant);
-  }
-.ds-section-body {
-    padding: 1.25rem;
-  }
-.ds-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.5rem;
-    background: var(--ds-surface-lowest);
-    border: 1px solid var(--ds-outline-variant);
-    border-radius: var(--radius-lg);
-  }
-.ds-control {
-    min-height: var(--control-height);
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--ds-outline-variant);
-    background: var(--ds-surface-lowest);
-  }
-.ds-table-surface {
-    width: 100%;
-    overflow-x: auto;
-    background: var(--ds-surface-lowest);
-    border: 1px solid var(--ds-outline-variant);
-    border-radius: var(--radius-lg);
-    -webkit-overflow-scrolling: touch;
-  }
-.ds-chip {
-    display: inline-flex;
-    min-height: 1.75rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    padding: 0.25rem 0.625rem;
-    border-radius: 999px;
-    background: var(--ds-surface-container);
-    color: var(--ds-on-surface-variant);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
-  }
 .app-content-shell {
     width: 100%;
     background: var(--ds-canvas);
@@ -130,33 +79,22 @@
     table-layout: auto;
     min-width: max-content;
   }
-.app-content-shell :is(.overflow-x-auto, .table-wrapper, .data-table-wrapper, .table-scroll-region) {
+.app-content-shell :is(.overflow-x-auto, .data-table-wrapper, .table-scroll-region) {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-inline: contain;
     scrollbar-gutter: stable;
   }
-.app-content-shell :is(.overflow-x-auto, .table-wrapper, .data-table-wrapper, .table-scroll-region) > table {
+.app-content-shell :is(.overflow-x-auto, .data-table-wrapper, .table-scroll-region) > table {
     width: 100%;
   }
 /* ─── Cards ─────────────────────────────────────────────────────
    One recipe: white, hairline border, 12px corners, no shadow, no hover lift. */
-:is(.tailcard, .metric-card, .stat-card, .chart-card) {
+.stat-card {
     background: var(--ds-surface-lowest);
     border: 1px solid var(--ds-outline-variant);
     border-radius: var(--radius-lg);
   }
-.tailcard,
-.metric-card { padding: 1.25rem; }
 .stat-card { padding: 1rem 1.25rem; }
-.chart-card { overflow: hidden; }
-.chart-card-header {
-    @apply flex items-center justify-between px-5 py-3.5;
-    border-bottom: 1px solid var(--ds-outline-variant);
-  }
-.chart-card-title {
-    @apply text-sm font-semibold;
-    color: var(--ds-on-surface);
-  }
 /* ─── Table style ─────────────────────────────────────────────── */
 .ta-table-wrap {
     overflow: hidden;
@@ -236,13 +174,6 @@
       min-width: 2.75rem;
     }
   }
-.ta-th-center {
-    @apply px-3 py-1.5 text-xs font-semibold normal-case tracking-normal whitespace-nowrap text-center;
-    height: var(--table-header-height);
-    background: var(--ds-table-header-bg);
-    color: var(--ds-table-header-text);
-    border-bottom: 1px solid var(--ds-table-header-rule);
-  }
 .ta-tr {
     @apply transition-colors;
     border-bottom: 1px solid var(--ds-border);
@@ -255,11 +186,6 @@
   }
 .ta-td {
     @apply px-3 py-1.5 text-sm text-start whitespace-nowrap;
-    height: var(--table-row-height);
-    color: var(--ds-on-surface);
-  }
-.ta-td-center {
-    @apply px-3 py-1.5 text-sm text-center whitespace-nowrap;
     height: var(--table-row-height);
     color: var(--ds-on-surface);
   }
@@ -341,8 +267,7 @@
     line-height: 1;
   }
 /* ─── Data table (unified) ────────────────────────────────────── */
-.table-wrapper,
-  .data-table-wrapper,
+.data-table-wrapper,
   .table-scroll-region {
     position: relative;
     width: 100%;
@@ -483,13 +408,7 @@
       overflow-x: hidden;
     }
 
-    .ds-toolbar {
-      align-items: stretch;
-    }
 
-    .ds-toolbar > * {
-      max-width: 100%;
-    }
   }
 /* ─── Page header ─────────────────────────────────────────────── */
 .page-header { @apply mb-5; }
@@ -545,32 +464,8 @@
     background: color-mix(in srgb, var(--ds-info) 14%, var(--ds-surface-lowest));
     color: var(--ds-badge-info-text);
   }
-/* ─── Icon box ────────────────────────────────────────────────── */
-.icon-box {
-    @apply w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0;
-  }
-.icon-box-sm {
-    @apply w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0;
-  }
-/* ─── Glass card ──────────────────────────────────────────────── */
-.glass-card {
-    background: var(--ds-glass-bg);
-    backdrop-filter: blur(12px);
-    box-shadow: var(--shadow-card);
-  }
-/* ─── Filter bar ──────────────────────────────────────────────── */
-.filter-bar {
-    @apply flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2;
-  }
 /* ─── Responsive utilities ────────────────────────────────────── */
 .touch-target { @apply min-h-[44px] min-w-[44px]; }
-.btn-responsive { @apply w-full sm:w-auto; }
-.stats-grid {
-    @apply grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3;
-  }
-.cards-grid {
-    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3;
-  }
 /* ─── KPI card ──────────────────────────────────────────────────
    Formerly a lifted, glowing card with a coloured top bar. Now the standard flat card;
    tone shows in the card's icon, not its frame. */
@@ -580,90 +475,6 @@
 .high-end-kpi-card:is(button, [role='button'], a):hover {
     border-color: var(--ds-border-strong);
   }
-.ambient-glow-orb { display: none; }
-.micro-glass-header {
-    background-color: var(--ds-table-header-bg) !important;
-  }
-.ds-card {
-    background: var(--ds-surface-lowest);
-    border: 1px solid var(--ds-outline-variant);
-    border-radius: var(--radius-lg);
-    padding: var(--space-lg);
-  }
-/* ─── Primary CTA button ──────────────────────────────────────── */
-.ds-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs);
-    height: 2.25rem;
-    padding: 0 var(--space-md);
-    border-radius: var(--radius-md);
-    font-size: 0.875rem;
-    font-weight: 600;
-    border: none;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background-color 120ms ease, transform 100ms ease;
-    text-decoration: none;
-    font-family: var(--font-sans);
-  }
-.ds-btn:focus-visible {
-    outline: none;
-    box-shadow: var(--shadow-focus);
-  }
-.ds-btn:active:not(:disabled) { transform: translateY(1px); }
-.ds-btn:disabled { opacity: 0.45; pointer-events: none; cursor: not-allowed; }
-.ds-btn--primary {
-    background: var(--ds-primary);
-    color: #ffffff;
-    box-shadow: none;
-  }
-.ds-btn--primary:hover:not(:disabled) {
-    opacity: 0.95;
-    box-shadow: none;
-  }
-.ds-btn--secondary {
-    background: var(--ds-surface-container);
-    color: var(--ds-on-surface);
-  }
-.ds-btn--secondary:hover:not(:disabled) { background: var(--ds-surface-high); }
-.ds-btn--danger {
-    background: var(--ds-error);
-    color: #ffffff;
-  }
-.ds-btn--danger:hover:not(:disabled) { opacity: 0.88; }
-.ds-btn--ghost {
-    background: transparent;
-    color: var(--ds-on-surface);
-  }
-.ds-btn--ghost:hover:not(:disabled) { background: var(--ds-surface-container); }
-/* Legacy alias */
-.ds-btn-primary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs);
-    height: 2.25rem;
-    padding: 0 var(--space-md);
-    border-radius: var(--radius-md);
-    font-size: 0.875rem;
-    font-weight: 500;
-    border: none;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: opacity 150ms ease, transform 100ms ease, box-shadow 150ms ease;
-    background: var(--ds-primary);
-    color: #ffffff;
-    box-shadow: none;
-    font-family: var(--font-sans);
-  }
-.ds-btn-primary:hover:not(:disabled) {
-    opacity: 0.95;
-    box-shadow: none;
-  }
-.ds-btn-primary:active:not(:disabled) { transform: translateY(1px); }
-.ds-btn-primary:disabled { opacity: 0.45; pointer-events: none; }
 /* ─── Page transition ────────────────────────────────────────── */
 /* A route change cross-fades; nothing slides. */
 @keyframes page-enter {
@@ -673,10 +484,6 @@
 .page-enter {
     animation: page-enter 140ms ease-out both;
   }
-/* `card-lift` is kept as a name only: surfaces no longer move on hover. */
-.card-lift:hover {
-    border-color: var(--ds-border-strong);
-  }
 /* ─── NProgress bar — matches brand primary ──────────────────── */
 #nprogress .bar {
     background: var(--ds-primary) !important;
@@ -684,14 +491,6 @@
   }
 #nprogress .peg {
     box-shadow: none !important;
-  }
-/* ─── RTL-friendly fade-in (no horizontal shift) ──────────────── */
-@keyframes fade-in-rtl {
-    from { opacity: 0; }
-    to   { opacity: 1; }
-  }
-.animate-fade-in-rtl {
-    animation: fade-in-rtl 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 /* ─── Theme transition — smooth color swap ────────────────────── */
 html.theme-transitioning,
@@ -725,15 +524,10 @@ html.theme-transitioning {
       margin: 15mm 10mm;
     }
 
-    /* Hide nav, buttons, filters, chat widget, offline indicator */
+    /* Hide nav and buttons */
     .no-print,
     .sidebar,
-    .filter-bar,
     button:not(.keep-print),
-    .ds-btn,
-    .theme-toggle,
-    .offline-indicator,
-    .chat-widget,
     header {
       display: none !important;
     }

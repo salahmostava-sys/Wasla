@@ -19,7 +19,7 @@ import {
 } from '@shared/components/ui/dropdown-menu';
 import { vehicleStatusLabel, displayCell } from '@modules/vehicles/lib/motorcycleDisplay';
 
-export const VEHICLE_STATUS_BADGE_CLASSES: Record<VehicleStatus, string> = {
+const VEHICLE_STATUS_BADGE_CLASSES: Record<VehicleStatus, string> = {
   active:
     'border-success/30 bg-success/10 text-success ',
   maintenance:
@@ -32,7 +32,7 @@ export const VEHICLE_STATUS_BADGE_CLASSES: Record<VehicleStatus, string> = {
   ended: 'border-border bg-muted text-foreground ',
 };
 
-export const VEHICLE_STATUS_ICONS: Record<VehicleStatus, LucideIcon> = {
+const VEHICLE_STATUS_ICONS: Record<VehicleStatus, LucideIcon> = {
   active: CircleCheck,
   maintenance: Wrench,
   breakdown: TriangleAlert,
@@ -41,12 +41,12 @@ export const VEHICLE_STATUS_ICONS: Record<VehicleStatus, LucideIcon> = {
   ended: CircleStop,
 };
 
-export const formatDateCell = (date: string | null | undefined) => {
+const formatDateCell = (date: string | null | undefined) => {
   if (!date) return '—';
   return format(new Date(date), 'yyyy-MM-dd');
 };
 
-export const formatNextRentalDueDate = (rentalStartDate: string | null | undefined) => {
+const formatNextRentalDueDate = (rentalStartDate: string | null | undefined) => {
   if (!rentalStartDate) return null;
   const dueDate = getNextMonthlyRentalDueDate(rentalStartDate);
   return dueDate ? format(dueDate, 'yyyy-MM-dd') : null;
@@ -116,7 +116,7 @@ export function MotorcycleInventoryRow({
   );
 }
 
-export function MotorcycleIdentityCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
+function MotorcycleIdentityCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
   return (
     <td className="ta-td">
       <div className="flex items-center justify-center gap-2">
@@ -140,7 +140,7 @@ export function MotorcycleIdentityCell({ v }: Pick<MotorcycleInventoryRowProps, 
   );
 }
 
-export function MotorcycleFuelChipCell({
+function MotorcycleFuelChipCell({
   v,
   permissions,
   updatingVehicleId,
@@ -184,7 +184,7 @@ export function MotorcycleFuelChipCell({
   );
 }
 
-export function MotorcycleRiderCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
+function MotorcycleRiderCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
   const { t: tr } = useTranslation();
 
   return (
@@ -207,7 +207,7 @@ export function MotorcycleRiderCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'
   );
 }
 
-export function MotorcycleStatusCell({
+function MotorcycleStatusCell({
   v,
   permissions,
   updatingVehicleId,
@@ -258,7 +258,7 @@ export function MotorcycleStatusCell({
   );
 }
 
-export function MotorcycleRentalCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
+function MotorcycleRentalCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
   const { t: tr } = useTranslation();
   const nextRentalDueDate = formatNextRentalDueDate(v.rental_start_date);
   return (
@@ -290,7 +290,7 @@ export function MotorcycleRentalCell({ v }: Pick<MotorcycleInventoryRowProps, 'v
   );
 }
 
-export function MotorcycleActionsCell({
+function MotorcycleActionsCell({
   v,
   permissions,
   setDetailsVehicle,
@@ -338,7 +338,7 @@ export function MotorcycleActionsCell({
   );
 }
 
-export function hasRentalDetails(vehicle: VehicleReportRow): boolean {
+function hasRentalDetails(vehicle: VehicleReportRow): boolean {
   return Boolean(
     vehicle.status === 'rental' && (vehicle.rental_start_date || vehicle.rental_monthly_amount),
   );

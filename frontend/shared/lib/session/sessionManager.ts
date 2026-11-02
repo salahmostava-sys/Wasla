@@ -102,15 +102,6 @@ export class SessionManager {
     this.removeListeners();
   }
 
-  /** Reset the inactivity countdown (e.g. after external activity signal). */
-  resetTimer(): void {
-    if (!this.running) return;
-    this.lastActivityTs = Date.now();
-    this.warningSent = false;
-    this.clearTimers();
-    this.scheduleTimers();
-  }
-
   /** Full teardown — call on unmount. */
   destroy(): void {
     this.stop();
