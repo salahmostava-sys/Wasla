@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "@shared/lib/utils";
+import { daysInMonth } from "@shared/lib/businessMonth";
 
 // ─── Civil Date Utilities (Avoid UTC Off-By-One Bugs) ───────────────────────
 
@@ -55,7 +56,7 @@ export function getTodayCivilDate(): CivilDate {
 }
 
 export function getDaysInMonth(year: number, month: number): number {
-  return new Date(year, month, 0).getDate();
+  return daysInMonth(`${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`);
 }
 
 export function getFirstDayOfWeekInMonth(year: number, month: number, firstDayOfWeek = 0): number {

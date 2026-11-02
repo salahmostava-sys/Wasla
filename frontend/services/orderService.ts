@@ -10,6 +10,7 @@ import { toServiceError } from '@services/serviceError';
 import { authService } from '@services/authService';
 import { appService } from '@services/appService';
 import { createPagedResult } from '@shared/types/pagination';
+import { monthBounds } from '@shared/lib/businessMonth';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { tl } from '@app/i18n/literals';
@@ -110,14 +111,6 @@ function upsertDailyOrderRows(rows: DailyOrderUpsertRow[]) {
   return supabase.from('daily_orders').upsert(rows, { onConflict: DAILY_ORDERS_UPSERT_CONFLICT });
 }
 
-function getMonthDateRange(monthYear: string) {
-  const [year, month] = monthYear.split('-');
-  const from = `${year}-${month}-01`;
-  const lastDay = new Date(Number(year), Number(month), 0).getDate();
-  const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
-  return { from, to };
-}
-
 function isMissingReplaceMonthRpc(error: unknown): boolean {
   const message =
     error &&
@@ -155,10 +148,7 @@ export const orderService = {
   },
 
   getOrdersByEmployeeMonth: async (employeeId: string, monthYear: string) => {
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(monthYear);
 
     const { data, error } = await supabase
       .from('daily_orders')
@@ -173,10 +163,7 @@ export const orderService = {
   },
 
   getSalaryContextOrdersByMonth: async (monthYear: string) => {
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(monthYear);
     // FIX: paginate to bypass Supabase's default 1000-row limit.
     // A month can have 50 employees × 3 apps × 30 days = ~4500 rows.
     const PAGE_SIZE = 1000;
@@ -227,10 +214,7 @@ export const orderService = {
   },
 
   getByMonth: async (monthYear: string, filters: Pick<OrderFilter, 'employeeId' | 'appId'> = {}) => {
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(monthYear);
 
     let query = supabase
       .from('daily_orders')
@@ -261,10 +245,7 @@ export const orderService = {
   }) => {
     const { monthYear, page, pageSize } = params;
     const filters = params.filters ?? {};
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(monthYear);
 
     const fromIdx = (page - 1) * pageSize;
     const toIdx = fromIdx + pageSize - 1;
@@ -335,10 +316,7 @@ export const orderService = {
   },
 
   getTotalByEmployee: async (employeeId: string, monthYear: string) => {
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(monthYear);
 
     const { data, error } = await supabase
       .from('daily_orders')
@@ -383,9 +361,7 @@ export const orderService = {
   },
 
   getMonthRaw: async (year: number, month: number) => {
-    const from = `${year}-${String(month).padStart(2, '0')}-01`;
-    const lastDay = new Date(year, month, 0).getDate();
-    const to = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(`${year}-${String(month).padStart(2, '0')}`);
     // Fetch ALL rows — Supabase default limit is 1000 which truncates large months.
     // 50 employees × 3 apps × 30 days = 4,500 rows possible.
     const allRows: { employee_id: string; app_id: string; date: string; orders_count: number }[] = [];
@@ -440,7 +416,7 @@ export const orderService = {
       }
     }
 
-    const { from, to } = getMonthDateRange(monthYear);
+    const { from, to } = monthBounds(monthYear);
     const { error: deleteError } = await supabase
       .from('daily_orders')
       .delete()

@@ -5,6 +5,7 @@ import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
 import { formatFuelNumber } from '@modules/fuel/lib/fuelCalculations';
 import { groupDailyByEmployeeDay, readMetric } from '@modules/fuel/lib/fuelAggregation';
+import { daysInMonth } from '@shared/lib/businessMonth';
 
 type Metric = 'km' | 'fuel';
 
@@ -81,7 +82,7 @@ export function FuelMetricTable({ metric, employees, dailyRows, year, month, sea
   const unit = metric === 'km' ? t('kmShort') : t('currencySar');
 
   const days = useMemo(
-    () => Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => i + 1),
+    () => Array.from({ length: daysInMonth(`${year}-${String(month).padStart(2, '0')}`) }, (_, i) => i + 1),
     [year, month],
   );
   const byEmpDay = useMemo(() => groupDailyByEmployeeDay(dailyRows), [dailyRows]);

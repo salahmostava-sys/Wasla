@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
+import { monthBounds } from '@shared/lib/businessMonth';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import type { TablesInsert } from '@services/supabase/types';
 
@@ -180,11 +181,7 @@ export const vehicleService = {
       .limit(limit);
 
     if (month) {
-      const startOfMonth = `${month}-01`;
-      // Find the last day of the month
-      const [year, m] = month.split('-').map(Number);
-      const lastDay = new Date(year, m, 0).getDate();
-      const endOfMonth = `${month}-${String(lastDay).padStart(2, '0')}`;
+      const { from: startOfMonth, to: endOfMonth } = monthBounds(month);
 
       query = query
         .lte('start_date', endOfMonth)

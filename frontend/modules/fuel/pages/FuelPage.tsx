@@ -28,6 +28,7 @@ import { buildFuelPrintDocument, FUEL_PRINT_CSS } from '@modules/fuel/lib/fuelPr
 import { printHtmlDocument } from '@shared/lib/printing';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { useUrlTab } from '@shared/hooks/useUrlTab';
+import { daysInMonth as monthLength } from '@shared/lib/businessMonth';
 
 type PageTab = 'summary' | 'fuel' | 'km';
 const isFuelTab = (value: string | null): value is PageTab => value === 'summary' || value === 'fuel' || value === 'km';
@@ -282,8 +283,7 @@ export default function FuelPage() {
   } = page;
 
   const [year, month] = monthYear.split('-').map(Number);
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const dayArr = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const dayArr = Array.from({ length: monthLength(monthYear) }, (_, i) => i + 1);
   const activeMetric: 'km' | 'fuel' = pageTab === 'km' ? 'km' : 'fuel';
 
   return (

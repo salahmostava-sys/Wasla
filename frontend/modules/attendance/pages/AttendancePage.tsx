@@ -16,6 +16,7 @@ import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGat
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { buildAttendanceMatrixSheetData, parseAttendanceImportMatrix } from '@modules/attendance/lib/attendanceDomain';
+import { daysInMonth as monthLength, monthBounds } from '@shared/lib/businessMonth';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 const Attendance = () => {
@@ -40,11 +41,8 @@ const Attendance = () => {
   }).format(new Date(Number(selectedYear), Number(selectedMonth), 1));
 
   const getMonthlyAttendanceData = async () => {
-    const year = Number(selectedYear);
-    const month = Number(selectedMonth);
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const startDate = `${year}-${monthNumberStr}-01`;
-    const endDate = `${year}-${monthNumberStr}-${String(daysInMonth).padStart(2, '0')}`;
+    const { from: startDate, to: endDate } = monthBounds(globalMonth);
+    const daysInMonth = monthLength(globalMonth);
     const result = await attendanceService.getMonthlyEmployeesAndAttendance(startDate, endDate);
     return {
       employees: result.employees || [],
@@ -93,7 +91,7 @@ const Attendance = () => {
         return;
       }
 
-      const daysInMonth = new Date(Number(selectedYear), Number(selectedMonth) + 1, 0).getDate();
+      const daysInMonth = monthLength(globalMonth);
       const invalidRows: Array<{ row: number; column: number; value: string }> = [];
       const parsedRecords = parseAttendanceImportMatrix(json as (string | number | null | undefined)[][], selectedYear, monthNumberStr, daysInMonth, invalidRows);
 

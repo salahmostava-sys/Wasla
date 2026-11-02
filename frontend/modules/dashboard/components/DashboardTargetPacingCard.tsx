@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { ProgressFill } from '@shared/components/ui/progress-indicators';
+import { monthPacing, pacingMonthKey } from '@modules/dashboard/lib/performanceEngine';
 
 interface Props {
   readonly monthYear: string;
@@ -36,15 +37,10 @@ function calculatePacingTimeline(
   totalOrders: number,
   totalTargetOrders: number,
 ): TimelineData {
-  const parts = monthYear ? monthYear.split('-') : [];
-  const year = parts.length === 2 ? Number.parseInt(parts[0], 10) : new Date().getFullYear();
-  const month = parts.length === 2 ? Number.parseInt(parts[1], 10) : new Date().getMonth() + 1;
   const now = new Date();
-  const isCurrentMonth = now.getFullYear() === year && now.getMonth() + 1 === month;
-
-  const totalDays = new Date(year, month, 0).getDate();
-  const elapsedDays = isCurrentMonth ? Math.min(totalDays, Math.max(1, now.getDate())) : totalDays;
-  const remainingDays = isCurrentMonth ? Math.max(0, totalDays - elapsedDays) : 0;
+  const monthKey = pacingMonthKey(monthYear, now);
+  const { totalDays, elapsedDays } = monthPacing(monthKey, now);
+  const remainingDays = elapsedDays > 0 ? totalDays - elapsedDays : 0;
   const remainingOrders = Math.max(0, totalTargetOrders - totalOrders);
 
   const requiredDailyRunRate = remainingDays > 0 ? remainingOrders / remainingDays : 0;

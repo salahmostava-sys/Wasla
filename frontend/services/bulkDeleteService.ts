@@ -1,15 +1,13 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
+import { monthBounds } from '@shared/lib/businessMonth';
 
 export const bulkDeleteService = {
   /**
    * حذف كل طلبات موظف في شهر معين
    */
   deleteEmployeeMonth: async (employeeId: string, monthYear: string) => {
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(monthYear);
 
     const { error, count } = await supabase
       .from('daily_orders')
@@ -26,10 +24,7 @@ export const bulkDeleteService = {
    * حذف طلبات موظف على منصة معينة في شهر معين
    */
   deleteEmployeeAppMonth: async (employeeId: string, appId: string, monthYear: string) => {
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(monthYear);
 
     const { error, count } = await supabase
       .from('daily_orders')
@@ -47,10 +42,7 @@ export const bulkDeleteService = {
    * حذف كل طلبات منصة في شهر معين
    */
   deleteAppMonth: async (appId: string, monthYear: string) => {
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(monthYear);
 
     const { error, count } = await supabase
       .from('daily_orders')

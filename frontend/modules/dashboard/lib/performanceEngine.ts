@@ -17,6 +17,12 @@ import type {
   RiderProfilePerformanceResponse,
 } from '@services/performanceService';
 import { tl } from '@app/i18n/literals';
+import {
+  daysInMonth,
+  elapsedDaysInMonth,
+  shiftMonth,
+  type MonthKey,
+} from '@shared/lib/businessMonth';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -330,6 +336,27 @@ export function buildRiderProfiles(
   });
 }
 
+/** Normalises 'YYYY-M' / 'YYYY-MM' to a month key, or null when the text is not a real month. */
+function normalizeMonthKey(monthYear: string | null | undefined): MonthKey | null {
+  const match = /^(\d{4})-(\d{1,2})$/.exec(monthYear ?? '');
+  if (!match) return null;
+  const month = Number(match[2]);
+  return month >= 1 && month <= 12 ? `${match[1]}-${String(month).padStart(2, '0')}` : null;
+}
+
+/** The month being paced: `monthYear` when it is a real month, otherwise the month of `now`. */
+export function pacingMonthKey(monthYear: string | null | undefined, now: Date): MonthKey {
+  return (
+    normalizeMonthKey(monthYear) ??
+    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  );
+}
+
+/** Month length and the days of it already elapsed as of `now`; elapsed never exceeds the length. */
+export function monthPacing(monthKey: MonthKey, now: Date): { totalDays: number; elapsedDays: number } {
+  return { totalDays: daysInMonth(monthKey), elapsedDays: elapsedDaysInMonth(monthKey, now) };
+}
+
 function calculateTargetProjections(dashboard: PerformanceDashboardResponse): { projectedOrders: number | null; targetHitProjected: boolean | null; dailyRunRate: number; previousDailyRunRate: number } {
   let projectedOrders: number | null = null;
   let targetHitProjected: boolean | null = null;
@@ -339,22 +366,13 @@ function calculateTargetProjections(dashboard: PerformanceDashboardResponse): { 
     return { projectedOrders, targetHitProjected, dailyRunRate, previousDailyRunRate };
   }
 
-  const parts = dashboard.monthYear.split('-');
-  if (parts.length !== 2) {
+  const monthKey = normalizeMonthKey(dashboard.monthYear);
+  if (!monthKey) {
     return { projectedOrders, targetHitProjected, dailyRunRate, previousDailyRunRate };
   }
 
-  const year = Number.parseInt(parts[0], 10);
-  const month = Number.parseInt(parts[1], 10);
-  const now = new Date();
-  const isCurrentMonth = now.getFullYear() === year && now.getMonth() + 1 === month;
-  
-  const totalDays = new Date(year, month, 0).getDate();
-  let elapsedDays = totalDays;
-  if (isCurrentMonth) {
-    elapsedDays = Math.max(1, now.getDate());
-  }
-  
+  const { totalDays, elapsedDays } = monthPacing(monthKey, new Date());
+
   dailyRunRate = elapsedDays > 0 ? dashboard.summary.totalOrders / elapsedDays : 0;
   projectedOrders = Math.round(dailyRunRate * totalDays);
   
@@ -362,9 +380,7 @@ function calculateTargetProjections(dashboard: PerformanceDashboardResponse): { 
     targetHitProjected = projectedOrders >= dashboard.targets.totalTargetOrders;
   }
   
-  const previousYear = month === 1 ? year - 1 : year;
-  const previousMonth = month === 1 ? 12 : month - 1;
-  const totalDaysPrev = new Date(previousYear, previousMonth, 0).getDate();
+  const totalDaysPrev = daysInMonth(shiftMonth(monthKey, -1));
   previousDailyRunRate = totalDaysPrev > 0 ? dashboard.comparison.month.previousOrders / totalDaysPrev : 0;
 
   return { projectedOrders, targetHitProjected, dailyRunRate, previousDailyRunRate };

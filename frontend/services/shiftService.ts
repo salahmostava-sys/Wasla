@@ -1,5 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
+import { monthBounds } from '@shared/lib/businessMonth';
 import type { ShiftFilter } from '@shared/types/shifts';
 
 export const shiftService = {
@@ -13,10 +14,7 @@ export const shiftService = {
   },
 
   getByMonth: async (monthYear: string, filters: Pick<ShiftFilter, 'employeeId' | 'appId'> = {}) => {
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(monthYear);
 
     let query = supabase
       .from('daily_shifts')
@@ -34,9 +32,7 @@ export const shiftService = {
   },
 
   getMonthRaw: async (year: number, month: number) => {
-    const from = `${year}-${String(month).padStart(2, '0')}-01`;
-    const lastDay = new Date(year, month, 0).getDate();
-    const to = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(`${year}-${String(month).padStart(2, '0')}`);
     const { data, error } = await supabase
       .from('daily_shifts')
       .select('employee_id, app_id, date, hours_worked')
@@ -98,9 +94,7 @@ export const shiftService = {
    * Used before a full-sync upsert so absent/cleared cells are properly removed.
    */
   deleteByMonthAndApp: async (year: number, month: number, appId: string) => {
-    const from = `${year}-${String(month).padStart(2, '0')}-01`;
-    const lastDay = new Date(year, month, 0).getDate();
-    const to = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(`${year}-${String(month).padStart(2, '0')}`);
     const { error } = await supabase
       .from('daily_shifts')
       .delete()
@@ -111,10 +105,7 @@ export const shiftService = {
   },
 
   getTotalHoursByEmployee: async (employeeId: string, monthYear: string) => {
-    const [year, month] = monthYear.split('-');
-    const from = `${year}-${month}-01`;
-    const lastDay = new Date(Number(year), Number(month), 0).getDate();
-    const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
+    const { from, to } = monthBounds(monthYear);
 
     const { data, error } = await supabase
       .from('daily_shifts')

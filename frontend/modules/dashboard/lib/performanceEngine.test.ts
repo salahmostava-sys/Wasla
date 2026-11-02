@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PerformanceDashboardResponse } from '@services/performanceService';
 import {
+  buildFleetSummary,
   computeBestDaysAnalytics,
   computeWeeklyBreakdown,
+  monthPacing,
+  pacingMonthKey,
   tierBgClass,
   tierColorClass,
   tierTone,
@@ -100,4 +104,46 @@ describe('performanceEngine — Weekly & Best Days Analytics', () => {
     });
   });
 
+});
+
+describe('performanceEngine — pacing', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const pacedMonth = (monthYear: string, totalOrders: number): PerformanceDashboardResponse =>
+    ({
+      monthYear,
+      summary: { totalOrders, activeRiders: 0, avgOrdersPerRider: 0 },
+      comparison: { month: { currentOrders: totalOrders, previousOrders: 0, currentActiveDays: 0, previousActiveDays: 0 } },
+      targets: { totalTargetOrders: 0 },
+      distribution: { excellent: 0, good: 0, average: 0, weak: 0 },
+      rankings: { topPerformers: [], lowPerformers: [], mostImproved: [], mostDeclined: [] },
+    }) as unknown as PerformanceDashboardResponse;
+
+  it('pacing never counts more elapsed days than the month has', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-05-31T09:00:00Z'));
+
+    const summary = buildFleetSummary(pacedMonth('2026-02', 56));
+
+    // February 2026 has 28 days: 56 orders is 2 per day, never 56 / 31.
+    expect(summary.dailyRunRate).toBe(2);
+    expect(summary.projectedOrders).toBe(56);
+  });
+
+  it('monthPacing counts the full month once it is over and nothing before it starts', () => {
+    const now = new Date('2026-05-15T09:00:00Z');
+    expect(monthPacing('2026-02', now)).toEqual({ totalDays: 28, elapsedDays: 28 });
+    expect(monthPacing('2026-05', now)).toEqual({ totalDays: 31, elapsedDays: 15 });
+    expect(monthPacing('2026-06', now)).toEqual({ totalDays: 30, elapsedDays: 0 });
+  });
+
+  it('pacingMonthKey pads a short month and falls back to the current month', () => {
+    const now = new Date(2026, 4, 15);
+    expect(pacingMonthKey('2026-2', now)).toBe('2026-02');
+    expect(pacingMonthKey('', now)).toBe('2026-05');
+    expect(pacingMonthKey('2026-13', now)).toBe('2026-05');
+    expect(pacingMonthKey('2026-02-01', now)).toBe('2026-05');
+  });
 });

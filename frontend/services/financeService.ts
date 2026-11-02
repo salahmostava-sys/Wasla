@@ -2,6 +2,7 @@ import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { salaryService, type SalaryPreviewRow } from '@services/salaryService';
 import { tl } from '@app/i18n/literals';
+import { monthBounds } from '@shared/lib/businessMonth';
 
 export type TransactionType = 'revenue' | 'expense';
 
@@ -50,14 +51,6 @@ type DailyOrderPlatformRow = {
 };
 
 const DAILY_ORDERS_PAGE_SIZE = 1000;
-
-function getMonthBounds(monthYear: string): { from: string; to: string } {
-  const [year, month] = monthYear.split('-');
-  const from = `${year}-${month}-01`;
-  const lastDay = new Date(Number(year), Number(month), 0).getDate();
-  const to = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
-  return { from, to };
-}
 
 async function getDailyOrders(from: string, to: string): Promise<DailyOrderPlatformRow[]> {
   const allOrders: DailyOrderPlatformRow[] = [];
@@ -213,7 +206,7 @@ export const financeService = {
 
   /** Combines platform orders, authoritative salary preview, and finance revenue. */
   getPlatformStats: async (monthYear: string): Promise<FinancePlatformStats> => {
-    const { from, to } = getMonthBounds(monthYear);
+    const { from, to } = monthBounds(monthYear);
     const orders = await getDailyOrders(from, to);
     const platformMap = aggregatePlatformOrders(orders);
     const preview = await salaryService.getSalaryPreviewForMonth(monthYear);

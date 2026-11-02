@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import type { RiderPerformanceProfile } from '@modules/dashboard/lib/performanceEngine';
 import { Button } from '@shared/components/ui/button';
 import { ProgressFill } from '@shared/components/ui/progress-indicators';
+import { monthPacing, pacingMonthKey } from '@modules/dashboard/lib/performanceEngine';
 
 interface Props {
   readonly monthYear: string;
@@ -370,28 +371,10 @@ export function DashboardFleetCommitmentCard({
   );
 }
 
-function commitmentMonth(monthYear: string) {
-  const parts = monthYear ? monthYear.split('-') : [];
-  return {
-    year: parts.length === 2 ? Number.parseInt(parts[0], 10) : new Date().getFullYear(),
-    month: parts.length === 2 ? Number.parseInt(parts[1], 10) : new Date().getMonth() + 1,
-  };
-}
-
 function commitmentCalendar(monthYear: string) {
-  const { year, month } = commitmentMonth(monthYear);
   const now = new Date();
-  const isCurrentMonth = now.getFullYear() === year && now.getMonth() + 1 === month;
-
-  const daysInMonth = new Date(year, month, 0).getDate();
-  const calendarElapsed = isCurrentMonth
-    ? Math.min(daysInMonth, Math.max(1, now.getDate()))
-    : daysInMonth;
-
-  return {
-    elapsedDays: calendarElapsed,
-    totalDays: daysInMonth,
-  };
+  const monthKey = pacingMonthKey(monthYear, now);
+  return monthPacing(monthKey, now);
 }
 
 function riderCommitmentTier(

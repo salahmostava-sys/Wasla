@@ -20,6 +20,7 @@ import { buildAttendanceGridData, filterEmployeesBySearchAndApp } from "../lib/a
 import { useTranslation } from 'react-i18next';
 import { BulkAttendanceDialog } from './BulkAttendanceDialog';
 import { dashboardQueryKeys } from '@modules/dashboard/lib/queryKeys';
+import { daysInMonth as monthLength, monthBounds } from '@shared/lib/businessMonth';
 
 export type AttendanceStatus = 'present' | 'absent' | 'leave' | 'sick' | 'late' | 'none';
 
@@ -191,9 +192,9 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
   const queryClient = useQueryClient();
 
   const monthStr = String(selectedMonth + 1).padStart(2, "0");
-  const startDate = `${selectedYear}-${monthStr}-01`;
-  const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
-  const endDate = `${selectedYear}-${monthStr}-${String(daysInMonth).padStart(2, "0")}`;
+  const monthKey = `${selectedYear}-${monthStr}`;
+  const { from: startDate, to: endDate } = monthBounds(monthKey);
+  const daysInMonth = monthLength(monthKey);
   const daysArray = useMemo(() => Array.from({ length: daysInMonth }, (_, i) => i + 1), [daysInMonth]);
 
   const queryKey = ['attendance', 'monthly', uid, selectedYear, selectedMonth] as const;

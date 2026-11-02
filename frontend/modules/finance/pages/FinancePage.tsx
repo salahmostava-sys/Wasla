@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { financeQueryKeys } from '@modules/finance/lib/queryKeys';
+import { shiftMonth } from '@shared/lib/businessMonth';
 import { todayISO } from '@shared/lib/formatters';
 
 import { useRef, useState } from 'react';
@@ -123,8 +124,7 @@ export default function FinancePage() {
     carryOverInFlight.current = true;
     setCarryingOver(true);
     try {
-      const [y, m] = selectedMonth.split('-').map(Number);
-      const nextMonth = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+      const nextMonth = shiftMonth(selectedMonth, 1);
       const existing = await financeService.getByMonth(nextMonth);
       const copiedIds = new Set(existing.map((row) => row.notes).filter(Boolean));
       // A fast no-op path only; the database owns the final decision and atomic insert.

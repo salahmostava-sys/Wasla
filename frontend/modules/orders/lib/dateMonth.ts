@@ -1,7 +1,8 @@
 import type { AppLanguage } from '@app/i18n/language';
+import { daysInMonth } from '@shared/lib/businessMonth';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
-export const getDaysInMonth = (y: number, m: number) => new Date(y, m, 0).getDate();
+export const getDaysInMonth = (y: number, m: number) => daysInMonth(monthYear(y, m));
 
 /**
  * Human-readable "<month> <year>" for the orders month controls.

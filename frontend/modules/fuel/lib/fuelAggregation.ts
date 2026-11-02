@@ -6,14 +6,16 @@
  * Excel ومجموع صفوفها. المصدر الواحد هنا يجعل ذلك مستحيلاً.
  */
 import type { DailyRow } from '@modules/fuel/types/fuel.types';
+import { daysInMonth } from '@shared/lib/businessMonth';
 
 export type DayMetrics = { km: number; fuel: number };
 export type OrderRowLike = { employee_id: string; date: string; orders_count: number };
 
-/** Number of days in `YYYY-MM`. */
+/** Number of days in `YYYY-MM`; 0 for text that is not a real month, so callers render no day columns. */
 export function daysInMonthOf(monthYear: string): number {
-  const [year, month] = monthYear.split('-').map(Number);
-  return new Date(year, month, 0).getDate();
+  const match = /^(\d{4})-(\d{1,2})$/.exec(monthYear);
+  if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) return 0;
+  return daysInMonth(`${match[1]}-${match[2].padStart(2, '0')}`);
 }
 
 /** `[1, 2, … n]` for `YYYY-MM`. */

@@ -20,6 +20,7 @@ import {
 } from '@shared/components/ui/select';
 import type { App, Employee } from '@modules/orders/types';
 import { useTl } from '@app/i18n/literals';
+import { getDaysInMonth } from '@modules/orders/lib/dateMonth';
 
 type DeleteScope = 'employee_month' | 'employee_app_month' | 'app_month' | 'day';
 
@@ -70,7 +71,6 @@ export function BulkDeleteOrdersDialog({ open, employees, apps, year, month, onC
     }
   };
 
-  const getDaysInMonth = (y: number, m: number) => new Date(y, m, 0).getDate();
   const days = Array.from({ length: getDaysInMonth(year, month) }, (_, i) => i + 1);
 
   return (
