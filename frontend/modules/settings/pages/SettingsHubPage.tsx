@@ -64,7 +64,7 @@ const SETTINGS_SHELL_MAX_WIDTH = '1600px';
 const tabLoaders: Record<TabKey, () => Promise<TabModule>> = {
   general: () => import('@modules/settings/components/GeneralSettingsContent'),
   company: () => import('@modules/settings/components/CompanySettingsContent'),
-  schemes: () => import('@modules/settings/pages/SalarySchemesPage'),
+  schemes: () => import('@modules/salaries/pages/SalarySchemesPage'),
   payslip: () => import('@modules/settings/components/PayslipTemplateContent'),
   users: () => import('@modules/settings/components/UsersContent'),
   activity: () => import('@modules/settings/components/ActivityLogContent'),
