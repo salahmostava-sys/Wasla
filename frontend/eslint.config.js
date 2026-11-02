@@ -281,7 +281,7 @@ export default tseslint.config(
     // `@app/*` is deliberately allowed: the app-level providers (Auth, Language,
     // Theme, Temporal) are the composition root that shared components consume,
     // which is the intended direction.
-    files: ["shared/**/*.{ts,tsx}", "services/**/*.{ts,tsx}"],
+    files: ["shared/**/*.{ts,tsx}"],
     ignores: ["**/*.test.ts", "**/*.test.tsx"],
     rules: {
       "no-restricted-imports": "off",
@@ -290,13 +290,32 @@ export default tseslint.config(
         {
           patterns: [
             {
-              // `allowTypeImports` keeps the runtime graph acyclic while still letting a
-              // service name the domain shape it persists (e.g. treasuryService and the
-              // finance treasury types). Type imports are erased at build time.
+              // `allowTypeImports` keeps the runtime graph acyclic while still letting
+              // shared code name a domain shape. Type imports are erased at build time.
               group: ["@modules/*"],
               allowTypeImports: true,
               message:
-                "shared/ and services/ must not depend on a feature module at runtime. Move the code into the module that needs it, or import the type only.",
+                "shared/ must not depend on a feature module at runtime. Move the code into the module that needs it, or import the type only.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // services/ sits below modules/: no @modules/* import at all, not even a type.
+    // Row types a service persists live in services/types and modules re-export them.
+    files: ["services/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.ts", "**/*.test.tsx"],
+    rules: {
+      "no-restricted-imports": "off",
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@modules/*"],
+              message: "services/ sits below modules/: move the type to services/types.",
             },
           ],
         },

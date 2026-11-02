@@ -1,7 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { handleSupabaseError } from '@services/serviceError';
-import type { TreasuryAccount, TreasuryCategory, TreasuryTransaction, TreasuryAccountBalance } from '@modules/finance/types/treasury';
+import type { TreasuryAccount, TreasuryCategory, TreasuryTransaction, TreasuryAccountBalance } from '@services/types/treasury';
 import type { Tables, TablesInsert, TablesUpdate } from '@services/supabase/types';
 
 export const treasuryService = {

@@ -1,7 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
 import { orderService } from '@services/orderService';
-import type { App, Employee, EmployeeAppAssignmentRow } from '@modules/orders/types';
+import type { App, Employee, EmployeeAppAssignmentRow } from '@services/types/orders';
 
 type SpreadsheetEmployeeRow = Employee & {
   employee_apps?: Array<{ app_id: string | null }> | null;

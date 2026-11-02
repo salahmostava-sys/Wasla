@@ -1,3 +1,4 @@
+import type { SalaryDraftPatch } from '@services/types/salaryDraft';
 import type { SlipLanguage } from '@shared/lib/salarySlipTranslations';
 import type { PricingRule } from '@services/salaryService';
 import type { WorkType } from '@shared/types/shifts';
@@ -102,7 +103,10 @@ export type AppWithSchemeRow = {
   salary_schemes?: SchemeData | null;
 };
 
-export type SalaryDraftPatch = Partial<Pick<
+export type { SalaryDraftPatch } from '@services/types/salaryDraft';
+
+// Compile-time guard: the services-owned patch must stay equal to the SalaryRow subset.
+type SalaryDraftFields = Partial<Pick<
   SalaryRow,
   | 'platformOrders'
   | 'incentives'
@@ -117,6 +121,10 @@ export type SalaryDraftPatch = Partial<Pick<
   | 'engineBaseSalary'
   | 'paymentMethod'
 >>;
+type AssertTrue<T extends true> = T;
+export type _SalaryDraftPatchMatchesRow = AssertTrue<
+  [SalaryDraftPatch] extends [SalaryDraftFields] ? ([SalaryDraftFields] extends [SalaryDraftPatch] ? true : false) : false
+>;
 
 export type SalaryRowSnapshot = Pick<
   SalaryRow,

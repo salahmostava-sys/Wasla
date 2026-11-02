@@ -1,6 +1,6 @@
 import { supabase } from './supabase/client';
 import { throwIfError } from './serviceError';
-import type { SalaryDraftPatch } from '@modules/salaries/types/salary.types';
+import type { SalaryDraftPatch } from '@services/types/salaryDraft';
 
 const ERR_UNAUTH = 'User not authenticated';
 

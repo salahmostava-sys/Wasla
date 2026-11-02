@@ -11,7 +11,7 @@ import type {
   LeaveTypeRow,
   OpeningBalanceInput,
   PublicHolidayRow,
-} from '@modules/leaves/types/leave.types';
+} from '@services/types/leave';
 import { todayISO } from '@shared/lib/formatters';
 
 /**
