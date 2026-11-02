@@ -55,5 +55,22 @@ test.describe('keyboard focus is visible', () => {
       await expect.poll(async () => hasVisibleRing((await read()).boxShadow)).toBe(true);
       await expect.poll(async () => (await read()).borderColor).not.toBe(restingBorder);
     });
+
+    test(`${theme}: login placeholder is visibly lighter than typed text`, async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
+      await page.goto('/login');
+      await expect(page.locator('#login-email')).toBeVisible();
+
+      for (const selector of ['input[name=email]', 'input[name=password]']) {
+        const colors = await page.evaluate((sel) => {
+          const el = document.querySelector(sel)!;
+          return {
+            placeholder: getComputedStyle(el, '::placeholder').color,
+            ink: getComputedStyle(el).color,
+          };
+        }, selector);
+        expect(colors.placeholder, selector).not.toBe(colors.ink);
+      }
+    });
   }
 });

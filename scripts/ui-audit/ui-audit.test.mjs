@@ -139,3 +139,20 @@ test('line numbers survive comment blanking and template literals', () => {
   const { code } = splitCodeAndComments(src);
   assert.equal(code.split('\n').length, src.split('\n').length);
 });
+
+test('placeholder-ink-override flags placeholder:text-foreground', () => {
+  const f = auditSource(TSX, '<input className="placeholder:text-foreground" />').find((x) => x.rule === 'placeholder-ink-override');
+  assert.ok(f, 'finding expected');
+  assert.equal(f.severity, 'error');
+  fires('placeholder-ink-override', '<input className="placeholder:text-[#333]" />');
+  quiet('placeholder-ink-override', '<input className="placeholder:text-muted-foreground" />');
+});
+
+test('focus-outline-v4 flags outline-none next to focus-visible:outline-2', () => {
+  const f = auditSource(TSX, '<button className="outline-none focus-visible:outline-2" />').find((x) => x.rule === 'focus-outline-v4');
+  assert.ok(f, 'finding expected');
+  assert.equal(f.severity, 'error');
+  fires('focus-outline-v4', '<button className="outline-hidden group-focus-visible:outline-2" />');
+  quiet('focus-outline-v4', '<button className="outline-none focus-visible:ring-2" />');
+  quiet('focus-outline-v4', '<button className="focus-visible:outline-2 focus-visible:outline-solid" />');
+});

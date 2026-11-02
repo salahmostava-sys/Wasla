@@ -399,6 +399,31 @@ export const RULES = [
         .map((s) => ({ index: s.index + s.value.indexOf('outline-none'), text: 'outline-none' })),
   },
 
+  {
+    id: 'placeholder-ink-override',
+    severity: 'error',
+    section: '§2',
+    title: 'placeholder بلون النص المكتوب',
+    fix: 'شيل placeholder:text-foreground أو placeholder:text-[#...]؛ الحقل بيطبّق --placeholder-foreground تلقائياً.',
+    kinds: ['tsx', 'ts'],
+    check: ({ code }) =>
+      classStrings(code).flatMap((s) =>
+        [...s.value.matchAll(/(?<![\w-])placeholder:text-(?:foreground\b|\[#)/g)]
+          .map((m) => ({ index: s.index + m.index, text: m[0] }))),
+  },
+  {
+    id: 'focus-outline-v4',
+    severity: 'error',
+    section: 'a11y',
+    title: 'outline-none مع focus-visible:outline-N (Tailwind 4 بيلغي الحلقة)',
+    fix: 'في Tailwind 4 الاتنين outline-none و outline-hidden بيثبّتوا outline-style: none؛ استخدم focus-visible:outline-2 focus-visible:outline-solid من غير outline-none.',
+    kinds: ['tsx', 'ts'],
+    check: ({ code }) =>
+      classStrings(code)
+        .filter((s) => /(?<![\w-])(?:outline-none|outline-hidden)(?![\w-])/.test(s.value) && /(?<![\w-])(?:group-)?focus-visible:outline-\d/.test(s.value))
+        .map((s) => ({ index: s.index + s.value.search(/outline-(?:none|hidden)/), text: s.value.trim().slice(0, 70) })),
+  },
+
   // ── §8 Copy ───────────────────────────────────────────────────────────────
   {
     id: 'placeholder-copy',
