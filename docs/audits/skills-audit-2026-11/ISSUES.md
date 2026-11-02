@@ -278,7 +278,7 @@
 |---|---|---|---|
 | 115 | P3 | "النهارده" محسوب بطريقتين: لوحة الأداء بقت على توقيت الرياض، وموديول الطلبات لسه على توقيت الجهاز. على جهاز بره الرياض قرب منتصف الليل الشاشتين ممكن يختلفوا في الشهر. يتحل بدالة "النهارده بتوقيت الرياض" واحدة في `businessMonth` | `frontend/modules/orders/hooks/useSpreadsheetGrid.ts:161`، `dateMonth.isPastMonth`، `OrdersSummaryTable.tsx:225-234`، `modules/apps/lib/appsModel.ts:113` |
 | 116 | P3 | `appsModel.getMonthBounds` لسه بيحسب حدود الشهر وأيام الـ pacing بتوقيت الجهاز، فالشهر المستقبلي عنده لسه بيستخدم طول الشهر كله | `frontend/modules/apps/lib/appsModel.ts:110` |
-| 117 | P3 | `endOfMonth(new Date(`${m}-01`))` بيتفسّر UTC فبيطلّع الشهر الغلط على أجهزة غرب UTC بس (الرياض سليم) | `frontend/services/dashboardService.ts:128,178,284,369`، `modules/fuel/hooks/useFuelPage.ts:60` |
+| 117 | P3 | ``endOfMonth(new Date(`${m}-01`))`` بيتفسّر UTC فبيطلّع الشهر الغلط على أجهزة غرب UTC بس (الرياض سليم) | `frontend/services/dashboardService.ts:128,178,284,369`، `modules/fuel/hooks/useFuelPage.ts:60` |
 | 118 | P3 | `pacingMonthKey` لما `monthYear` فاضي بتاخد الشهر الحالي بتوقيت الجهاز مش الرياض | `frontend/modules/dashboard/lib/performanceEngine.ts` |
 | 119 | P3 | كارت الـ pacing بيكتب "الشهر انتهى" جنب "0 من N يوم" في الشهر المستقبلي. الصياغة قديمة بس بقت متناقضة أكتر، ويستاهل حالة "لسه ماابتدأش" | `frontend/modules/dashboard/components/DashboardTargetPacingCard.tsx:~102` |
 | 120 | P3 | محلّلين متسامحين شبه بعض لصيغة `YYYY-M`: `normalizeMonthKey` في الـ engine وinline في `fuelAggregation.daysInMonthOf`. يتدمجوا في `tryParseMonthKey` في `businessMonth` | `performanceEngine.ts`، `fuelAggregation.ts` |
