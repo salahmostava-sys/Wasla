@@ -252,3 +252,36 @@
 | 112 | P3 | تأكيد لـ #105: الأنماط الأساسية بتاعة `no-restricted-imports` (أيقونات lucide بس، ومنع axios/swr/redux، وقاعدة `../../*`) مش شغالة على ملفات `shared/**` و`services/**`. الحل: إضافة `...baseRestrictedImportPatterns` لقاعدتين `@typescript-eslint/no-restricted-imports` في `eslint.config.js` (حوالي :291 و:315) | `frontend/eslint.config.js` |
 | 113 | P3 | `date-picker-range.tsx` فيه نسخة `getDaysInMonth` مطابقة لنسخة `orders/lib/dateMonth.ts`. اتساب لأن `shared/` ممنوع يستورد من `modules/`. هتتحل مع `businessMonth` في T3.1 | `frontend/shared/components/ui/date-picker-range.tsx:57` |
 | 114 | عملية | هوك `pre-commit` عطل فترة على الجهاز (git مش قادر يشغّل git). لو رجع، اتأكد من سياسة Application Control (نفس الحاجة اللي حجبت knip 6 قبل كده) | الجهاز |
+
+---
+
+### حالة المرحلة 3 (وحدة شهر العمل والتكرار)
+
+اتنفذت T3.1 لـ T3.3 بـ subagent-driven (منفّذ ثم مراجع مستقل لكل مهمة، وجولة تصحيح في T3.3، ومراجعة شاملة على أقوى موديل، ودفعة تنضيف واحدة). الكوميتات من `ae729129` لـ `82b0b5dd`.
+
+| المشكلة | الحالة | الكوميت |
+|---|---|---|
+| #15 حساب الشهر متكرر 9 مرات ومن غير تحقق قبل الحذف | ✅ اتصلحت: وحدة `businessMonth` واحدة بتحقق صارم، وكل الخدمات بتمر عليها | `ae729129`، `ef4f5d7d` |
+| #77 حساب الشهر inline 33 مرة (الأيام اللي فاتت 3 تطبيقات) | ✅ اتصلحت (الأساس): الـ engine والكارتين على `monthPacing` واحدة بتوقيت الرياض | `ef4f5d7d` |
+| #45 كود متكرر: الحذف الجماعي ودالة تطبيع النص | ✅ اتصلحت (الأبرز): `deleteDailyOrdersInMonth` واحدة، و`toCellText` واحدة بدل 5 نسخ | `d8f1bfc7`، `98233d8a` |
+| #113 `getDaysInMonth` المتكررة في `date-picker-range` | ✅ اتقفلت (الـ export اتشال والدالة بقت داخلية) | `82b0b5dd` |
+
+**الأرقام بعد المرحلة 3 (اتأكدت منها بنفسي على HEAD):** اختبارات السيرفر 733 ✔، اختبارات الواجهة 4005 ✔ (426 ملف، كانت 3962)، `typecheck` و`lint` نضاف، `audit:ui` 1 error · 20 warning · 156 info، دورات الاستيراد 13، `duplicate_exports` = 0، والتكرار نزل من 2.96% لـ 2.80% (159 مجموعة نسخ بقت 142). ومفيش ولا نسخة من `new Date(...,0).getDate()` متبقية في الخدمات.
+
+**مهم: تغيير سلوك واحد مقصود ومعتمد.** في شاشة لوحة الأداء، لما تفتح **شهر مستقبلي**، كارت الـ pacing وكارت التزام الأسطول بقوا بيعرضوا 0 يوم فات و0% تقدم و0 متوقع لحد النهارده (كانوا بيعرضوا الشهر كله و100% والتارجت كامل). وكمان "النهارده" بقى يوم الرياض بدل توقيت الجهاز. المراجع الشامل أكد إنه صح ومقصود، وكل القسمة محمية من الصفر، وماحصلش أي تغيير في الشهر الحالي أو الماضي على جهاز بتوقيت الرياض.
+
+**حماية جديدة في الحذف:** دالة حذف الطلبات الشهرية بقت بترفض أي فلتر فاضي، وأي id فاضي أو مسافات أو null، وأي شهر مش بصيغة `YYYY-MM`، **قبل** ما تلمس قاعدة البيانات. المراجع مسك إن النسخة الأولى كانت بتتجاهل id فاضي بصمت، وكان ده هيخلّي `deleteEmployeeAppMonth('', 'a1', m)` يمسح كل طلبات المنصة في الشهر. اتصلح بجولة تصحيح واتثبّت باختبارات.
+
+### مشاكل ومتابعات جديدة من تنفيذ المرحلة 3
+
+| # | الخطورة | المشكلة | المكان |
+|---|---|---|---|
+| 115 | P3 | "النهارده" محسوب بطريقتين: لوحة الأداء بقت على توقيت الرياض، وموديول الطلبات لسه على توقيت الجهاز. على جهاز بره الرياض قرب منتصف الليل الشاشتين ممكن يختلفوا في الشهر. يتحل بدالة "النهارده بتوقيت الرياض" واحدة في `businessMonth` | `frontend/modules/orders/hooks/useSpreadsheetGrid.ts:161`، `dateMonth.isPastMonth`، `OrdersSummaryTable.tsx:225-234`، `modules/apps/lib/appsModel.ts:113` |
+| 116 | P3 | `appsModel.getMonthBounds` لسه بيحسب حدود الشهر وأيام الـ pacing بتوقيت الجهاز، فالشهر المستقبلي عنده لسه بيستخدم طول الشهر كله | `frontend/modules/apps/lib/appsModel.ts:110` |
+| 117 | P3 | `endOfMonth(new Date(`${m}-01`))` بيتفسّر UTC فبيطلّع الشهر الغلط على أجهزة غرب UTC بس (الرياض سليم) | `frontend/services/dashboardService.ts:128,178,284,369`، `modules/fuel/hooks/useFuelPage.ts:60` |
+| 118 | P3 | `pacingMonthKey` لما `monthYear` فاضي بتاخد الشهر الحالي بتوقيت الجهاز مش الرياض | `frontend/modules/dashboard/lib/performanceEngine.ts` |
+| 119 | P3 | كارت الـ pacing بيكتب "الشهر انتهى" جنب "0 من N يوم" في الشهر المستقبلي. الصياغة قديمة بس بقت متناقضة أكتر، ويستاهل حالة "لسه ماابتدأش" | `frontend/modules/dashboard/components/DashboardTargetPacingCard.tsx:~102` |
+| 120 | P3 | محلّلين متسامحين شبه بعض لصيغة `YYYY-M`: `normalizeMonthKey` في الـ engine وinline في `fuelAggregation.daysInMonthOf`. يتدمجوا في `tryParseMonthKey` في `businessMonth` | `performanceEngine.ts`، `fuelAggregation.ts` |
+| 121 | P3 | `shiftMonth` مابتتأكدش إن `delta` عدد صحيح. مفيش حد بيبعت غير ±1 حالياً، فمفيش خطر فعلي | `frontend/shared/lib/businessMonth.ts` |
+| 122 | P3 | `orderService.safeUnknownText` سابتها لأنها بترجّع رسالة "خطأ غير معروف" بدل نص فاضي (سلوك مختلف عن `toCellText`). لو عايزهم واحد، لازم قرار عن الرسالة | `frontend/services/orderService.ts:80` |
+| 123 | عملية | T3.3 اتكوميتت في كوميتين (المهمة + جولة التصحيح)، وقيد 9 في الخطة بيقول كوميت واحد لكل مهمة. يتعمل squash وقت الدمج لو القيد صارم | `d8f1bfc7` + `98233d8a` |
