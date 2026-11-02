@@ -40,6 +40,7 @@ export const GATES = [
   { name: 'Lint (strict – zero warnings)', command: 'npm run lint:strict -w frontend' },
   { name: 'Tests', command: 'npm run test:coverage -w frontend' },
   { name: 'Server and API tests', command: 'npm run test:server' },
+  { name: 'Database script tests', command: 'npm run test:db-scripts' },
   // Includes production monitoring instrumentation without credentials or uploads.
   { name: 'Build', command: 'npm run build:instrumented -w frontend' },
   { name: 'Check frontend bundle budget', command: 'npm run audit:bundle' },

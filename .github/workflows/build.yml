@@ -132,6 +132,9 @@ jobs:
       - name: Server and API tests
         run: npm run test:server
 
+      - name: Database script tests
+        run: npm run test:db-scripts
+
       - name: Fix coverage paths for SonarCloud
         run: sed -i 's/SF:/SF:frontend\//g' frontend/coverage/lcov.info
 
