@@ -22,6 +22,17 @@ export const EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS = [
   'dashboard',
   'performance-dashboard',
   'rider-predictions',
+  'leaves',
+  'finance',
+  'wallet',
+  'violations',
+  'treasury_balances',
+  'treasury_transactions',
+  'treasury_accounts',
+  'treasury_categories',
+  'treasury_apps',
+  'shifts',
+  'residency-fines',
 ] as const;
 
 export async function refreshQueriesAfterEmployeeImport(queryClient: QueryClient) {
