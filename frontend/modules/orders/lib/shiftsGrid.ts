@@ -29,10 +29,6 @@ export type ShiftRow = {
  */
 export type ShiftGrid = Record<string, number>;
 
-export function getDaysInMonth(year: number, month: number) {
-  return new Date(year, month, 0).getDate();
-}
-
 export function parseCellToAttendance(cellValue: string): number | null {
   if (cellValue === 'حاضر' || cellValue === '1' || cellValue === 'present') return 1;
   if (cellValue === 'غائب' || cellValue === '0' || cellValue === 'absent') return 0;

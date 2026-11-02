@@ -75,11 +75,6 @@ export interface DriverRank {
   consistency_score: number;
 }
 
-export interface BestEmployeeResponse {
-  employees: EmployeeRank[];
-  best_employee: EmployeeRank | null;
-}
-
 export interface BestDriverResponse {
   drivers: DriverRank[];
 }

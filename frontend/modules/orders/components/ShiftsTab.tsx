@@ -14,7 +14,8 @@ import { getErrorMessage } from '@services/serviceError';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { tl, useTl } from '@app/i18n/literals';
-import { getShiftDayHeaderClass, ShiftRow, ShiftGrid, getDaysInMonth, processImportRows, getSelectValue, getShiftCellDisplay, getShiftCellClassName, buildGridFromShifts, gridToShiftRows } from '@modules/orders/lib/shiftsGrid';
+import { getDaysInMonth } from '@modules/orders/lib/dateMonth';
+import { getShiftDayHeaderClass, ShiftRow, ShiftGrid, processImportRows, getSelectValue, getShiftCellDisplay, getShiftCellClassName, buildGridFromShifts, gridToShiftRows } from '@modules/orders/lib/shiftsGrid';
 
 /** Human label for a grid value */
 const ATTENDANCE_LABELS: Record<number, string> = {

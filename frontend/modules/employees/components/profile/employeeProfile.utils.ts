@@ -1,15 +1,6 @@
  
-import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
-import { cityLabel } from '@modules/employees/lib/employeeCity';
-import { EMPTY_DATA_PLACEHOLDER } from '@modules/employees/lib/employeeColumns';
-import { Employee, MonthlyOrders, DailyOrder } from './employeeProfile.types';
+import { MonthlyOrders, DailyOrder } from './employeeProfile.types';
 import { tl } from '@app/i18n/literals';
-
-export function employeeCitySummary(employee: Pick<Employee, 'cities' | 'city'>): string {
-  const values = getEmployeeCities(employee);
-  if (values.length === 0) return EMPTY_DATA_PLACEHOLDER;
-  return values.map((value) => cityLabel(value, value)).join('، ');
-}
 
 const BADGE_SUCCESS = 'badge-success';
 const BADGE_WARNING = 'badge-warning';

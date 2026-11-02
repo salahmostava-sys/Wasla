@@ -8,7 +8,7 @@ import {
   DropdownMenu, DropdownMenuContent,
   DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuCheckboxItem, DropdownMenuLabel,
 } from '@shared/components/ui/dropdown-menu';
-import { DataTableActions } from '@shared/components/table/DataTableActions';
+import { TableActions } from '@shared/components/table/TableActions';
 import { TableToolbar, TableToolbarGroup, TableToolbarPrimary } from '@shared/components/table/TableToolbar';
 import { ALL_COLUMNS } from '@modules/employees/lib/employeeColumns';
 import type { ColKey, UploadReport, UploadLiveStats } from '@modules/employees/types/employee.types';
@@ -110,7 +110,7 @@ export function EmployeeActionsBar({
           </TableToolbarPrimary>
 
           <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
-            <DataTableActions
+            <TableActions
               loading={actionLoading}
               onExport={onExport}
               onDownloadTemplate={onDownloadTemplate}
