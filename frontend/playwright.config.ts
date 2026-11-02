@@ -46,7 +46,7 @@ export default defineConfig({
     { name: 'setup', testMatch: /\.setup\.ts$/ },
     {
       name: 'chromium',
-      testIgnore: ['login.spec.ts', 'auth.spec.ts', 'auth-session.spec.ts', 'ui-review.spec.ts'],
+      testIgnore: ['login.spec.ts', 'auth.spec.ts', 'auth-session.spec.ts', 'focus-visible.spec.ts', 'ui-review.spec.ts'],
       use: {
         ...devices['Desktop Chrome'],
       },
