@@ -8,6 +8,8 @@ import {
   isOperationallyVisibleEmployee,
   isAttendanceRosterVisibleOnDate,
   isAttendanceRosterVisibleInMonth,
+  isRiderJobTitle,
+  isAdministrativeJobTitle,
 } from './employeeVisibility';
 
 describe('employeeVisibility', () => {
@@ -195,5 +197,38 @@ describe('employeeVisibility', () => {
     it('returns false if effective date is before monthStart', () => {
       expect(isAttendanceRosterVisibleInMonth({ id: '1', sponsorship_status: 'absconded', probation_end_date: '2026-04-15' }, '2026-05-01')).toBe(false);
     });
+  });
+});
+
+describe('isRiderJobTitle', () => {
+  it('returns true for rider keywords', () => {
+    expect(isRiderJobTitle('Rider')).toBe(true);
+    expect(isRiderJobTitle('Delivery Driver')).toBe(true);
+    expect(isRiderJobTitle('مندوب مبيعات')).toBe(true);
+  });
+
+  it('returns false for non-rider titles', () => {
+    expect(isRiderJobTitle('Manager')).toBe(false);
+    expect(isRiderJobTitle('Accountant')).toBe(false);
+    expect(isRiderJobTitle(null)).toBe(false);
+    expect(isRiderJobTitle('')).toBe(false);
+  });
+});
+
+describe('isAdministrativeJobTitle', () => {
+  it('matches common Arabic and English administration titles', () => {
+    expect(isAdministrativeJobTitle('مدير عمليات')).toBe(true);
+    expect(isAdministrativeJobTitle('HR Coordinator')).toBe(true);
+    expect(isAdministrativeJobTitle('محاسب')).toBe(true);
+  });
+
+  it('does not classify delivery roles as administration', () => {
+    expect(isAdministrativeJobTitle('مندوب توصيل')).toBe(false);
+    expect(isAdministrativeJobTitle('Driver')).toBe(false);
+  });
+
+  it('returns false for empty titles', () => {
+    expect(isAdministrativeJobTitle(null)).toBe(false);
+    expect(isAdministrativeJobTitle('')).toBe(false);
   });
 });

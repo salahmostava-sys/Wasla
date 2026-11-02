@@ -1,5 +1,5 @@
 import { getErrorMessage } from '@services/serviceError';
-import { isAdministrativeJobTitle } from '@modules/salaries/lib/salaryUtils';
+import { isAdministrativeJobTitle } from '@shared/lib/employeeVisibility';
 import { isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
 
 /* ─── Row Types ──────────────────────────────────────────────── */

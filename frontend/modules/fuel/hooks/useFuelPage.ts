@@ -11,7 +11,7 @@ import { getErrorMessage } from '@services/serviceError';
 import { orderService } from '@services/orderService';
 import { useFuel } from '@modules/fuel/hooks/useFuel';
 import { isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
-import { isAdministrativeJobTitle } from '@modules/salaries/lib/salaryUtils';
+import { isAdministrativeJobTitle } from '@shared/lib/employeeVisibility';
 import {
   calcMonthlyStats,
   filterDailyRows,

@@ -11,6 +11,10 @@ import {
   getPlatformActivityCompactSummary,
   getSalaryRowActivitySummary
 } from './salaryUtils';
+import {
+  isRiderJobTitle as sharedIsRider,
+  isAdministrativeJobTitle as sharedIsAdministrative,
+} from '@shared/lib/employeeVisibility';
 import type { PlatformSalaryMetric } from '@modules/salaries/types/salary.types';
 
 
@@ -44,36 +48,10 @@ describe('hasPlatformActivity', () => {
   });
 });
 
-describe('isRiderJobTitle', () => {
-  it('returns true for rider keywords', () => {
-    expect(isRiderJobTitle('Rider')).toBe(true);
-    expect(isRiderJobTitle('Delivery Driver')).toBe(true);
-    expect(isRiderJobTitle('مندوب مبيعات')).toBe(true);
-  });
-
-  it('returns false for non-rider titles', () => {
-    expect(isRiderJobTitle('Manager')).toBe(false);
-    expect(isRiderJobTitle('Accountant')).toBe(false);
-    expect(isRiderJobTitle(null)).toBe(false);
-    expect(isRiderJobTitle('')).toBe(false);
-  });
-});
-
-describe('isAdministrativeJobTitle', () => {
-  it('matches common Arabic and English administration titles', () => {
-    expect(isAdministrativeJobTitle('مدير عمليات')).toBe(true);
-    expect(isAdministrativeJobTitle('HR Coordinator')).toBe(true);
-    expect(isAdministrativeJobTitle('محاسب')).toBe(true);
-  });
-
-  it('does not classify delivery roles as administration', () => {
-    expect(isAdministrativeJobTitle('مندوب توصيل')).toBe(false);
-    expect(isAdministrativeJobTitle('Driver')).toBe(false);
-  });
-
-  it('returns false for empty titles', () => {
-    expect(isAdministrativeJobTitle(null)).toBe(false);
-    expect(isAdministrativeJobTitle('')).toBe(false);
+describe('job-title classification re-exports', () => {
+  it('salaryUtils re-exports the employeeVisibility implementations', () => {
+    expect(isRiderJobTitle).toBe(sharedIsRider);
+    expect(isAdministrativeJobTitle).toBe(sharedIsAdministrative);
   });
 });
 

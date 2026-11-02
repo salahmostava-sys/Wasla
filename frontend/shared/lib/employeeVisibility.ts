@@ -33,6 +33,62 @@ export function isInventoryJobTitle(jobTitle: string | null | undefined): boolea
   return INVENTORY_KEYWORDS.some((kw) => normalized.includes(kw));
 }
 
+/**
+ * Keywords that identify delivery / field rider roles.
+ * Any employee whose job title matches these is treated as a rider.
+ *
+ * Rule: anyone whose job title does NOT match these keywords is treated as administrative.
+ * This means you only need to maintain the RIDER list — all other titles are admin by default.
+ *
+ * ⚠️ Do NOT add admin titles here. Only delivery / field roles belong in this list.
+ */
+const RIDER_JOB_TITLE_KEYWORDS = [
+  // ── English rider titles ────────────────────────────────────────────────────
+  'rider',
+  'driver',
+  'delivery',
+  'courier',
+  'dispatch',
+  'messenger',
+  // ── Arabic rider titles ─────────────────────────────────────────────────────
+  'مندوب',
+  'سائق',
+  'توصيل',
+  'موصل',
+  'مرسال',
+];
+
+const normalizeSalaryJobTitle = (value?: string | null) =>
+  String(value ?? '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replaceAll(/[\u064B-\u065F\u0670]/g, '')
+    .replaceAll(/[إأآٱ]/g, 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll('ة', 'ه')
+    .replaceAll(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replaceAll(/\s+/g, ' ')
+    .trim();
+
+/** Returns true when the job title belongs to a delivery / field rider. */
+export const isRiderJobTitle = (jobTitle?: string | null): boolean => {
+  const normalized = normalizeSalaryJobTitle(jobTitle);
+  if (!normalized) return false;
+  return RIDER_JOB_TITLE_KEYWORDS.some((keyword) => normalized.includes(keyword));
+};
+
+/**
+ * Returns true when the employee should be treated as administrative (non-rider).
+ *
+ * Rule: anyone whose job title is set AND does NOT match rider keywords is administrative.
+ * Empty / null job title returns false (unknown role — won't auto-include in salary months).
+ */
+export const isAdministrativeJobTitle = (jobTitle?: string | null): boolean => {
+  const normalized = normalizeSalaryJobTitle(jobTitle);
+  if (!normalized) return false;
+  return !isRiderJobTitle(jobTitle);
+};
+
 export function isEmployeeExcluded(employee: EmployeeLike): boolean {
   return (
     employee.status === 'inactive' ||
