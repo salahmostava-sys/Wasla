@@ -1,32 +1,15 @@
-export const SAUDI_BANKS: Record<string, string> = {
-  '10': 'البنك الأهلي السعودي (SNB)',
-  '15': 'مصرف الإنماء',
-  '20': 'بنك الرياض',
-  '30': 'البنك العربي الوطني',
-  '40': 'البنك الأهلي السعودي (سامبا)',
-  '45': 'البنك السعودي الأول (SAB)',
-  '50': 'البنك السعودي الأول (الأول)',
-  '55': 'البنك السعودي الفرنسي',
-  '60': 'بنك الجزيرة',
-  '65': 'البنك السعودي للاستثمار',
-  '71': 'بنك الكويت الوطني',
-  '75': 'بنك الخليج الدولي',
-  '76': 'جي بي مورجان تشيس',
-  '79': 'بنك أبوظبي الأول',
-  '80': 'مصرف الراجحي',
-  '82': 'بنك قطر الوطني',
-  '85': 'بنك ستاندرد تشارترد',
-  '90': 'بنك الخليج',
-  '95': 'بنك الإمارات دبي الوطني',
-  '98': 'بنك D360',
-  '99': 'بنك إس تي سي (STC Bank)',
-  '05': 'يور باي (Urpay)',
-};
+import { SAUDI_BANK_NAMES } from '@shared/lib/saudiBank';
+
+/** Arabic bank names by IBAN bank code, from the shared catalog in `saudiBank.ts`. */
+export const SAUDI_BANKS: Record<string, string> = Object.fromEntries(
+  Object.entries(SAUDI_BANK_NAMES).map(([code, name]) => [code, name.ar]),
+);
 
 /* ui-audit-ignore-file raw-palette -- categorical bank identity (one hue per bank), not decoration */
 export const SAUDI_BANK_COLORS: Record<string, string> = {
+  '05': 'text-amber-700',
   '10': 'text-emerald-600',
-  '15': 'text-amber-700',
+  '15': 'text-yellow-700',
   '20': 'text-red-600',
   '30': 'text-sky-600',
   '40': 'text-emerald-600',
@@ -38,15 +21,9 @@ export const SAUDI_BANK_COLORS: Record<string, string> = {
   '71': 'text-red-600',
   '75': 'text-indigo-500',
   '76': 'text-blue-600',
-  '79': 'text-blue-800',
   '80': 'text-blue-800',
-  '82': 'text-red-700',
-  '85': 'text-green-600',
   '90': 'text-red-500',
   '95': 'text-blue-600',
-  '98': 'text-teal-500',
-  '99': 'text-purple-600',
-  '05': 'text-blue-500',
 };
 
 /**
@@ -55,16 +32,20 @@ export const SAUDI_BANK_COLORS: Record<string, string> = {
  * @returns The name of the bank in Arabic, or null if invalid or unknown.
  */
 export function getSaudiBankName(iban: string | null | undefined): string | null {
-  if (!iban) return null;
-  // Remove spaces and convert to uppercase for standard processing
-  const cleanIban = iban.replace(/\s+/g, '').toUpperCase();
-  
-  if (!cleanIban.startsWith('SA')) return null;
-  if (cleanIban.length < 6) return null;
+  const bankCode = saudiBankCodeOf(iban);
+  return bankCode ? SAUDI_BANKS[bankCode] ?? null : null;
+}
 
-  // Extract the bank code (characters 5 and 6)
-  const bankCode = cleanIban.substring(4, 6);
-  return SAUDI_BANKS[bankCode] || null;
+/**
+ * The 2-digit bank code of a Saudi IBAN. Also accepts the 22 digits typed without the
+ * leading "SA", in case an account was typed that way.
+ */
+function saudiBankCodeOf(iban: string | null | undefined): string | null {
+  if (!iban) return null;
+  let cleanIban = iban.replace(/[\s-]+/gu, '').toUpperCase();
+  if (/^\d{22}$/u.test(cleanIban)) cleanIban = `SA${cleanIban}`;
+  if (!cleanIban.startsWith('SA') || cleanIban.length < 6) return null;
+  return cleanIban.substring(4, 6);
 }
 
 /**
@@ -74,12 +55,8 @@ export function getSaudiBankName(iban: string | null | undefined): string | null
  */
 export function getSaudiBankColor(iban: string | null | undefined): string {
   const DEFAULT_BANK_COLOR = 'text-muted-foreground';
-  if (!iban) return DEFAULT_BANK_COLOR;
-  const cleanIban = iban.replace(/\s+/g, '').toUpperCase();
-  if (!cleanIban.startsWith('SA') || cleanIban.length < 6) return DEFAULT_BANK_COLOR;
-  
-  const bankCode = cleanIban.substring(4, 6);
-  return SAUDI_BANK_COLORS[bankCode] || DEFAULT_BANK_COLOR;
+  const bankCode = saudiBankCodeOf(iban);
+  return (bankCode && SAUDI_BANK_COLORS[bankCode]) || DEFAULT_BANK_COLOR;
 }
 
 /**

@@ -52,6 +52,73 @@ interface TierEditableTableProps {
   editor: TierRowEditor;
 }
 
+function TierColumns() {
+  return (
+    <colgroup>
+      <col className="w-[5%]" />
+      <col className="w-[15%]" />
+      <col className="w-[20%]" />
+      <col className="w-[12%]" />
+      <col className="w-[11%]" />
+      <col className="w-[16%]" />
+      <col className="w-[16%]" />
+      <col className="w-[5%]" />
+    </colgroup>
+  );
+}
+
+function TierTableHead({ sortField, sortDir, onSort }: Readonly<Pick<TierEditableTableProps, 'sortField' | 'sortDir' | 'onSort'>>) {
+  const { t } = useTranslation();
+  return (
+    <thead className="bg-muted/50">
+      <tr>
+        <th scope="col" className="ta-th border-b border-border/50">{t('sequence')}</th>
+        <ThSort field="sim_number" label={t('communicationsSimNumber')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+        <ThSort field="employee_name" label={t('communicationsRider')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+        <ThSort field="package_type" label={t('communicationsPackageType')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+        <ThSort field="delivery_status" label={t('communicationsStatus')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+        <th scope="col" className="ta-th border-b border-border/50">{t('communicationsPlatforms')}</th>
+        <th scope="col" className="ta-th border-b border-border/50">{t('communicationsNotes')}</th>
+        <th scope="col" className="ta-th border-b border-border/50">{t('communicationsActions')}</th>
+      </tr>
+    </thead>
+  );
+}
+
+function TierDeleteDialog({ tier, onClose, onConfirm }: Readonly<{
+  tier: TierRow | null;
+  onClose: () => void;
+  onConfirm: (tier: TierRow) => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <AlertDialog open={Boolean(tier)} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <AlertDialogContent>
+        <TierDeleteDialogText sim={tier?.sim_number || '—'} />
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            onClick={() => { if (tier) onConfirm(tier); }}
+          >
+            {t('confirmDelete')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function TierDeleteDialogText({ sim }: Readonly<{ sim: string }>) {
+  const { t } = useTranslation();
+  return (
+    <AlertDialogHeader>
+      <AlertDialogTitle>{t('communicationsDeleteTitle')}</AlertDialogTitle>
+      <AlertDialogDescription>{t('communicationsDeleteDescription', { sim })}</AlertDialogDescription>
+    </AlertDialogHeader>
+  );
+}
+
 function PlatformList({ tier, apps }: Readonly<{ tier: TierRow; apps: AppRow[] }>) {
   const selected = apps.filter((app) => tier.app_ids.includes(app.id));
   if (selected.length === 0) return <span className="text-muted-foreground">—</span>;
@@ -105,31 +172,11 @@ export function TierEditableTable({
   };
 
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col rounded-2xl border border-border/50 bg-card shadow-sm">
-        <TableScrollRegion ariaLabel={t('communicationsTable')} className="min-h-0 w-full flex-1">
+    <div className="flex w-full flex-col rounded-2xl border border-border/50 bg-card shadow-sm">
+        <TableScrollRegion ariaLabel={t('communicationsTable')} className="w-full">
           <table data-sort-managed aria-busy={loading} className="data-table w-full min-w-[1040px] table-fixed text-sm">
-            <colgroup>
-              <col className="w-[5%]" />
-              <col className="w-[15%]" />
-              <col className="w-[20%]" />
-              <col className="w-[12%]" />
-              <col className="w-[11%]" />
-              <col className="w-[16%]" />
-              <col className="w-[16%]" />
-              <col className="w-[5%]" />
-            </colgroup>
-            <thead className="bg-muted/50">
-              <tr>
-                <th scope="col" className="ta-th border-b border-border/50">{t('sequence')}</th>
-                <ThSort field="sim_number" label={t('communicationsSimNumber')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
-                <ThSort field="employee_name" label={t('communicationsRider')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
-                <ThSort field="package_type" label={t('communicationsPackageType')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
-                <ThSort field="delivery_status" label={t('communicationsStatus')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
-                <th scope="col" className="ta-th border-b border-border/50">{t('communicationsPlatforms')}</th>
-                <th scope="col" className="ta-th border-b border-border/50">{t('communicationsNotes')}</th>
-                <th scope="col" className="ta-th border-b border-border/50">{t('communicationsActions')}</th>
-              </tr>
-            </thead>
+            <TierColumns />
+            <TierTableHead sortField={sortField} sortDir={sortDir} onSort={onSort} />
             <tbody>
               {loading ? (
                 <SkeletonTableRows columns={8} />
@@ -247,25 +294,7 @@ export function TierEditableTable({
         />
       )}
 
-      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('communicationsDeleteTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('communicationsDeleteDescription', { sim: deleteTarget?.sim_number || '—' })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => { if (deleteTarget) void editor.deleteRow(deleteTarget); }}
-            >
-              {t('confirmDelete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <TierDeleteDialog tier={deleteTarget} onClose={() => setDeleteTarget(null)} onConfirm={(tier) => editor.deleteRow(tier)} />
 
       <DestructiveConfirmDialog
         open={editor.bulkDeleteConfirmOpen}

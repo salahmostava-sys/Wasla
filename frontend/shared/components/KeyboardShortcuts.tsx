@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -26,6 +27,65 @@ type Shortcut = {
   icon?: React.ReactNode;
   handler: () => void;
 };
+
+/** Ctrl/⌘ + key → route. */
+const NAV_SHORTCUTS: Readonly<Record<string, string>> = {
+  d: '/',
+  e: '/employees',
+  o: '/orders',
+  s: '/salaries',
+  m: '/maintenance',
+  ',': '/settings',
+};
+
+const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"]';
+
+/** A modal (dialog, alert, sheet) is open. Popovers also carry role="dialog" but sit in a
+ *  `[data-placement]` wrapper; they are transient and must not switch the shortcuts off. */
+function modalIsOpen() {
+  return [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')]
+    .some((el) => !el.closest('[data-placement]'));
+}
+
+type ShortcutAction =
+  | { type: 'toggleHelp' }
+  | { type: 'closeHelp' }
+  | { type: 'navigate'; route: string }
+  /** The app's own combo pressed where it must not act: swallowed, so it does not
+   *  fall through to the browser's Save / Bookmark / Open. */
+  | { type: 'swallow' };
+
+const isHelpKey = (e: globalThis.KeyboardEvent) => e.shiftKey && e.key === '?';
+const isCtrlCombo = (e: globalThis.KeyboardEvent) => e.ctrlKey || e.metaKey;
+const routeFor = (e: globalThis.KeyboardEvent) => (isCtrlCombo(e) ? NAV_SHORTCUTS[e.key.toLowerCase()] : undefined);
+
+/** Typing in a field or working in a modal, where navigating would drop a draft. */
+function isBusyTarget(e: globalThis.KeyboardEvent) {
+  const target = e.target instanceof Element ? e.target : null;
+  return Boolean(target?.closest(EDITABLE)) || modalIsOpen();
+}
+
+function shortcutWhileHelpOpen(e: globalThis.KeyboardEvent): ShortcutAction | null {
+  if (isHelpKey(e)) return { type: 'toggleHelp' };
+  return e.key === 'Escape' ? { type: 'closeHelp' } : null;
+}
+
+function shortcutWhileHelpClosed(e: globalThis.KeyboardEvent): ShortcutAction | null {
+  const route = routeFor(e);
+  if (isBusyTarget(e)) return route ? { type: 'swallow' } : null;
+  if (isHelpKey(e)) return { type: 'toggleHelp' };
+  return route ? { type: 'navigate', route } : null;
+}
+
+function applyShortcut(
+  action: ShortcutAction,
+  navigate: (route: string) => void,
+  setOpen: Dispatch<SetStateAction<boolean>>,
+) {
+  if (action.type === 'navigate') navigate(action.route);
+  else if (action.type === 'toggleHelp') setOpen((prev) => !prev);
+  else if (action.type === 'closeHelp') setOpen(false);
+}
 
 /** يعرض صفاً واحداً لاختصار لوحة مفاتيح (الأيقونة، الوصف، ومفاتيحه). */
 function ShortcutRow({ shortcut }: Readonly<{ shortcut: Shortcut }>) {
@@ -128,42 +188,11 @@ export function KeyboardShortcuts() {
   ];
 
   const handleKeyDown = useCallback((e: globalThis.KeyboardEvent) => {
-    // Shift+? opens the modal
-    if (e.shiftKey && e.key === '?') {
-      e.preventDefault();
-      setOpen(prev => !prev);
-      return;
-    }
-
-    // If modal is closed, still check navigation shortcuts
-    if (open) {
-      // Escape closes
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setOpen(false);
-        return;
-      }
-      return; // Don't trigger navigation while modal is open
-    }
-
-    const ctrl = e.ctrlKey || e.metaKey;
-    if (!ctrl) return;
-
-    // Navigation shortcuts (only when modal closed)
-    const map: Record<string, string> = {
-      d: '/',
-      e: '/employees',
-      o: '/orders',
-      s: '/salaries',
-      m: '/maintenance',
-      ',': '/settings',
-    };
-
-    const key = e.key.toLowerCase();
-    if (map[key]) {
-      e.preventDefault();
-      navigate(map[key]);
-    }
+    if (e.defaultPrevented || e.isComposing) return;
+    const action = open ? shortcutWhileHelpOpen(e) : shortcutWhileHelpClosed(e);
+    if (!action) return;
+    e.preventDefault();
+    applyShortcut(action, navigate, setOpen);
   }, [open, navigate]);
 
   useEffect(() => {

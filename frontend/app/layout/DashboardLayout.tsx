@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import AppLayout from '@shared/components/AppLayout';
-import { AlertsFaviconBadge } from '@shared/components/AlertsFaviconBadge';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -11,7 +10,7 @@ interface DashboardLayoutProps {
  * It keeps the existing sidebar + header behavior from `AppLayout`.
  */
 const DashboardLayout = ({ children }: Readonly<DashboardLayoutProps>) => {
-  return <><AlertsFaviconBadge /><AppLayout>{children}</AppLayout></>;
+  return <AppLayout>{children}</AppLayout>;
 };
 
 export default DashboardLayout;

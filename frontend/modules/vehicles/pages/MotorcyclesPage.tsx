@@ -2,6 +2,7 @@ import type { VehicleReportRow } from '@services/vehicleReportService';
 import { useTranslation } from 'react-i18next';
 
 import { Suspense, lazy, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Bike } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import {
@@ -76,6 +77,7 @@ const VEHICLE_TABLE_COLUMNS: Array<{
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const Motorcycles = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t: tr, i18n } = useTranslation();
   const { toast } = useToast();
   const { permissions } = usePermissions('vehicles');
@@ -107,6 +109,21 @@ const Motorcycles = () => {
     updatingVehicleId,
     updateVehicle: handleQuickVehicleUpdate,
   } = inventory;
+  const selectedVehicleId = searchParams.get('vehicle');
+  useEffect(() => {
+    if (!selectedVehicleId) return;
+    const selectedVehicle = vehiclesData.find((vehicle) => vehicle.id === selectedVehicleId);
+    if (selectedVehicle) setDetailsVehicle(selectedVehicle);
+  }, [selectedVehicleId, vehiclesData, setDetailsVehicle]);
+
+  const closeVehicleDetails = () => {
+    setDetailsVehicle(null);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('vehicle');
+      return next;
+    }, { replace: true });
+  };
   const {
     search,
     setSearch,
@@ -232,7 +249,7 @@ const Motorcycles = () => {
             vehicle={detailsVehicle}
             canEdit={permissions.can_edit}
             canDelete={permissions.can_delete}
-            onClose={() => setDetailsVehicle(null)}
+            onClose={closeVehicleDetails}
           />
         </Suspense>
       )}

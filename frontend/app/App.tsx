@@ -44,6 +44,7 @@ const Apps = lazy(() => import("@modules/apps/pages/AppsPage"));
 const AppSettingsPage = lazy(() => import("@modules/apps/pages/AppSettingsPage").then(m => ({ default: m.AppSettingsPage })));
 const Alerts = lazy(() => import("@modules/alerts/pages/AlertsPage"));
 const SettingsHub = lazy(() => import("@modules/settings/pages/SettingsHubPage"));
+const TelegramPage = lazy(() => import("@modules/settings/pages/TelegramPage"));
 const ViolationResolverPage = lazy(() => import("@modules/violations/pages/ViolationResolverPage"));
 const FinancePage = lazy(() => import("@modules/finance/pages/FinancePage"));
 const Motorcycles = lazy(() => import("@modules/vehicles/pages/MotorcyclesPage"));
@@ -165,6 +166,7 @@ const router = createBrowserRouter([
           { path: "apps/settings", element: <PageGuard pageKey="app_settings"><AppSettingsPage /></PageGuard> },
           { path: "alerts", element: <PageGuard pageKey="alerts"><Alerts /></PageGuard> },
           { path: "employee-tiers", element: <PageGuard pageKey="employee_tiers"><EmployeeTiers /></PageGuard> },
+          { path: "telegram", element: <PageGuard pageKey="settings"><TelegramPage /></PageGuard> },
           { path: "profile", element: <ProfilePage /> },
           { path: "profile-page", element: <Navigate to="/profile" replace /> },
           { path: "settings", element: <TabPageGuard page="settings"><SettingsHub /></TabPageGuard> },

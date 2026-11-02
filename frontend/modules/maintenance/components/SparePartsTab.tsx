@@ -169,8 +169,10 @@ function PurchaseModal({
         <div className="space-y-4 py-2">
           {/* Name */}
           <div className="space-y-1.5">
-            <Label>{tl('اسم القطعة')}{' '}<span className="text-destructive">*</span></Label>
+            <Label htmlFor="spare-part-name">{tl('اسم القطعة')}{' '}<span className="text-destructive">*</span></Label>
             <Input
+              id="spare-part-name"
+              required
               placeholder={tl('مثال: فلتر زيت، إطار خلفي، بطارية 70 أمبير...')}
               value={form.name_ar}
               onChange={e => set('name_ar', e.target.value)}
@@ -180,8 +182,10 @@ function PurchaseModal({
           {/* Quantity + Unit */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>{isEdit ? tl('الكمية في المخزون') : tl('الكمية المشتراة')} <span className="text-destructive">*</span></Label>
+              <Label htmlFor="spare-part-quantity">{isEdit ? tl('الكمية في المخزون') : tl('الكمية المشتراة')} <span className="text-destructive">*</span></Label>
               <Input
+                id="spare-part-quantity"
+                required
                 type="number"
                 min="0"
                 step="1"
@@ -191,9 +195,9 @@ function PurchaseModal({
               />
             </div>
             <div className="space-y-1.5">
-              <Label>{tl('وحدة القياس')}</Label>
+              <Label htmlFor="spare-part-unit">{tl('وحدة القياس')}</Label>
               <Select value={form.unit} onValueChange={value => set('unit', value)}>
-                <SelectTrigger className="h-10 w-full text-sm">
+                <SelectTrigger id="spare-part-unit" aria-label={tl('وحدة القياس')} className="h-10 w-full text-sm">
                   <SelectValue placeholder={tl('وحدة القياس')} />
                 </SelectTrigger>
                 <SelectContent dir="rtl">
@@ -208,11 +212,13 @@ function PurchaseModal({
           {/* Price + Part Number */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>
+              <Label htmlFor="spare-part-price">
                 {isEdit ? tl('سعر الوحدة (ر.س)') : tl('سعر الشراء للوحدة (ر.س)')}
                 <span className="text-destructive"> *</span>
               </Label>
               <Input
+                id="spare-part-price"
+                required
                 type="number"
                 min="0"
                 step="0.01"
@@ -227,8 +233,9 @@ function PurchaseModal({
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>{tl('رقم القطعة (اختياري)')}</Label>
+              <Label htmlFor="spare-part-number">{tl('رقم القطعة (اختياري)')}</Label>
               <Input
+                id="spare-part-number"
                 placeholder={tl('مثال: OIL-4L-5W30')}
                 value={form.part_number}
                 onChange={e => set('part_number', e.target.value)}

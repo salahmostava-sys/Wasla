@@ -172,7 +172,7 @@
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
-    border-bottom: 2px solid var(--ds-table-header-rule);
+    border-bottom: 1px solid var(--ds-table-header-rule);
   }
 .salary-platform-th {
     background: var(--salary-platform-header-bg, var(--ds-table-header-bg));
@@ -241,7 +241,7 @@
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
-    border-bottom: 2px solid var(--ds-table-header-rule);
+    border-bottom: 1px solid var(--ds-table-header-rule);
   }
 .ta-tr {
     @apply transition-colors;
@@ -292,7 +292,7 @@
     height: 2.25rem;
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
-    border-bottom: 2px solid var(--ds-table-header-rule);
+    border-bottom: 1px solid var(--ds-table-header-rule);
   }
 .employees-table .ta-td {
     @apply px-2 py-0 text-[13px] leading-4 font-normal text-start;
@@ -372,7 +372,7 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    box-shadow: 0 2px 0 var(--ds-table-header-rule);
+    box-shadow: 0 1px 0 var(--ds-table-header-rule);
   }
 .data-table tbody tr {
     border-bottom: 1px solid var(--ds-outline-variant);
@@ -419,7 +419,7 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    box-shadow: 0 2px 0 var(--ds-table-header-rule);
+    box-shadow: 0 1px 0 var(--ds-table-header-rule);
   }
 .dense-grid-table tbody td {
     height: var(--table-row-height);
@@ -436,6 +436,17 @@
 :is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(:hover),
   :is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(:hover) > .sticky {
     background: var(--ds-table-stripe);
+  }
+/* The leading column (plate number, name, SIM number — the row's identity) sits flush
+   against the table's outer edge, which in RTL is the right edge every reader hits
+   first: every other column gets visual breathing room from a badge, pill or toggle
+   around its value, but this one is bare text with only the shared cell padding, so it
+   reads as cramped by comparison. Give it extra room on that outer side specifically. */
+:is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) :is(thead th, tbody td):first-child {
+    padding-inline-start: 1.25rem;
+  }
+.vehicles-page .vehicles-table :is(th, td):first-child {
+    padding-inline-start: 1.25rem;
   }
 .salary-table-surface {
     border-radius: var(--radius-lg);

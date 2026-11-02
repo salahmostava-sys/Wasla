@@ -85,91 +85,109 @@ const TabLoader = () => <Loading minHeightClassName="min-h-[240px]" />;
 const OrdersPage = () => {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
-  const { authLoading } = useAuthQueryGate();
-  const { permissions, loading: permsLoading } = usePermissions('orders');
-  const { permissions: walletPermissions, loading: walletPermsLoading } = usePermissions('wallet');
+  const dir = isRTL ? 'rtl' : 'ltr';
+  const { loading, canViewOrders, canViewWallet } = useOrdersAccess();
   const { tab, onTabChange } = useUrlTab(isOrderTab, 'grid');
-  const [gridActionsContainer, setGridActionsContainer] = useState<HTMLDivElement | null>(null);
 
-  if (authLoading || permsLoading || walletPermsLoading) {
-    return <PageLoadingState />;
-  }
+  if (loading) return <PageLoadingState />;
 
-  if (tab !== 'wallet' && !permissions.can_view) {
-    return <PageAccessDeniedState message={t('ordersAccessDenied')} dir={isRTL ? 'rtl' : 'ltr'} />;
-  }
-
-  if (tab === 'wallet' && !walletPermissions.can_view) {
-    return <PageAccessDeniedState message={t('accessDeniedDefault')} dir={isRTL ? 'rtl' : 'ltr'} />;
-  }
+  const deniedKey = deniedMessageKey(tab, canViewOrders, canViewWallet);
+  if (deniedKey) return <PageAccessDeniedState message={t(deniedKey)} dir={dir} />;
 
   return (
     <OrdersErrorBoundary>
-      <div className="flex flex-col gap-3 w-full" dir={isRTL ? 'rtl' : 'ltr'}>
-        <PageHeader
-          className="flex-shrink-0"
-          breadcrumbs={[t('home'), t('dailyOrders')]}
-          breadcrumbLabel={t('currentPagePath')}
-          title={<><Package size={18} aria-hidden /> {t('dailyOrders')}</>}
-        />
-
-        <Tabs value={tab} onValueChange={onTabChange} dir={isRTL ? 'rtl' : 'ltr'} className="w-full">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border/80 bg-card px-3 py-1.5 shadow-2xs">
-            <ResponsiveTabBar
-              value={tab}
-              onValueChange={onTabChange}
-              selectAriaLabel={t('ordersSection')}
-              tabsListClassName="h-9 items-stretch rounded-none border-0 bg-transparent p-0 shadow-none"
-              options={[
-                ...(permissions.can_view ? [
-                  { value: 'grid', label: t('orders'), selectLabel: t('orders') },
-                  { value: 'shifts', label: t('shifts'), selectLabel: t('shifts') },
-                  { value: 'app-report', label: t('platformReport'), selectLabel: t('platformReport') },
-                  { value: 'summary', label: t('monthSummary'), selectLabel: t('monthSummary') },
-                ] : []),
-                ...(walletPermissions.can_view
-                  ? [{ value: 'wallet', label: t('wallet'), selectLabel: t('wallet') }]
-                  : []),
-              ]}
-            />
-            <div
-              ref={setGridActionsContainer}
-              role="group"
-              aria-label={t('ordersTopActionsLabel')}
-              className="flex w-full min-w-0 items-center justify-end md:ms-auto md:w-auto"
-            />
-          </div>
-          <TabsContent value="grid" className="mt-2 outline-hidden">
-            <Suspense fallback={<TabLoader />}>
-              <SpreadsheetGridTab actionsContainer={gridActionsContainer} />
-            </Suspense>
-          </TabsContent>
-          <TabsContent value="shifts" className="mt-2 outline-hidden">
-            <Suspense fallback={<TabLoader />}>
-              <ShiftsTabWrapper actionsContainer={gridActionsContainer} />
-            </Suspense>
-          </TabsContent>
-          <TabsContent value="app-report" className="mt-2 outline-hidden">
-            <Suspense fallback={<TabLoader />}>
-              <DailyAppReportTab actionsContainer={gridActionsContainer} />
-            </Suspense>
-          </TabsContent>
-          <TabsContent value="summary" className="mt-2 overflow-x-auto outline-hidden">
-            <Suspense fallback={<TabLoader />}>
-              <MonthSummaryTab actionsContainer={gridActionsContainer} />
-            </Suspense>
-          </TabsContent>
-          {walletPermissions.can_view && (
-            <TabsContent value="wallet" className="mt-2 outline-hidden">
-              <Suspense fallback={<TabLoader />}>
-                <WalletTabWrapper />
-              </Suspense>
-            </TabsContent>
-          )}
-        </Tabs>
+      <div className="flex flex-col gap-3 w-full" dir={dir}>
+        <OrdersPageHeader tab={tab} />
+        <OrdersTabs tab={tab} onTabChange={onTabChange} dir={dir} canViewOrders={canViewOrders} canViewWallet={canViewWallet} />
       </div>
     </OrdersErrorBoundary>
   );
 };
+
+function useOrdersAccess() {
+  const { authLoading } = useAuthQueryGate();
+  const { permissions, loading: permsLoading } = usePermissions('orders');
+  const { permissions: walletPermissions, loading: walletPermsLoading } = usePermissions('wallet');
+  return {
+    loading: authLoading || permsLoading || walletPermsLoading,
+    canViewOrders: permissions.can_view,
+    canViewWallet: walletPermissions.can_view,
+  };
+}
+
+/** The wallet tab has its own permission; every other tab needs the orders one. */
+function deniedMessageKey(tab: OrderTab, canViewOrders: boolean, canViewWallet: boolean) {
+  if (tab === 'wallet') return canViewWallet ? null : 'accessDeniedDefault';
+  return canViewOrders ? null : 'ordersAccessDenied';
+}
+
+function OrdersPageHeader({ tab }: Readonly<{ tab: OrderTab }>) {
+  const { t } = useTranslation();
+  const isWallet = tab === 'wallet';
+  return (
+    <PageHeader
+      className="flex-shrink-0"
+      breadcrumbs={[t('home'), t('dailyOrders'), ...(isWallet ? [t('wallet')] : [])]}
+      breadcrumbLabel={t('currentPagePath')}
+      title={<><Package size={18} aria-hidden /> {t(isWallet ? 'wallet' : 'dailyOrders')}</>}
+    />
+  );
+}
+
+function orderTabOptions(t: ReturnType<typeof useTranslation>['t'], canViewOrders: boolean, canViewWallet: boolean) {
+  const orderTabs = [
+    { value: 'grid', label: t('orders'), selectLabel: t('orders') },
+    { value: 'shifts', label: t('shifts'), selectLabel: t('shifts') },
+    { value: 'app-report', label: t('platformReport'), selectLabel: t('platformReport') },
+    { value: 'summary', label: t('monthSummary'), selectLabel: t('monthSummary') },
+  ];
+  const walletTab = { value: 'wallet', label: t('wallet'), selectLabel: t('wallet') };
+  return [...(canViewOrders ? orderTabs : []), ...(canViewWallet ? [walletTab] : [])];
+}
+
+function OrderTabPanel({ value, className = 'mt-2 outline-hidden', children }: Readonly<{ value: OrderTab; className?: string; children: ReactNode }>) {
+  return (
+    <TabsContent value={value} className={className}>
+      <Suspense fallback={<TabLoader />}>{children}</Suspense>
+    </TabsContent>
+  );
+}
+
+function OrdersTabs({ tab, onTabChange, dir, canViewOrders, canViewWallet }: Readonly<{
+  tab: OrderTab;
+  onTabChange: (value: string) => void;
+  dir: 'rtl' | 'ltr';
+  canViewOrders: boolean;
+  canViewWallet: boolean;
+}>) {
+  const { t } = useTranslation();
+  const [gridActionsContainer, setGridActionsContainer] = useState<HTMLDivElement | null>(null);
+  return (
+    <Tabs value={tab} onValueChange={onTabChange} dir={dir} className="w-full">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border/80 bg-card px-3 py-1.5 shadow-2xs">
+        <ResponsiveTabBar
+          value={tab}
+          onValueChange={onTabChange}
+          selectAriaLabel={t('ordersSection')}
+          tabsListClassName="h-9 items-stretch rounded-none border-0 bg-transparent p-0 shadow-none"
+          options={orderTabOptions(t, canViewOrders, canViewWallet)}
+        />
+        <div
+          ref={setGridActionsContainer}
+          role="group"
+          aria-label={t('ordersTopActionsLabel')}
+          className="flex w-full min-w-0 items-center justify-end md:ms-auto md:w-auto"
+        />
+      </div>
+      <OrderTabPanel value="grid"><SpreadsheetGridTab actionsContainer={gridActionsContainer} /></OrderTabPanel>
+      <OrderTabPanel value="shifts"><ShiftsTabWrapper actionsContainer={gridActionsContainer} /></OrderTabPanel>
+      <OrderTabPanel value="app-report"><DailyAppReportTab actionsContainer={gridActionsContainer} /></OrderTabPanel>
+      <OrderTabPanel value="summary" className="mt-2 overflow-x-auto outline-hidden">
+        <MonthSummaryTab actionsContainer={gridActionsContainer} />
+      </OrderTabPanel>
+      {canViewWallet && <OrderTabPanel value="wallet"><WalletTabWrapper /></OrderTabPanel>}
+    </Tabs>
+  );
+}
 
 export default OrdersPage;

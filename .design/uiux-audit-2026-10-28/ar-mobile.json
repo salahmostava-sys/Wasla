@@ -1,0 +1,5751 @@
+[
+  {
+    "id": "login",
+    "path": "/login",
+    "findings": [],
+    "counts": {},
+    "url": "/login",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "تسجيل الدخول"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "وصلة\n\nإدارة المناديب\n\nEN\nتسجيل الدخول\n\nمرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة\n\nالبريد الإلكتروني\nكلمة المرور\nتذكرني\nتسجيل الدخول\n\nدخول آمن إلى مساحة عملك\n\n© 2026 وصلة\nمساحة عمل فريقك",
+    "buttons": [
+      {
+        "text": "",
+        "label": "تبديل للوضع الداكن",
+        "disabled": false
+      },
+      {
+        "text": "EN",
+        "label": "Switch to English",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إظهار كلمة المرور",
+        "disabled": false
+      },
+      {
+        "text": "تسجيل الدخول",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": []
+  },
+  {
+    "id": "dashboard",
+    "title": "لوحة التحكم",
+    "path": "/",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "div > div.flex.items-center > span.text-xs.font-bold",
+        "text": "غياب وانقطاع",
+        "detail": "4.03:1 < 4.5:1 (rgb(220, 40, 40) على rgb(249,231,232))"
+      }
+    ],
+    "counts": {
+      "touch-target": 23,
+      "contrast": 1
+    },
+    "url": "/",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "لوحة التحكم"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "overflow-x-auto",
+        "client": 351,
+        "scroll": 1016,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "لوحة التحكم\n\nالأربعاء، 28 أكتوبر 2026\n\nالتقرير التنفيذي\nنجم اليوم (الأعلى إنجازاً)\nبانتظار تسجيل أولى طلبات اليوم\nمتصدر ترتيب الشهر (#1)\nمحمد علي\n42\nإجمالي طلبات\nمسار النمو والزخم\n+17.0%\nشهرياً\n|\n+17.0%\nأسبوعياً\nالأسطول الميداني الفاعل\n3\nمن أصل 3 مندوب\n100% نشط\n\nإجمالي الطلبات\n\n117\n\n↑ +17%\n\nطلبات مكتملة\n\nتحقيق المستهدف\n\n29%\n\nالهدف: 400\n• متوقع: 130\n\nالمعدل اليومي للطلبات\n\n4.2\n\n↑ +25.4%\n\n3 يوم عمل مجمّع للمناديب\n\nالأسطول الميداني النشط\n\n3 مندوب\n\n100% من 3 مسجل\n\nإنتاجية المندوب\n\n39.0\n\n↑ +17%\n\nطلب / مندوب نشط\n\nمؤشر جودة الأسطول\n\n74/100\n\n1 ممتاز • 0 بحاجة متابعة\n\nمؤشر وتيرة الهدف والتشغيل المتبقي (Target Pacing)\n\nتحتاج لرفع الوتيرة إلى 94.3 طلب/يوم لتغطية العجز قبل نهاية الشهر\n\nمتأخر عن الجدول الزمني (-244 طلب)\nالمعدل اليومي المطلوب لتحقيق الهدف\n\n94.3\n\n283 طلب متبقٍ ÷ 3 يوم\nالمعدل اليومي الفعلي\n\n4.2\n\nطلب / يوم منجز حالياً\nالطلبات المتبقية\n\n283\n\nمن إجمالي 400 طلب\nالأيام المتبقية\n\n3\n\nأيام متبقية (منقضٍ 28 من 31)\nنسبة إنجاز طلبات المستهدف\n29% (117 / 400)\nنسبة الأيام المنقضية من الشهر\n90% (28 / 31 يوماً)\n\nالتوقع بنهاية الشهر الحالي:\n130 طلب\n(33% من المستهدف)\n\nمؤشر فاعلية والتزام المناديب في الشهر\n\nقياس التواجد الميداني الفعلي ونسبة استقرار الأسطول اليومي (من واقع طلبات الميدان)\n\n28 من 31 يوماً منقضياً\nمتوسط التواجد اليومي في الشارع\n\n0.3\n\nمندوب / يوم متواجد في الميدان\nمعدل التزام الأسطول\n\n10%\n\nنسبة دوام الأسطول الميداني اليومي\nالمناديب النشطون فعلياً\n\n3\n\nمن إجمالي 3 موظف مسجل\nمتوسط أيام العمل\n\n3\n\nيوماً من أصل 28 يوماً منقضياً\nتوزيع المناديب حسب درجة الالتزام والدوام\nاضغط على أي شريحة لاستعراض المناديب\nملتزمون بدوام كامل\n0 (0%)\nحضور 75% فأكثر (21 يوم فأكثر)\nدوام متوسط / متذبذب\n0 (0%)\nحضور 40% إلى أقل من 75% (12 - 20 يوماً)\nحضور متقطع / ضعيف\n3 (100%)\nأقل من 40% (أقل من 12 يوماً)\nرؤية تشغيلية لتحسين التغطية:\nيوجد تذبذب في النزول اليومي: متوسط الحضور اليومي في الشارع (0.3 مندوب) يمثل 10% فقط من القوة التشغيلية النشطة (3 مندوب). تحفيز المناديب المتذبذبين لرفع الحضور اليومي يغطي الطلبات بدون الحاجة لتعيين مناديب جدد.\nمركز التحليلات والتوجيه الذكي (AI Operational Insights)\nمحرك التوصيات\n\nرؤى تشغيلية ذكية وقرارات مقترحة لدعم المشرف الميداني\n\nطي التفاصيل\n\nالفريق يضم 3 مندوب نشط • بإجمالي 117 طلب (↑ +17%) • متوسط التقييم: 74/100 • ممتاز: مندوب واحد • تنبيهات أداء المناديب: 3\n\nإجمالي الطلبات ارتفع بنسبة 17.0% مقارنة بالشهر الماضي — أداء ممتاز للفريق\nالأعلى تقييماً: محمد علي — تقييم 74/100، 42 طلب (جيد)\nإجراءات وتوجيهات تشغيلية مقترحة\n1 قرارات موصى بها\nمناديب غائبون أو غير نشطين\nغياب وانقطاع\n\nعمل أقل من 3 أيام: 3 مناديب\n\nمحمد علي\n3 أيام عمل — 42 طلب\nKhaled Hassan\n3 أيام عمل — 41 طلب\nأحمد محمد\n3 أيام عمل — 40 طلب\nمنصة التتويج وأبطال الإنتاجية\n\nالمناديب أصحاب أعلى معدلات تسليم خلال الشهر\n\nأفضل 3\nالمركز الثالث\n74\nمحمد علي\nالرياض\n42\nطلب منجز\n13.0\nيومياً\nالمركز الثاني\n74\nKhaled Hassan Rider – long name for responsive testing\nالرياض\n41\nطلب منجز\n13.0\nيومياً\nالمركز الأول\n73\nأحمد",
+    "buttons": [
+      {
+        "text": "التقرير التنفيذي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ملتزمون بدوام كامل0 (0%)حضور 75% فأكثر (21 يوم فأكثر)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "دوام متوسط / متذبذب0 (0%)حضور 40% إلى أقل من 75% (12 - 20 يو",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حضور متقطع / ضعيف3 (100%)أقل من 40% (أقل من 12 يوماً)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "طي التفاصيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Khaled Hassan",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمد",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Khaled Hassan Rider – long name for responsive testing",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Khaled Hassan Rider – long name for responsive testing",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "عرض ترتيب جميع أيام الشهر بالكامل (1 يوم)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الكل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ممتاز",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "جيد",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "متوسط",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ضعيف",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "#",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "المندوب",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الطلبات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "المتوسط/يوم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "التقييم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "النمو",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الانتظام",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "خيارات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "خيارات Khaled Hassan Rider – long name for responsive testing",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "خيارات محمد علي",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-dashboard.png"
+  },
+  {
+    "id": "employees",
+    "title": "الموظفون",
+    "path": "/employees",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.flex.max-w-full > div.inline-flex.items-center > button.relative.inline-flex",
+        "text": "جدول الموظفين",
+        "detail": "143×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.flex.max-w-full > div.inline-flex.items-center > button.relative.inline-flex",
+        "text": "مؤشرات الأداء",
+        "detail": "133×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "tr.group.border-b > td.ta-td.employee-ltr-cell > a.employee-ltr-value.text-primary",
+        "text": "FIXTURE1@EXAMPLE.INVALID",
+        "detail": "195×25px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.ta-td.employee-ltr-cell > div.flex.items-center > span",
+        "text": "•",
+        "detail": "2.86:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(255,255,255))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.ta-td > div.flex.items-center > span",
+        "text": "•",
+        "detail": "2.86:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(255,255,255))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.ta-td.employee-ltr-cell > div.flex.items-center > span",
+        "text": "•",
+        "detail": "2.76:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(241,245,252))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.ta-td > div.flex.items-center > span",
+        "text": "•",
+        "detail": "2.76:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(241,245,252))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "div.flex.items-center > div.flex.flex-col > span.text-xs.font-medium",
+        "text": "منتهية منذ 16 يوم",
+        "detail": "4.39:1 < 4.5:1 (rgb(220, 40, 40) على rgb(241,245,252))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "div.flex.items-center > div.flex.flex-col > span.text-xs.text-destructive",
+        "text": "2026-10-15",
+        "detail": "4.39:1 < 4.5:1 (rgb(220, 40, 40) على rgb(241,245,252))"
+      }
+    ],
+    "counts": {
+      "touch-target": 28,
+      "contrast": 14
+    },
+    "url": "/employees",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "الموظفون"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "employees-table-scroll w-full overflow-x-auto [scrollbar-width:thin]",
+        "client": 349,
+        "scroll": 3195,
+        "tabindex": "0",
+        "role": "region",
+        "label": "جدول الموظفين"
+      }
+    ],
+    "overflow": [],
+    "text": "الموارد البشرية\n/\nالموظفون\nالموظفون\n3 نتيجة من أصل 3\nجدول الموظفين\nمؤشرات الأداء\nملفات\nالأعمدة\nالسجلات التجارية\nإضافة موظف\n\n↔\nاسحب أفقياً لعرض باقي الأعمدة\n\nجدول الموظفين\nم\n\t\nاسم الموظف\n\t\nالاسم (إنجليزي)\n\t\nرقم الهوية الوطنية\n\t\nالمسمى الوظيفي\n\t\nالمدن\n\t\nرقم الجوال\n\t\nالجنسية\n\t\nالمنصة\n\t\nالسجل التجاري\n\t\nقيمة عقد قوى\n\t\nالكفالة\n\t\nحالة الموظف\n\t\nتاريخ الانضمام\n\t\nتاريخ الميلاد\n\t\nانتهاء فترة التجربة\n\t\nالإقامة\n\t\nانتهاء التأمين الصحي\n\t\nالرخصة\n\t\nانتهاء الرخصة\n\t\nرقم الحساب البنكي\n\t\nالبريد الإلكتروني\n\t\nإجراءات\n\n1\t\nKT\nKhaled Hassan Rider – long name for responsive testing\n\t\nRider 1\n\t2000000001\t\nمندوب توصيل\n\t\nالرياض\n\t\n0500000001\n\t\nمصر\n\t\nتطبيق التوصيل الرئيسي\n\t\nمؤسسة وصلة لخدمات النقل والتوصيل\n\t\n•\n\t\n\t\nنشط\n\t\n2024-01-01\n\t\n•\n\t\n•\n\t\n2026-10-12\nمنتهية منذ 16 يوم\n\t\n2026-10-15\nمنتهي منذ 13 يوم\n\t\n\t\n2026-10-18\nمنتهية منذ 10 يوم\n\t\n000000000\n\tFIXTURE1@EXAMPLE.INVALID\t\n\n2\t\nأا\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\n\t\nRider 0\n\t2000000000\t\nمندوب توصيل\n\t\nالرياض\n\t\n0500000000\n\t\nمصر\n\t\nتطبيق التوصيل الرئيسي\n\t\nمؤسسة وصلة لخدمات النقل والتوصيل\n\t\n•\n\t\n\t\nنشط\n\t\n2024-01-01\n\t\n•\n\t\n•\n\t\n2026-10-12\nمنتهية منذ 16 يوم\n\t\n2026-10-15\nمنتهي منذ 13 يوم\n\t\n\t\n2026-10-18\nمنتهية منذ 10 يوم\n\t\n000000000\n\tFIXTURE0@EXAMPLE.INVALID\t\n\n3\t\nمع\nمحمد علي\n\t\nRider 2\n\t2000000002\t\nمندوب توصيل\n\t\nالرياض\n\t\n0500000002\n\t\nمصر\n\t\nتطبيق التوصيل الرئيسي\n\t\nمؤسسة وصلة لخدمات النقل والتوصيل\n\t\n•\n\t\n\t\nنشط\n\t\n2024-01-01\n\t\n•\n\t\n•\n\t\n2026-10-12\nمنتهية منذ 16 يوم\n\t\n2026-10-15\nمنتهي منذ 13 يوم\n\t\n\t\n2026-10-18\nمنتهية منذ 10 يوم\n\t\n000000000\n\tFIXTURE2@EXAMPLE.INVALID\t\nعرض:\n50\n \n25\n50\n100\nلكل صفحة\n1-3 من 3",
+    "buttons": [
+      {
+        "text": "جدول الموظفين",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مؤشرات الأداء",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "الأعمدة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "السجلات التجارية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إضافة موظف",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "اسم الموظف",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة اسم الموظف",
+        "disabled": false
+      },
+      {
+        "text": "الاسم (إنجليزي)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة الاسم (إنجليزي)",
+        "disabled": false
+      },
+      {
+        "text": "رقم الهوية الوطنية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة رقم الهوية الوطنية",
+        "disabled": false
+      },
+      {
+        "text": "المسمى الوظيفي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة المسمى الوظيفي",
+        "disabled": false
+      },
+      {
+        "text": "المدن",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة المدن",
+        "disabled": false
+      },
+      {
+        "text": "رقم الجوال",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة رقم الجوال",
+        "disabled": false
+      },
+      {
+        "text": "الجنسية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة الجنسية",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة المنصة",
+        "disabled": false
+      },
+      {
+        "text": "السجل التجاري",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة السجل التجاري",
+        "disabled": false
+      },
+      {
+        "text": "قيمة عقد قوى",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة قيمة عقد قوى",
+        "disabled": false
+      },
+      {
+        "text": "الكفالة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة الكفالة",
+        "disabled": false
+      },
+      {
+        "text": "حالة الموظف",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة حالة الموظف",
+        "disabled": false
+      },
+      {
+        "text": "تاريخ الانضمام",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة تاريخ الانضمام",
+        "disabled": false
+      },
+      {
+        "text": "تاريخ الميلاد",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة تاريخ الميلاد",
+        "disabled": false
+      },
+      {
+        "text": "انتهاء فترة التجربة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة انتهاء فترة التجربة",
+        "disabled": false
+      },
+      {
+        "text": "الإقامة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة الإقامة",
+        "disabled": false
+      },
+      {
+        "text": "انتهاء التأمين الصحي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة انتهاء التأمين الصحي",
+        "disabled": false
+      },
+      {
+        "text": "الرخصة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة الرخصة",
+        "disabled": false
+      },
+      {
+        "text": "انتهاء الرخصة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة انتهاء الرخصة",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة رقم الحساب البنكي",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة البريد الإلكتروني",
+        "disabled": false
+      },
+      {
+        "text": "KTKhaled Hassan Rider – long name for responsive testing",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Rider 1",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الرياض",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مصر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تطبيق التوصيل الرئيسي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إجراءات الموظف Khaled Hassan Rider – long name for responsive testing",
+        "disabled": false
+      },
+      {
+        "text": "أاأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Rider 0",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الرياض",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مصر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تطبيق التوصيل الرئيسي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إجراءات الموظف أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "disabled": false
+      },
+      {
+        "text": "معمحمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Rider 2",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الرياض",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مصر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تطبيق التوصيل الرئيسي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إجراءات الموظف محمد علي",
+        "disabled": false
+      },
+      {
+        "text": "50",
+        "label": "عدد الصفوف في الصفحة",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-employees.png"
+  },
+  {
+    "id": "attendance",
+    "title": "الحضور والانصراف",
+    "path": "/attendance",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/attendance",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "الحضور والانصراف"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالحضور والانصراف\nالحضور والانصراف\n\nسجل الحضور الشهري لكل مندوب — انقر على أي يوم لتعديله.\n\nفترة: أكتوبر 2026\nملفات\nطلبات الحضور والانصراف\n0\n\nلا توجد بيانات لهذا الشهر\n\nلم يُسجَّل أي مندوب لهذا الشهر بعد.",
+    "buttons": [
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "طلبات الحضور والانصراف0",
+        "label": "طلبات الحضور والانصراف، 0 بانتظار الاعتماد",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-attendance.png"
+  },
+  {
+    "id": "leaves",
+    "title": "الإجازات",
+    "path": "/leaves",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div > div.inline-flex.items-center > button.relative.inline-flex",
+        "text": "الأرصدة",
+        "detail": "71×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div > div.inline-flex.items-center > button.relative.inline-flex",
+        "text": "الطلبات",
+        "detail": "72×32px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 25
+    },
+    "url": "/leaves",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "الإجازات"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "table-scroll-region data-table-wrapper",
+        "client": 347,
+        "scroll": 1732,
+        "tabindex": "0",
+        "role": "region",
+        "label": "أرصدة إجازات المناديب"
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالإجازات\nالإجازات\n\n21 يوماً سنوياً، وتصبح 30 بعد 5 سنوات — المادة 109\n\nطلب إجازة\nالأرصدة الافتتاحية\nملفات\n\nإجمالي الرصيد المستقر\n\n39\n\nبعد كل الحركات المقيَّدة\n\nمحجوز بطلبات معلّقة\n\n6\n\nلم تُعتمد بعد\n\nالمتاح للطلب\n\n33\n\nالمستقر ناقص المحجوز\n\nالأرصدة\nالطلبات\nالمندوب\tمدة الخدمة (نظام العمل)\tحالة الاستحقاق\tتذكرة السفر\tافتتاحي\tمستحق\tمرحّل\tمستخدم\tمحجوز\tالمتاح للطلب\tإجراءات\n\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\nمنضم: 2024-01-01\n\t\nسنتان و 9 أشهر\nالمادة 109: 21 يوم/سنة\n\t\nمستحق نظاماً (21 يوم/سنة)\n\t\nمستحق لتذكرة سفر\n\t10\t5\t0\t2\t2\t11 يوم\t\nالحركات\nتصفية\n\n\nKhaled Hassan Rider – long name for responsive testing\nمنضم: 2024-01-01\n\t\nسنتان و 9 أشهر\nالمادة 109: 21 يوم/سنة\n\t\nمستحق نظاماً (21 يوم/سنة)\n\t\nمستحق لتذكرة سفر\n\t10\t5\t0\t2\t2\t11 يوم\t\nالحركات\nتصفية\n\n\nمحمد علي\nمنضم: 2024-01-01\n\t\nسنتان و 9 أشهر\nالمادة 109: 21 يوم/سنة\n\t\nمستحق نظاماً (21 يوم/سنة)\n\t\nمستحق لتذكرة سفر\n\t10\t5\t0\t2\t2\t11 يوم\t\nالحركات\nتصفية",
+    "buttons": [
+      {
+        "text": "طلب إجازة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الأرصدة الافتتاحية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "الأرصدة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الطلبات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الحركات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تصفية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الحركات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تصفية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الحركات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تصفية",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-leaves.png"
+  },
+  {
+    "id": "alerts",
+    "title": "التنبيهات",
+    "path": "/alerts",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/alerts",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " التنبيهات التلقائية"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالتنبيهات\nالتنبيهات التلقائية\n\n15 تنبيه نشط — 15 متأخر\n\nمن\nإلى\nالبيانات\nالتنبيهات النشطة\n\n15\n\nكل الاستحقاقات المفتوحة\n\nمتأخرة\n\n15\n\nتجاوزت تاريخ الاستحقاق\n\nخلال 7 أيام\n\n0\n\nتشمل المستحق اليوم\n\nغير مسندة\n\n15\n\nتحتاج تحديد مسؤول\n\nتكلفة الإقامات المنتهية\n\n21,600.00 ر.س\n\nحسب السجل · 0 بدون تكلفة\n\nكل الأنواع\n \nكل الأنواع\nتكلفة الإقامات المنتهية\nإقامات بتكلفة غير محددة\nإقامة\nتأمين صحي\nرخصة قيادة\nفترة التجربة\nتأمين\nتفويض\nإيجار مركبة\nحساب منصة\nموظف مسجل هروب\nكل الأولويات\n \nكل الأولويات\nعاجل\nتحذير\nمعلومات\nكل حالات المتابعة\n \nكل حالات المتابعة\nمفتوح\nقيد التنفيذ\nمؤجل\nكل الاستحقاقات\n \nكل الاستحقاقات\nمتأخرة\nخلال 7 أيام\nغير مسندة\nكل السجلات التجارية\n \nكل السجلات التجارية\nمؤسسة وصلة لخدمات النقل والتوصيل\n15 من 15 تنبيه نشط\nتأمين\nعاجل\nمفتوح\nمركبة أ ب ج 1234\nتاريخ الاستحقاق\n2026-10-10\nالحالة الزمنية\nمنتهي منذ 18 يوماً\nالمسؤول\nغير مسند\nإدارة\nتأجيل\nحسم\nتأمين\nعاجل\nمفتوح\nمركبة أ ب ج 1235\nتاريخ الاستحقاق\n2026-10-10\nالحالة الزمنية\nمنتهي منذ 18 يوماً\nالمسؤول\nغير مسند\nإدارة\nتأجيل\nحسم\nتأمين\nعاجل\nمفتوح\nمركبة أ ب ج 1236\nتاريخ الاستحقاق\n2026-10-10\nالحالة الزمنية\nمنتهي منذ 18 يوماً\nالمسؤول\nغير مسند\nإدارة\nتأجيل\nحسم\nإقامة\nعاجل\nمفتوح\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\nتاريخ الاستحقاق\n2026-10-12\nالحالة الزمنية\nمنتهي منذ 16 يوماً\nالسجل التجاري\nمؤسسة وصلة لخدمات النقل والتوصيل\nمدة التجديد المطلوبة\n3 شهر\nالتكلفة المتوقعة\n7,200.00 ر.س\nالمسؤول\nغير مسند\nإدارة\nتأجيل\nحسم\nإقامة\nعاجل\nمفتوح\nمحمد علي\nتاريخ الاستحقاق\n2026-10-12\nالحالة الزمنية\nمنتهي منذ 16 يوماً\nالسجل التجاري\nمؤسسة وصلة لخدمات النقل والتوصيل\nمدة التجديد المطلوبة\n3 شهر\nالتكلفة المتوقعة\n7,200.00 ر.س\nالمسؤول\nغير مسند\nإدارة\nتأجيل\nحسم\nإقامة\nعاجل\nمفتوح\nKhaled Hassan Rider – long name for responsive testing\nتاريخ الاستحقاق\n2026-10-12\nالحالة الزمنية\nمنتهي منذ 16 يوماً\nالسجل التجاري\nمؤسسة وصلة لخدمات النقل والتوصيل\nمدة التجديد المطلوبة\n3 شهر\nالتكلفة المتوقعة\n7,200.00 ر.س\nالمسؤول\nغير مسند\nإدارة\nتأجيل\nحسم\nتأمين صحي\nعاجل\nمفتوح\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\nتاريخ الاستحقاق\n2026-10-15\nالحالة الزمنية\nمنتهي منذ 13 يوماً\nالسجل التجاري\nمؤسسة وصلة لخدمات النقل والتوصيل\nالمسؤول\nغير مسند\nإدارة\nتأجيل\nحسم\nتأمين صحي\nعاجل\nمفتوح\nمحمد علي\nتاريخ الاستحقاق\n2026-10-15\nالحالة الزمنية\nمنتهي منذ 13 يوماً\nالسجل التجاري\nمؤسسة وصلة لخدمات النقل والتوصيل\nالمسؤول\nغير مسند\nإدارة\nتأجيل\nحسم\nتأمين صحي\nعاجل\nمفتوح\nKhaled Hassan Rider – long name for responsive testing\nتاريخ الاستحقاق\n2026-10-15\nالحالة الزمنية\nمنتهي منذ 13 يوماً\nالسجل التجاري\nمؤسسة وصلة لخدمات النقل والتوصيل\nالمسؤول\nغير مسند\nإدارة\nتأجيل\nحسم\nرخصة قيادة\nعاجل\nمفتوح\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\nتاريخ الاستحقاق\n2026-10-18\nالحالة الزمنية\nمنتهي منذ 10 أيام\nالسجل التجاري\nمؤسسة وصلة لخدمات النقل والتوصيل\nالمسؤول\nغير مسند\nإدارة\nتأجيل\nحسم\nرخصة قيادة\nعاجل\nمفتوح\nمحمد علي\nتاريخ الاستحقاق\n2026-10-18\nالحالة الزمنية\nمنتهي منذ 10 أيام\nالسجل التج",
+    "buttons": [
+      {
+        "text": "",
+        "label": "فتح منتقي الفترة الزمنية",
+        "disabled": false
+      },
+      {
+        "text": "البيانات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "التنبيهات النشطة15كل الاستحقاقات المفتوحة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "متأخرة15تجاوزت تاريخ الاستحقاق",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "خلال 7 أيام0تشمل المستحق اليوم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "غير مسندة15تحتاج تحديد مسؤول",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تكلفة الإقامات المنتهية21,600.00 ر.سحسب السجل · 0 بدون تكلفة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "كل الأنواع",
+        "label": "نوع التنبيه",
+        "disabled": false
+      },
+      {
+        "text": "كل الأولويات",
+        "label": "الأولوية",
+        "disabled": false
+      },
+      {
+        "text": "كل حالات المتابعة",
+        "label": "حالة المتابعة",
+        "disabled": false
+      },
+      {
+        "text": "كل الاستحقاقات",
+        "label": "حالة الاستحقاق",
+        "disabled": false
+      },
+      {
+        "text": "كل السجلات التجارية",
+        "label": "السجل التجاري",
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إدارة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تأجيل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حسم",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-alerts.png"
+  },
+  {
+    "id": "apps",
+    "title": "التطبيقات",
+    "path": "/apps",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/apps",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "أرشيف المنصات والتطبيقات"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالتطبيقات\nأرشيف المنصات والتطبيقات\n\nإدارة تفعيل المنصات ومتابعة أدائها التاريخي\n\nإضافة منصة\nمنصات شهر أكتوبر 2026\nت\nتطبيق التوصيل الرئيسي\nطلبات\n \nطلبات\nدوام\nمختلط\nالمناديب العاملون\n3\nإجمالي الطلبات\n117\n\nإضافة منصة جديدة",
+    "buttons": [
+      {
+        "text": "إضافة منصة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "تطبيق التوصيل الرئيسي",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "طلبات",
+        "label": " طلبات",
+        "disabled": false
+      },
+      {
+        "text": "إضافة منصة جديدة",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-apps.png"
+  },
+  {
+    "id": "apps_settings",
+    "title": "إعدادات المنصات",
+    "path": "/apps/settings",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/apps/settings",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nإعدادات المنصات\nإعدادات المنصات\n\nحدد نوع العمل لكل منصة (طلبات، دوام، أو مختلط)\n\nت\nتطبيق التوصيل الرئيسي\n\nطلبات",
+    "buttons": [
+      {
+        "text": "تتطبيق التوصيل الرئيسيطلبات",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-apps_settings.png"
+  },
+  {
+    "id": "orders",
+    "title": "الطلبات",
+    "path": "/orders",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.76:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(241,245,252))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.76:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(241,245,251))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.76:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(242,245,252))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.56:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(219,226,244))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.86:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(255,255,255))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.85:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(254,254,254))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.84:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(253,253,254))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.text-center.p-0 > button.whitespace-nowrap.select-none > span",
+        "text": "·",
+        "detail": "2.66:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(232,235,247))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-t-2.border-border > td.text-center.font-bold > span",
+        "text": "—",
+        "detail": "2.83:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(251,251,253))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-t-2.border-border > td.text-center.font-bold > span",
+        "text": "—",
+        "detail": "2.66:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(232,235,247))"
+      }
+    ],
+    "counts": {
+      "touch-target": 23,
+      "contrast": 112
+    },
+    "url": "/orders",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " الطلبات اليومية"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "bg-card shadow-card overflow-x-auto w-full rounded-2xl",
+        "client": 351,
+        "scroll": 2150,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالطلبات اليومية\nالطلبات اليومية\nالطلبات اليومية\n \nالطلبات اليومية\nالدوام\nتقرير منصة\nملخص الشهر\nالمحفظة\nملفات\nإرسال الطلبات\nحفظ\nإجمالي الطلبات: 117 طلب\nشهري: 39 /يوم\nمناديب: 3 من 3\nالمنصات:\nالكل (117)\nتطبيق التوصيل الرئيسي\n(117)\n\nانقر على خلية اليوم لإدخال الطلبات — منصات الدوام تُسجل من تبويب الدوام\n\nم\tالمندوب / المنصة\t1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12\t13\t14\t15\t16\t17\t18\t19\t20\t21\t22\t23\t24\t25\t26\t27\t28\t29\t30\t31\tالمجموع\n1\t\nأحمد محمد\nتطبي\n\t\n11\n\t\n12\n\t\n13\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t36\n2\t\nKhaled Hassan\nتطبي\n\t\n12\n\t\n13\n\t\n14\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t39\n3\t\nمحمد علي\nتطبي\n\t\n13\n\t\n14\n\t\n15\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t\n·\n\t42\n—\tالإجمالي\t36\t39\t42\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t—\t117",
+    "buttons": [
+      {
+        "text": "الطلبات اليومية",
+        "label": "قسم الطلبات",
+        "disabled": false
+      },
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "إرسال الطلبات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حفظ",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الكل (117)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تطبيق التوصيل الرئيسي(117)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمدتطبي",
+        "label": "عرض منصات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "disabled": false
+      },
+      {
+        "text": "11",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 1: 11",
+        "disabled": false
+      },
+      {
+        "text": "12",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 2: 12",
+        "disabled": false
+      },
+      {
+        "text": "13",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 3: 13",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 4: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 5: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 6: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 7: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 8: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 9: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 10: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 11: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 12: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 13: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 14: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 15: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 16: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 17: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 18: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 19: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 20: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 21: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 22: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 23: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 24: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 25: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 26: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 27: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 28: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 29: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 30: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات يوم 31: 0",
+        "disabled": false
+      },
+      {
+        "text": "Khaled Hassanتطبي",
+        "label": "عرض منصات Khaled Hassan Rider – long name for responsive testing",
+        "disabled": false
+      },
+      {
+        "text": "12",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 1: 12",
+        "disabled": false
+      },
+      {
+        "text": "13",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 2: 13",
+        "disabled": false
+      },
+      {
+        "text": "14",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 3: 14",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 4: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 5: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 6: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 7: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 8: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 9: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 10: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 11: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 12: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 13: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 14: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 15: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 16: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 17: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 18: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 19: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 20: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 21: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 22: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 23: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 24: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 25: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 26: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 27: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 28: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 29: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 30: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات Khaled Hassan Rider – long name for responsive testing يوم 31: 0",
+        "disabled": false
+      },
+      {
+        "text": "محمد عليتطبي",
+        "label": "عرض منصات محمد علي",
+        "disabled": false
+      },
+      {
+        "text": "13",
+        "label": "طلبات محمد علي يوم 1: 13",
+        "disabled": false
+      },
+      {
+        "text": "14",
+        "label": "طلبات محمد علي يوم 2: 14",
+        "disabled": false
+      },
+      {
+        "text": "15",
+        "label": "طلبات محمد علي يوم 3: 15",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 4: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 5: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 6: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 7: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 8: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 9: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 10: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 11: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 12: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 13: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 14: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 15: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 16: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 17: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 18: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 19: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 20: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 21: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 22: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 23: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 24: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 25: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 26: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 27: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 28: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 29: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 30: 0",
+        "disabled": false
+      },
+      {
+        "text": "·",
+        "label": "طلبات محمد علي يوم 31: 0",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-orders.png"
+  },
+  {
+    "id": "wallet",
+    "title": "المحفظة والعهد",
+    "path": "/orders?tab=wallet",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/orders?tab=wallet",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " الطلبات اليومية"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "table-scroll-region data-table-wrapper bg-card shadow-sm border-border",
+        "client": 349,
+        "scroll": 868,
+        "tabindex": "0",
+        "role": "region",
+        "label": "المحفظة"
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالطلبات اليومية\nالطلبات اليومية\nالمحفظة\n \nالطلبات اليومية\nالدوام\nتقرير منصة\nملخص الشهر\nالمحفظة\nالمندوب\tالرصيد بالعهدة (كاش)\tإجراءات\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\t1,000 ريال\t\nتسجيل كاش\nشحن المحفظة\n\nKhaled Hassan Rider – long name for responsive testing\t1,000 ريال\t\nتسجيل كاش\nشحن المحفظة\n\nمحمد علي\t1,000 ريال\t\nتسجيل كاش\nشحن المحفظة",
+    "buttons": [
+      {
+        "text": "المحفظة",
+        "label": "قسم الطلبات",
+        "disabled": false
+      },
+      {
+        "text": "تسجيل كاش",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "شحن المحفظة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "سجل الحركات",
+        "disabled": false
+      },
+      {
+        "text": "تسجيل كاش",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "شحن المحفظة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "سجل الحركات",
+        "disabled": false
+      },
+      {
+        "text": "تسجيل كاش",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "شحن المحفظة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "سجل الحركات",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-wallet.png"
+  },
+  {
+    "id": "fuel",
+    "title": "استهلاك المناديب",
+    "path": "/fuel",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.ta-td.font-semibold > a",
+        "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "detail": "342×28px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.ta-td.font-semibold > a",
+        "text": "محمد علي",
+        "detail": "56×28px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.ta-td.font-semibold > a",
+        "text": "Khaled Hassan Rider – long name for responsive testing",
+        "detail": "353×28px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.ta-td.text-center > span",
+        "text": "·",
+        "detail": "2.86:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(255,255,255))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.ta-td.text-center > span",
+        "text": "·",
+        "detail": "2.83:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(252,252,253))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.ta-td.text-center > span",
+        "text": "·",
+        "detail": "2.85:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(254,254,254))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.ta-td.text-center > span",
+        "text": "·",
+        "detail": "2.83:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(251,251,252))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-t-2.text-primary > td.ta-td.text-center > span",
+        "text": "·",
+        "detail": "2.47:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(211,217,240))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-t-2.text-primary > td.ta-td.text-center > span",
+        "text": "·",
+        "detail": "2.29:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(192,201,233))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-t-2.text-primary > td.ta-td.text-center > span.font-bold.text-info",
+        "text": "39",
+        "detail": "4.45:1 < 4.5:1 (rgb(12, 91, 136) على rgb(192,201,233))"
+      }
+    ],
+    "counts": {
+      "touch-target": 26,
+      "contrast": 354
+    },
+    "url": "/fuel",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "استهلاك المناديب"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "overflow-x-auto relative scrollbar-thin pb-4",
+        "client": 349,
+        "scroll": 6424,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nاستهلاك المناديب\nاستهلاك المناديب\n\nملخص شامل للكيلومترات وتكلفة الوقود للمناديب\n\nفترة: أكتوبر 2026\nملفات\nالملخص\nالبنزين\nالكيلومترات\n\nإجمالي الكيلومترات\n\n453\n\nكم هذا الشهر\n\nإجمالي تكلفة البنزين\n\n78.00 ر.س\n\nهذا الشهر\n\nمتوسط تكلفة الكيلومتر\n\n0.17 ر.س\n\nر.س / كم\n\nإجمالي الطلبات\n\n117\n\nمن الطلبات اليومية\n\nالمندوب\tاليوم 1\tاليوم 2\tاليوم 3\tاليوم 4\tاليوم 5\tاليوم 6\tاليوم 7\tاليوم 8\tاليوم 9\tاليوم 10\tاليوم 11\tاليوم 12\tاليوم 13\tاليوم 14\tاليوم 15\tاليوم 16\tاليوم 17\tاليوم 18\tاليوم 19\tاليوم 20\tاليوم 21\tاليوم 22\tاليوم 23\tاليوم 24\tاليوم 25\tاليوم 26\tاليوم 27\tاليوم 28\tاليوم 29\tاليوم 30\tاليوم 31\tالإجمالي\nالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tالبنزين\tالطلبات اليومية\tكم\tمعدل الاستهلاك\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\t·\t11\t·\t·\t12\t·\t·\t13\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t25\t·\t150\t·\t·\t·\t·\t·\t·\t·\t·\t·\t25\t36\t150\t0.69 ر.س\nمحمد علي\t·\t13\t·\t·\t14\t·\t·\t15\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t27\t·\t152\t·\t·\t·\t·\t·\t·\t·\t·\t·\t27\t42\t152\t0.64 ر.س\nKhaled Hassan Rider – long name for responsive testing\t·\t12\t·\t·\t13\t·\t·\t14\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t26\t·\t151\t·\t·\t·\t·\t·\t·\t·\t·\t·\t26\t39\t151\t0.67 ر.س\nالإجمالي الكلي\t·\t36\t·\t·\t39\t·\t·\t42\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t·\t78\t·\t453\t·\t·\t·\t·\t·\t·\t·\t·\t·\t78\t117\t453\t0.67 ر.س",
+    "buttons": [
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "الملخص",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "البنزين",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الكيلومترات",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-fuel.png"
+  },
+  {
+    "id": "violation_resolver",
+    "title": "المخالفات",
+    "path": "/violation-resolver",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-4 > div.flex.flex-wrap > button.inline-flex.items-center",
+        "text": "استعلام المخالفات",
+        "detail": "140×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-4 > div.flex.flex-wrap > button.inline-flex.items-center",
+        "text": "مراجعة وإسناد",
+        "detail": "118×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-4 > div.flex.flex-wrap > button.inline-flex.items-center",
+        "text": "المخالفات المرحلة",
+        "detail": "139×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-4 > div.flex.flex-wrap > button.inline-flex.items-center",
+        "text": "مخالفات التأجير",
+        "detail": "126×40px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 27
+    },
+    "url": "/violation-resolver",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "استعلام المخالفات"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nاستعلام المخالفات\nاستعلام المخالفات\nاستعلام المخالفات\nمراجعة وإسناد\nالمخالفات المرحلة\nمخالفات التأجير\nالبحث والاستعلام\nرقم لوحة المركبة *\nتاريخ المخالفة *\nبدون وقت\nمكان المخالفة\nالمبلغ (ر.س)\nتفاصيل المخالفة\nبحث عن المخالفات",
+    "buttons": [
+      {
+        "text": "استعلام المخالفات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مراجعة وإسناد",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "المخالفات المرحلة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مخالفات التأجير",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "بدون وقت",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "بحث عن المخالفات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إعادة ضبط",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-violation_resolver.png"
+  },
+  {
+    "id": "employee_tiers",
+    "title": "الاتصالات",
+    "path": "/employee-tiers",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/employee-tiers",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " الاتصالات"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "table-scroll-region min-h-0 w-full flex-1",
+        "client": 347,
+        "scroll": 1862,
+        "tabindex": "0",
+        "role": "region",
+        "label": "جدول الاتصالات"
+      }
+    ],
+    "overflow": [],
+    "text": "الاتصالات\n\nشرائح الاتصال وباقاتها وحالة تسليمها للمناديب\n\nالملفات\nإضافة شريحة\nإجمالي الشرائح\n1\nمسلّمة\n1\nغير مسلّمة\n0\nبدون مندوب أو غير مستخدمة\n0\nتجديد قريب (≤30 يوماً)\n0\nالكل\nمسلّمة\nغير مسلّمة\n1 من 1 سجل\nم\tرقم الشريحة\n\tالمندوب\n\tنوع الباقة\n\tالحالة\n\tالمنصات\tالملاحظات\tالإجراءات\n1\t0500000000\tأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\tمكالمات وبيانات\tمسلّمة\t\nتطبيق التوصيل الرئيسي\n\t\t",
+    "buttons": [
+      {
+        "text": "الملفات",
+        "label": "إجراءات ملفات الاتصالات",
+        "disabled": false
+      },
+      {
+        "text": "إضافة شريحة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الكل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مسلّمة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "غير مسلّمة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "رقم الشريحة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "المندوب",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "نوع الباقة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الحالة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إجراءات الاتصال 0500000000",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-employee_tiers.png"
+  },
+  {
+    "id": "salaries",
+    "title": "الرواتب",
+    "path": "/salaries",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.flex.items-center > div.flex.items-center > a.inline-flex.h-8",
+        "text": "الطلبات اليومية",
+        "detail": "126×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.flex.items-center > div.flex.items-center > a.inline-flex.h-8",
+        "text": "الدوام",
+        "detail": "75×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.ta-td.border > span.inline-flex.h-7 > span",
+        "text": "0",
+        "detail": "1.90:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.4) على rgb(242,249,252))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.px-2.text-xs > span.inline-flex.h-7 > span",
+        "text": "0",
+        "detail": "1.89:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.4) على rgb(242,249,245))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-b.border-border > td.px-2.text-xs > span",
+        "text": "—",
+        "detail": "1.59:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.3) على rgb(253,242,242))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.px-2.text-xs > span.inline-flex.h-7 > span",
+        "text": "0",
+        "detail": "1.92:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.4) على rgb(255,255,255))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.border-b.border-border > td.ta-td.border > span",
+        "text": "—",
+        "detail": "1.59:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.3) على rgb(242,249,252))"
+      }
+    ],
+    "counts": {
+      "touch-target": 25,
+      "contrast": 16
+    },
+    "url": "/salaries",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " الرواتب الشهرية"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "relative flex items-center justify-between gap-3 bg-card p-3 rounded-lg border border-border/50 shadow-card overflow-x-auto",
+        "client": 349,
+        "scroll": 896,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      },
+      {
+        "tag": "DIV",
+        "className": "salary-table-scroll-container overflow-auto custom-scrollbar",
+        "client": 349,
+        "scroll": 2372,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالرواتب الشهرية\nالرواتب الشهرية\nالمحرك متصل\nالطلبات اليومية\nالدوام\n\nإجمالي الرواتب\n\n300\n\nريال سعودي\n\nتطبيق التوصيل الرئيسي\n\n600\n\nريال سعودي\n\nالرواتب الإدارية\n\n0\n\nريال سعودي\n\nكل الحالات\n \nكل الحالات\nمسودة\nمعتمد\nمدفوع\nالأعمدة\nاعتماد الكل (3)\nملفات\n80%\n#\tبيانات المندوب\tبيانات المندوب الشهرية\tالمنصات: النشاط والراتب\tإجمالي الطلبات + الراتب الأساسي\tالإضافات\tالمستقطعات\tالمستحق\tمعلومات الصرف\tطريقة الصرف\tالإجراءات\n\tالاسم \tالمسمى الوظيفي \tرقم الهوية \tدخل \tأيام العمل \tالبنزين \tالكيلومترات \t\nتطبيق التوصيل الرئيسي\nنشاط / راتب \n\tإجمالي الطلبات \tالراتب الأساسي \tحوافز \tإجازة مرضية \tالإجمالي مع الراتب \tسلف \tمخالفات \tإجمالي المستقطعات \tالمستحق \tالمحوّل \tالمتبقي \tطريقة الصرف \tالإجراءات\n1\t\nأحمد محمد عبدالرحمن\n\tمندوب\t2000000000\t\n0\n\t1\t25\t150\t\n40\n200.00 ر.س\n\t\n40\nنشاط\n\t200\t\n0\n\t\n0\n\t200\t100\t—\t100\t100\t\n0\n\t100\t\nبنك\n \nكاش\nبنك\n\t\nاعتماد\nكشف\n\n2\t\nKhaled Hassan Rider\n\tمندوب\t2000000001\t\n0\n\t1\t26\t151\t\n40\n200.00 ر.س\n\t\n40\nنشاط\n\t200\t\n0\n\t\n0\n\t200\t100\t—\t100\t100\t\n0\n\t100\t\nبنك\n \nكاش\nبنك\n\t\nاعتماد\nكشف\n\n3\t\nمحمد علي\n\tمندوب\t2000000002\t\n0\n\t—\t27\t152\t\n40\n200.00 ر.س\n\t\n40\nنشاط\n\t200\t\n0\n\t\n0\n\t200\t100\t—\t100\t100\t\n0\n\t100\t\nبنك\n \nكاش\nبنك\n\t\nاعتماد\nكشف\n\n—\tالإجمالي\t\t\t0\t1\t78\t453\t\n120 طلب\n600.00 ر.س\n\t\n120 طلب\n\t600\t0\t0\t600\t300\t0\t300\t300\t0\t300\t\t",
+    "buttons": [
+      {
+        "text": "كل الحالات",
+        "label": "تصفية حالة الراتب",
+        "disabled": false
+      },
+      {
+        "text": "الأعمدة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "اعتماد الكل (3)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "تصغير العرض",
+        "disabled": false
+      },
+      {
+        "text": "80%",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "تكبير العرض",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "عرض الجدول",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "عرض البطاقات",
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمد عبدالرحمن",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "40نشاط",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "بنك",
+        "label": "طريقة الصرف: بنك. الإقامة منتهية منذ أقل من شهرين — البنك متاح",
+        "disabled": false
+      },
+      {
+        "text": "اعتماد",
+        "label": null,
+        "disabled": true
+      },
+      {
+        "text": "كشف",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Khaled Hassan Rider",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "40نشاط",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "بنك",
+        "label": "طريقة الصرف: بنك. الإقامة منتهية منذ أقل من شهرين — البنك متاح",
+        "disabled": false
+      },
+      {
+        "text": "اعتماد",
+        "label": null,
+        "disabled": true
+      },
+      {
+        "text": "كشف",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محمد علي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "40نشاط",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "بنك",
+        "label": "طريقة الصرف: بنك. الإقامة منتهية منذ أقل من شهرين — البنك متاح",
+        "disabled": false
+      },
+      {
+        "text": "اعتماد",
+        "label": null,
+        "disabled": true
+      },
+      {
+        "text": "كشف",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-salaries.png"
+  },
+  {
+    "id": "salary_schemes",
+    "title": "مخططات الرواتب",
+    "path": "/settings?tab=schemes",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.flex.flex-wrap > div.flex.items-center > button.inline-flex.items-center",
+        "text": "النشطة (1)",
+        "detail": "97×38px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.flex.flex-wrap > div.flex.items-center > button.inline-flex.items-center",
+        "text": "الأرشيف (0)",
+        "detail": "126×38px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 25
+    },
+    "url": "/settings?tab=schemes",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "إعدادات النظام المتقدمة"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الإعدادات\n/\nمخططات الرواتب\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nمخططات الرواتب\n \nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nمخططات الرواتب\n\nإدارة الشرائح وربطها بالمنصات\n\nالنشطة (1)\nالأرشيف (0)\nإضافة سكيمة\nمخطط الراتب الأساسي للتوصيل\nبالطلبات\nنشطة\nأرشفة\n\nالمنصات المرتبطة:\n\nربط منصة\nتطبيق التوصيل الرئيسي\n\nالشرائح:\n\nمن 0 إلى ∞\nالطلبات × 5 ر.س\nTarget Bonus: عند 400 طلب → +500 ر.س\n\nتثبيت شرائح الراتب للشهور (للرواتب حسب الطلبات)\n\nسنة الصنع\n2026\n \n2025\n2026\n2027\n2028\n2029\n2030\nيناير\nفبراير\nمارس\nأبريل\nمايو\nيونيو\nيوليو\nأغسطس\nسبتمبر\nأكتوبر\nنوفمبر\nديسمبر\nتثبيت المحدد",
+    "buttons": [
+      {
+        "text": "مخططات الرواتب",
+        "label": "اختر قسم الإعدادات",
+        "disabled": false
+      },
+      {
+        "text": "النشطة (1)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الأرشيف (0)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إضافة سكيمة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "تعديل",
+        "disabled": false
+      },
+      {
+        "text": "أرشفة",
+        "label": "أرشفة مخطط الراتب الأساسي للتوصيل",
+        "disabled": false
+      },
+      {
+        "text": "ربط منصة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إزالة التطبيق",
+        "disabled": false
+      },
+      {
+        "text": "2026",
+        "label": "سنة الصنع",
+        "disabled": false
+      },
+      {
+        "text": "يناير",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "فبراير",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مارس",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أبريل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مايو",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "يونيو",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "يوليو",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أغسطس",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "سبتمبر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أكتوبر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "نوفمبر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ديسمبر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تثبيت المحدد",
+        "label": null,
+        "disabled": true
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-salary_schemes.png"
+  },
+  {
+    "id": "advances",
+    "title": "السلف",
+    "path": "/advances",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/advances",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " السلف"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "table-scroll-region",
+        "client": 349,
+        "scroll": 930,
+        "tabindex": "0",
+        "role": "region",
+        "label": "جدول السلف"
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالسلف\nالسلف\nملفات\nإضافة مندوب\n\nعدد المندوبين\n\n1\n\nإجمالي المديونية\n\n500.00 ر.س\n\nإجمالي المسدّد\n\n0.00 ر.س\n\nإجمالي المتبقي\n\n0.00 ر.س\n\nالكل\nنشط\nعليه متبقي\nمنتهي\n#\tاسم المندوب\n\tرقم الإقامة\n\tالمديونية\n\tالمسدّد\n\tالمتبقي\n\tإجراءات\n\nفلتر تاريخ الصرف (آخر صرف للمندوب):\nاختر فترة زمنية\n\n1\t\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\n\t2000000000\t500.00 ر.س\t0.00 ر.س\t0.00 ر.س\t\n\nالإجمالي (1 مندوب)\t—\t500.00 ر.س\t0.00 ر.س\t0.00 ر.س\t",
+    "buttons": [
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "إضافة مندوب",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الكل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "نشط",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "عليه متبقي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "منتهي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "اسم المندوب",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "رقم الإقامة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "المديونية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "المسدّد",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "المتبقي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "اختر فترة زمنية",
+        "label": "فتح منتقي الفترة الزمنية",
+        "disabled": false
+      },
+      {
+        "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "label": "عرض سلف أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "عرض وتعديل سلف أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "حذف جميع سلف أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-advances.png"
+  },
+  {
+    "id": "finance",
+    "title": "المصاريف والإيرادات",
+    "path": "/finance",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.w-full.overflow-x-auto > div.items-center.justify-center > button.relative.inline-flex",
+        "text": "التحليلات الشهرية",
+        "detail": "132×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.w-full.overflow-x-auto > div.items-center.justify-center > button.relative.inline-flex",
+        "text": "حركة الخزينة والعهد",
+        "detail": "138×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.w-full.overflow-x-auto > div.items-center.justify-center > button.relative.inline-flex",
+        "text": "ملخص البنود",
+        "detail": "103×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.w-full.overflow-x-auto > div.items-center.justify-center > button.relative.inline-flex",
+        "text": "إعدادات الحسابات",
+        "detail": "134×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "div.overflow-hidden.rounded-lg > div.px-4.py-3 > h3.flex.items-center",
+        "text": "المصاريف",
+        "detail": "4.44:1 < 4.5:1 (rgb(220, 40, 40) على rgb(253,244,244))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "div.overflow-hidden.rounded-lg > div.px-4.py-3 > span.text-xs.font-bold",
+        "text": "500.00 ر.س",
+        "detail": "4.44:1 < 4.5:1 (rgb(220, 40, 40) على rgb(253,244,244))"
+      }
+    ],
+    "counts": {
+      "touch-target": 27,
+      "contrast": 2
+    },
+    "url": "/finance",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "المصاريف والإيرادات"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "w-full overflow-x-auto pb-2 scrollbar-hide",
+        "client": 351,
+        "scroll": 526,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      },
+      {
+        "tag": "DIV",
+        "className": "w-full overflow-x-auto",
+        "client": 349,
+        "scroll": 438,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      },
+      {
+        "tag": "DIV",
+        "className": "w-full overflow-x-auto",
+        "client": 349,
+        "scroll": 423,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالمصاريف والإيرادات\nالمصاريف والإيرادات\n\nربح\n\nأكتوبر 2026\nمزامنة الرواتب\nترحيل المصاريف للشهر التالي\nالتحليلات الشهرية\nحركة الخزينة والعهد\nملخص البنود\nإعدادات الحسابات\n\nالإيرادات\n\n4,500.00 ر.س\n\n1 عملية\n\nالمصاريف\n\n500.00 ر.س\n\n1 عملية\n\nالرصيد الحالي\n\n+4,000.00 ر.س\n\nرابح\n\nالإيرادات\n4,500.00 ر.س\nالمبلغ (ر.س)\tالوصف\t\n4,500.00 ر.س\tإيراد تطبيق التوصيل الرئيسي\t\n\n\t\t\nالمصاريف\n500.00 ر.س\nالمبلغ (ر.س)\tالوصف\t\n500.00 ر.س\tصيانة دورية وقطع غيار\t\n\n\t\t\nتوصيات ذكية\n\nتحليل كل منصة: إيرادات مقابل رواتب\n\nتطبيق التوصيل الرئيسي\nربح 87%\n\nالإيرادات\n\n4,500.00 ر.س\n\nالرواتب\n\n600.00 ر.س\n\nالفرق\n\n+3,900.00 ر.س\n\n117 طلب • متوسط الإيراد/طلب: 38.46 ر.س • تكلفة الراتب/طلب: 5.13 ر.س\n\nنصيحة: كل المنصات رابحة — استمر وزد الطلبات\n\nأداء ممتاز! هامش ربح 89%\n\nاستمر على هذا الأداء",
+    "buttons": [
+      {
+        "text": "مزامنة الرواتب",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ترحيل المصاريف للشهر التالي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "التحليلات الشهرية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حركة الخزينة والعهد",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ملخص البنود",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إعدادات الحسابات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "4,500.00 ر.س",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إيراد تطبيق التوصيل الرئيسي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "حذف",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إضافة إيراد",
+        "disabled": true
+      },
+      {
+        "text": "500.00 ر.س",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "صيانة دورية وقطع غيار",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "حذف",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إضافة مصروف",
+        "disabled": true
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-finance.png"
+  },
+  {
+    "id": "motorcycles",
+    "title": "المركبات",
+    "path": "/motorcycles",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "td.ta-td.text-center > div.flex.items-center > label.group.peer",
+        "text": "",
+        "detail": "32×18px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "tr.h-12.border-b > td.ta-td > a.font-semibold.text-primary",
+        "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات",
+        "detail": "368×29px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "tr.h-12.border-b > td.ta-td > a.font-semibold.text-primary",
+        "text": "Khaled Hassan Rider – long name for responsive testing",
+        "detail": "380×29px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "tr.h-12.border-b > td.ta-td > a.font-semibold.text-primary",
+        "text": "محمد علي",
+        "detail": "60×29px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 29
+    },
+    "url": "/motorcycles",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "المركبات"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "relative overflow-x-auto bg-card",
+        "client": 349,
+        "scroll": 2144,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالمركبات\nالمركبات\n\nإدارة المخزون والحالة التشغيلية والوثائق المرتبطة بكل مركبة.\n\nملفات\nإضافة مركبة\nملخص مخزون المركبات\n\nإجمالي المركبات\n\n3\n\nنشطة\n\n3\n\nفي الصيانة\n\n0\n\nأعطال\n\n0\n\nإيجار\n\n0\n\nمنتهية\n\n0\n\nجميع الحالات\n \nجميع الحالات\nمتاح\nعاطل\nصيانة\nتشليح\nإيجار\nكل الأنواع\n \nكل الأنواع\nدباب\nسيارة\n3 من 3 مركبة\nرقم اللوحة\n\t\nحالة الشريحة\n\t\nالمندوب\n\t\nحالة الدباب\n\t\nالماركة والموديل\n\t\nسنة الصنع\n\t\nالرقم التسلسلي\n\t\nرقم الهيكل\n\t\nالتأمين\n\t\nالتسجيل (الاستمارة)\n\t\nالتفويض\n\t\nتكلفة الصيانة\n\t\nالإيجار\n\t\nالإجراءات\n\n\n\nأ ب ج 1234\n\nABC 1234\n\n\t\n\tأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\t\nمتاح\n \nمتاح\nعاطل\nصيانة\nتشليح\nإيجار\n\tهوندا / Wave\t2024\t—\t—\t2026-10-10\t2026-10-13\t2026-10-18\t90.00 ر.س\t—\t\n\n\n\nأ ب ج 1235\n\nABC 1235\n\n\t\n\tKhaled Hassan Rider – long name for responsive testing\t\nمتاح\n \nمتاح\nعاطل\nصيانة\nتشليح\nإيجار\n\tهوندا / Wave\t2024\t—\t—\t2026-10-10\t2026-10-13\t2026-10-18\t90.00 ر.س\t—\t\n\n\n\nأ ب ج 1236\n\nABC 1236\n\n\t\n\tمحمد علي\t\nمتاح\n \nمتاح\nعاطل\nصيانة\nتشليح\nإيجار\n\tهوندا / Wave\t2024\t—\t—\t2026-10-10\t2026-10-13\t2026-10-18\t90.00 ر.س\t—\t",
+    "buttons": [
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "إضافة مركبة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "جميع الحالات",
+        "label": "تصفية حسب حالة المركبة",
+        "disabled": false
+      },
+      {
+        "text": "كل الأنواع",
+        "label": "تصفية حسب نوع المركبة",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة رقم اللوحة",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة حالة الشريحة",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة المندوب",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة حالة الدباب",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة الماركة والموديل",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة سنة الصنع",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة الرقم التسلسلي",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة رقم الهيكل",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة التأمين",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة التسجيل (الاستمارة)",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة التفويض",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة تكلفة الصيانة",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "فلترة الإيجار",
+        "disabled": false
+      },
+      {
+        "text": "متاح",
+        "label": "تغيير حالة الدباب أ ب ج 1234",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إجراءات المركبة أ ب ج 1234",
+        "disabled": false
+      },
+      {
+        "text": "متاح",
+        "label": "تغيير حالة الدباب أ ب ج 1235",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إجراءات المركبة أ ب ج 1235",
+        "disabled": false
+      },
+      {
+        "text": "متاح",
+        "label": "تغيير حالة الدباب أ ب ج 1236",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إجراءات المركبة أ ب ج 1236",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-motorcycles.png",
+    "rechecked": true
+  },
+  {
+    "id": "vehicle_assignment",
+    "title": "توزيع المركبات",
+    "path": "/vehicle-assignment",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "td.ta-td.text-muted-foreground > div > div",
+        "text": "11:00",
+        "detail": "2.83:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(251,251,253))"
+      }
+    ],
+    "counts": {
+      "touch-target": 23,
+      "contrast": 3
+    },
+    "url": "/vehicle-assignment",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "سجل تسليم المركبات"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "overflow-x-auto",
+        "client": 349,
+        "scroll": 1113,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nسجل تسليم المركبات\nسجل تسليم المركبات\nتسجيل تسليم جديد\nتسجيل إيجار\nتعديل تاريخ الاستلام (3)\nملفات\n\nإجمالي السجلات\n\n3\n\nقيد الاستخدام\n\n3\n\nتم الإعادة\n\n0\n\nمركبات متاحة\n\n0\n\nيُسمح بالتسليم للمركبات المتاحة فقط — لا تظهر المركبات التي في الصيانة أو الإيجار أو المعطّلة أو المسلّمة لمندوب آخر. يجب تسجيل الإعادة أولاً لتصبح متاحة.\nالكل\nقيد الاستخدام\nتم الإعادة\n3 من 3 سجل\nالمركبة\tالمندوب\tتاريخ الاستلام\tتاريخ الإعادة\tمدة الاستخدام\tالحالة\tإجراءات\nأ ب ج 1234\tأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\t\n2026-01-01\n11:00\n\t\nجارٍ\n\t300 يوم\tقيد الاستخدام\t\nتسجيل إعادة\n\nأ ب ج 1235\tKhaled Hassan Rider – long name for responsive testing\t\n2026-01-01\n11:00\n\t\nجارٍ\n\t300 يوم\tقيد الاستخدام\t\nتسجيل إعادة\n\nأ ب ج 1236\tمحمد علي\t\n2026-01-01\n11:00\n\t\nجارٍ\n\t300 يوم\tقيد الاستخدام\t\nتسجيل إعادة\nسجل إيجارات المركبات\n\nلا توجد فترات إيجار مسجلة.",
+    "buttons": [
+      {
+        "text": "تسجيل تسليم جديد",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تسجيل إيجار",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تعديل تاريخ الاستلام (3)",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "الكل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "قيد الاستخدام",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تم الإعادة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تسجيل إعادة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "تعديل تاريخ استلام المركبة أ ب ج 1234",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "حذف سجل المركبة أ ب ج 1234",
+        "disabled": false
+      },
+      {
+        "text": "تسجيل إعادة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "تعديل تاريخ استلام المركبة أ ب ج 1235",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "حذف سجل المركبة أ ب ج 1235",
+        "disabled": false
+      },
+      {
+        "text": "تسجيل إعادة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "تعديل تاريخ استلام المركبة أ ب ج 1236",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "حذف سجل المركبة أ ب ج 1236",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-vehicle_assignment.png"
+  },
+  {
+    "id": "maintenance",
+    "title": "الصيانة والمخزون",
+    "path": "/maintenance",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/maintenance",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "الصيانة والمخزون"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالصيانة والمخزون\nالصيانة والمخزون\n\nسجّل عمليات صيانة المركبات وتابع مخزون قطع الغيار وتكاليف الشراء\n\nسجل الصيانة\n \nسجل الصيانة\nالمخزون وقطع الغيار\nالفواتير والأسعار\nتقارير المركبات\n\n3\n\nإجمالي السجلات\n\n270\n\nإجمالي التكاليف (ر.س)\n\nاختر فترة زمنية\n3 من 3\nإضافة صيانة\nغيار زيت\nأ ب ج 1234\n(دباب)\n28 أكتوبر 2026\n90.00 ر.س\n\nتم تغيير الزيت والفلتر وفحص الفرامل والإطارات مع وصف طويل لاختبار عرض تفاصيل الصيانة.\n\nقطع الغيار المستخدمة:\n\nفلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n2 قطعة × 45.00 ر.س\nغيار زيت\nأ ب ج 1235\n(دباب)\n28 أكتوبر 2026\n90.00 ر.س\n\nتم تغيير الزيت والفلتر وفحص الفرامل والإطارات مع وصف طويل لاختبار عرض تفاصيل الصيانة.\n\nقطع الغيار المستخدمة:\n\nفلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n2 قطعة × 45.00 ر.س\nغيار زيت\nأ ب ج 1236\n(دباب)\n28 أكتوبر 2026\n90.00 ر.س\n\nتم تغيير الزيت والفلتر وفحص الفرامل والإطارات مع وصف طويل لاختبار عرض تفاصيل الصيانة.\n\nقطع الغيار المستخدمة:\n\nفلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n2 قطعة × 45.00 ر.س",
+    "buttons": [
+      {
+        "text": "سجل الصيانة",
+        "label": "الصيانة والمخزون",
+        "disabled": false
+      },
+      {
+        "text": "اختر فترة زمنية",
+        "label": "فتح منتقي الفترة الزمنية",
+        "disabled": false
+      },
+      {
+        "text": "إضافة صيانة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-maintenance.png"
+  },
+  {
+    "id": "vehicle_report",
+    "title": "تقرير المركبة",
+    "path": "/maintenance/vehicle-report",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/maintenance/vehicle-report",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " تقرير المركبات الشامل"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nإدارة الحركة\n/\nتقرير المركبات\nتقرير المركبات الشامل\n\nصيانة · وقود · كيلومترات · حالة المركبات · وثائق — كل شيء في مكان واحد\n\nفلاتر\nExcel\nطباعة / PDF\n\nإجمالي المركبات\n\n3\n\n3 نشط · 3 دباب · 0 سيارة\n\nتكاليف الصيانة\n\n270.00 ر.س\n\nالأعلى: أ ب ج 1234\n\nتكاليف الوقود\n\n78.00 ر.س\n\nإجمالي الكيلومترات\n\n453 كم\n\nإجمالي التشغيل\n\n348.00 ر.س\n\nمتوسط 116.00 ر.س / مركبة\n\nوثائق تنبيه\n\n3 منتهية\n\n3 تنتهي خلال 30 يوم\n\n3 مركبة\nترتيب:\nأعلى تكلفة صيانة\n \nأعلى تكلفة صيانة\nأكثر صيانات\nأعلى تكلفة وقود\nأعلى كيلومترات\nرقم اللوحة\nأ ب ج 1234\nنشط\nوثيقة منتهية/قاربت\nهوندا Wave (2024)\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\nأ ب ج 1235\nنشط\nوثيقة منتهية/قاربت\nهوندا Wave (2024)\nKhaled Hassan Rider – long name for responsive testing\nأ ب ج 1236\nنشط\nوثيقة منتهية/قاربت\nهوندا Wave (2024)\nمحمد علي",
+    "buttons": [
+      {
+        "text": "فلاتر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "Excel",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "طباعة / PDF",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أعلى تكلفة صيانة",
+        "label": "أعلى تكلفة صيانة",
+        "disabled": false
+      },
+      {
+        "text": "أ ب ج 1234نشط وثيقة منتهية/قاربتهوندا Wave (2024) أحمد محمد ",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أ ب ج 1235نشط وثيقة منتهية/قاربتهوندا Wave (2024) Khaled Has",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "أ ب ج 1236نشط وثيقة منتهية/قاربتهوندا Wave (2024) محمد عليصي",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-vehicle_report.png"
+  },
+  {
+    "id": "settings",
+    "title": "إعدادات النظام",
+    "path": "/settings",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/settings",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "إعدادات النظام المتقدمة"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الإعدادات\n/\nإعدادات النظام\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nإعدادات النظام\n \nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nهوية الشركة في النظام\nاسم الشركة (عربي)\nاسم الشركة (إنجليزي)\nشعار الشركة\n+\nرفع شعار\n\nPNG، JPG، WebP - الحد الأقصى 2 ميغابايت\n\nاللغة والمظهر\nاللغة الافتراضية\nالعربية\nEnglish\nمظهر النظام\nفاتح\nداكن\nإعدادات التنبيهات\nالتنبيه بانتهاء الإقامة (للموظفين) قبل\n\nسيظهر تنبيه تلقائي عند اقتراب انتهاء إقامة الموظف بهذا العدد من الأيام أو أقل.\n\nيوم\nالنسخ الاحتياطي\n\nتحميل نسخة احتياطية كاملة من قاعدة البيانات تشمل: الموظفين، الحضور، السلف، الطلبات، الرواتب، المركبات، والتنبيهات.\n\nيُصدر ملفين: JSON + Excel\n\nتحميل نسخة احتياطية\nرفع نسخة احتياطية\n\nيقبل رفع النسخة الاحتياطية ملف JSON الصادر من زر التحميل أعلاه فقط. السجلات المطابقة (بنفس المعرّف) تُحدَّث، والجديدة تُضاف، ولا يُحذف أي شيء تلقائيًا.\n\nحفظ الإعدادات",
+    "buttons": [
+      {
+        "text": "إعدادات النظام",
+        "label": "اختر قسم الإعدادات",
+        "disabled": false
+      },
+      {
+        "text": "رفع شعار",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "العربية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "English",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "فاتح",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "داكن",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تحميل نسخة احتياطية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "رفع نسخة احتياطية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حفظ الإعدادات",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-settings.png"
+  },
+  {
+    "id": "profile",
+    "title": "الملف الشخصي",
+    "path": "/profile",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/profile",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " الملف الشخصي"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالملف الشخصي\nالملف الشخصي\n\nتعديل الاسم المعروض والصورة وكلمة المرور\n\nالصورة الشخصية\n\nما\nتغيير الصورة\n\nJPG أو PNG - الحجم الأقصى 2MB\n\nالمعلومات الشخصية\n\nالاسم الكامل\nالبريد الإلكتروني\n\nلتغيير البريد الإلكتروني، تواصل مع المسؤول\n\nحفظ التعديلات\n\nتغيير كلمة المرور\n\nكلمة المرور الحالية\nكلمة المرور الجديدة\nتأكيد كلمة المرور\nتغيير كلمة المرور",
+    "buttons": [
+      {
+        "text": "",
+        "label": "تغيير الصورة",
+        "disabled": false
+      },
+      {
+        "text": "تغيير الصورة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حفظ التعديلات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إظهار كلمة المرور الحالية",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إظهار كلمة المرور الجديدة",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إظهار تأكيد كلمة المرور",
+        "disabled": false
+      },
+      {
+        "text": "تغيير كلمة المرور",
+        "label": null,
+        "disabled": true
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-profile.png"
+  },
+  {
+    "id": "orders-shifts",
+    "path": "/orders?tab=shifts",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/orders?tab=shifts",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " الطلبات اليومية"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالطلبات اليومية\nالطلبات اليومية\nالدوام\n \nالطلبات اليومية\nالدوام\nتقرير منصة\nملخص الشهر\nالمحفظة\n\nلا توجد منصات دوام\n\nأضف منصة بنوع \"دوام\" أو \"مختلط\" من إعدادات التطبيقات",
+    "buttons": [
+      {
+        "text": "الدوام",
+        "label": "قسم الطلبات",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-orders-shifts.png"
+  },
+  {
+    "id": "orders-app-report",
+    "path": "/orders?tab=app-report",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.p-3.text-center > span",
+        "text": "-",
+        "detail": "2.86:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(255,255,255))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.p-3.text-muted-foreground > span",
+        "text": "--",
+        "detail": "2.86:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(255,255,255))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.p-3.text-center > span",
+        "text": "-",
+        "detail": "2.76:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(241,245,252))"
+      },
+      {
+        "rule": "contrast",
+        "severity": "error",
+        "selector": "tr.transition-colors > td.p-3.text-muted-foreground > span",
+        "text": "--",
+        "detail": "2.76:1 < 4.5:1 (oklab(0.447924 -0.0041471 -0.0328221 / 0.6) على rgb(241,245,252))"
+      }
+    ],
+    "counts": {
+      "touch-target": 23,
+      "contrast": 93
+    },
+    "url": "/orders?tab=app-report",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " الطلبات اليومية"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "rounded-[inherit] overflow-x-auto w-full",
+        "client": 349,
+        "scroll": 2013,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالطلبات اليومية\nالطلبات اليومية\nتقرير منصة\n \nالطلبات اليومية\nالدوام\nتقرير منصة\nملخص الشهر\nالمحفظة\nطباعة / PDF\nتنزيل Excel\nاختر المنصة / التطبيق:\nالكل\nتطبيق التوصيل الرئيسي\nمن يوم:\n1\n \n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\nإلى يوم:\n31\n \n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\nاسم المندوب\t1\t2\t3\t4\t5\t6\t7\t8\t9\t10\t11\t12\t13\t14\t15\t16\t17\t18\t19\t20\t21\t22\t23\t24\t25\t26\t27\t28\t29\t30\t31\tالإجمالي\tتارجت المندوب\tنسبة الإنجاز\tالمتبقي\tمتوقع تحقيق التارجت\tالملاحظات (التوصيات)\nمحمد علي\t13\t14\t15\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t42\t-\t-\t-\t-\t--\nKhaled Hassan Rider – long name for responsive testing\t12\t13\t14\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t39\t-\t-\t-\t-\t--\nأحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض البيانات\t11\t12\t13\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t-\t36\t-\t-\t-\t-\t--",
+    "buttons": [
+      {
+        "text": "تقرير منصة",
+        "label": "قسم الطلبات",
+        "disabled": false
+      },
+      {
+        "text": "طباعة / PDF",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تنزيل Excel",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الكل",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تطبيق التوصيل الرئيسي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "1",
+        "label": "1",
+        "disabled": false
+      },
+      {
+        "text": "31",
+        "label": "31",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-orders-app-report.png"
+  },
+  {
+    "id": "orders-summary",
+    "path": "/orders?tab=summary",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/orders?tab=summary",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      " الطلبات اليومية"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "overflow-x-auto",
+        "client": 351,
+        "scroll": 609,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالطلبات اليومية\nالطلبات اليومية\nملخص الشهر\n \nالطلبات اليومية\nالدوام\nتقرير منصة\nملخص الشهر\nالمحفظة\nإجمالي الشهر\n\n117 طلب\n\n3 مناديب\n\nتطبيق التوصيل الرئيسي\n117طلب\n29%\nالمنصة:\nالمندوب:\n#\tالمندوب ↑\t\nتطبيق التوصيل الرئيسي\n\tالإجمالي \tمتوسط يومي\tالمستوى\n\n1\t\nأحمد محمد\n\t36\t36\t12\tجيد\n2\t\nمحمد علي\n\t42\t42\t14\tجيد\n3\t\nKhaled Hassan\n\t39\t39\t13\tجيد\nالإجمالي\t117\t117\t\t",
+    "buttons": [
+      {
+        "text": "ملخص الشهر",
+        "label": "قسم الطلبات",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "أساس تصنيف المستوى",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-orders-summary.png"
+  },
+  {
+    "id": "maintenance-inventory",
+    "path": "/maintenance?tab=inventory",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/maintenance?tab=inventory",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "الصيانة والمخزون"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "border border-border/60 rounded-xl overflow-x-auto",
+        "client": 323,
+        "scroll": 798,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالصيانة والمخزون\nالصيانة والمخزون\n\nسجّل عمليات صيانة المركبات وتابع مخزون قطع الغيار وتكاليف الشراء\n\nالمخزون وقطع الغيار\n \nسجل الصيانة\nالمخزون وقطع الغيار\nالفواتير والأسعار\nتقارير المركبات\n\n1\n\nإجمالي الأصناف\n\n540\n\nقيمة المخزون (ر.س)\n\n0\n\nمخزون منخفض\n\n0\n\nنفد المخزون\n\nاختر فترة زمنية\n1 من 1\nإضافة فاتورة وقطع غيار\nاسم القطعة\tالكمية\tسعر الوحدة\tالحالة\t\n\n\nفلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n\nFILTER-01\n\nفاتورة #INV-0001 · 28/10/2026 03:00 AM\n\n\t12قطعة\t45ر.س\tمتوفر\t",
+    "buttons": [
+      {
+        "text": "المخزون وقطع الغيار",
+        "label": "الصيانة والمخزون",
+        "disabled": false
+      },
+      {
+        "text": "اختر فترة زمنية",
+        "label": "فتح منتقي الفترة الزمنية",
+        "disabled": false
+      },
+      {
+        "text": "إضافة فاتورة وقطع غيار",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-maintenance-inventory.png"
+  },
+  {
+    "id": "maintenance-invoices",
+    "path": "/maintenance?tab=invoices",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-4 > div.items-center.justify-center > button.relative.inline-flex",
+        "text": "أرشيف الفواتير",
+        "detail": "315×32px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 26
+    },
+    "url": "/maintenance?tab=invoices",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "الصيانة والمخزون"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالصيانة والمخزون\nالصيانة والمخزون\n\nسجّل عمليات صيانة المركبات وتابع مخزون قطع الغيار وتكاليف الشراء\n\nالفواتير والأسعار\n \nسجل الصيانة\nالمخزون وقطع الغيار\nالفواتير والأسعار\nتقارير المركبات\nأرشيف الفواتير\nمقارنة الفواتير\nباحث أفضل سعر\nالفواتير المسجلة\n\nمرتبة من الأحدث إلى الأقدم مع البنود والإجمالي وصورة الفاتورة.\n\n#INV-0001\n\nمورد قطع الغيار · 28 أكتوبر 2026\n\n540.00 ر.س\n\n1 بنود\n\nفلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n12 × 45.00 ر.س\nحذف الفاتورة",
+    "buttons": [
+      {
+        "text": "الفواتير والأسعار",
+        "label": "الصيانة والمخزون",
+        "disabled": false
+      },
+      {
+        "text": "أرشيف الفواتير",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "مقارنة الفواتير",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "باحث أفضل سعر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حذف الفاتورة",
+        "label": "حذف الفاتورة #INV-0001",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-maintenance-invoices.png"
+  },
+  {
+    "id": "maintenance-vehicle-reports",
+    "path": "/maintenance?tab=vehicle-reports",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.relative.w-full > div.relative.flex > button.absolute.inset-0",
+        "text": "",
+        "detail": "323×42px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 24
+    },
+    "url": "/maintenance?tab=vehicle-reports",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "الصيانة والمخزون"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الرئيسية\n/\nالصيانة والمخزون\nالصيانة والمخزون\n\nسجّل عمليات صيانة المركبات وتابع مخزون قطع الغيار وتكاليف الشراء\n\nتقارير المركبات\n \nسجل الصيانة\nالمخزون وقطع الغيار\nالفواتير والأسعار\nتقارير المركبات\nالمركبات التي تمت صيانتها\n3\nجميع المركبات\n3\nاختر فترة زمنية\nكل الفواتير\n \nكل الفواتير\nINV-0001 2026-10-28\n3 من 3\nطباعة التقارير\nملفات\nأ ب ج 1234\nmotorcycle • 1 عمليات صيانة\nغيار زيت\nقطع: فلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n90.00 ر.س\nأ ب ج 1235\nmotorcycle • 1 عمليات صيانة\nغيار زيت\nقطع: فلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n90.00 ر.س\nأ ب ج 1236\nmotorcycle • 1 عمليات صيانة\nغيار زيت\nقطع: فلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدورية – اختبار اسم طويل\n90.00 ر.س",
+    "buttons": [
+      {
+        "text": "تقارير المركبات",
+        "label": "الصيانة والمخزون",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "اختر المركبات…",
+        "disabled": false
+      },
+      {
+        "text": "اختر فترة زمنية",
+        "label": "فتح منتقي الفترة الزمنية",
+        "disabled": false
+      },
+      {
+        "text": "كل الفواتير",
+        "label": "تقرير حسب رقم الفاتورة",
+        "disabled": false
+      },
+      {
+        "text": "طباعة التقارير",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-maintenance-vehicle-reports.png"
+  },
+  {
+    "id": "settings-company",
+    "path": "/settings?tab=company",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/settings?tab=company",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "إعدادات النظام المتقدمة"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الإعدادات\n/\nبيانات المنشأة\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nبيانات المنشأة\n \nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nبيانات المنشأة\n\nالمعلومات الأساسية التي تظهر في التقارير والفواتير\n\nاسم المؤسسة\n\nاسم المؤسسة (بالعربية)\nاسم المؤسسة (بالإنجليزية)\n\nالأرقام الرسمية\n\nالسجل التجاري\nالرقم الضريبي\nعنوان الشركة\n\nبيانات حماية الأجور (WPS)\n\nالرقم الموحّد (700)\nآيبان المنشأة (صاحب العمل)\nحفظ البيانات",
+    "buttons": [
+      {
+        "text": "بيانات المنشأة",
+        "label": "اختر قسم الإعدادات",
+        "disabled": false
+      },
+      {
+        "text": "حفظ البيانات",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-settings-company.png"
+  },
+  {
+    "id": "settings-telegram",
+    "path": "/settings?tab=telegram",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.flex.items-center > div.flex.items-center > label.group.peer",
+        "text": "",
+        "detail": "44×24px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-6 > div.items-center.text-muted-foreground > button.relative.inline-flex",
+        "text": "بوتات تيليجرام",
+        "detail": "133×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-6 > div.items-center.text-muted-foreground > button.relative.inline-flex",
+        "text": "ملخص العمليات",
+        "detail": "143×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-6 > div.items-center.text-muted-foreground > button.relative.inline-flex",
+        "text": "سجل الإرسال",
+        "detail": "129×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-6 > div.items-center.text-muted-foreground > button.relative.inline-flex",
+        "text": "محاكي المندوب",
+        "detail": "139×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-6 > div.items-center.text-muted-foreground > button.relative.inline-flex",
+        "text": "العمليات والتنبيهات",
+        "detail": "162×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-6 > div.items-center.text-muted-foreground > button.relative.inline-flex",
+        "text": "وصول الإدارة التنفيذية",
+        "detail": "173×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-6 > div.items-center.text-muted-foreground > button.inline-flex.items-center",
+        "text": "طلبات المندوبين",
+        "detail": "145×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-6 > div.items-center.text-muted-foreground > button.relative.inline-flex",
+        "text": "حملات تحديث البيانات",
+        "detail": "177×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-6 > div.items-center.text-muted-foreground > button.relative.inline-flex",
+        "text": "البث الجماعي والجمهور",
+        "detail": "178×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.space-y-6 > div.items-center.text-muted-foreground > button.relative.inline-flex",
+        "text": "إعدادات البوت والقوالب",
+        "detail": "182×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "fieldset.border-0.p-0 > div.grid > label.group.inline-flex",
+        "text": "العربية",
+        "detail": "275×22px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 37
+    },
+    "url": "/settings?tab=telegram",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "إعدادات النظام المتقدمة"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الإعدادات\n/\nتيليجرام\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nتيليجرام\n \nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nتيليجرام\n\nإدارة بوتات تيليجرام والتكاملات الخاصة بالمندوبين والعمليات والإدارة التنفيذية\n\nفحص واستعلام بوت\nالخدمة معطلة\nبوتات تيليجرام\nملخص العمليات\nسجل الإرسال\nمحاكي المندوب\nالعمليات والتنبيهات\nوصول الإدارة التنفيذية\nطلبات المندوبين\nحملات تحديث البيانات\nالبث الجماعي والجمهور\nإعدادات البوت والقوالب\nأدوار بوتات تيليجرام\n\nتم إعداد 0 من 3 بوت\n\nخدمة تيليجرام معطّلة حالياً، ولن تُرسل أي رسائل.\n\nبوت المندوبين\n\nالبوت الخاص بالمندوبين للوصول الآمن إلى بياناتهم الشخصية وخدماتهم.\n\nلم يتم الإعداد\n\nالمتطلبات المتبقية\n\nيجب إضافة توكن البوت.\nاختبار الاتصال\nإعداد البوت\nبوت العمليات\n\nبوت مجموعة العمليات للوصول إلى البيانات التشغيلية والتنبيهات المسموح بها.\n\nلم يتم الإعداد\nمجموعة العمليات\nلم يتم تحديدها\n\nالمتطلبات المتبقية\n\nيجب إضافة توكن البوت.\n\nبيانات الرواتب غير متاحة من خلال بوت العمليات. يُطبَّق هذا القيد على الخادم.\n\nلغة رسائل المجموعة\n\nتظهر رسالة واحدة لكل أعضاء المجموعة، لذلك تُحدَّد اللغة للمجموعة بالكامل.\n\nالعربية\nEnglish\nالعربية والإنجليزية\n\nلم يتم الاختيار — المستخدم حالياً: العربية والإنجليزية\n\nاختبار الاتصال\nإعداد البوت\nبوت الإدارة التنفيذية\n\nبوت خاص للمستخدمين التنفيذيين للوصول إلى المعلومات المصرح بها فقط.\n\nلم يتم الإعداد\n\nالمتطلبات المتبقية\n\nيجب إضافة توكن البوت.\n\nيتطلب إعداد صلاحيات المستخدمين التنفيذيين قبل التفعيل.\n\nاختبار الاتصال\nإعداد البوت",
+    "buttons": [
+      {
+        "text": "تيليجرام",
+        "label": "اختر قسم الإعدادات",
+        "disabled": false
+      },
+      {
+        "text": "فحص واستعلام بوت",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "بوتات تيليجرام",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ملخص العمليات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "سجل الإرسال",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "محاكي المندوب",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "العمليات والتنبيهات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "وصول الإدارة التنفيذية",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "طلبات المندوبين",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حملات تحديث البيانات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "البث الجماعي والجمهور",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إعدادات البوت والقوالب",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "اختبار الاتصال",
+        "label": "اختبار الاتصال — بوت المندوبين",
+        "disabled": true
+      },
+      {
+        "text": "إعداد البوت",
+        "label": "إعداد بوت المندوبين",
+        "disabled": false
+      },
+      {
+        "text": "اختبار الاتصال",
+        "label": "اختبار الاتصال — بوت العمليات",
+        "disabled": true
+      },
+      {
+        "text": "إعداد البوت",
+        "label": "إعداد بوت العمليات",
+        "disabled": false
+      },
+      {
+        "text": "اختبار الاتصال",
+        "label": "اختبار الاتصال — بوت الإدارة التنفيذية",
+        "disabled": true
+      },
+      {
+        "text": "إعداد البوت",
+        "label": "إعداد بوت الإدارة التنفيذية",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-settings-telegram.png"
+  },
+  {
+    "id": "settings-payslip",
+    "path": "/settings?tab=payslip",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-y-auto.pe-4 > div.space-y-2 > label.peer.group",
+        "text": "الاسم",
+        "detail": "275×25px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.flex.flex-col > div.items-center.justify-center > button.relative.inline-flex",
+        "text": "المحرر",
+        "detail": "144×32px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 47
+    },
+    "url": "/settings?tab=payslip",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "إعدادات النظام المتقدمة"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الإعدادات\n/\nتخصيص كشف الراتب\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nتخصيص كشف الراتب\n \nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nتخصيص كشف الراتب\n\nصمّم قوالب كشوف الرواتب واختر أعمدتها\n\nترويسة الشركة الرسمية (الاسم، الرقم الموحّد، السجل، الضريبة) والعنوان في الفوتر تُضاف تلقائيًا من «بيانات المنشأة». حقول HTML هنا اختيارية لأي إضافات فوق الترويسة الرسمية.\nالقوالب المتاحة\nإضافة قالب\nالأعمدة المختارة\nالاسم\nرقم الهوية\nالمسمى الوظيفي\nالمدينة\nالشهر\nالحالة\nطريقة الصرف\nالجوال\nالآيبان / الحساب\nأيام العمل\nتكلفة البنزين\nالكيلومترات\nدخل المنصات\nالطلبات\nإجمالي المنصات\nالحوافز\nبدل مرضي\nقسط سلفة\nخصومات خارجية\nالمخالفات\nالصافي\nالتحويل\nالمحرر\nالمعاينة\nتعيين كافتراضي\nحفظ التغييرات\nاسم القالب\nنص الترويسة (الهيدر)\n\nأدخل بيانات الشركة بالعربي والإنجليزي (تظهر بالعربي يمين والإنجليزي يسار والشعار في الوسط)\n\nنص التذييل (الفوتر)\n\nأدخل العنوان المطبوع بأسفل كشف الراتب (يظهر موسطاً بأسفل الصفحة دون شيء بعده)",
+    "buttons": [
+      {
+        "text": "تخصيص كشف الراتب",
+        "label": "اختر قسم الإعدادات",
+        "disabled": false
+      },
+      {
+        "text": "إضافة قالب",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "المحرر",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "المعاينة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "تعيين كافتراضي",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حفظ التغييرات",
+        "label": null,
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-settings-payslip.png"
+  },
+  {
+    "id": "settings-users",
+    "path": "/settings?tab=users",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.flex.flex-col > div.items-center.justify-center > button.relative.inline-flex",
+        "text": "المستخدمون",
+        "detail": "153×32px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 25
+    },
+    "url": "/settings?tab=users",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "إعدادات النظام المتقدمة"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "rounded-[inherit] overflow-x-auto w-full",
+        "client": 315,
+        "scroll": 846,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الإعدادات\n/\nالمستخدمون والصلاحيات\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nالمستخدمون والصلاحيات\n \nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nالمستخدمون والصلاحيات\n\nإدارة حسابات المستخدمين وصلاحيات وصولهم للصفحات بسهولة.\n\nتحديث\nإضافة مستخدم\nالمستخدمون\nالصلاحيات\nكل الأدوار\n \nكل الأدوار\nمدير النظام\nموارد بشرية\nمالية\nعمليات\nعارض\nكل الحالات\n \nكل الحالات\nالنشطون فقط\nغير النشطين فقط\nالاسم\tالدور\tالبريد الإلكتروني\tالحالة\tصلاحيات مخصصة\tإجراءات\n\nمدقق الواجهة\nالمسؤول الأعلى\n\t\nعارض\n \nمدير النظام\nموارد بشرية\nمالية\nعمليات\nعارض\n\taudit@example.invalid\t\nنشط\t—\t",
+    "buttons": [
+      {
+        "text": "المستخدمون والصلاحيات",
+        "label": "اختر قسم الإعدادات",
+        "disabled": false
+      },
+      {
+        "text": "تحديث",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "إضافة مستخدم",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "المستخدمون",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "الصلاحيات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "كل الأدوار",
+        "label": "تصفية حسب الدور",
+        "disabled": false
+      },
+      {
+        "text": "كل الحالات",
+        "label": "تصفية حسب الحالة",
+        "disabled": false
+      },
+      {
+        "text": "عارض",
+        "label": "اختر الدور",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إجراءات مدقق الواجهة",
+        "disabled": false
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-settings-users.png"
+  },
+  {
+    "id": "settings-activity",
+    "path": "/settings?tab=activity",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/settings?tab=activity",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "إعدادات النظام المتقدمة"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [
+      {
+        "tag": "DIV",
+        "className": "overflow-x-auto",
+        "client": 317,
+        "scroll": 396,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    ],
+    "overflow": [],
+    "text": "الإعدادات\n/\nسجل النشاطات\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nسجل النشاطات\n \nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nسجل النشاط\n\n1 سجل محفوظ\n\nمن قام بالتغيير، وماذا تغيّر • آخر شهرين\n\nتحديث\nملفات\nكل المستخدمين\n \nكل المستخدمين\nمدقق الواجهة\nكل العمليات\n \nكل العمليات\nإضافة\nتعديل\nحذف\nتسجيل الدخول\nحذف مستخدم\nتغيير دور مستخدم\nتعديل مستخدم\nإعادة ضبط الصلاحيات\nتعديل الصلاحيات\nاستيراد الرواتب\nتصدير الموظفين\nاستيراد الموظفين\nتعديل موظف\nإضافة موظف\nكل الوحدات\n \nكل الوحدات\nالموظفون\nسكيم الموظف\nالاتصالات\nأدوار الموظفين\nأهداف الموظفين\nالحضور\nإعدادات حالات الحضور\nالدوام\nطلبات الإجازة\nتقييمات الأداء\nالأقسام\nالمسميات الوظيفية\nالسلف\nأقساط السلف\nالرواتب\nخصومات الرواتب\nالخصومات الخارجية\nالطلبات\nدفعات استيراد الطلبات\nالتطبيقات\nتفعيل التطبيقات الشهري\nأهداف التطبيقات\nتعيينات التطبيقات\nحسابات المنصات\nتعيين الحسابات\nالمركبات\nتسليم العهد\nمستندات المركبات\nعداد المركبات\nعداد المركبات اليومي\nسجل الوقود\nصيانة المركبات\nسجلات الصيانة\nقطع الصيانة\nقطع الغيار\nمخالفات المركبات\nحركات محفظة الموظف\nحسابات الخزينة\nتصنيفات الخزينة\nحركات الخزينة\nالحركات المالية\nالتنبيهات\nالملفات الشخصية\nالأدوار\nالصلاحيات\nالمستخدمون\nالنظام\nإعدادات النظام\nالسجل التجاري\nالسجلات التجارية\nقسائم الرواتب\nقوالب القسائم\nسكيمات الرواتب\nشرائح سكيمات الرواتب\nشرائح الرواتب\nمسودات الرواتب\nلقطات الرواتب الشهرية\nقوالب قسائم الرواتب\nلقطات السكيم الشهرية\nقواعد التسعير\nالشهور المقفلة\nقواعد الرواتب المختلطة\nحركات رصيد الإجازات\nسياسات الإجازات\nأنواع الإجازات\nالعطلات الرسمية\nفواتير الصيانة\nبنود فواتير الصيانة\nعقود إيجار المركبات\nرسوم مخالفات الإيجار\nتعيينات المشرفين\nمراجعات المخالفات\nسجل الأرباح والخسائر\nتعريف الأدوار\nإعدادات تليجرام\nربط مستخدمي تليجرام\nإعدادات تنبيهات تليجرام\nحملات تليجرام\nطلبات مندوبي تليجرام\nإقرارات المخالفات\n\nعرض 1–1 من 1 سجل\n\nعدد الصفوف\n25\n \n25\n50\n100\nصفحة\nمن 1\n\n2026-10-28\n\n11:00:00\n\nم\n\nمدقق الواجهة\n\naudit@example.invalid\n\nCREATE\nالموظفون\n\nالموظفون",
+    "buttons": [
+      {
+        "text": "سجل النشاطات",
+        "label": "اختر قسم الإعدادات",
+        "disabled": false
+      },
+      {
+        "text": "تحديث",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "ملفات",
+        "label": "إجراءات الملفات والبيانات",
+        "disabled": false
+      },
+      {
+        "text": "كل المستخدمين",
+        "label": "المستخدم",
+        "disabled": false
+      },
+      {
+        "text": "كل العمليات",
+        "label": "العملية",
+        "disabled": false
+      },
+      {
+        "text": "كل الوحدات",
+        "label": "الوحدة",
+        "disabled": false
+      },
+      {
+        "text": "25",
+        "label": "عدد السجلات في الصفحة",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "الصفحة السابقة",
+        "disabled": true
+      },
+      {
+        "text": "",
+        "label": "الصفحة التالية",
+        "disabled": true
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-settings-activity.png"
+  },
+  {
+    "id": "settings-profile",
+    "path": "/settings?tab=profile",
+    "findings": [
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+        "text": "وصلةإدارة المناديب",
+        "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div > a.relative.flex",
+        "text": "لوحة التحكم",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-4 > button.flex.h-8",
+        "text": "الموارد البشرية",
+        "detail": "296×32px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "div.overflow-hidden > div > a.relative.flex",
+        "text": "الموظفون",
+        "detail": "296×36px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "nav.flex-1.overflow-y-auto > div.mt-1 > a.relative.flex",
+        "text": "إعدادات النظام",
+        "detail": "296×40px — أقل من 44×44 على شاشة لمس"
+      },
+      {
+        "rule": "touch-target",
+        "severity": "error",
+        "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+        "text": "وصلة",
+        "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+      }
+    ],
+    "counts": {
+      "touch-target": 23
+    },
+    "url": "/settings?tab=profile",
+    "dir": "rtl",
+    "theme": "",
+    "h1": [
+      "إعدادات النظام المتقدمة"
+    ],
+    "documentWidth": 375,
+    "viewport": 375,
+    "scrollers": [],
+    "overflow": [],
+    "text": "الإعدادات\n/\nالملف الشخصي\nإعدادات النظام المتقدمة\n\nتحكم في هوية مؤسستك، صلاحيات الموظفين، وبوابات الربح من مكان واحد.\n\nالملف الشخصي\n \nإعدادات النظام\nبيانات المنشأة\nتيليجرام\nمخططات الرواتب\nتخصيص كشف الراتب\nالمستخدمون والصلاحيات\nسجل النشاطات\nالملف الشخصي\nالملف الشخصي\n\nتعديل بياناتك الشخصية وكلمة المرور\n\nالصورة الشخصية\n\nما\nتغيير الصورة\n\nJPG أو PNG - الحجم الأقصى 2MB\n\nالمعلومات الشخصية\n\nالاسم الكامل\nالبريد الإلكتروني\n\nلتغيير البريد الإلكتروني، تواصل مع المسؤول\n\nحفظ التعديلات\n\nتغيير كلمة المرور\n\nكلمة المرور الحالية\nكلمة المرور الجديدة\nتأكيد كلمة المرور\nتغيير كلمة المرور",
+    "buttons": [
+      {
+        "text": "الملف الشخصي",
+        "label": "اختر قسم الإعدادات",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "تغيير الصورة",
+        "disabled": false
+      },
+      {
+        "text": "تغيير الصورة",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "حفظ التعديلات",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إظهار كلمة المرور الحالية",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إظهار كلمة المرور الجديدة",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "إظهار تأكيد كلمة المرور",
+        "disabled": false
+      },
+      {
+        "text": "تغيير كلمة المرور",
+        "label": null,
+        "disabled": true
+      }
+    ],
+    "font": "\"Noto Sans Arabic\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+    "errors": [],
+    "screenshot": "ar-mobile-settings-profile.png"
+  }
+]

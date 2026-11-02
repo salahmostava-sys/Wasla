@@ -37,7 +37,7 @@ export function SummaryMetricCard({
         <span className={`grid size-7 shrink-0 place-items-center rounded-md ${iconStyle}`} aria-hidden="true">
           <Icon size={15} />
         </span>
-        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground" title={label}>{label}</p>
+        <p className="min-w-0 flex-1 break-words text-sm leading-6 text-muted-foreground">{label}</p>
       </div>
       <div className="min-w-0 [overflow-wrap:anywhere]">
         {loading ? (

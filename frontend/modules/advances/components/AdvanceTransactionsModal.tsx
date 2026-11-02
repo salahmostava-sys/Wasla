@@ -140,7 +140,7 @@ export const TransactionsModal = ({ employeeId, employeeName, nationalId, totalD
 
           {/* Inline add form */}
           {showInlineAdd && (
-            <div className="border border-border/60 rounded-xl p-4 bg-muted/20">
+            <div>
               <AdvanceInlineEntry
                 employeeId={employeeId}
                 onSaved={() => { setShowInlineAdd(false); onRefresh(); }}

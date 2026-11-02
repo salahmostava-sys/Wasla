@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
+import { useUrlTab } from '@shared/hooks/useUrlTab';
 import { CalendarDays, CalendarPlus, Search, UploadCloud } from 'lucide-react';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { Card, CardContent } from '@shared/components/ui/card';
@@ -25,6 +26,7 @@ import type { LeaveBalance } from '@modules/leaves/types/leave.types';
 import type { SummaryMetricTone } from '@shared/components/SummaryMetricCard';
 
 type PageTab = 'balances' | 'requests';
+const isLeaveTab = (value: string | null): value is PageTab => value === 'balances' || value === 'requests';
 
 const exportHeaders = (t: TFunction) => [
   t('leaveRepresentative'),
@@ -83,7 +85,7 @@ export default function LeavesPage() {
   const [ledgerFor, setLedgerFor] = useState<LeaveBalance | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
-  const [tab, setTab] = useState<PageTab>('balances');
+  const { tab, onTabChange } = useUrlTab(isLeaveTab, 'balances', { replace: false });
   const [settleFor, setSettleFor] = useState<LeaveBalance | null>(null);
 
   const handleExport = async () => {
@@ -182,7 +184,7 @@ export default function LeavesPage() {
         />
       </div>
 
-      <Tabs value={tab} onValueChange={(next) => setTab(next as PageTab)}>
+      <Tabs value={tab} onValueChange={onTabChange}>
         <TabsList>
           <TabsTrigger value="balances">{t('leaveBalancesTab')}</TabsTrigger>
           <TabsTrigger value="requests">{t('leaveRequestsTab')}</TabsTrigger>
@@ -208,7 +210,7 @@ export default function LeavesPage() {
         onOpenChange={setRequestOpen}
         onCreated={() => {
           refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
-          setTab('requests');
+          onTabChange('requests');
         }}
         policy={policy}
         balances={balances}

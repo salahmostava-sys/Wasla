@@ -60,7 +60,7 @@ type PwFieldProps = Readonly<{
 const PwField = ({ id, label, value, onChange, show, onToggle, isRTL }: Readonly<PwFieldProps & { isRTL: boolean }>) => (
   <div>
     <Label htmlFor={id} className="text-sm mb-1.5 block" style={{ color: 'var(--ds-on-surface-variant)' }}>{label}</Label>
-    <div className="relative">
+    <div className="relative" dir="ltr">
       <Input id={id} type={show ? 'text' : 'password'} autoComplete={id === 'current' ? 'current-password' : 'new-password'} value={value} onChange={e => onChange(e.target.value)} className="pe-10" dir="ltr" />
       <Button variant="ghost" type="button" onClick={onToggle} aria-label={`${isRTL ? (show ? 'إخفاء' : 'إظهار') : (show ? 'Hide' : 'Show')} ${label}`} aria-pressed={show} aria-controls={id} className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
         {show ? <EyeOff size={15} /> : <Eye size={15} />}

@@ -40,6 +40,13 @@ function renderDialog(overrides: Partial<React.ComponentProps<typeof BulkAttenda
 }
 
 describe('BulkAttendanceDialog', () => {
+  it('gives the date and time fields their visible accessible names', () => {
+    renderDialog();
+    expect(screen.getByLabelText('التاريخ')).toHaveAttribute('type', 'date');
+    expect(screen.getByLabelText('وقت الحضور')).toHaveAttribute('type', 'time');
+    expect(screen.getByLabelText('وقت الانصراف')).toHaveAttribute('type', 'time');
+  });
+
   beforeEach(async () => {
     await i18n.changeLanguage('ar');
   });

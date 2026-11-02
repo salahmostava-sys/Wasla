@@ -511,8 +511,8 @@ export function ShiftsTab({
         <span className="flex items-center gap-1">
           <span className="w-2.5 h-2.5 rounded-full bg-muted-foreground/20 inline-block" />{' '}{tl('لم يُحدد')}
         </span>
-        <span className="text-muted-foreground/60">{tl('• ج = أيام إجازة (لا تُحسب في الحاضر)')}</span>
-        <span className="text-muted-foreground/60">{tl('• اضغط على الخلية لتغيير الحالة')}</span>
+        <span className="text-muted-foreground">{tl('• ج = أيام إجازة (لا تُحسب في الحاضر)')}</span>
+        <span className="text-muted-foreground">{tl('• اضغط على الخلية لتغيير الحالة')}</span>
       </div>
     </div>
   );

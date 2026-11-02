@@ -1,0 +1,22 @@
+{
+  ":root": {
+    "primaryOnPrimaryForeground": 8.79474443221779,
+    "destructiveOnDestructiveForeground": 4.795614640835098,
+    "muted60OnCard": 2.8640188570920815,
+    "muted40OnCard": 1.9261012794195889,
+    "primary": "226 71% 40%",
+    "primaryForeground": "0 0% 100%",
+    "destructive": "0 72% 51%",
+    "destructiveForeground": "0 0% 100%"
+  },
+  ".dark": {
+    "primaryOnPrimaryForeground": 3.257840892446754,
+    "destructiveOnDestructiveForeground": 3.3430522479999194,
+    "muted60OnCard": 3.8297578264327448,
+    "muted40OnCard": 2.430926452097264,
+    "primary": "217 68% 62%",
+    "primaryForeground": "0 0% 100%",
+    "destructive": "0 66% 64%",
+    "destructiveForeground": "0 0% 100%"
+  }
+}

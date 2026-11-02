@@ -63,6 +63,16 @@ const dark = tokens('.dark');
 const WHITE: Rgb = [255, 255, 255];
 
 describe('contrast contract (WCAG 2.x)', () => {
+  it.each([
+    ['light', ':root'],
+    ['dark', '.dark'],
+  ] as const)('keeps %s filled action labels readable', (_name, selector) => {
+    const theme = tokens(selector);
+    for (const role of ['primary', 'destructive']) {
+      expect(contrast(fromHsl(theme[`--${role}-foreground`]), fromHsl(theme[`--${role}`]))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it.each(['--success-text', '--warning-text', '--info-text'])(
     'light %s clears 4.5:1 as text on white',
     (token) => {

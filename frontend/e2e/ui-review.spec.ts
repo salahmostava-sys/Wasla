@@ -19,7 +19,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './authFixtures';
 import { inPageAudit, type UiFinding } from './ui-review/inPageAudit';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -76,6 +77,8 @@ for (const vp of VIEWPORTS) {
     });
 
     for (const route of ROUTES) {
+      test.describe(route, () => {
+      test.use({ restoreSession: route !== '/login' });
       test(route, async ({ page }, testInfo) => {
         const consoleErrors: string[] = [];
         page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text().slice(0, 200)); });
@@ -85,7 +88,7 @@ for (const vp of VIEWPORTS) {
         await settle(page);
 
         const landed = new URL(page.url()).pathname;
-        test.skip(route !== '/login' && landed === '/login', 'Needs E2E_DASHBOARD_EMAIL / E2E_DASHBOARD_PASSWORD to review protected pages.');
+        if (route !== '/login') expect(landed, 'Authenticated UI review was redirected to login.').not.toBe('/login');
 
         const { findings, counts } = await page.evaluate(inPageAudit, { touch: vp.hasTouch, perRuleLimit: 15 });
         for (const message of consoleErrors) {
@@ -114,6 +117,7 @@ for (const vp of VIEWPORTS) {
 
         expect.soft(errors, `مخالفات DESIGN.md في ${route} @ ${vp.name}:\n${format(errors)}`).toEqual([]);
         if (STRICT) expect.soft(warnings, `تحذيرات في ${route} @ ${vp.name}:\n${format(warnings)}`).toEqual([]);
+      });
       });
     }
   });

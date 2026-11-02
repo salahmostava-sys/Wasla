@@ -139,12 +139,12 @@ export function TierStats({ tiers, referenceDate = new Date() }: Readonly<{ tier
   ];
 
   return (
-    <dl className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5" aria-label={t('communicationsStatsLabel')}>
+    <dl className="grid grid-cols-1 gap-1 md:grid-cols-3 md:gap-3 xl:grid-cols-5" aria-label={t('communicationsStatsLabel')}>
       {stats.map(({ label, value, icon: Icon, iconClass, surface, valueClass }) => (
-        <div key={label} className="flex items-center justify-between rounded-2xl border border-border/50 bg-card p-4">
+        <div key={label} className="flex items-center justify-between rounded-xl border border-border/50 bg-card p-2 md:p-4">
           <div>
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className={`mt-0.5 font-mono text-2xl font-bold ${valueClass}`}>{value}</dd>
+            <dd className={`mt-0.5 font-mono text-lg font-bold md:text-2xl ${valueClass}`}>{value}</dd>
           </div>
           <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${surface}`} aria-hidden>
             <Icon size={17} className={iconClass} />

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { MemoryRouter, useSearchParams } from 'react-router-dom';
+import { MemoryRouter, useNavigate, useSearchParams } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { useUrlTab } from './useUrlTab';
 
@@ -14,6 +14,17 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe('useUrlTab hook', () => {
+  it('restores the previous tab when navigating back if history is enabled', () => {
+    const { result } = renderHook(() => ({
+      ...useUrlTab(isValidTab, 'overview', { replace: false }),
+      navigate: useNavigate(),
+    }), { wrapper });
+
+    act(() => result.current.onTabChange('reports'));
+    expect(result.current.tab).toBe('reports');
+    act(() => result.current.navigate(-1));
+    expect(result.current.tab).toBe('settings');
+  });
   it('reads active tab from search params or default', () => {
     const { result } = renderHook(() => useUrlTab(isValidTab, 'overview'), { wrapper });
     expect(result.current.tab).toBe('settings');

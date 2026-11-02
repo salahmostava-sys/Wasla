@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { EmployeeBasicInfoStep } from './EmployeeBasicInfoStep';
 import { employeeFormSchema } from './addEmployee.schema';
 import { buildEmployeeDefaultValues } from './addEmployee.utils';
+import i18n from '@app/i18n';
 
 function EmployeeForm() {
   const form = useForm({
@@ -15,6 +16,7 @@ function EmployeeForm() {
   return <FormProvider {...form}>
     <EmployeeBasicInfoStep />
     <button onClick={() => void form.trigger()}>Validate</button>
+    <output aria-label="Stored job title">{form.watch('job_title')}</output>
   </FormProvider>;
 }
 
@@ -24,6 +26,34 @@ function renderEmployeeForm() {
 }
 
 describe('employee field accessibility', () => {
+  it('translates controlled choices without changing their stored values', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      renderEmployeeForm();
+      fireEvent.click(screen.getByRole('button', { name: 'Driver' }));
+      expect(screen.getByLabelText('Stored job title')).toHaveTextContent('سائق');
+      fireEvent.click(screen.getByRole('button', { name: /Nationality/u }));
+      expect(await screen.findByRole('option', { name: 'Egyptian' })).toBeInTheDocument();
+    } finally {
+      await act(async () => { await i18n.changeLanguage('ar'); });
+    }
+  });
+
+  it('stores a typed translated job title under its canonical value and keeps custom titles', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      renderEmployeeForm();
+      const jobTitle = screen.getByRole('textbox', { name: 'Job Title' });
+      fireEvent.change(jobTitle, { target: { value: 'driver' } });
+      expect(screen.getByLabelText('Stored job title')).toHaveTextContent('سائق');
+      expect(jobTitle).toHaveValue('Driver');
+      fireEvent.change(jobTitle, { target: { value: 'Driver trainer' } });
+      expect(screen.getByLabelText('Stored job title')).toHaveTextContent('Driver trainer');
+    } finally {
+      await act(async () => { await i18n.changeLanguage('ar'); });
+    }
+  });
+
   it('names example-bearing fields using their visible labels', () => {
     renderEmployeeForm();
     expect(screen.getByRole('textbox', { name: 'المسمى الوظيفي' })).toHaveAttribute('id', 'employee-job-title');

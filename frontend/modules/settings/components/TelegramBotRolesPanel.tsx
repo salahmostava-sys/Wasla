@@ -73,6 +73,8 @@ import TelegramBotSetupDialog from '@modules/settings/components/TelegramBotSetu
 
 interface Props {
   canEdit: boolean;
+  /** Called after a bot's settings are saved, so the page can refresh what depends on them. */
+  onSaved?: () => void;
 }
 
 type RoleMeta = {
@@ -193,7 +195,7 @@ function CardNotice({
   );
 }
 
-export default function TelegramBotRolesPanel({ canEdit }: Readonly<Props>) {
+export default function TelegramBotRolesPanel({ canEdit, onSaved }: Readonly<Props>) {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const { toast } = useToast();
@@ -244,6 +246,7 @@ export default function TelegramBotRolesPanel({ canEdit }: Readonly<Props>) {
     setStatus(next);
     // A stale connection verdict would now describe a credential that has been replaced.
     setConnections({});
+    onSaved?.();
   };
 
   const handleTestConnection = async (role: TelegramBotRole) => {

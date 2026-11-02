@@ -81,7 +81,12 @@ const EmployeeTiers = () => {
   });
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full gap-5" dir={isRTL ? 'rtl' : 'ltr'}>
+    // Not `flex-1 min-h-0`: that pattern bounds this page to the leftover viewport
+    // height and gives the table its own internal scrollbar, which — with the stats
+    // row and the absconded banner both present — left too little room for the table
+    // to be usable and the outer page unable to scroll past it. Every other list page
+    // in the app instead grows with its content and lets `#main-content` scroll.
+    <div className="flex flex-col w-full gap-5" dir={isRTL ? 'rtl' : 'ltr'}>
       <TierPageHeader
         addingRow={addingRow}
         canEdit={perms.can_edit}

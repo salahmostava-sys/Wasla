@@ -1,4 +1,6 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import type { PropsWithChildren } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
 
@@ -29,14 +31,44 @@ vi.mock('@modules/fuel/hooks/useFuel', () => ({
 
 import { useFuelPage } from './useFuelPage';
 
+function fuelPageWrapper(initialEntry = '/fuel') {
+  const QueryProvider = createQueryClientWrapper();
+  return function FuelPageProviders({ children }: PropsWithChildren) {
+    return <MemoryRouter initialEntries={[initialEntry]}><QueryProvider>{children}</QueryProvider></MemoryRouter>;
+  };
+}
+
 describe('useFuelPage', () => {
   it('initializes empty derived rows before authenticated query data arrives', () => {
     const { result } = renderHook(() => useFuelPage(), {
-      wrapper: createQueryClientWrapper(),
+      wrapper: fuelPageWrapper(),
     });
 
     expect(result.current.monthOrdersMap).toEqual({});
     expect(result.current.ridersForTab).toEqual([]);
     expect(result.current.dailyRows).toEqual([]);
+  });
+
+  it('UX-12 restores rider search and platform filters from a shared URL', () => {
+    const { result } = renderHook(() => useFuelPage(), {
+      wrapper: fuelPageWrapper('/fuel?tab=km&search=أحمد&platform=delivery-platform'),
+    });
+
+    expect(result.current.search).toBe('أحمد');
+    expect(result.current.platformTab).toBe('delivery-platform');
+  });
+
+  it('UX-12 keeps combined fuel filters readable in the URL while preserving the selected section', () => {
+    const { result } = renderHook(() => ({ fuel: useFuelPage(), location: useLocation() }), {
+      wrapper: fuelPageWrapper('/fuel?tab=km'),
+    });
+
+    act(() => result.current.fuel.setSearch('Khaled Hassan'));
+    act(() => result.current.fuel.setPlatformTab('delivery-platform'));
+
+    const params = new URLSearchParams(result.current.location.search);
+    expect(params.get('search')).toBe('Khaled Hassan');
+    expect(params.get('platform')).toBe('delivery-platform');
+    expect(params.get('tab')).toBe('km');
   });
 });

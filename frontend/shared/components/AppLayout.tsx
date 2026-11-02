@@ -74,7 +74,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
             month side by side, so the page starts ~110px down instead of ~220px.
             The page names itself in its own header, so no breadcrumb here. */}
         <header
-          className="sticky top-0 z-40 flex flex-wrap items-center gap-x-2 gap-y-2 border-b-2 border-header-rule bg-card px-3 py-2 sm:px-4 lg:h-14 lg:flex-nowrap lg:px-6 lg:py-0"
+          className="sticky top-0 z-40 flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border bg-card px-3 py-2 sm:px-4 lg:h-14 lg:flex-nowrap lg:px-6 lg:py-0"
         >
           <div className="flex items-center gap-2 lg:hidden">
             <AppSidebarTrigger />

@@ -4,6 +4,7 @@ import { Edit, ExternalLink } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { Input } from '@shared/components/ui/input';
+import { FilePicker } from '@shared/components/ui/file-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { ResizableTextarea } from '@shared/components/ui/resizable-textarea';
 import { toast } from '@shared/components/ui/sonner';
@@ -146,8 +147,8 @@ function AdvanceEditAttachment({ attachmentUrl, file, onFileChange, onOpen }: Re
   return <div className="col-span-2">
     <label id="edit-advance-file-label" htmlFor="edit-advance-file" className="mb-1 block text-sm font-medium">{t('advanceEditAttachment')}</label>
     <div className="flex items-center gap-2">
-      <Input id="edit-advance-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="h-9 flex-1 text-xs" inputClassName="file:h-full file:border-0 file:bg-transparent file:text-xs file:font-medium file:text-foreground" onChange={(event) => onFileChange(event.target.files?.[0] || null)} />
-      {attachmentUrl && !file ? <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" onClick={onOpen}><ExternalLink size={14} /> {t('view')}</Button> : null}
+      <FilePicker id="edit-advance-file" accept="image/jpeg,image/png,image/webp,application/pdf" className="flex-1" file={file} onChange={onFileChange} />
+      {attachmentUrl && !file ? <Button type="button" variant="outline" size="sm" className="h-[38px] gap-1.5" onClick={onOpen}><ExternalLink size={14} /> {t('view')}</Button> : null}
     </div>
   </div>;
 }

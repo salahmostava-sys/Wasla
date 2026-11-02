@@ -31,6 +31,11 @@ const NATIVE_FIELD = [
   "placeholder:text-[hsl(var(--placeholder-foreground))] transition-[background-color,border-color,color,box-shadow] duration-200",
   "focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary",
   "disabled:cursor-not-allowed disabled:opacity-50",
+  // `type="file"` draws its own button plus the chosen filename as native, unstyled
+  // content; neither shrinks to fit, so a long filename or a wide locale's "Choose
+  // File" label spills past the field's border instead of wrapping. Clipping it is
+  // the only lever CSS has over that native content; a no-op for every other field.
+  "overflow-hidden",
 ].join(" ");
 
 /** Single-line field that is itself the input: `Input`. */

@@ -59,7 +59,7 @@ function buildColumns(
                {t('leaveJoined')} {row.join_date}
             </span>
           ) : (
-            <span className="text-xs text-muted-foreground/60">{t('leaveMissingJoinDate')}</span>
+            <span className="text-xs text-muted-foreground">{t('leaveMissingJoinDate')}</span>
           )}
         </div>
       ),

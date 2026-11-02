@@ -36,8 +36,8 @@ export default function TelegramDashboardOverview({ stats, loading, onNavigateRe
   const statusDescription = isReady
     ? tl('التوكن مفعّل والخدمة تعمل.')
     : !stats?.bot_configured
-      ? tl('أضف توكن البوت من تبويب الإعدادات.')
-      : tl('فعّل خدمة الإشعارات من تبويب الإعدادات.');
+      ? tl('أضف توكن البوت من تبويب «البوتات والإعداد».')
+      : tl('فعّل خدمة الإشعارات من المفتاح أعلى الصفحة.');
 
   const metrics = [
     { label: tl('المناديب المرتبطون'), value: `${linkedEmployees} / ${activeEmployees}`, detail: tl('تغطية {{coveragePercent}}%', { coveragePercent }), icon: Users },

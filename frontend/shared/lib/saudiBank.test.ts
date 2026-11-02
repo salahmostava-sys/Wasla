@@ -54,6 +54,10 @@ describe('saudiBank utility', () => {
       expect(saudiBankName('10', 'en')).toBe('Saudi National Bank');
     });
 
+    it('names the digital banks', () => {
+      expect(saudiBankName(deriveSaudiBankCode('SA4778000000001181159355'), 'en')).toBe('STC Bank');
+    });
+
     it('returns null for unknown bank codes or null input', () => {
       expect(saudiBankName('999')).toBeNull();
       expect(saudiBankName(null)).toBeNull();

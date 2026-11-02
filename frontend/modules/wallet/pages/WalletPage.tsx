@@ -145,7 +145,8 @@ const WalletPage = () => {
 
       {selectedEmployee && (
         <>
-          <WalletTransactionModal
+          {transactionModalOpen && <WalletTransactionModal
+            key={`${selectedEmployee.id}:${transactionType}`}
             open={transactionModalOpen}
             onOpenChange={setTransactionModalOpen}
             employee={selectedEmployee}
@@ -154,7 +155,7 @@ const WalletPage = () => {
               setTransactionModalOpen(false);
               refetch();
             }}
-          />
+          />}
           <WalletHistoryModal
             open={historyModalOpen}
             onOpenChange={setHistoryModalOpen}

@@ -146,7 +146,7 @@ export function SalaryActionsBar({
   }
 
   return (
-    <div className="relative flex items-center justify-between gap-3 bg-card p-3 rounded-lg border border-border/50 shadow-card overflow-x-auto">
+    <div className="relative flex flex-col items-stretch justify-between gap-3 bg-card p-3 rounded-lg border border-border/50 shadow-card xl:flex-row xl:flex-wrap xl:items-center">
       <input
         ref={salaryToolbarImportRef}
         type="file"
@@ -154,11 +154,12 @@ export function SalaryActionsBar({
         className="hidden"
         onChange={onSalaryToolbarImportChange}
       />
-      <div className="flex items-center gap-2 flex-1 min-w-[19rem]">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         <div className="relative flex-1 max-w-xs min-w-[160px]">
           <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
           <Input
             value={search}
+            aria-label={t('formUiSalarySearch')}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('formUiSalarySearch')}
             className="ps-9 h-9 text-xs bg-muted/30 focus-within:bg-background border-border/60"
@@ -168,7 +169,7 @@ export function SalaryActionsBar({
         {renderSalaryStatusFilter()}
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <SalaryColumnVisibilityMenu
           columns={columnDefinitions}
           visibleColumnIds={visibleColumnIds}

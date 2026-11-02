@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
 
@@ -11,6 +11,7 @@ import {
 } from '../lib/advanceForms';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import { FilePicker } from '@shared/components/ui/file-picker';
 import { toast } from '@shared/components/ui/sonner';
 import { FieldError, fieldErrorProps } from '@shared/components/ui/field-error';
 import { useTl } from '@app/i18n/literals';
@@ -18,6 +19,25 @@ import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import type { InlineRowProps } from '@modules/advances/types/advance.types';
 import { format } from 'date-fns';
+
+const FIELD_LABEL = 'mb-1.5 block text-xs font-medium text-muted-foreground';
+
+function QuickField({ id, label, required, className = 'min-w-0', children }: Readonly<{
+  id: string;
+  label: string;
+  required?: boolean;
+  className?: string;
+  children: ReactNode;
+}>) {
+  return (
+    <div className={className}>
+      <label id={`${id}-label`} htmlFor={id} className={FIELD_LABEL}>
+        {label}{required ? <>{' '}<span className="text-destructive" aria-hidden>*</span></> : null}
+      </label>
+      {children}
+    </div>
+  );
+}
 
 const QUICK_TOAST_OPTIONS = {
   id: 'advance-create',
@@ -92,93 +112,74 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
   };
 
   return (
-    <div className="border-b border-border/50 bg-primary/5 rounded-lg animate-in fade-in duration-150 px-3 py-3">
-      <p className="text-xs font-medium text-foreground mb-3">{t('advanceAdd')}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div>
-          <label
-            id="quick-advance-amount-label" htmlFor="quick-advance-amount"
-            className="text-xs text-muted-foreground mb-1 block"
-          >
-            {t('advanceAmount', { currency: t('currencySar') })} *
-          </label>
+    <section
+      aria-labelledby="quick-advance-title"
+      className="rounded-xl border border-border bg-card p-4 animate-in fade-in duration-150"
+    >
+      <h3 id="quick-advance-title" className="mb-4 text-sm font-semibold text-foreground">{t('advanceAdd')}</h3>
+      <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-3">
+        <QuickField id="quick-advance-amount" label={t('advanceAmount', { currency: t('currencySar') })} required>
           <Input
             id="quick-advance-amount"
             type="number"
-            className="h-7 text-xs"
+            inputMode="decimal"
+            dir="ltr"
+            className="text-start tabular-nums"
             value={form.amount}
             onChange={(e) => { setForm((p) => ({ ...p, amount: e.target.value })); clearFieldError('amount'); }}
             placeholder="0"
             {...fieldErrorProps('quick-advance-amount', amountError)}
           />
           <FieldError id="quick-advance-amount" message={amountError} />
-        </div>
-        <div>
-          <label id="quick-advance-date-label" htmlFor="quick-advance-date" className="text-xs text-muted-foreground mb-1 block">
-            {t('advanceDisbursementDate')} *
-          </label>
+        </QuickField>
+        <QuickField id="quick-advance-date" label={t('advanceDisbursementDate')} required>
           <Input
             id="quick-advance-date"
             type="date"
-            className="h-7 text-xs"
             value={form.disbursement_date}
             onChange={(e) => { setForm((p) => ({ ...p, disbursement_date: e.target.value })); clearFieldError('disbursement_date'); }}
             {...fieldErrorProps('quick-advance-date', dateError)}
           />
           <FieldError id="quick-advance-date" message={dateError} />
-        </div>
-        <div>
-          <label id="quick-advance-month-label" htmlFor="quick-advance-month" className="text-xs text-muted-foreground mb-1 block">
-            {t('advanceFirstDeductionMonth')} *
-          </label>
+        </QuickField>
+        <QuickField id="quick-advance-month" label={t('advanceFirstDeductionMonth')} required>
           <Input
             id="quick-advance-month"
             type="month"
-            className="h-7 text-xs"
             value={form.first_deduction_month}
             onChange={(e) => { setForm((p) => ({ ...p, first_deduction_month: e.target.value })); clearFieldError('first_deduction_month'); }}
             dir="ltr"
             {...fieldErrorProps('quick-advance-month', monthError)}
           />
           <FieldError id="quick-advance-month" message={monthError} />
-        </div>
-        <div className="sm:col-span-3">
-          <label id="quick-advance-note-label" htmlFor="quick-advance-note" className="text-xs text-muted-foreground mb-1 block">
-            {t('notes')}
-          </label>
+        </QuickField>
+        <QuickField id="quick-advance-note" label={t('notes')} className="min-w-0 sm:col-span-2">
           <Input
             id="quick-advance-note"
-            className="h-7 text-xs"
             value={form.note}
             onChange={(e) => setForm((p) => ({ ...p, note: e.target.value }))}
             placeholder={t('advanceReasonPlaceholder')}
           />
-        </div>
-        <div className="sm:col-span-3">
-          <label id="quick-advance-file-label" htmlFor="quick-advance-file" className="text-xs text-muted-foreground mb-1 block">
-            {t('advanceAttachmentOptional')}
-          </label>
-          <Input
+        </QuickField>
+        <QuickField id="quick-advance-file" label={t('advanceAttachmentOptional')}>
+          <FilePicker
             id="quick-advance-file"
-            type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
-            className="h-7 text-xs"
-            inputClassName="file:h-full file:bg-transparent file:text-foreground file:text-xs file:font-medium file:border-0"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            file={file}
+            onChange={setFile}
           />
-        </div>
+        </QuickField>
       </div>
-      <div className="flex gap-2 mt-3 justify-end">
+      <div className="mt-4 flex justify-end gap-2 border-t border-border pt-4">
+        <Button variant="outline" className="gap-1.5" onClick={onCancel}>
+          <X size={14} aria-hidden /> {t('cancel')}
+        </Button>
         <Button
-          size="sm"
-          className="h-7 text-xs gap-1"
+          className="gap-1.5"
           onClick={saveAdvance}
           disabled={saving || needsReview}
         >
-          <Check size={12} /> {saving ? t('saving') : t('save')}
-        </Button>
-        <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={onCancel}>
-          <X size={12} /> {t('cancel')}
+          <Check size={14} aria-hidden /> {saving ? t('saving') : t('save')}
         </Button>
       </div>
       {needsReview ? (
@@ -186,6 +187,6 @@ export const AdvanceInlineEntry = ({ employeeId, onSaved, onCancel }: Readonly<I
           {t('advanceQuickReviewRequired')}
         </p>
       ) : null}
-    </div>
+    </section>
   );
 };

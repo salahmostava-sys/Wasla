@@ -7,12 +7,15 @@ import { useSearchParams } from 'react-router-dom';
  *
  * @param isValidTab دالة تتحقق من أن القيمة القادمة من الرابط تبويب صالح.
  * @param defaultTab التبويب الافتراضي عند غياب المعامل أو كونه غير صالح.
+ * @param options.replace استبدال سجل المتصفح بدلاً من إضافة سجل عند تغيير التبويب.
  */
 export function useUrlTab<TTab extends string>(
   isValidTab: (value: string | null) => value is TTab,
   defaultTab: TTab,
+  options?: { replace?: boolean },
 ) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const replace = options?.replace ?? true;
 
   const tab = useMemo(() => {
     const v = searchParams.get('tab');
@@ -28,10 +31,10 @@ export function useUrlTab<TTab extends string>(
           else next.set('tab', v);
           return next;
         },
-        { replace: true },
+        { replace },
       );
     },
-    [setSearchParams, defaultTab],
+    [setSearchParams, defaultTab, replace],
   );
 
   return { tab, onTabChange } as const;

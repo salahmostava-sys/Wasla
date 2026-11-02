@@ -86,6 +86,69 @@ const renderTextValue = (
   </span>
 );
 
+type TableState = EmployeeTableContextValue;
+type ColumnHeaderProps = Readonly<{
+  col: TableState["activeCols"][number];
+  sortField: TableState["sortField"];
+  sortDir: TableState["sortDir"];
+  onSort: TableState["handleSort"];
+  /** The column's filter panel; null for columns that cannot be filtered. */
+  filter: React.ReactNode;
+  filterActive: boolean;
+  onClearFilter: () => void;
+}>;
+
+function ariaSortFor(key: string, sortField: TableState["sortField"], sortDir: TableState["sortDir"]) {
+  if (sortField !== key) return "none";
+  return sortDir === "asc" ? "ascending" : "descending";
+}
+
+function ColumnHeaderLabel({ col, sortField, sortDir, onSort }: Omit<ColumnHeaderProps, "filter" | "filterActive" | "onClearFilter">) {
+  const { t } = useTranslation();
+  const label = t(col.labelKey);
+  if (!col.sortable) return <span className="truncate px-1">{label}</span>;
+  return (
+    <Button variant="ghost"
+      type="button"
+      className="flex min-w-0 items-center gap-1.5 bg-transparent px-1 text-current cursor-pointer hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded"
+      onClick={() => onSort(col.key)}
+      title={t('sortBy', { label })}
+    >
+      <span className="truncate">{label}</span>
+      <span className="flex-shrink-0 flex items-center justify-center">
+        {sortField === col.key && <SortIcon field={col.key} sortField={sortField} sortDir={sortDir} />}
+      </span>
+    </Button>
+  );
+}
+
+function EmployeeColumnHeader({ filter, filterActive, onClearFilter, ...labelProps }: ColumnHeaderProps) {
+  const { t } = useTranslation();
+  const { col, sortField, sortDir } = labelProps;
+  const isName = col.key === "name";
+  return (
+    <th
+      scope="col"
+      aria-sort={ariaSortFor(col.key, sortField, sortDir)}
+      className={`ta-th !px-1 select-none whitespace-nowrap text-center ${isName ? "!px-2 text-start" : ""}`}
+    >
+      {/* The filter trigger sits beside the label, not pinned to the cell edge, so a
+          long label truncates instead of running under it or reading as the
+          neighbouring column's control. */}
+      <div className={`flex min-w-0 items-center gap-0.5 ${isName ? "justify-start" : "justify-center"}`}>
+        <ColumnHeaderLabel {...labelProps} />
+        {filter ? (
+          <span className="flex shrink-0 items-center justify-center">
+            <ColumnFilterPopover label={t(col.labelKey)} active={filterActive} onClear={onClearFilter}>
+              {filter}
+            </ColumnFilterPopover>
+          </span>
+        ) : null}
+      </div>
+    </th>
+  );
+}
+
 function EmployeeDetailedTableInner() {
   const { t } = useTranslation();
   const {
@@ -178,69 +241,28 @@ function EmployeeDetailedTableInner() {
           <tr className="ta-thead">
             {activeCols.map((col) => {
               const isFilterable = !["seq", "actions"].includes(col.key);
-              const isActive = !!colFilters[col.key];
-              const columnLabel = t(col.labelKey);
-
-              const filterContent = isFilterable
-                ? buildColumnFilter({
-                    col,
-                    colFilters,
-                    cityOptions,
-                    availableApps,
-                    commercialRecordNames,
-                    uniqueVals,
-                    setColFilter,
-                    t,
-                  })
-                : null;
-
-              let ariaSort: 'ascending' | 'descending' | 'none' = 'none';
-              if (sortField === col.key) {
-                ariaSort = sortDir === 'asc' ? 'ascending' : 'descending';
-              }
-
               return (
-                <th
+                <EmployeeColumnHeader
                   key={col.key}
-                  scope="col"
-                  aria-sort={ariaSort}
-                  className={`ta-th !px-1 select-none whitespace-nowrap text-center ${col.key === "name" ? "!px-2 text-start" : ""}`}
-                >
-                  <div className={`relative flex min-w-0 items-center ${col.key === "name" ? "justify-start" : "justify-center"}`}>
-                    {col.sortable ? (
-                      <Button variant="ghost"
-                        type="button"
-                        className={`flex w-full min-w-0 items-center gap-1.5 bg-transparent px-2 text-current cursor-pointer hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded ${col.key === "name" ? "justify-start" : "justify-center"}`}
-                        onClick={() => handleSort(col.key)}
-                        title={t('sortBy', { label: columnLabel })}
-                      >
-                        <span className="truncate">{columnLabel}</span>
-                        <span className="flex-shrink-0 flex items-center justify-center">
-                          {sortField === col.key && (
-                            <SortIcon
-                              field={col.key}
-                              sortField={sortField}
-                              sortDir={sortDir}
-                            />
-                          )}
-                        </span>
-                      </Button>
-                    ) : (
-                      <span className="px-2">{columnLabel}</span>
-                    )}
-                    {isFilterable && filterContent && (
-                      <span className="absolute end-0 flex items-center justify-center">
-                        <ColumnFilterPopover
-                          label={columnLabel}
-                          active={isActive}
-                          onClear={() => setColFilter(col.key, "")}
-                        >
-                          {filterContent}
-                        </ColumnFilterPopover>
-                      </span>
-                    )}
-                  </div>
-                </th>
+                  col={col}
+                  sortField={sortField}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                  filter={isFilterable
+                    ? buildColumnFilter({
+                        col,
+                        colFilters,
+                        cityOptions,
+                        availableApps,
+                        commercialRecordNames,
+                        uniqueVals,
+                        setColFilter,
+                        t,
+                      })
+                    : null}
+                  filterActive={Boolean(colFilters[col.key])}
+                  onClearFilter={() => setColFilter(col.key, "")}
+                />
               );
             })}
           </tr>
