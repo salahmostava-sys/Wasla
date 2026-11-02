@@ -5,7 +5,7 @@ import { ScrollArea } from '@shared/components/ui/scroll-area';
 import { Badge } from '@shared/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import type { AppRole } from '@shared/hooks/usePermissions';
+import type { AppRole } from '@shared/constants/permissionDefaults';
 import { cn } from '@shared/lib/utils';
 import {
   ROLE_LABEL_KEYS,

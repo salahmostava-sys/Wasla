@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from '@shared/components/ui/dialog';
 import { useLanguage } from '@app/providers/LanguageContext';
-import type { AppRole } from '@shared/hooks/usePermissions';
+import type { AppRole } from '@shared/constants/permissionDefaults';
 import { EMPTY_NEW_USER_FORM, ROLES, ROLE_LABEL_KEYS } from '@modules/settings/lib/usersAndPermissions';
 
 export function CreateUserDialog({

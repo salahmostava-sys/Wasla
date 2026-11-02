@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { userPermissionService } from '@services/userPermissionService';
 import { auditService } from '@services/auditService';
 import { getErrorMessage } from '@services/serviceError';
-import { DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/hooks/usePermissions';
+import { DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/constants/permissionDefaults';
 import { PERMISSION_PAGE_ENTRIES, pageHasApproval, pageHasPayment } from '@shared/constants/permissionPages';
 import type { AppLanguage } from '@app/i18n/language';
 import { cn } from '@shared/lib/utils';

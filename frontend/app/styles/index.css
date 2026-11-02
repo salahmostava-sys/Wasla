@@ -143,7 +143,6 @@
     --ds-border:             #e3e7ee;
     --ds-border-strong:      #cdd4df;
     --ds-hover-surface: #f1f5fc;
-    --ds-glass-bg:           rgba(255, 255, 255, 0.92);
 
     --ds-primary:           #1e40af;
     --ds-primary-container: #18348f;
@@ -250,7 +249,6 @@
     --ds-border:             #2a3240;
     --ds-border-strong:      #3a4456;
     --ds-hover-surface:      #1e2633;
-    --ds-glass-bg:           rgba(23, 28, 38, 0.92);
     --ds-primary:            #5b8fe0;
     --ds-primary-container:  #4166a1;
     --ds-secondary:          #090d16;

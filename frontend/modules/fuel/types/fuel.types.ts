@@ -1,6 +1,5 @@
 import { getErrorMessage } from '@services/serviceError';
-import { isAdministrativeJobTitle } from '@shared/lib/employeeVisibility';
-import { isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
+import { isAdministrativeJobTitle, isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
 
 /* ─── Row Types ──────────────────────────────────────────────── */
 

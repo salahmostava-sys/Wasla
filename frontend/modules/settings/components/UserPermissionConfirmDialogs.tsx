@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@shared/components/ui/alert-dialog';
-import type { AppRole } from '@shared/hooks/usePermissions';
+import type { AppRole } from '@shared/constants/permissionDefaults';
 import { buildApplyDefaultsMessage, buildRoleChangeMessage, type UserRow } from '@modules/settings/lib/usersAndPermissions';
 
 type CommonDialogProps = Readonly<{

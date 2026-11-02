@@ -407,8 +407,6 @@
     .app-content-shell {
       overflow-x: hidden;
     }
-
-
   }
 /* ─── Page header ─────────────────────────────────────────────── */
 .page-header { @apply mb-5; }

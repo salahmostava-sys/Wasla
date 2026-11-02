@@ -1,5 +1,5 @@
 import { userPermissionService } from '@services/userPermissionService';
-import { DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/hooks/usePermissions';
+import { DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/constants/permissionDefaults';
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 
 export function getPermissionUpserts(matrix: Record<string, PagePermission>, userId: string) {

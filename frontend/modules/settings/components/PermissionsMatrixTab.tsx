@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@shared/components/ui/badge';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { MD_BREAKPOINT_QUERY, useMediaQuery } from '@shared/hooks/useMediaQuery';
-import type { AppRole, PagePermission } from '@shared/hooks/usePermissions';
+import type { AppRole, PagePermission } from '@shared/constants/permissionDefaults';
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 import {
   PERMISSION_COLUMNS,

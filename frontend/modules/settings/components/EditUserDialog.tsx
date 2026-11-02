@@ -6,7 +6,7 @@ import { Badge } from '@shared/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@shared/components/ui/dialog';
 import { Label } from '@shared/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
-import type { AppRole } from '@shared/hooks/usePermissions';
+import type { AppRole } from '@shared/constants/permissionDefaults';
 import { ROLES, ROLE_LABEL_KEYS } from '@modules/settings/lib/usersAndPermissions';
 
 export type EditUserForm = Readonly<{

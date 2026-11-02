@@ -10,8 +10,7 @@ import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import { orderService } from '@services/orderService';
 import { useFuel } from '@modules/fuel/hooks/useFuel';
-import { isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
-import { isAdministrativeJobTitle } from '@shared/lib/employeeVisibility';
+import { isAdministrativeJobTitle, isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
 import {
   calcMonthlyStats,
   filterDailyRows,

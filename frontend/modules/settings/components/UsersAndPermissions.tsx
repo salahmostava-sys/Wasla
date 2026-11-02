@@ -20,7 +20,8 @@ import { auditService } from '@services/auditService';
 import { useAuth } from '@app/providers/AuthContext';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
-import { usePermissions, type AppRole, type PagePermission } from '@shared/hooks/usePermissions';
+import type { AppRole, PagePermission } from '@shared/constants/permissionDefaults';
+import { usePermissions } from '@shared/hooks/usePermissions';
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 import { defaultQueryRetry } from '@shared/lib/query';
 import {
