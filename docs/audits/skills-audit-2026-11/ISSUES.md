@@ -224,3 +224,31 @@
 | 109 | P3 | `frontend/shared/components/ui/sonner.tsx:8-36` فيه تعليق طويل لسه بيشرح ليه التوست مش مبني على HeroUI، وفي حاجة تاريخية تستاهل تحديث | `frontend/shared/components/ui/sonner.tsx` |
 
 **ملحوظة عن الخطة:** تصحيح مهم في T1.1، الخطة كانت بتقول استخدم `outline-hidden`، لكن في Tailwind 4.3.3 اللي عندنا ده كمان بيلغي الحلقة. النمط الصح `focus-visible:outline-2 focus-visible:outline-solid`، وده اللي اتطبّق، وقاعدة `focus-outline-v4` بقت بتمسك الاتنين (`outline-none` و`outline-hidden`).
+
+### حالة المرحلة 2 (دورات واتجاه الاعتماد وكود ميت)
+
+اتنفذت T2.1 لـ T2.6 بـ subagent-driven (منفّذ ثم مراجع مستقل لكل مهمة + مراجعة شاملة على أقوى موديل). الكوميتات من `8b20a778` لـ `0cf68ab7`.
+
+| المشكلة | الحالة | الكوميت |
+|---|---|---|
+| #6 دورة الصلاحيات (hook ↔ lib) | ✅ اتصلحت، ودورات الاستيراد نزلت من 14 لـ 13 | `8b20a778`، `0cf68ab7` |
+| #19 الخدمات بتستورد types من الموديولات | ✅ اتصلحت، وقاعدة lint بتمنعها حتى لـ type imports | `fb473db1`، `1e25b755` |
+| #21 `isAdministrativeJobTitle` في الرواتب | ✅ اتنقلت لـ `employeeVisibility.ts` | `3ab27d5a` |
+| #22 صفحة مخططات الرواتب في الإعدادات | ✅ اتنقلت لموديول الرواتب | `38bc3c80` |
+| #39، #40، #41 (`bento-grid` و`orderService.getAll` و`resetTimer`)، وجزء من #37 و#42 و#47 | ✅ اتمسحوا بعد إثبات إنهم ميتين | `feb9c93f` |
+| #38 `maintenanceStoredLabels.ts` | ⏸ فضل، وواقف على قرار i18n منك (#110 تحت) | — |
+| #44، #102 exports متكررة و`DataTableActions` | ✅ اتصلحت (`duplicate_exports` = 0) | `d31a5a5a`، `3545c838` |
+
+**الأرقام بعد المرحلة 2 (اتأكدت منها بنفسي على HEAD):** اختبارات السيرفر 733 ✔، اختبارات الواجهة 3962 ✔ (نزلت 3 لأن اختبارات `bento-grid` اتمسحت مع الملف)، `typecheck` و`lint` نضاف، `audit:ui` 1 error · 20 warning · 156 info (كان 162 info)، و`unused_exports` نزلت من 164 لـ 141.
+
+**مهم:** كوميت `feb9c93f` اتعمل بـ `--no-verify` **مرة واحدة بإذنك**، لأن هوك الـ pre-commit ماكانش بيشتغل وقتها (git مش قادر يشغّل git تاني على الجهاز). فحص eslint بتاع الهوك اتشغّل يدوي على الملفات المتجهّزة وطلع نضيف، والمراجع الشامل أكد إن الهوك كان هيعدّي. باقي الكوميتات عدّت على الهوك عادي.
+
+### مشاكل ومتابعات جديدة من تنفيذ المرحلة 2
+
+| # | الخطورة | المشكلة | المكان |
+|---:|---|---|---|
+| 110 | P3 (قرار منك) | `maintenanceStoredLabels.ts` مفيش حد بيستورده، لكن علامات `tlKey` اللي فيه هي اللي مخلّية 7 مدخلات في `literalCatalog` "مستخدمة" واختبار `literals.test.ts` بيعتمد عليها. مسحه ممكن يضيّع ترجمات إنجليزي لقيم الصيانة المخزّنة بالعربي. القرار: نحافظ على الترجمات بطريقة تانية ونمسح الملف، ولا نسيبه | `frontend/modules/maintenance/lib/maintenanceStoredLabels.ts` |
+| 111 | P3 | بعد مسح الـ override بتاع `postcss-selector-parser` (كان باتش أمني، ومفيش حاجة بتعتمد عليه دلوقتي)، لو أي حزمة جديدة سحبت نسخة قديمة مفيش حاجة بتثبّتها على 7.1.6. يتضاف فحص `npm audit` في مهمة الاعتماديات الجاية | `package.json` |
+| 112 | P3 | تأكيد لـ #105: الأنماط الأساسية بتاعة `no-restricted-imports` (أيقونات lucide بس، ومنع axios/swr/redux، وقاعدة `../../*`) مش شغالة على ملفات `shared/**` و`services/**`. الحل: إضافة `...baseRestrictedImportPatterns` لقاعدتين `@typescript-eslint/no-restricted-imports` في `eslint.config.js` (حوالي :291 و:315) | `frontend/eslint.config.js` |
+| 113 | P3 | `date-picker-range.tsx` فيه نسخة `getDaysInMonth` مطابقة لنسخة `orders/lib/dateMonth.ts`. اتساب لأن `shared/` ممنوع يستورد من `modules/`. هتتحل مع `businessMonth` في T3.1 | `frontend/shared/components/ui/date-picker-range.tsx:57` |
+| 114 | عملية | هوك `pre-commit` عطل فترة على الجهاز (git مش قادر يشغّل git). لو رجع، اتأكد من سياسة Application Control (نفس الحاجة اللي حجبت knip 6 قبل كده) | الجهاز |
