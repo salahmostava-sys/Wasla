@@ -24,12 +24,16 @@ const TOUCH_FLOOR = "pointer-coarse:min-h-11";
 /**
  * A text field that IS the `<input>`: the box expressed on the element itself with
  * native variants.
- * `focus-within:` (not `focus:`) so a caller's `focus-within:ring-0` still overrides it.
+ * The focus ring is spelt `data-[focused]:` (React Aria stamps `data-focused` on its
+ * `Input`) plus `focus:` (a plain `<input>`). NOT `focus-within:`: the
+ * tailwindcss-react-aria-components plugin maps that to `[data-rac][data-focus-within]`
+ * on RAC elements, an attribute `Input` never sets, so the ring would never show.
+ * A caller suppressing it must override both spellings (`data-[focused]:ring-0 focus:ring-0`).
  */
 const NATIVE_FIELD = [
-  "w-full border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 text-foreground shadow-none outline-none",
+  "w-full border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 text-foreground shadow-none",
   "placeholder:text-[hsl(var(--placeholder-foreground))] transition-[background-color,border-color,color,box-shadow] duration-200",
-  "focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary",
+  "outline-none data-[focused]:ring-2 data-[focused]:ring-primary/20 data-[focused]:border-primary focus:ring-2 focus:ring-primary/20 focus:border-primary",
   "disabled:cursor-not-allowed disabled:opacity-50",
   // `type="file"` draws its own button plus the chosen filename as native, unstyled
   // content; neither shrinks to fit, so a long filename or a wide locale's "Choose
@@ -51,8 +55,8 @@ export const TEXTAREA_NATIVE_CHROME = `min-h-[80px] rounded-md text-base md:text
  */
 export const TRIGGER_NATIVE_CHROME = [
   `flex h-[38px] min-h-0 ${TOUCH_FLOOR} w-full items-center justify-between gap-2 rounded-lg text-sm text-foreground`,
-  "border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 shadow-none outline-none",
+  "border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 shadow-none",
   "transition-[background-color,border-color,color,box-shadow] duration-200",
-  "focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary aria-expanded:border-primary",
+  "outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary aria-expanded:border-primary",
   "disabled:cursor-not-allowed disabled:opacity-50",
 ].join(" ");

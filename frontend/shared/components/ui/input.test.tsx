@@ -22,15 +22,16 @@ describe('Input component', () => {
 
     expect(input.className).toContain('border-[var(--ds-field-border)]');
     expect(input.className).toContain('pointer-coarse:min-h-11');
-    expect(input.className).toContain('focus-within:ring-2');
+    expect(input.className).toContain('data-[focused]:ring-2')
+    expect(input.className).toContain('focus:ring-2');
   });
 
   it('lets a caller drop the ring and merge className with inputClassName', () => {
-    render(<Input aria-label="Plain" className="focus-within:ring-0 h-9" inputClassName="font-mono" />);
+    render(<Input aria-label="Plain" className="data-[focused]:ring-0 focus:ring-0 h-9" inputClassName="font-mono" />);
 
     const input = screen.getByRole('textbox', { name: 'Plain' });
-    expect(input).toHaveClass('focus-within:ring-0', 'h-9', 'font-mono');
-    expect(input).not.toHaveClass('focus-within:ring-2');
+    expect(input).toHaveClass('data-[focused]:ring-0', 'focus:ring-0', 'h-9', 'font-mono');
+    expect(input).not.toHaveClass('data-[focused]:ring-2', 'focus:ring-2');
     expect(input).not.toHaveClass('h-[38px]');
   });
 

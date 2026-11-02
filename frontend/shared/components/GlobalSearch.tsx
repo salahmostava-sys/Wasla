@@ -141,7 +141,7 @@ export default function GlobalSearch() {
           onChange={e => { updateQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           placeholder={t('globalSearchPlaceholder')}
-          className="h-auto flex-1 min-w-0 border-0 group-data-[focus=true]:border-0 bg-transparent p-0 shadow-none focus-within:ring-0"
+          className="h-auto flex-1 min-w-0 border-0 group-data-[focus=true]:border-0 bg-transparent p-0 shadow-none data-[focused]:ring-0 focus:ring-0"
           inputClassName="text-sm text-foreground placeholder:text-muted-foreground truncate"
           dir={isRTL ? 'rtl' : 'ltr'}
         />

@@ -8,17 +8,15 @@ import { INPUT_CHROME } from "@shared/components/ui/field-chrome";
  * React Aria Components' `Input` — a real `<input>` — carrying this app's field
  * chrome directly, so `className` styles the visible field exactly as it did when
  * this was a bare element (48 call sites: heights, `px-*`, `w-*`, `flex-1`,
- * `bg-transparent border-none`, `focus-within:ring-0`, typographic classes).
+ * `bg-transparent border-none`, `data-[focused]:ring-0 focus:ring-0`, typographic classes).
  *
  * There is no wrapper to redirect `className` into, and so no `inputClassName` /
  * `file:*` split: both reach the one element. `inputClassName` is kept as an alias
  * of `className` for the few call sites that were written against the old wrapper
  * split, so they did not have to change.
  *
- * The focus ring is `focus-within:` rather than `focus:` on purpose — on an
- * `<input>` the two match the same moments, but call sites that suppress the ring
- * write `focus-within:ring-0`, and tailwind-merge only lets that win over a ring
- * declared with the same variant.
+ * The focus ring is spelt `data-[focused]:` + `focus:` (see field-chrome.ts for why not
+ * `focus-within:`); a call site suppressing it writes `data-[focused]:ring-0 focus:ring-0`.
  *
  * React Aria's `Input` stamps `data-hovered` / `data-focused` / `data-disabled`;
  * nothing here needs them, but the ones React Aria's field components emitted
