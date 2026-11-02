@@ -1,38 +1,53 @@
-# 01 — Structure and architecture (graphify + codebase-design)
+# 01 — البنية والمعمارية (graphify + codebase-design)
 
-Date: 2026-11-02 · Commit: `d8972d44` · Audit only, no code changed.
+التاريخ: 2026-11-02 · الكوميت: `d8972d44` · فحص فقط، ماحدش عدّل كود.
 
-## Skills run
+## الـ Skills اللي اتشغلت
 
-| Skill | Status | Note |
+| الـ Skill | الحالة | ملاحظة |
 |---|---|---|
-| `graphify` | Ran | `python -m graphify update . --force`, AST only (no LLM, no API key). Graph output lives in the git-ignored `graphify-out/` folder; the excerpt is in `graphify-GRAPH_REPORT-excerpt.md` |
-| `improve-codebase-architecture` | **Not run** | Its SKILL.md has `disable-model-invocation: true`, so the Skill tool refuses it. The user has to run `/improve-codebase-architecture` themselves. Its workflow was not reproduced by hand |
-| `codebase-design` | Ran | Its vocabulary (module / interface / depth / seam / adapter / locality) and the deletion test were applied to the candidates below |
+| `graphify` | اتشغل | بأمر `python -m graphify update . --force`، تحليل شجرة الكود (AST) بس، من غير ذكاء اصطناعي ولا مفتاح API. الرسم الكامل في فولدر `graphify-out/` (متجاهَل في git)، ومقتطف منه في `graphify-GRAPH_REPORT-excerpt.md` |
+| `improve-codebase-architecture` | **ماتشغلش** | ملفه فيه `disable-model-invocation: true`، يعني Claude مش مسموح له يشغله لوحده. **لازم انت تكتب `/improve-codebase-architecture` بنفسك**. وماعملتش خطواته بالإيد عشان ده ممنوع |
+| `codebase-design` | اتشغل | استخدمت مصطلحاته (موضّحة تحت) على كل حالة |
 
-## Graph summary (graphify)
+### معاني المصطلحات (عشان التقرير يبقى مفهوم)
+- **موديول (Module):** أي حاجة ليها واجهة وتنفيذ: دالة، ملف، أو فولدر.
+- **عميق (Deep):** واجهة صغيرة سهلة وراها شغل كتير. ده الكويس.
+- **ضحل (Shallow):** واجهة كبيرة قد التنفيذ تقريباً، يعني بيعدّي الكلام وخلاص. ده الوحش.
+- **Seam (نقطة الفصل):** المكان اللي تقدر تغير فيه السلوك من غير ما تعدل الكود اللي حواليه.
+- **Locality (التمركز):** لما التعديل أو الباج يبقى في مكان واحد بدل ما يبقى متوزع على ملفات كتير.
+- **اختبار الحذف:** تخيل إنك مسحت الموديول. لو التعقيد اختفى يبقى كان بيعدّي الكلام وبس، ولو التعقيد ظهر في أماكن كتير يبقى كان شايل شغل حقيقي.
 
-- 1,810 code files were extracted. 13,802 nodes, 29,128 edges, 1,164 communities.
-- **Import cycles: none detected.**
-- God nodes (most connected): `useTl()` 199, `getErrorMessage()` 175, `Button` 174, `cn()` 167,
-  `logError()` 154, `useLanguage()` 132, `useToast()` 117, `useAuthQueryGate()` 95, `formatCurrency()` 89.
-  These are healthy shared utilities: they are deep and widely reused.
-- The "Surprising connections" are **false positives**. They are name collisions (`t()`, `el()`,
-  `handleKeyDown()`) between `frontend/` and `.agents/skills/impeccable/scripts/live-browser.js`
-  and `.design/system-audit/...`. → `.graphifyignore` does not exclude `.agents/`, `.design/`
-  or `supabase/migrations/`, so the graph mixes skill tool code into the app (finding S-7).
-- A first attempt through the Python API (`extract` + `build_from_json`) produced a broken
-  graph (2,975 dangling edges, 67 edges total). The `graphify update` CLI produced the
-  correct one. Worth knowing for anyone driving graphify by hand.
+## ملخص الرسم (graphify)
 
-## Hot spots by size (non-test, non-generated)
+- اتحلل 1,810 ملف كود، وطلعوا 13,802 عقدة و29,128 علاقة متقسمين على 1,164 مجموعة.
+- **دورات الاستيراد: graphify مالقاش ولا واحدة.** بس ده مش دقيق، لأنه مش بيتتبع `await import()`. أداة fallow لقت 14 (شوف تقرير 02).
+- **أكتر الحاجات اتصالاً (God nodes):**
 
-| Lines | File |
+  | الحاجة | عدد الاتصالات |
+  |---|---:|
+  | `useTl()` | 199 |
+  | `getErrorMessage()` | 175 |
+  | `Button` | 174 |
+  | `cn()` | 167 |
+  | `logError()` | 154 |
+  | `useLanguage()` | 132 |
+  | `useToast()` | 117 |
+  | `useAuthQueryGate()` | 95 |
+  | `formatCurrency()` | 89 |
+
+  دي أدوات مشتركة عميقة ومستخدمة كتير، ومفيهاش مشكلة.
+- **"الروابط المفاجئة" اللي طلعها غلط.** سببها تشابه أسماء دوال زي `t()` و`el()` و`handleKeyDown()` بين `frontend/` وسكربتات جوه `.agents/skills/impeccable/` و`.design/`. ملف `.graphifyignore` مش مستبعد الفولدرات دي (الملاحظة S-7).
+- ملحوظة تقنية: أول محاولة باستدعاء مكتبة graphify من بايثون مباشرة طلّعت رسم بايظ (67 علاقة بس). أمر `graphify update` هو اللي طلّع الرسم الصح.
+
+## أكبر الملفات (من غير الاختبارات والملفات المولّدة)
+
+| السطور | الملف |
 |---:|---|
-| 4628 | `frontend/services/supabase/types.ts` (generated; fine) |
+| 4628 | `frontend/services/supabase/types.ts` (مولّد آلياً، عادي) |
 | 2047 | `server/lib/telegramRiderSelfService.js` |
 | 1885 | `frontend/app/i18n/index.ts` |
-| 1659 | `frontend/app/i18n/literalCatalog.ts` (data; fine) |
+| 1659 | `frontend/app/i18n/literalCatalog.ts` (بيانات ترجمة، عادي) |
 | 1657 | `server/lib/domains/telegram.js` |
 | 1108 | `frontend/modules/salaries/lib/salaryDomain.ts` |
 | 1076 | `server/lib/telegramWebhook.js` |
@@ -44,9 +59,11 @@ Date: 2026-11-02 · Commit: `d8972d44` · Audit only, no code changed.
 | 685 | `frontend/modules/settings/components/UsersAndPermissions.tsx` |
 | 676 | `frontend/modules/advances/pages/AdvancesPage.tsx` |
 
-## Module coupling (frontend/modules, `@modules/<other>/` imports)
+## الترابط بين الموديولات (`frontend/modules`)
 
-| Module | Fan-out | Fan-in |
+"صادر" = الموديول بيستورد من كام موديول تاني. "وارد" = كام موديول تاني بيستوردوا منه.
+
+| الموديول | صادر | وارد |
 |---|---:|---:|
 | salaries | 0 | **18** |
 | settings | **7** | 2 |
@@ -56,58 +73,54 @@ Date: 2026-11-02 · Commit: `d8972d44` · Audit only, no code changed.
 | orders | 2 | 4 |
 | employees | 1 | 4 |
 
-## Findings (codebase-design vocabulary)
+## الملاحظات
 
-### S-1 — Telegram has no single module: it is spread across three locations (High, locality)
-- `server/lib/telegramRiderSelfService.js` (2047 lines), `server/lib/telegramWebhook.js` (1076),
-  `server/lib/telegramFuelImport.js`, `server/lib/telegramSettings.js` sit flat in `server/lib/`.
-- `server/lib/telegram/*` (router, actors, operations, management, ...) is the newer seam.
-- `server/lib/domains/telegram.js` (1657) + `telegramCampaigns.js` + `telegramSalarySlips.js`.
-- `frontend/services/telegramService.ts` (1015) is the matching frontend client.
-- Fixing a bot behaviour usually touches more than one of these places, so locality is poor. `CODE_HEALTH.md` already
-  proposes moving `telegramRiderSelfService.js` to `server/lib/telegram/rider/`.
-- **Testing past the interface:** `telegramRiderInternals` (`telegramRiderSelfService.js:1637`)
-  exports private helpers so tests can reach them. Per codebase-design, that is a sign the module
-  is the wrong shape: the internal seam should become its own small deep module with its own tests.
+### S-1 — تليجرام ملوش مكان واحد، متوزع على 3 أماكن (خطورة عالية، مشكلة تمركز)
+- ملفات مرمية في `server/lib/` مباشرة:
+  - `server/lib/telegramRiderSelfService.js` (2047 سطر)
+  - `server/lib/telegramWebhook.js` (1076 سطر)
+  - `server/lib/telegramFuelImport.js`
+  - `server/lib/telegramSettings.js`
+- فولدر `server/lib/telegram/*` (router، actors، operations، management، ...)، وده التقسيم الأحدث.
+- `server/lib/domains/telegram.js` (1657 سطر) + `telegramCampaigns.js` + `telegramSalarySlips.js`.
+- `frontend/services/telegramService.ts` (1015 سطر)، وده العميل من ناحية الواجهة.
 
-### S-2 — `salaries` is a god module for the other modules (Medium, coupling)
-- 18 imports from other modules. Mostly `salaryQueryKeys` (`@modules/salaries/lib/queryKeys`) used
-  for cross-module cache invalidation: `advances/components/ResidencyFinesPanel.tsx:19`,
-  `orders/components/ShiftsTabWrapper.tsx:14`, `orders/hooks/useSpreadsheetGrid.ts:22`,
-  `settings/pages/SalarySchemesPage.tsx:18`.
-- `isAdministrativeJobTitle` from `salaries/lib/salaryUtils` is used in `fuel/types/fuel.types.ts:2`
-  and `fuel/hooks/useFuelPage.ts:14`. The concept belongs to employees, not salaries.
-- `settings/pages/SalarySchemesPage.tsx` imports 6 things from `salaries` (components, types, lib).
-  The page is really part of `salaries`, mounted under settings.
-- Suggestion: one seam for invalidation, e.g. `shared/lib/queryKeys` (the folder already exists)
-  plus an `invalidatePayroll(queryClient)` that hides which keys are involved. Move
-  `isAdministrativeJobTitle` to employees or shared.
+**النتيجة:** أي تعديل في سلوك البوت بيلمس أكتر من مكان. ملف `CODE_HEALTH.md` اقترح قبل كده نقل `telegramRiderSelfService.js` لـ `server/lib/telegram/rider/`.
 
-### S-3 — Layering inversion: services depend on modules (Medium)
-`frontend/services` is supposed to sit under the modules (FRONTEND_ARCHITECTURE.md: "DB access lives in services"), yet:
-- `frontend/services/leaveService.ts:14` → `@modules/leaves/types/leave.types`
-- `frontend/services/ordersSpreadsheetService.ts:4` → `@modules/orders/types`
-- `frontend/services/salaryDraftService.ts:3` → `@modules/salaries/types/salary.types`
-- `frontend/services/treasuryService.ts:4` → `@modules/finance/types/treasury`
-They are all type imports, so there is no runtime cycle, but the dependency points the wrong way. Fix: move the row/DTO
-types to `services/` (or `shared/types`) and have the modules import them from there.
+**اختبار من ورا الواجهة:** `telegramRiderInternals` (`telegramRiderSelfService.js:1637`) بيصدّر دوال داخلية بس عشان الاختبارات توصلها. حسب codebase-design، ده معناه إن شكل الموديول غلط، والأصح إن الجزء الداخلي ده يبقى موديول صغير مستقل ليه اختباراته.
 
-### S-4 — Three shallow permission modules (Low–Medium, shallow)
-`services/permissionService.ts` (26 lines), `permissionsService.ts` (45), `userPermissionService.ts` (104).
-All three fail the deletion test: their callers would barely change if they were merged. `CODE_HEALTH.md` deferred
-merging them because of the `vi.mock` paths. Still open.
+### S-2 — موديول الرواتب بقى "إله" بالنسبة للباقيين (خطورة متوسطة، ترابط)
+- فيه 18 استيراد من موديولات تانية، أغلبهم `salaryQueryKeys` (`@modules/salaries/lib/queryKeys`) عشان يمسحوا الكاش بتاع الرواتب:
+  - `advances/components/ResidencyFinesPanel.tsx:19`
+  - `orders/components/ShiftsTabWrapper.tsx:14`
+  - `orders/hooks/useSpreadsheetGrid.ts:22`
+  - `settings/pages/SalarySchemesPage.tsx:18`
+- `isAdministrativeJobTitle` من `salaries/lib/salaryUtils` مستخدمة في `fuel/types/fuel.types.ts:2` و`fuel/hooks/useFuelPage.ts:14`. الفكرة دي بتاعة الموظفين مش الرواتب.
+- `settings/pages/SalarySchemesPage.tsx` بيستورد 6 حاجات من salaries، يعني الصفحة فعلياً جزء من الرواتب بس متعلقة في الإعدادات.
+- **الاقتراح:** نقطة فصل واحدة لمسح الكاش، زي `invalidatePayroll(queryClient)` في `shared/lib/queryKeys` (الفولدر موجود أصلاً)، تخبي هي إيه المفاتيح اللي بتتمسح. ونقل `isAdministrativeJobTitle` لموديول الموظفين أو `shared`.
 
-### S-5 — Pages and components call services directly (Low, seam)
-126 page/component files under `frontend/modules` import `@services/*` directly. The architecture
-doc puts the seam in the `modules/*/hooks/use*.ts` hooks. Some of these calls are just types, so
-each one needs checking. Hand-written mutations inside pages make it hard to unify
-invalidation (see S-2).
+### S-3 — الطبقات مقلوبة: الخدمات بتعتمد على الموديولات (خطورة متوسطة)
+المفروض `frontend/services` تبقى تحت الموديولات (حسب FRONTEND_ARCHITECTURE.md: "الوصول لقاعدة البيانات في services")، لكن:
+- `frontend/services/leaveService.ts:14` ← `@modules/leaves/types/leave.types`
+- `frontend/services/ordersSpreadsheetService.ts:4` ← `@modules/orders/types`
+- `frontend/services/salaryDraftService.ts:3` ← `@modules/salaries/types/salary.types`
+- `frontend/services/treasuryService.ts:4` ← `@modules/finance/types/treasury`
 
-### S-6 — The i18n literal module is deep (positive)
-`app/i18n/literals.ts`: one small interface (`useTl()` / `tl` / `withLiteralLanguage`) with a whole
-catalog behind it, and an Arabic fallback. A good example of a deep module. Keep it as is.
-`frontend/app/i18n/index.ts` (1885 lines) is mostly resources and could become data files, but that is low priority.
+كلهم استيراد types بس، فمفيش دورة وقت التشغيل، لكن الاتجاه غلط. **الحل:** ننقل الـ types دي لـ `services/` (أو `shared/types`)، والموديولات هي اللي تستوردها من هناك.
 
-### S-7 — `.graphifyignore` is incomplete (Low, tooling)
-It is missing `.agents/`, `.design/`, `supabase/migrations/` and `graphify-out/`. The graph's
-"surprising connections" all come from that noise.
+### S-4 — 3 خدمات صلاحيات ضحلة (خطورة قليلة لمتوسطة)
+- `services/permissionService.ts` (26 سطر)
+- `permissionsService.ts` (45 سطر)
+- `userPermissionService.ts` (104 سطر)
+
+التلاتة بيسقطوا في اختبار الحذف: لو اتدمجوا، اللي بيستخدموهم مش هيتغير عندهم حاجة تقريباً. `CODE_HEALTH.md` أجّل الدمج بسبب مسارات `vi.mock` في الاختبارات، ولسه مفتوح.
+
+### S-5 — الصفحات والمكوّنات بتنادي الخدمات مباشرة (خطورة قليلة)
+126 ملف صفحة أو مكوّن جوه `frontend/modules` بيستورد `@services/*` مباشرة، مع إن وثيقة المعمارية بتقول إن الطريق يبقى عن طريق الـ hooks في `modules/*/hooks/use*.ts`. شوية منهم بيستوردوا types بس، فلازم تتراجع واحدة واحدة. التعديلات المكتوبة جوه الصفحات بتصعّب توحيد مسح الكاش (شوف S-2).
+
+### S-6 — موديول الترجمة عميق وممتاز (ملاحظة إيجابية)
+`app/i18n/literals.ts` واجهته صغيرة (`useTl()` و`tl` و`withLiteralLanguage`) ووراها كتالوج كامل، ولو مالقاش ترجمة بيرجع للعربي. ده مثال ممتاز للموديول العميق، سيبه زي ما هو.
+`frontend/app/i18n/index.ts` (1885 سطر) أغلبه نصوص، وممكن يتحول لملفات بيانات، بس ده مش مستعجل.
+
+### S-7 — ملف `.graphifyignore` ناقص (خطورة قليلة، أدوات)
+ناقصه `.agents/` و`.design/` و`supabase/migrations/` و`graphify-out/`، وده سبب كل "الروابط المفاجئة" الغلط.

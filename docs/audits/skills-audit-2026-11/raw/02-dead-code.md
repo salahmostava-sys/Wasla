@@ -1,93 +1,122 @@
-# 02 — Dead code (knip + fallow)
+# 02 — الكود الميت (knip + fallow)
 
-Date: 2026-11-02 · Report mode only. No `--fix` or `fix` was run.
+التاريخ: 2026-11-02 · وضع تقرير بس. ماتشغلش `--fix` ولا `fix` خالص.
 
-## Tool notes
+## ملاحظات عن الأدوات
 
-- **knip 6 did not run.** Windows Application Control blocked its native binding
-  (`@oxc-parser/binding-win32-x64-msvc/parser.win32-x64-msvc.node`: "An Application Control policy
-  has blocked this file"). knip **5** was used instead with the same config, `docs/audits/knip.audit.json`.
-  Its schema targets v6, so some of the "unused files" and devDependency hits are false positives (see below).
-- **fallow 3.38.1** ran through `npx`. Commands: `dead-code`, `dupes`, `architecture`,
-  `health --hotspots --targets`, `health --complexity`, and `audit --base <root-commit>` to pull
-  the full-tree styling analysis. The repo has no fallow config, so it ran on defaults.
-- Raw files: `knip-default.txt`, `knip-production.txt`, `fallow-styling-summary.txt`.
-  The full fallow JSON (~4MB) was not committed.
+- **knip الإصدار 6 ماشتغلش.** خاصية Application Control في ويندوز حجبت ملفه الأصلي
+  `@oxc-parser/binding-win32-x64-msvc/parser.win32-x64-msvc.node` (الرسالة كانت: "An Application Control policy has blocked this file").
+  عشان كده استخدمت **knip الإصدار 5** بنفس الإعدادات (`docs/audits/knip.audit.json`). الإعدادات دي معمولة لإصدار 6،
+  فشوية من نتايج "ملفات غير مستخدمة" والـ devDependencies بتطلع غلط (موضّحين تحت).
+- **fallow الإصدار 3.38.1** اشتغل عن طريق `npx`. الأوامر اللي اتشغلت:
+  - `dead-code` و`dupes` و`architecture`
+  - `health --hotspots --targets` و`health --complexity`
+  - `audit --base <أول كوميت>` عشان أطلّع تحليل التنسيقات على المشروع كله
 
-## Totals
+  المشروع مفيهوش ملف إعدادات لـ fallow، فاشتغل بالإعدادات الافتراضية.
+- الملفات الخام: `knip-default.txt` و`knip-production.txt` و`fallow-styling-summary.txt`. دي مخرجات الأدوات زي ما هي بالإنجليزي.
+  ملف JSON الكامل بتاع fallow (حوالي 4MB) ماتحطّش في الريبو.
 
-| Metric | knip (default) | knip (--production) | fallow dead-code |
+## الأرقام
+
+| المقياس | knip (عادي) | knip (production) | fallow |
 |---|---:|---:|---:|
-| Unused files | 17 | 6 | 14 |
-| Unused exports | 166 | 391 | 164 |
-| Unused types | 3 | 4 | 75 |
-| Circular deps | — | — | **14** |
-| Duplicate exports | 2 | 2 | 4 |
+| ملفات مش مستخدمة | 17 | 6 | 14 |
+| exports مش مستخدمة | 166 | 391 | 164 |
+| types مش مستخدمة | 3 | 4 | 75 |
+| دورات استيراد | — | — | **14** |
+| exports متكررة | 2 | 2 | 4 |
 
-fallow health: maintainability avg **89.2**, dead exports 8.9%, dead files 1.1%, duplication **2.96%**
-(4,128 duplicated lines in 159 clone groups), 29.5 functions over 60 lines per 1k.
-Styling health **78.4 (B)**.
+**الفرق بين "عادي" و"production":** في الوضع العادي الاختبارات بتتحسب استخدام. في production الاختبارات مش بتتحسب، فأي حاجة مستخدمة في الاختبارات بس بتظهر إنها مش مستخدمة.
 
-## Findings with high confidence
+**صحة الكود حسب fallow:**
 
-### D-1 — 14 circular dependencies, 13 of them in Telegram (High)
-fallow `architecture`. graphify said "none detected" because it does not follow `await import()`.
-- **Static (a real cycle):** `server/lib/telegramFuelImport.js:3` ↔ `server/lib/telegramWebhook.js:22`.
-- Dynamic cycles broken with `await import()` as a workaround: `server/lib/domains/telegram.js:1491,1568,1572`
-  → `telegram/controlCenter.js` → `telegram/simulator.js` → `telegramRiderSelfService.js` →
-  `domains/telegramCampaigns.js` → back to `domains/telegram.js`; `telegramRiderSelfService.js:1749`
-  ↔ `telegramWebhook.js:7`; `telegram/operations.js:70` → `telegramRiderSelfService.js`.
-- Frontend: `shared/hooks/usePermissions.ts:9` ↔ `shared/lib/effectivePermissions.ts:9`. The lib imports
-  `DEFAULT_PERMISSIONS` and the `AppRole` type from the hook. Move those constants and types into `shared/constants` or `shared/lib`.
-→ The same root cause as S-1 (Telegram has no single module): shared helpers (`riyadhDate`, `callTelegramBotEnvelope`)
-  sit inside large files that import each other.
+| المقياس | القيمة |
+|---|---|
+| متوسط قابلية الصيانة | **89.2** من 100 |
+| exports ميتة | 8.9% |
+| ملفات ميتة | 1.1% |
+| تكرار | **2.96%** (4,128 سطر متكرر في 159 مجموعة) |
+| دوال أطول من 60 سطر | 29.5 لكل 1000 دالة |
+| درجة التنسيقات (styling) | **78.4 (B)** |
 
-### D-2 — Orphan files (Medium; check before deleting)
-- `frontend/modules/maintenance/lib/maintenanceStoredLabels.ts`: no imports at all, not even from tests (all three tools agree).
-- `frontend/shared/components/ui/bento-grid.tsx`: used only by tests (`--production`). Already noted in CODE_HEALTH.
-- `frontend/app/styles/testHelpers.ts`, `frontend/shared/test/authedQuerySetup.tsx`: test helpers; not a problem.
-- `scripts/profile-login.mjs` and `scripts/database/fix_*.js` / `generate_rls*.js`: historical tools.
-  CODE_HEALTH.md says "do not delete automatically". Leave them.
-- `scripts/database/*.test.mjs` (5 files) are reported unused because `npm run test:*` does not include them
-  (`acl-remediation.test.mjs`, `create-schema-only-evidence.test.mjs`, `prepush-pending-attribution.test.mjs`,
-  `schema-only-recovery.test.mjs`, `validate-backup-restore.test.mjs`) → **tests that never run**. Confirm whether CI runs them.
+## الملاحظات المؤكدة
 
-### D-3 — Dependencies (Medium)
-- `express-rate-limit` is used in `api/_requestGuard.js:3` but declared only in `server/package.json`.
-  It works through workspace hoisting, but the Vercel function in the root depends on a package the root never declares.
-- `@tanstack/query-core` is used in `server/lib/api-tests/dataApiRetryBudget.test.js:4` and is not declared.
-- `exceljs` is unlisted per fallow (the root declares it in `dependencies` and the frontend uses it). Check which workspace imports it.
-- Root `package.json:14-16`: `postcss`, `tailwind-merge`, `tailwindcss` as devDependencies in the root, duplicating
-  the frontend. Not used from the root.
-- False positives: `tailwindcss-animate` and `tailwindcss-react-aria-components` are used in `frontend/tailwind.config.js:1-2`.
-  `@supabase/supabase-js` in server is a known open item in CODE_HEALTH.
-- fallow: `unused_dependency_overrides: 1`, an override in `package.json` that no longer applies.
+### D-1 — 14 دورة استيراد، 13 منهم في تليجرام (خطورة عالية)
 
-### D-4 — Unused exports in production (Low–Medium)
-These are the targets fallow ranks highest, by "dead surface" share per file:
-- `frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:22-49`: 11 exports, 92% dead.
-- `frontend/modules/employees/components/table/EmployeeTableFilters.tsx:21-188`: 7 exports, 88% dead.
-- `server/lib/telegram/controlCenter.js:194-246` (5), `server/lib/telegram/operations.js:61-139` (3),
-  `server/lib/telegram/executive.js:54,119` (2).
-- `frontend/shared/components/ui/date-picker-range.tsx:32-61`: 5 date helpers exported only for tests.
-- Internals exported for tests: `telegramRiderInternals` (`server/lib/telegramRiderSelfService.js:1637`),
-  `telegramFuelImportInternals` (`server/lib/telegramFuelImport.js:438`).
-- Duplicate exports: `ErrorBoundary|default` (`shared/components/ErrorBoundary.tsx`),
-  `loadExcelJS|loadXlsx` (`shared/lib/xlsx.ts`), plus `AppRole`, `BestEmployeeResponse`, `employeeCitySummary`, `getDaysInMonth`.
-- Unused class member: `resetTimer` (`frontend/shared/lib/session/sessionManager.ts:106`).
+**دورة الاستيراد** معناها إن ملف (أ) بيستورد من (ب)، و(ب) بيستورد من (أ)، مباشرة أو عن طريق ملفات تانية. ده بيصعّب الفهم والاختبار، وساعات بيعمل باجات في ترتيب التحميل.
 
-### D-5 — Duplication (Low–Medium)
-- The bulk-delete pattern is repeated 8 times: `frontend/services/bulkDeleteService.ts:8-60` (3×),
-  `orderService.ts:113-358` (4×), `shiftService.ts:113-124`. A strong candidate for one helper.
-- The same normalisation function appears in 7 files: `employees/lib/employeeArabicTemplateImport.ts:52`,
-  `employees/lib/employeeUtils.ts:21`, `services/orderService.ts:79`, `shared/lib/chunkLoadRecovery.ts:5`,
-  `shared/lib/employeeTierExcel.ts:77`, `shared/lib/salaryValidation.ts:4`, `shared/lib/text.ts:9`.
-- `orders/lib/riderBatchReport.ts:86-107` ≈ `violations/lib/violationNoticeReport.ts:80-101`.
-- `salaries/components/SalaryTableFooter.tsx:34-50` ≈ `SalaryTableHeader.tsx:40-51`.
-- `supabase/types.ts` is generated; ignore it.
+مصدرها أمر fallow `architecture`. graphify قال "مفيش" لأنه مش بيتتبع `await import()`.
 
-### D-6 — Complexity hotspots (High for the first, Medium for the rest)
-| Function | cyc | cog | LOC |
+- **دورة ثابتة (حقيقية):** `server/lib/telegramFuelImport.js:3` ↔ `server/lib/telegramWebhook.js:22`.
+- **دورات اتكسرت بـ `await import()` كحل مؤقت.** يعني بدل ما يتحل التصميم، الاستيراد اتأجل لوقت التشغيل:
+  - `server/lib/domains/telegram.js:1491,1568,1572` ← `telegram/controlCenter.js` ← `telegram/simulator.js` ← `telegramRiderSelfService.js` ← `domains/telegramCampaigns.js` ← ترجع لـ `domains/telegram.js`.
+  - `telegramRiderSelfService.js:1749` ↔ `telegramWebhook.js:7`.
+  - `telegram/operations.js:70` ← `telegramRiderSelfService.js`.
+- **في الواجهة:** `shared/hooks/usePermissions.ts:9` ↔ `shared/lib/effectivePermissions.ts:9`.
+  الـ lib بتستورد `DEFAULT_PERMISSIONS` ونوع `AppRole` من الـ hook. **الحل:** ننقلهم لـ `shared/constants` أو `shared/lib`.
+
+**السبب الأساسي** هو نفسه S-1 (تليجرام ملوش موديول واحد): دوال مساعدة مشتركة زي `riyadhDate` و`callTelegramBotEnvelope` قاعدة جوه ملفات كبيرة بتستورد من بعض.
+
+### D-2 — ملفات يتيمة (متوسطة، اتأكد قبل ما تمسح)
+- `frontend/modules/maintenance/lib/maintenanceStoredLabels.ts`: مفيش أي حد بيستورده، ولا حتى اختبار. التلات أدوات متفقين على كده.
+- `frontend/shared/components/ui/bento-grid.tsx`: مستخدم في الاختبارات بس (`--production`). مذكور قبل كده في CODE_HEALTH.
+- `frontend/app/styles/testHelpers.ts` و`frontend/shared/test/authedQuerySetup.tsx`: أدوات اختبار، مفيش مشكلة.
+- `scripts/profile-login.mjs` و`scripts/database/fix_*.js` و`generate_rls*.js`: أدوات تاريخية. CODE_HEALTH.md بيقول "ماتتمسحش أوتوماتيك"، فسيبهم.
+- **اختبارات عمرها ما بتتشغل:** 5 ملفات في `scripts/database/*.test.mjs` مش داخلين في أي `npm run test:*`:
+  - `acl-remediation.test.mjs`
+  - `create-schema-only-evidence.test.mjs`
+  - `prepush-pending-attribution.test.mjs`
+  - `schema-only-recovery.test.mjs`
+  - `validate-backup-restore.test.mjs`
+
+  اتأكد إن الـ CI بيشغّلهم.
+
+### D-3 — الاعتماديات (متوسطة)
+- `express-rate-limit` مستخدم في `api/_requestGuard.js:3`، لكنه متعرّف في `server/package.json` بس. شغال حالياً بالصدفة عشان npm بيرفع الحزم للـ root، بس دالة Vercel اللي في الـ root معتمدة على حزمة مش متعرّفة عندها.
+- `@tanstack/query-core` مستخدم في `server/lib/api-tests/dataApiRetryBudget.test.js:4` ومش متعرّف.
+- `exceljs` بيطلع "غير متعرّف" عند fallow (الـ root معرّفه، والواجهة بتستخدمه). محتاج يتشاف مين بيستورده بالظبط.
+- `package.json:14-16` في الـ root فيه `postcss` و`tailwind-merge` و`tailwindcss` كـ devDependencies مكررين مع الواجهة، ومش مستخدمين من الـ root.
+- **نتايج غلط:** `tailwindcss-animate` و`tailwindcss-react-aria-components` مستخدمين فعلاً في `frontend/tailwind.config.js:1-2`، و`@supabase/supabase-js` في السيرفر نقطة مفتوحة معروفة في CODE_HEALTH.
+- fallow لقى إعداد `override` واحد في `package.json` ماعادش بيطبق على حاجة.
+
+### D-4 — exports مش مستخدمة في الإنتاج (قليلة لمتوسطة)
+أعلى أهداف حسب fallow، مترتبين بنسبة الكود الميت في الملف:
+- `frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:22-49`: 11 export، 92% منهم ميتين.
+- `frontend/modules/employees/components/table/EmployeeTableFilters.tsx:21-188`: 7 exports، 88% ميتين.
+- ملفات تليجرام:
+  - `server/lib/telegram/controlCenter.js:194-246` (5)
+  - `server/lib/telegram/operations.js:61-139` (3)
+  - `server/lib/telegram/executive.js:54,119` (2)
+- `frontend/shared/components/ui/date-picker-range.tsx:32-61`: 5 دوال تواريخ متصدّرين للاختبارات بس.
+- دوال داخلية متصدّرة للاختبارات:
+  - `telegramRiderInternals` (`server/lib/telegramRiderSelfService.js:1637`)
+  - `telegramFuelImportInternals` (`server/lib/telegramFuelImport.js:438`)
+- **exports متكررة (نفس الحاجة متصدّرة باسمين):**
+  - `ErrorBoundary|default` (`shared/components/ErrorBoundary.tsx`)
+  - `loadExcelJS|loadXlsx` (`shared/lib/xlsx.ts`)
+  - وكمان `AppRole` و`BestEmployeeResponse` و`employeeCitySummary` و`getDaysInMonth`
+- عضو كلاس مش مستخدم: `resetTimer` (`frontend/shared/lib/session/sessionManager.ts:106`).
+
+### D-5 — التكرار (قليلة لمتوسطة)
+- **الحذف الجماعي** متكرر 8 مرات: `frontend/services/bulkDeleteService.ts:8-60` (3 مرات)، `orderService.ts:113-358` (4 مرات)، `shiftService.ts:113-124`. مرشح قوي لدالة واحدة مشتركة.
+- **دالة التطبيع (normalize)** نفسها في 7 ملفات:
+  - `employees/lib/employeeArabicTemplateImport.ts:52`
+  - `employees/lib/employeeUtils.ts:21`
+  - `services/orderService.ts:79`
+  - `shared/lib/chunkLoadRecovery.ts:5`
+  - `shared/lib/employeeTierExcel.ts:77`
+  - `shared/lib/salaryValidation.ts:4`
+  - `shared/lib/text.ts:9`
+- `orders/lib/riderBatchReport.ts:86-107` شبه `violations/lib/violationNoticeReport.ts:80-101`.
+- `salaries/components/SalaryTableFooter.tsx:34-50` شبه `SalaryTableHeader.tsx:40-51`.
+- `supabase/types.ts` مولّد آلياً، تجاهله.
+
+### D-6 — بؤر التعقيد (عالية للأولى، ومتوسطة للباقي)
+
+**cyc** (التعقيد الدوري) = عدد المسارات المختلفة جوه الدالة، والمفروض ميزيدش عن 10. **cog** (التعقيد الإدراكي) = قد إيه الدالة صعبة على البني آدم يفهمها. **LOC** = عدد السطور.
+
+| الدالة | cyc | cog | LOC |
 |---|---:|---:|---:|
 | `processTelegramUpdate` — `server/lib/telegramWebhook.js:497` | **111** | **159** | 419 |
 | `mapRpcToDashboardResponse` — `frontend/services/performanceService.ts:228` | 77 | 48 | 182 |
@@ -98,23 +127,44 @@ These are the targets fallow ranks highest, by "dead surface" share per file:
 | `VehicleFormModal` — `vehicles/components/VehicleFormModal.tsx:71` | 35 | 34 | 284 |
 | `SalaryTableHeader` — `salaries/components/SalaryTableHeader.tsx:21` | 34 | 37 | 116 |
 
-Hotspots by churn × complexity: `salaries/components/SalaryTable.tsx` (46 commits),
-`maintenance/components/VehicleReportsTab.tsx` (49), `alerts/pages/AlertsPage.tsx` (42),
-`finance/pages/FinancePage.tsx`, `employees/components/table/EmployeeTableRenderers.tsx`, `salaries/lib/salaryDomain.ts`.
+**البؤر الساخنة** (ملفات معقدة وبتتعدل كتير، يعني أكتر مكان بتتولد فيه الباجات):
 
-### D-7 — Styling and design-token drift (fallow styling, Medium)
-328 findings: 215 one-off Tailwind arbitrary values, 43 complex selectors, 22 `!important` density hits,
-41 unreferenced CSS classes, 5 raw values.
-- **Arbitrary values that should become tokens**, by use count: `border-[var(--ds-field-border)]` ×18,
-  `bg-[var(--ds-field-bg)]` ×16, `min-h-[22px]` ×13, `max-h-[90vh]` ×12, `h-[38px]` ×10.
-  The first two already exist as CSS variables, so they only need mapping in `tailwind.config.js`
-  (e.g. `border-field` / `bg-field`).
-- **Shadows on surfaces:** `frontend/modules/orders/components/OrdersGridTable.tsx:141,203,307`
-  `shadow-[4px_0_12px_-2px_rgba(...)]` on the sticky columns. DESIGN.md §4/§8: "Floating layers are the only things with a shadow".
-  This is arguably a scroll affordance, but it needs an explicit exemption in DESIGN.md or a hairline in its place.
-- **Dead CSS** in `frontend/app/styles/components.css`: `.glass-card` (556), `.ambient-glow-orb` (583),
-  `.card-lift` (677), `bg-noise`, `metric-card`, `ds-btn*` and ~35 more classes with no reference in the code.
-  Remnants of the old design (glass/glow are banned by §8). Excluding `no-print`/`print-*`, which the print templates use as strings.
-- `components.css` holds 44 `!important` declarations out of 344, plus 28 empty rules.
-- 57 of the 109 CSS custom properties are never referenced, and 2 are referenced but never defined.
-- Font sizes are written in rem + pt + px (pt in the print template).
+| الملف | عدد الكوميتات |
+|---|---:|
+| `salaries/components/SalaryTable.tsx` | 46 |
+| `maintenance/components/VehicleReportsTab.tsx` | 49 |
+| `alerts/pages/AlertsPage.tsx` | 42 |
+| `finance/pages/FinancePage.tsx` | 38 |
+| `employees/components/table/EmployeeTableRenderers.tsx` | 38 |
+| `salaries/lib/salaryDomain.ts` | 34 |
+
+### D-7 — التنسيقات والخروج عن الـ Design Tokens (fallow styling، متوسطة)
+
+فيه 328 ملاحظة:
+
+| النوع | العدد |
+|---|---:|
+| قيم Tailwind "arbitrary" (قيمة مكتوبة بإيد زي `h-[38px]` بدل token جاهز) | 215 |
+| selectors معقدة | 43 |
+| أماكن فيها `!important` كتير | 22 |
+| كلاسات CSS محدش بيستخدمها | 41 |
+| قيم مكتوبة خام | 5 |
+
+- **قيم متكررة المفروض تبقى tokens** (العدد = مرات الاستخدام):
+
+  | القيمة | المرات |
+  |---|---:|
+  | `border-[var(--ds-field-border)]` | 18 |
+  | `bg-[var(--ds-field-bg)]` | 16 |
+  | `min-h-[22px]` | 13 |
+  | `max-h-[90vh]` | 12 |
+  | `h-[38px]` | 10 |
+
+  أول اتنين متغيرات CSS موجودة أصلاً، ناقص بس يتعرّفوا في `tailwind.config.js` (مثلاً `border-field` / `bg-field`).
+- **ظل على أسطح الجدول:** `frontend/modules/orders/components/OrdersGridTable.tsx:141,203,307` فيه `shadow-[4px_0_12px_-2px_rgba(...)]` على الأعمدة الثابتة.
+  DESIGN.md (القسم 4 والقسم 8) بيقول إن "الطبقات العائمة بس هي اللي ليها ظل". ممكن يتبرر كإشارة إن الجدول بيتحرك بالعرض، بس محتاج يا استثناء مكتوب في DESIGN.md يا خط رفيع بداله.
+- **CSS ميت** في `frontend/app/styles/components.css`: `.glass-card` (سطر 556)، `.ambient-glow-orb` (583)، `.card-lift` (677)، `bg-noise`، `metric-card`، `ds-btn*`، وحوالي 35 كلاس تاني محدش بيستخدمهم.
+  دول بواقي التصميم القديم، والـ glass والـ glow ممنوعين في القسم 8. ده **غير** `no-print`/`print-*`، اللي بتستخدمهم قوالب الطباعة كنص.
+- `components.css` فيه 44 `!important` من أصل 344 تعريف، و28 قاعدة فاضية.
+- من 109 متغير CSS معرّف، 57 محدش بيستخدمهم، و2 مستخدمين ومش معرّفين.
+- أحجام الخط مكتوبة بـ rem وpt وpx مع بعض (الـ pt في قالب الطباعة).

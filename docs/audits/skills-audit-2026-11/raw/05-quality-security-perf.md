@@ -1,83 +1,102 @@
-# 05 — Code quality, performance and security (light pass)
+# 05 — جودة الكود والأداء والأمان (تمريرة خفيفة)
 
-Date: 2026-11-02 · Audit only.
+التاريخ: 2026-11-02 · فحص فقط.
 
-## Skills run
-| Skill | Status |
+## الـ Skills اللي اتشغلت
+
+| الـ Skill | الحالة |
 |---|---|
-| `clean-code-guard` (review mode) | Ran on the hotspots: `telegramWebhook.js`, `performanceService.ts`, `salaryDomain.ts`, `bulkDeleteService.ts`/`orderService.ts` |
-| `agent-skills:code-review-and-quality` | Five-axis review of the same hotspots plus the baseline checks below |
-| `agent-skills:review` | **Not run separately.** It is the command wrapper for the same skill (code-review-and-quality), and the audit has no diff to review |
-| `agent-skills:webperf` | Ran in **Quick** mode through the `web-performance-auditor` agent (no Lighthouse/CrUX available). The result is in §Performance |
-| `agent-skills:security-and-hardening` | Light pass: secrets, headers, webhook, CORS, `npm audit` (read only) |
-| `security-review` | **Not run.** It reviews the current branch's diff, and the audit branch has no code changes. The deep audits sit outside the repo |
+| `clean-code-guard` (وضع المراجعة) | اتشغل على البؤر: `telegramWebhook.js` و`performanceService.ts` و`salaryDomain.ts` و`bulkDeleteService.ts`/`orderService.ts` |
+| `agent-skills:code-review-and-quality` | مراجعة على خمس محاور (الصحة، القراءة، المعمارية، الأمان، الأداء) لنفس البؤر، ومعاها الفحوصات الأساسية اللي تحت |
+| `agent-skills:review` | **ماتشغلش لوحده.** ده نفس الـ skill اللي فوق بس في شكل أمر، والفحص مفهوش تعديلات (diff) أراجعها |
+| `agent-skills:webperf` | اتشغل في وضع **Quick** عن طريق وكيل `web-performance-auditor`، لأن مفيش Lighthouse ولا CrUX. النتايج في قسم الأداء تحت |
+| `agent-skills:security-and-hardening` | تمريرة خفيفة: أسرار، headers، webhook، CORS، و`npm audit` قراءة بس |
+| `security-review` | **ماتشغلش.** بيراجع تعديلات الفرع الحالي، والفرع مفهوش تعديل كود. والفحوصات الأمنية العميقة موجودة برة الريبو |
 
-## Baseline checks (verification)
-| Command | Result |
+## الفحوصات الأساسية (التحقق)
+
+| الأمر | النتيجة |
 |---|---|
-| `npm run test:server` | **733/733 pass** (16.5s) |
-| `npm run typecheck -w frontend` | EXIT 0 |
-| `npm run lint -w frontend` | EXIT 0 |
-| `npx vitest run` (frontend) | **3954/3954 pass, 422 files** (272s), with heavy stderr noise (see below) |
-| `npm audit --omit=dev` | 8 moderate, 0 high/critical. All through `exceljs → archiver → archiver-utils/zip-stream/readdir-glob → glob/minimatch` (ReDoS in minimatch). **Do not run `audit fix --force`** (it downgrades exceljs). Reachability: exceljs runs in the browser for Excel export/import and does not take globs from input, so the practical risk is low |
+| `npm run test:server` | **733/733 نجحوا** (16.5 ثانية) |
+| `npm run typecheck -w frontend` | خرج بـ 0، يعني مفيش أخطاء types |
+| `npm run lint -w frontend` | خرج بـ 0، يعني مفيش أخطاء lint |
+| `npx vitest run` (الواجهة) | **3954/3954 نجحوا في 422 ملف** (272 ثانية)، بس فيه دوشة كتير في الـ stderr (تحت) |
+| `npm audit --omit=dev` | 8 متوسطة، و0 عالية/حرجة. كلهم جايين من سلسلة `exceljs → archiver → archiver-utils/zip-stream/readdir-glob → glob/minimatch` (ثغرة ReDoS في minimatch). **ماتشغلش `audit fix --force`** لأنه بيرجّع exceljs لإصدار أقدم. هل الثغرة توصل للاستخدام؟ exceljs بيشتغل في المتصفح للتصدير والاستيراد ومش بياخد أنماط glob من المستخدم، فالخطر الفعلي قليل |
 
-## clean-code-guard + code-review findings (ordered by severity)
+## ملاحظات clean-code-guard وcode-review (مترتبة بالخطورة)
 
-### Required (structural)
-1. **`processTelegramUpdate` is a god function.** `server/lib/telegramWebhook.js:497` is 419 lines, cyclomatic 111, cognitive 159,
-   with 44 `if/else if` at the top level. Breaks imperative 13 (≤10) and imperative 2. Remedy: replace the chain of conditionals
-   with an explicit dispatcher (`callback_query` / admin commands / rider menu / documents), each handler in its own file under
-   `server/lib/telegram/rider/`. Part of Track T in the plan.
-2. **Knowledge duplicated 9 times: month bounds.** The same 4 lines that compute `from`/`to` for a month appear in
-   `bulkDeleteService.ts:9,29,50`, `orderService.ts:113?,167,185,347`, `shiftService.ts:113`, while a ready
-   `getMonthBounds` sits private in `financeService.ts:54`. Imperative 11 (DRY of knowledge). The input `monthYear` is never
-   checked anywhere: `'2026-1'` produces the invalid date `2026-1-01`, which goes straight into a **delete** query
-   (`bulkDeleteService.deleteEmployeeMonth`). It most likely fails in Postgres rather than deleting the wrong rows, but the validation belongs at the boundary.
-3. **A silent fallback that hides an unclear contract.** `frontend/services/performanceService.ts:228` (`mapRpcToDashboardResponse`,
-   cyc 77) takes `raw: any` and reads every field in two spellings (`employeeId ?? employee_id`). If the shape
-   changes, it returns `buildEmptyDashboardResponse()` with no error: the dashboard shows zeros where it should fail.
-   Imperatives 15 and 16 (this is a trust boundary, so a schema belongs here). Remedy: a zod schema for the RPC response in one casing,
-   with a logged error on mismatch. There are 7 `eslint-disable … no-explicit-any` in `frontend/services`.
-4. **`buildEmployeeSalaryRow`** (`salaries/lib/salaryDomain.ts:482`, cyc 49, 179 lines) and **`SalaryRowCells`**
-   (`salaries/components/SalaryRowCells.tsx:66`, cyc 55, cog 67): business logic plus rendering decisions in one function.
-   The file is 1108 lines (code-review: "around 1000 total lines is an inspection signal").
+### لازم تتعمل (مشاكل في البنية)
 
-### Optional / Consider
-- `orderService.getAll` (`frontend/services/orderService.ts:~158-164`): `.limit(1000)` with no pagination and **no caller**,
-  so it is dead code. `violationService.ts:116` has the same `.limit(1000)` and is live: verify that the data cannot exceed 1000 rows.
-- Internal helpers exported for tests: `telegramRiderInternals`, `telegramFuelImportInternals` (testing past the interface).
-- The 5 `catch {}` blocks are all justified (`localStorage`, `BroadcastChannel`, iframe), with no error swallowing ✔
-- **Test noise:** the frontend Vitest run printed 327 stderr blocks, including 543 `act(...)` warnings
-  (`AuthProvider` ×16, `LeaveTicketFields`, `LeaveRequestDialog`, ...). They do not fail the run, but they hide real warnings.
+1. **`processTelegramUpdate` دالة "إله".**
+   - المكان: `server/lib/telegramWebhook.js:497`.
+   - الأرقام: 419 سطر، تعقيد دوري 111، تعقيد إدراكي 159، و44 `if/else if` في المستوى الأول.
+   - بتخالف القاعدة 13 (التعقيد ميزيدش عن 10) والقاعدة 2 (الدوال صغيرة).
+   - **الحل:** نبدّل سلسلة الشروط بـ dispatcher صريح، يعني جدول بيوجّه كل نوع رسالة (`callback_query`، أوامر الأدمن، منيو المندوب، المستندات) لدالة خاصة بيه، وكل دالة في ملف لوحدها تحت `server/lib/telegram/rider/`. ده جزء من Track T في الخطة.
 
-## Security (light)
-| Check | Result |
+2. **معلومة واحدة متكررة 9 مرات: حدود الشهر.**
+   - نفس الـ 4 سطور اللي بيحسبوا أول وآخر يوم في الشهر موجودين في:
+     - `bulkDeleteService.ts:9,29,50`
+     - `orderService.ts:113,167,185,347`
+     - `shiftService.ts:113`
+   - وفي نفس الوقت فيه دالة جاهزة اسمها `getMonthBounds` بس مخفية (private) في `financeService.ts:54`.
+   - ده مخالف للقاعدة 11 (ماتكررش المعرفة).
+   - **الأخطر:** المدخل `monthYear` مش بيتفحص في أي مكان. لو اتبعت `'2026-1'` بيطلع تاريخ غلط `2026-1-01` ويروح على طول لاستعلام **حذف** (`bulkDeleteService.deleteEmployeeMonth`). الغالب إن Postgres هيرفضه بدل ما يمسح صفوف غلط، لكن التحقق مكانه عند الحدود.
+
+3. **رجوع صامت بيخبي عقد مش واضح.**
+   - المكان: `frontend/services/performanceService.ts:228` (`mapRpcToDashboardResponse`، تعقيد 77).
+   - الدالة بتاخد `raw: any` وبتقرا كل حقل بتهجئتين (`employeeId ?? employee_id`). لو شكل البيانات اتغير، بترجع `buildEmptyDashboardResponse()` من غير أي خطأ، فلوحة التحكم تعرض أصفار بدل ما تقول إن فيه مشكلة.
+   - بتخالف القاعدتين 15 و16، لأن ده حد ثقة (بيانات جاية من برة) والمفروض يكون فيه schema.
+   - **الحل:** schema بمكتبة zod لرد الـ RPC بتهجئة واحدة، وتسجيل خطأ لو الشكل مش مطابق.
+   - فيه كمان 7 أماكن في `frontend/services` فيهم `eslint-disable … no-explicit-any`.
+
+4. **`buildEmployeeSalaryRow` و`SalaryRowCells`:**
+   - `buildEmployeeSalaryRow` (`salaries/lib/salaryDomain.ts:482`): تعقيد 49، و179 سطر.
+   - `SalaryRowCells` (`salaries/components/SalaryRowCells.tsx:66`): تعقيد 55، وإدراكي 67.
+   - منطق البيزنس وقرارات العرض متخلطين في نفس الدالة.
+   - الملف نفسه 1108 سطر، وcode-review بيعتبر "حوالي 1000 سطر في الملف علامة إنه محتاج مراجعة".
+
+### اقتراحات (اختيارية)
+- `orderService.getAll` (`frontend/services/orderService.ts:~158-164`) عليه `.limit(1000)` من غير صفحات، و**محدش بيناديه** خالص، يعني كود ميت.
+- `violationService.ts:116` عليه نفس `.limit(1000)`، وده مستخدم فعلاً. اتأكد إن البيانات عمرها ما هتعدي 1000 صف.
+- دوال داخلية متصدّرة عشان الاختبارات: `telegramRiderInternals` و`telegramFuelImportInternals`. ده اختبار من ورا الواجهة.
+- الـ 5 أماكن اللي فيهم `catch {}` فاضي كلهم ليهم مبرر (`localStorage` و`BroadcastChannel` وiframe)، ومفيش أخطاء بتتبلع ✔
+- **دوشة الاختبارات:** تشغيل Vitest للواجهة طبع 327 كتلة stderr، منهم 543 تحذير `act(...)`. أكترهم من `AuthProvider` (16 مرة) و`LeaveTicketFields` و`LeaveRequestDialog`. ماوقعوش الاختبارات، لكن بيخبوا أي تحذير حقيقي.
+
+## الأمان (تمريرة خفيفة)
+
+| الفحص | النتيجة |
 |---|---|
-| Secrets in tracked files | None. The only token-shaped strings are clearly fake tokens in `*.test.js`. `.env.local` is git-ignored ✔ |
-| Security headers | `vercel.json`: CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy ✔ |
-| **CSP** | **Medium:** `script-src` allows `https://*.vercel.app` and `https://*.supabase.co`. Anyone can publish a script on a `*.vercel.app` subdomain, which weakens the CSP's protection against XSS. The same goes for `connect-src`. `style-src 'unsafe-inline'` is a known compromise with Tailwind/React Aria |
-| Telegram webhook | `X-Telegram-Bot-Api-Secret-Token` is compared with `timingSafeEqual` after a byte-length check (`server/lib/telegramWebhook.js:154-162`) ✔. The secret is derived from the bot token plus the service-role key (`:146`) |
-| CORS | One shared policy in `api/_originPolicy.js` (from CODE_HEALTH) ✔ |
-| XSS | `dangerouslySetInnerHTML` = 0. The print templates (`buildSalarySlipHTML.ts:79`, `documentBranding.ts:82`) use `escapeHtml` on the logo URL ✔ |
-| Client-side deletes | `bulkDeleteService` deletes `daily_orders` straight from the browser, so it relies entirely on RLS. CODE_HEALTH says there is **no pgTAP test for the `daily_orders` policies** yet: an open risk |
-| Dependencies | 8 moderate (above). `express-rate-limit` is used in `api/` without being declared in the root package |
-| Session | The Supabase tokens live in `sessionStorage` (the SPA default). FYI: any XSS can read them, which is why the CSP item matters |
+| أسرار في الملفات المتتبعة | مفيش. الحاجات اللي شكلها توكن كلها توكنات وهمية واضحة جوه ملفات `*.test.js`، و`.env.local` متجاهَل في git ✔ |
+| Security headers | `vercel.json` فيه CSP وHSTS وX-Frame-Options وX-Content-Type-Options وReferrer-Policy ✔ |
+| **CSP** (سياسة أمان المحتوى) | **متوسطة:** `script-src` بيسمح بـ `https://*.vercel.app` و`https://*.supabase.co`. أي حد يقدر ينشر سكربت على subdomain من `*.vercel.app`، فده بيضعّف الحماية من XSS. نفس الكلام في `connect-src`. أما `style-src 'unsafe-inline'` فده تنازل معروف بسبب Tailwind وReact Aria |
+| Webhook تليجرام | `X-Telegram-Bot-Api-Secret-Token` بيتقارن بـ `timingSafeEqual` بعد التأكد من طول البايتات (`server/lib/telegramWebhook.js:154-162`) ✔. السر نفسه متولّد من توكن البوت + مفتاح service-role (`:146`) |
+| CORS | سياسة واحدة مشتركة في `api/_originPolicy.js` (من CODE_HEALTH) ✔ |
+| XSS | `dangerouslySetInnerHTML` = 0. قوالب الطباعة (`buildSalarySlipHTML.ts:79` و`documentBranding.ts:82`) بتستخدم `escapeHtml` على رابط اللوجو ✔ |
+| حذف من المتصفح | `bulkDeleteService` بيمسح من جدول `daily_orders` مباشرة من المتصفح، فهو معتمد بالكامل على RLS (صلاحيات الصفوف في Postgres). CODE_HEALTH بيقول **لسه مفيش اختبار pgTAP لسياسات `daily_orders`**، وده خطر مفتوح |
+| الاعتماديات | الـ 8 المتوسطة اللي فوق. و`express-rate-limit` مستخدم في `api/` من غير ما يكون متعرّف في الـ root |
+| الجلسة | توكنات Supabase في `sessionStorage` (الافتراضي في تطبيقات SPA). للعلم: أي ثغرة XSS تقدر تقراها، وعشان كده موضوع الـ CSP مهم |
 
-## Performance (webperf, Quick mode: potential impact, nothing measured)
-Scorecard: LCP/INP/CLS/Lighthouse were **not measured** (no artifacts). Budgets: initial 600KB, largest chunk 270KB, total 1665KB gz (~6KB headroom).
-I verified the High findings in the code myself.
+## الأداء (webperf، وضع Quick: "تأثير محتمل"، مفيش حاجة اتقاست)
 
-| Severity | Finding | Location |
+**الأرقام:** LCP وINP وCLS وLighthouse **ماتقاسوش** لأن مفيش أدوات قياس. حدود حجم الكود: التحميل الأول 600KB، أكبر chunk 270KB، والإجمالي 1665KB مضغوط (فاضل حوالي 6KB بس).
+الملاحظات اللي خطورتها عالية اتأكدت منها بنفسي في الكود.
+
+| الخطورة | الملاحظة | المكان |
 |---|---|---|
-| High | The orders-grid memo is defeated: `visibleApps` and `dayArr` are new arrays every render and `toggleExpand` has no `useCallback`, so `React.memo(OrdersGridTable)` never helps | `frontend/modules/orders/hooks/useSpreadsheetGrid.ts:156-159,225` |
-| High | Every rider × 31 cells rendered with no virtualization; each cell does `new Date()` and a filter | `frontend/modules/orders/components/OrdersGridTable.tsx:182-296` |
-| High | Hashed assets carry `max-age=0, must-revalidate`, and HTML carries `no-store` (which blocks bfcache) | `vercel.json` (`/assets/(.*)`, `/((?!api/\|assets/).*)`) |
-| Medium | Fonts come through `@import` from Google inside the CSS (a 4-hop chain); weight 300 is requested and used nowhere (0 uses) | `frontend/app/styles/index.css:12` |
-| Medium | The attendance grid has no row memoization or virtualization | `frontend/modules/attendance/components/MonthlyRecord.tsx:432-470` |
-| Medium | `.limit(1000)` with no paging, so it truncates silently | `frontend/services/violationService.ts:116` |
-| Medium | `select('*')` in 29 places (over-fetching and PII) | e.g. `employeeService.ts:340`, `salaryService.ts:584` |
-| Low | Every edit re-renders the visible salary rows | `frontend/modules/salaries/components/SalaryTable.tsx:476-486` |
-| Low | The Sentry Replay bundle loads in every session | `frontend/app/main.tsx:52` |
+| عالية | الـ memo في جدول الطلبات مكسور: `visibleApps` و`dayArr` بيتعملوا arrays جديدة في كل render، و`toggleExpand` من غير `useCallback`، فـ `React.memo(OrdersGridTable)` مش بيفيد خالص | `frontend/modules/orders/hooks/useSpreadsheetGrid.ts:156-159,225` |
+| عالية | كل مندوب × 31 خلية بيترسموا مرة واحدة من غير virtualization (عرض الصفوف الظاهرة بس)، وكل خلية بتعمل `new Date()` وفلترة | `frontend/modules/orders/components/OrdersGridTable.tsx:182-296` |
+| عالية | الـ assets اللي أسماءها hashed عليها `max-age=0, must-revalidate`، يعني المتصفح بيسأل السيرفر عنها في كل زيارة. وصفحة HTML عليها `no-store`، وده بيمنع الرجوع السريع (bfcache) | `vercel.json` (`/assets/(.*)` و`/((?!api/\|assets/).*)`) |
+| متوسطة | الخطوط جاية بـ `@import` من Google جوه ملف CSS، وده سلسلة من 4 خطوات قبل ما الخط يظهر. ووزن 300 مطلوب ومش مستخدم في أي مكان (0 استخدام) | `frontend/app/styles/index.css:12` |
+| متوسطة | جدول الحضور من غير memo للصفوف ولا virtualization | `frontend/modules/attendance/components/MonthlyRecord.tsx:432-470` |
+| متوسطة | `.limit(1000)` من غير صفحات، فبيقص البيانات في صمت | `frontend/services/violationService.ts:116` |
+| متوسطة | `select('*')` في 29 مكان، بيجيب أعمدة أكتر من اللازم ومنها بيانات شخصية | زي `employeeService.ts:340` و`salaryService.ts:584` |
+| قليلة | أي تعديل بيعيد رسم صفوف الرواتب الظاهرة | `frontend/modules/salaries/components/SalaryTable.tsx:476-486` |
+| قليلة | حزمة Sentry Replay بتتحمّل في كل جلسة | `frontend/app/main.tsx:52` |
 
-Positives: every route is lazy, exceljs/jspdf/jszip load dynamically, vendor chunks are explicit, the React Query defaults are sensible,
-the salary table is virtualized, and large reads page through `fetchAllPages`.
+**حاجات كويسة:**
+- كل المسارات بتتحمّل lazy (لما تحتاجها بس).
+- exceljs وjspdf وjszip بيتحمّلوا وقت الحاجة (dynamic import).
+- الـ vendor chunks متقسمة صريح.
+- إعدادات React Query معقولة.
+- جدول الرواتب عليه virtualization.
+- القراءات الكبيرة بتتجاب صفحات عن طريق `fetchAllPages`.
