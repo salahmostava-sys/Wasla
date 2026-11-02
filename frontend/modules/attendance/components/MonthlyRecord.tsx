@@ -19,6 +19,7 @@ import { cn } from "@shared/lib/utils";
 import { buildAttendanceGridData, filterEmployeesBySearchAndApp } from "../lib/attendanceDomain";
 import { useTranslation } from 'react-i18next';
 import { BulkAttendanceDialog } from './BulkAttendanceDialog';
+import { dashboardQueryKeys } from '@modules/dashboard/lib/queryKeys';
 
 export type AttendanceStatus = 'present' | 'absent' | 'leave' | 'sick' | 'late' | 'none';
 
@@ -196,7 +197,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
   const daysArray = useMemo(() => Array.from({ length: daysInMonth }, (_, i) => i + 1), [daysInMonth]);
 
   const queryKey = ['attendance', 'monthly', uid, selectedYear, selectedMonth] as const;
-  const dashboardQueryKey = ['performance-dashboard', uid, `${selectedYear}-${monthStr}`] as const;
+  const dashboardQueryKey = dashboardQueryKeys.performance(uid, `${selectedYear}-${monthStr}`);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey,

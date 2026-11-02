@@ -11,6 +11,7 @@ import { DashboardPerformanceHeader } from '@modules/dashboard/components/Dashbo
 import { DashboardPerformanceOverviewTab } from '@modules/dashboard/components/DashboardPerformanceOverviewTab';
 import { DashboardRiderProfileModal } from '@modules/dashboard/components/DashboardRiderProfileModal';
 import { exportExecutivePerformanceReport } from '@modules/dashboard/lib/executiveReportExport';
+import { dashboardQueryKeys } from '@modules/dashboard/lib/queryKeys';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { toast } from '@shared/components/ui/sonner';
 import { getErrorMessage } from '@services/serviceError';
@@ -42,7 +43,7 @@ export default function DashboardPerformancePage() {
     REALTIME_TABLES_PERFORMANCE_PAGE,
     () => {
       if (!user?.id) return;
-      queryClient.invalidateQueries({ queryKey: ['performance-dashboard', uid, currentMonth] });
+      queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.performance(uid, currentMonth) });
     },
     {
       shouldHandle: (change) => {
@@ -57,7 +58,7 @@ export default function DashboardPerformancePage() {
   );
 
   const dashboardQuery = useQuery({
-    queryKey: ['performance-dashboard', uid, currentMonth] as const,
+    queryKey: dashboardQueryKeys.performance(uid, currentMonth),
     enabled,
     staleTime: DASHBOARD_CACHE_FRESHNESS_MS,
     refetchOnWindowFocus: false,

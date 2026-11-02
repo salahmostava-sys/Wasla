@@ -44,6 +44,20 @@ describe('performanceService', () => {
       expect(result.summary.totalOrders).toBe(520);
     });
 
+    it('lowPerformerMonth is the lowest rider of the month, not the 20th best', async () => {
+      const riderLeaderboard = Array.from({ length: 25 }, (_, i) => ({
+        employeeId: `e${i + 1}`,
+        employeeName: `Rider ${i + 1}`,
+        totalOrders: 250 - i * 10,
+      }));
+      rpcMock.mockResolvedValueOnce({ data: { monthYear: '2026-04', riderLeaderboard }, error: null });
+
+      const result = await performanceService.getDashboard('2026-04');
+
+      expect(result.summary.topPerformerMonth?.employeeId).toBe('e1');
+      expect(result.summary.lowPerformerMonth?.employeeId).toBe('e25');
+    });
+
     it('throws on error', async () => {
       rpcMock.mockResolvedValueOnce({ data: null, error: new Error('dash error') });
       await expect(performanceService.getDashboard('2026-04')).rejects.toThrow('dash error');

@@ -20,6 +20,7 @@ import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/ord
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { payrollMonthChanged } from '@modules/salaries/lib/payrollFreshness';
+import { dashboardQueryKeys } from '@modules/dashboard/lib/queryKeys';
 import { useTl, tl as tlNow } from '@app/i18n/literals';
 
 export function useSpreadsheetGrid() {
@@ -80,7 +81,7 @@ export function useSpreadsheetGrid() {
       }),
       queryClient.invalidateQueries({ queryKey: ['employees', uid, 'active-ids', monthKey] }),
       payrollMonthChanged(queryClient, uid, monthKey),
-      queryClient.invalidateQueries({ queryKey: ['performance-dashboard', uid, monthKey] }),
+      queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.performance(uid, monthKey) }),
       queryClient.invalidateQueries({ queryKey: importHistoryQueryKey }),
     ]);
   }, [importHistoryQueryKey, month, monthKey, queryClient, uid, year]);
