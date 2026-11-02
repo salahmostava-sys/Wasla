@@ -22,7 +22,7 @@ import type {
 import { getDisplayedBaseSalary } from '@modules/salaries/lib/salaryUtils';
 import { useSafeAction } from '@shared/hooks/useSafeAction';
 import { logError } from '@shared/lib/logger';
-import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
+import { payrollMonthChanged } from '@modules/salaries/lib/payrollFreshness';
 import { approveSalaryRecordsInBatches } from '@services/salaryApprovalBatches';
 import { isSalaryPaymentMethodAllowed } from '@modules/salaries/lib/salaryPaymentEligibility';
 import {
@@ -179,14 +179,10 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
     });
   }, [selectedMonth]);
 
-  const refetchPayrollState = useCallback(async () => {
-    await queryClient.invalidateQueries({
-      queryKey: salaryQueryKeys.context(uid, selectedMonth),
-    });
-    await queryClient.invalidateQueries({
-      queryKey: salaryQueryKeys.preview(uid, selectedMonth),
-    });
-  }, [queryClient, uid, selectedMonth]);
+  const refetchPayrollState = useCallback(
+    () => payrollMonthChanged(queryClient, uid, selectedMonth),
+    [queryClient, uid, selectedMonth],
+  );
 
   const updateRow = useCallback(
     (id: string, patch: Partial<SalaryRow>) => {
@@ -608,10 +604,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
       await run(
         async () => {
           await employeeService.updateEmployee(row.employeeId, { city: nextCity });
-          // FIX C4: correct query key; was 'base-context', now 'context' to match useSalaryData.
-          await queryClient.invalidateQueries({
-            queryKey: salaryQueryKeys.context(uid, selectedMonth),
-          });
+          await payrollMonthChanged(queryClient, uid, selectedMonth);
           toast.success(tlNow('تم تحديث الفرع'));
         },
         { errorTitle: tlNow('فشل تحديث الفرع') },

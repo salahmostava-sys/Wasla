@@ -11,7 +11,7 @@ import { ShiftsTab } from '@modules/orders/components/ShiftsTab';
 import type { ShiftRow } from '@modules/orders/lib/shiftsGrid';
 import { shiftMonth } from '@modules/orders/lib/dateMonth';
 import { getErrorMessage } from '@services/serviceError';
-import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
+import { payrollMonthChanged } from '@modules/salaries/lib/payrollFreshness';
 import { tl as tlNow } from '@app/i18n/literals';
 
 function toShiftDate(value: unknown): string {
@@ -113,8 +113,7 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ['shifts'] }),
           queryClient.invalidateQueries({ queryKey: ['employees', uid, 'active-ids', globalMonth] }),
-          queryClient.invalidateQueries({ queryKey: salaryQueryKeys.context(uid, globalMonth) }),
-          queryClient.invalidateQueries({ queryKey: salaryQueryKeys.preview(uid, globalMonth) }),
+          payrollMonthChanged(queryClient, uid, globalMonth),
         ]);
         toast.success(tlNow('تم حفظ بيانات الدوام بنجاح'));
       } catch (error) {

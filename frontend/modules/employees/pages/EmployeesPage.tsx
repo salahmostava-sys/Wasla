@@ -13,7 +13,8 @@ import { usePagePresence, type PresenceUser } from '@shared/hooks/usePagePresenc
 import { PresenceAvatars } from '@shared/components/PresenceAvatars';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { TableToolbarSummary } from '@shared/components/table/TableToolbar';
-import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { payrollChangedForAllMonths } from '@modules/salaries/lib/payrollFreshness';
 import { useAuth } from '@app/providers/AuthContext';
 import { useRealtimePostgresChanges, REALTIME_TABLES_EMPLOYEES } from '@shared/hooks/useRealtimePostgresChanges';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
@@ -115,7 +116,8 @@ function EmployeePageFrame({ isRTL, ...props }: Readonly<ComponentProps<'div'> &
 const Employees = () => {
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
-  useAuthQueryGate();
+  const { userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   useSystemSettings();
@@ -161,6 +163,10 @@ const Employees = () => {
   const refreshDependentQueries = useCallback(
     () => refreshQueriesAfterEmployeeImport(queryClient),
     [queryClient],
+  );
+  const refreshPayroll = useCallback(
+    () => payrollChangedForAllMonths(queryClient, uid),
+    [queryClient, uid],
   );
   const {
     isUploading,
@@ -215,6 +221,7 @@ const Employees = () => {
     statusDateDialog, statusDate, setStatusDateSaving, setStatusDateDialog,
     tableRef, colFilters, setColFilters,
     refreshDependentQueries,
+    onStatusChanged: refreshPayroll,
   });
 
   // Wrappers: reset page when sort/filter changes (avoids double re-render from useEffect)

@@ -16,7 +16,7 @@ import { formatCurrency } from '@shared/lib/formatters';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { getErrorMessage } from '@services/serviceError';
 import { residencyFineService, type ResidencyFine } from '@services/residencyFineService';
-import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
+import { payrollChangedForAllMonths } from '@modules/salaries/lib/payrollFreshness';
 
 type EmployeeOption = { id: string; name: string; national_id?: string | null };
 type Translate = ReturnType<typeof useTranslation>['t'];
@@ -86,7 +86,7 @@ export function ResidencyFinesPanel({
   const refresh = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: residencyFinesKey(uid) }),
-      queryClient.invalidateQueries({ queryKey: salaryQueryKeys.all(uid) }),
+      payrollChangedForAllMonths(queryClient, uid),
     ]);
   };
 

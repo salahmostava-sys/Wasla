@@ -3,8 +3,8 @@ import { createRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Employee } from '../types/employee.types';
 
-const { deleteById, updateInlineEmployeeField, registerAction } = vi.hoisted(() => ({
-  deleteById: vi.fn(), updateInlineEmployeeField: vi.fn(), registerAction: vi.fn(),
+const { deleteById, updateInlineEmployeeField, updateEmployee, registerAction } = vi.hoisted(() => ({
+  deleteById: vi.fn(), updateInlineEmployeeField: vi.fn(), updateEmployee: vi.fn(), registerAction: vi.fn(),
 }));
 
 vi.mock('@services/employeeService', () => ({
@@ -12,7 +12,7 @@ vi.mock('@services/employeeService', () => ({
   employeeService: {
     deleteById,
     updateInlineEmployeeField,
-    updateEmployee: vi.fn(),
+    updateEmployee,
   },
 }));
 
@@ -113,5 +113,22 @@ describe('useEmployeeActions destructive-operation guard', () => {
       field: 'platform_apps', value: [],
     });
     expect(refreshDependentQueries).toHaveBeenCalledTimes(2);
+  });
+  it('refreshes payroll only after a status change is saved', async () => {
+    const onStatusChanged = vi.fn(() => Promise.resolve());
+    const statusDateDialog = { emp: employee, newStatus: 'terminated', label: 'Terminated' };
+    const params = { ...buildParams(), statusDateDialog, statusDate: '2026-11-01', onStatusChanged };
+    const { result } = renderHook(() => useEmployeeActions(params));
+
+    updateEmployee.mockRejectedValueOnce(new Error('save failed'));
+    await act(async () => { await result.current.handleSaveStatusWithDate(); });
+    expect(onStatusChanged).not.toHaveBeenCalled();
+
+    updateEmployee.mockResolvedValueOnce(undefined);
+    await act(async () => { await result.current.handleSaveStatusWithDate(); });
+    expect(updateEmployee).toHaveBeenLastCalledWith(employee.id, {
+      sponsorship_status: 'terminated', probation_end_date: '2026-11-01',
+    });
+    expect(onStatusChanged).toHaveBeenCalledTimes(1);
   });
 });

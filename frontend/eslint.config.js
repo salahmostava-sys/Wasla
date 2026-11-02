@@ -158,6 +158,54 @@ export const appSyntaxRule = [
 /** What `no-restricted-syntax` is set to inside `UI_ADAPTER_FILES`. */
 export const adapterSyntaxRule = ["error", ...removedUiLibrarySelectors];
 
+/**
+ * Import bans that apply to every app file. Kept as a constant so the one module
+ * that is allowed to break the payroll-keys ban (modules/salaries/**) can restate
+ * the rest: flat config replaces a rule's value, it does not merge it.
+ */
+const baseRestrictedImportPatterns = [
+  {
+    group: [
+      "@fortawesome/*",
+      "react-icons",
+      "react-icons/*",
+      "@heroicons/*",
+      "@mui/icons-material",
+      "@mui/icons-material/*",
+      "phosphor-react",
+      "tabler-icons-react",
+    ],
+    message: "Icons must come from `lucide-react` only.",
+  },
+  {
+    group: [
+      "axios",
+      "swr",
+      "use-swr",
+      "@reduxjs/toolkit",
+    ],
+    message:
+      "Do not introduce alternative data/state libraries. Use React Query for server state and local state hooks for UI.",
+  },
+  {
+    // Keeps the layout honest: every cross-directory import goes through an
+    // alias, so moving a file never leaves a trail of ../../.. to repair.
+    group: ["../../*"],
+    message:
+      "Use a path alias (@app, @modules, @shared, @services) instead of reaching up two or more directories.",
+  },
+];
+
+const PAYROLL_KEYS_MESSAGE =
+  "Use payrollMonthChanged / payrollChangedForAllMonths from @modules/salaries/lib/payrollFreshness.";
+
+const payrollKeysPattern = {
+  group: ["@modules/salaries/lib/queryKeys"],
+  message: PAYROLL_KEYS_MESSAGE,
+};
+
+const restrictedImportsRule = (patterns) => ["error", { patterns }];
+
 export default tseslint.config(
   {
     ignores: [
@@ -221,44 +269,8 @@ export default tseslint.config(
        * value inside the adapter layer than outside it.
        */
 
-      // Icons: lucide-react only.
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: [
-                "@fortawesome/*",
-                "react-icons",
-                "react-icons/*",
-                "@heroicons/*",
-                "@mui/icons-material",
-                "@mui/icons-material/*",
-                "phosphor-react",
-                "tabler-icons-react",
-              ],
-              message: "Icons must come from `lucide-react` only.",
-            },
-            {
-              group: [
-                "axios",
-                "swr",
-                "use-swr",
-                "@reduxjs/toolkit",
-              ],
-              message:
-                "Do not introduce alternative data/state libraries. Use React Query for server state and local state hooks for UI.",
-            },
-            {
-              // Keeps the layout honest: every cross-directory import goes through an
-              // alias, so moving a file never leaves a trail of ../../.. to repair.
-              group: ["../../*"],
-              message:
-                "Use a path alias (@app, @modules, @shared, @services) instead of reaching up two or more directories.",
-            },
-          ],
-        },
-      ],
+      // Icons: lucide-react only; see baseRestrictedImportPatterns above.
+      "no-restricted-imports": restrictedImportsRule([...baseRestrictedImportPatterns, payrollKeysPattern]),
     },
   },
   {
@@ -290,6 +302,12 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // The payroll module owns its query keys; everyone else goes through payrollFreshness.
+    // Tests may seed or probe the raw keys to assert on cache state.
+    files: ["modules/salaries/**/*.{ts,tsx}", "**/*.test.ts", "**/*.test.tsx"],
+    rules: { "no-restricted-imports": restrictedImportsRule(baseRestrictedImportPatterns) },
   },
   {
     // UI-heavy TSX repeats Tailwind classes and i18n keys; SonarCloud still tracks duplication.

@@ -1,8 +1,8 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, UserPlus, AlertTriangle } from 'lucide-react';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { Button } from '@shared/components/ui/button';
@@ -22,6 +22,7 @@ import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { ResidencyFinesPanel } from '@modules/advances/components/ResidencyFinesPanel';
+import { payrollChangedForAllMonths } from '@modules/salaries/lib/payrollFreshness';
 const loadTransactionsModal = () => import('@modules/advances/components/AdvanceTransactionsModal');
 const loadManagementDialogs = () => import('@modules/advances/components/AdvanceManagementDialogs');
 const loadWriteOffDialogs = () => import('@modules/advances/components/AdvanceWriteOffDialogs');
@@ -70,6 +71,7 @@ const Advances = () => {
   const { toast } = useToast();
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
+  const queryClient = useQueryClient();
   const { permissions } = usePermissions('advances');
   const [advances, setAdvances] = useState<Advance[]>([]);
   const [employees, setEmployees] = useState<
@@ -96,6 +98,12 @@ const Advances = () => {
     retry: defaultQueryRetry,
     staleTime: 5 * 60_000,
   });
+  // Every advance write (add, edit, delete, import, write-off, restore) ends here, and each one
+  // changes what the payroll deducts, for any month, so payroll refreshes with the advances list.
+  const refetchAdvancesAndPayroll = useCallback(
+    () => Promise.all([refetchAdvancesData(), payrollChangedForAllMonths(queryClient, uid)]),
+    [refetchAdvancesData, queryClient, uid],
+  );
   const [search, setSearch] = useUrlParamState('search');
   const [statusFilter, setStatusFilter] = useUrlParamState('status', 'all');
   const [section, setSection] = useUrlParamState('section', 'advances');
@@ -136,7 +144,7 @@ const Advances = () => {
     statusFilter,
     showWrittenOff,
     filters,
-    refetchAdvancesData,
+    refetchAdvancesData: refetchAdvancesAndPayroll,
     deleteEmployeeAdvancesId,
     setDeleteEmployeeAdvancesId,
     setDeletingEmployeeAdvances,

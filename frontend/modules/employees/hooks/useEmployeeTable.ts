@@ -89,6 +89,8 @@ export function useEmployeeActions(params: {
   colFilters: Record<string, string>;
   setColFilters: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   refreshDependentQueries?: () => Promise<void>;
+  /** Called after a sponsorship status change is saved: a status change alters payroll for any month. */
+  onStatusChanged?: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   const {
@@ -96,7 +98,7 @@ export function useEmployeeActions(params: {
     toast, deleteEmployee, setDeleteEmployee, setDeleting,
     setActionLoading,
     statusDateDialog, statusDate, setStatusDateSaving, setStatusDateDialog,
-    tableRef, setColFilters, refreshDependentQueries,
+    tableRef, setColFilters, refreshDependentQueries, onStatusChanged,
   } = params;
 
   const { registerAction } = useUndo();
@@ -166,6 +168,7 @@ export function useEmployeeActions(params: {
         title: t('statusUpdatedTo', { status: statusDateDialog.label }),
         description: t('selectedDate', { date: statusDate }),
       });
+      await onStatusChanged?.();
     } catch (error: unknown) {
       if (previousEmployee) applyPatch(statusDateDialog.emp.id, previousEmployee);
       toast({
