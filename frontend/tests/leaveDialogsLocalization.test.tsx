@@ -10,6 +10,7 @@ import { LanguageProvider } from '@app/providers/LanguageContext';
 import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
 import { LeaveRequestDialog } from '@modules/leaves/components/LeaveRequestDialog';
 import { LeaveSettlementDialog } from '@modules/leaves/components/LeaveSettlementDialog';
+import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
 import { leaveService } from '@services/leaveService';
 import type { LeaveBalance } from '@modules/leaves/types/leave.types';
 import { server } from './mocks/server';
@@ -28,7 +29,7 @@ let savedLanguage: string | null;
 
 function renderDialog(children: ReactNode, withStaleHolidays = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0, gcTime: 0 } } });
-  if (withStaleHolidays) client.setQueryData(['leaves', 'holidays'], [], { updatedAt: Date.now() - 600_000 });
+  if (withStaleHolidays) client.setQueryData(leaveQueryKeys.holidays('__none__'), [], { updatedAt: Date.now() - 600_000 });
   clients.push(client);
   return render(
     <QueryClientProvider client={client}>

@@ -3,6 +3,8 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { employeeService } from '@services/employeeService';
 import { leaveService } from '@services/leaveService';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
 
 export function useLeaveRequestData({
   open,
@@ -17,8 +19,9 @@ export function useLeaveRequestData({
   contextLoading: boolean;
   contextError: unknown;
 }>) {
+  const uid = authQueryUserId(useAuthQueryGate().userId);
   const employeesQuery = useQuery({
-    queryKey: ['leaves', 'employees-for-request'],
+    queryKey: leaveQueryKeys.employeesForRequest(uid),
     enabled: open,
     queryFn: () => employeeService.getActiveEmployees(),
     retry: defaultQueryRetry,
@@ -37,7 +40,7 @@ export function useLeaveRequestData({
   );
 
   const leaveTypesQuery = useQuery({
-    queryKey: ['leaves', 'types'],
+    queryKey: leaveQueryKeys.types(uid),
     enabled: open,
     queryFn: () => leaveService.getLeaveTypes(),
     retry: defaultQueryRetry,
@@ -46,7 +49,7 @@ export function useLeaveRequestData({
   const leaveTypes = leaveTypesQuery.data ?? [];
 
   const holidaysQuery = useQuery({
-    queryKey: ['leaves', 'holidays'],
+    queryKey: leaveQueryKeys.holidays(uid),
     enabled: open,
     queryFn: () => leaveService.getHolidays(),
     retry: defaultQueryRetry,

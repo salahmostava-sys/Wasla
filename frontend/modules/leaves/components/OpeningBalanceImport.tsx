@@ -18,6 +18,8 @@ import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { employeeService } from '@services/employeeService';
 import { leaveService } from '@services/leaveService';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
 import { NameMappingDialog } from '@modules/orders/components/NameMappingDialog';
 import type { UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import { matchEmployeeNames } from '@core/fuelImportCore.js';
@@ -43,6 +45,7 @@ type PendingImport = {
 
 export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) {
   const { t, i18n } = useTranslation();
+  const uid = authQueryUserId(useAuthQueryGate().userId);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [issues, setIssues] = useState<string[] | null>(null);
@@ -50,7 +53,7 @@ export function OpeningBalanceImport({ open, onOpenChange, onImported }: Props) 
   const [unmatchedOpen, setUnmatchedOpen] = useState(false);
 
   const { data: employees = [] } = useQuery({
-    queryKey: ['leaves', 'employees-for-import'],
+    queryKey: leaveQueryKeys.employeesForImport(uid),
     enabled: open,
     queryFn: () => employeeService.getActiveEmployees(),
     retry: defaultQueryRetry,

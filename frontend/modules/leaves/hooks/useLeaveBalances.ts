@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { leaveService } from '@services/leaveService';
+import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { defaultQueryRetry } from '@shared/lib/query';
@@ -18,7 +19,7 @@ export function useLeaveBalances() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['leaves', uid, 'balances'],
+    queryKey: leaveQueryKeys.balances(uid),
     enabled,
     queryFn: () => leaveService.getBalances(),
     retry: defaultQueryRetry,
@@ -26,7 +27,7 @@ export function useLeaveBalances() {
   });
 
   const { data: policy = null, isLoading: policyLoading, error: policyError, refetch: refetchPolicy } = useQuery({
-    queryKey: ['leaves', uid, 'active-policy'],
+    queryKey: leaveQueryKeys.activePolicy(uid),
     enabled,
     queryFn: () => leaveService.getActivePolicy(),
     retry: defaultQueryRetry,

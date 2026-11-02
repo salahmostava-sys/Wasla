@@ -1,5 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
+import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
 import { settingsQueryKeys } from './settings';
 import { violationQueryKeys } from './violations';
 import { walletQueryKeys } from './wallet';
@@ -33,6 +34,14 @@ describe('account-scoped query keys', () => {
       [settingsQueryKeys.auditUsers(UID_A), settingsQueryKeys.auditUsers(UID_B)],
       [activityKey(UID_A), activityKey(UID_B)],
       [settingsQueryKeys.salarySchemes(UID_A), settingsQueryKeys.salarySchemes(UID_B)],
+      [leaveQueryKeys.requests(UID_A), leaveQueryKeys.requests(UID_B)],
+      [leaveQueryKeys.ledger(UID_A, 'employee-1'), leaveQueryKeys.ledger(UID_B, 'employee-1')],
+      [leaveQueryKeys.employeesForImport(UID_A), leaveQueryKeys.employeesForImport(UID_B)],
+      [leaveQueryKeys.employeesForRequest(UID_A), leaveQueryKeys.employeesForRequest(UID_B)],
+      [leaveQueryKeys.types(UID_A), leaveQueryKeys.types(UID_B)],
+      [leaveQueryKeys.holidays(UID_A), leaveQueryKeys.holidays(UID_B)],
+      [leaveQueryKeys.balances(UID_A), leaveQueryKeys.balances(UID_B)],
+      [leaveQueryKeys.activePolicy(UID_A), leaveQueryKeys.activePolicy(UID_B)],
     ] as const;
 
     for (const [keyA, keyB] of pairs) {
@@ -87,6 +96,10 @@ describe('account-scoped query keys', () => {
     const walletB = walletQueryKeys.balances(UID_B);
     const violationA = violationQueryKeys.reviewQueue(UID_A);
     const violationB = violationQueryKeys.reviewQueue(UID_B);
+    const leavesA = leaveQueryKeys.requests(UID_A);
+    const leavesB = leaveQueryKeys.requests(UID_B);
+    queryClient.setQueryData(leavesA, [{ id: 'a' }]);
+    queryClient.setQueryData(leavesB, [{ id: 'b' }]);
     queryClient.setQueryData(walletA, { total: 1 });
     queryClient.setQueryData(walletB, { total: 2 });
     queryClient.setQueryData(violationA, [{ id: 'a' }]);
@@ -94,11 +107,14 @@ describe('account-scoped query keys', () => {
 
     await queryClient.invalidateQueries({ queryKey: walletQueryKeys.forUser(UID_A) });
     await queryClient.invalidateQueries({ queryKey: violationQueryKeys.forUser(UID_A) });
+    await queryClient.invalidateQueries({ queryKey: leaveQueryKeys.all(UID_A) });
 
     expect(queryClient.getQueryState(walletA)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(walletB)?.isInvalidated).toBe(false);
     expect(queryClient.getQueryState(violationA)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(violationB)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryState(leavesA)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(leavesB)?.isInvalidated).toBe(false);
     queryClient.clear();
   });
 
@@ -108,6 +124,7 @@ describe('account-scoped query keys', () => {
       walletQueryKeys.history(UID_A, 'employee-1'),
       violationQueryKeys.reviewQueue(UID_A),
       violationQueryKeys.rentalCharges(UID_A),
+      leaveQueryKeys.requests(UID_A),
       settingsQueryKeys.profile(UID_A),
       activityKey(UID_A),
     ];

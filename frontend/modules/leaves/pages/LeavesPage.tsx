@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useUrlTab } from '@shared/hooks/useUrlTab';
 import { CalendarDays, CalendarPlus, Search, UploadCloud } from 'lucide-react';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
@@ -13,9 +14,10 @@ import { logError } from '@shared/lib/logger';
 import { downloadAoaWorkbook } from '@shared/lib/xlsx';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { PageAccessDeniedState } from '@shared/components/PageAccessState';
-import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useLeaveBalances } from '@modules/leaves/hooks/useLeaveBalances';
+import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
 import { LeaveBalanceTable } from '@modules/leaves/components/LeaveBalanceTable';
 import { LeaveLedgerDrawer } from '@modules/leaves/components/LeaveLedgerDrawer';
 import { OpeningBalanceImport } from '@modules/leaves/components/OpeningBalanceImport';
@@ -79,7 +81,9 @@ function SummaryCard({
 export default function LeavesPage() {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
-  const { authLoading } = useAuthQueryGate();
+  const { authLoading, userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
+  const queryClient = useQueryClient();
   const { balances, totals, policy, loading, error, search, setSearch, permissions, refetch } =
     useLeaveBalances();
   const [ledgerFor, setLedgerFor] = useState<LeaveBalance | null>(null);
@@ -210,6 +214,9 @@ export default function LeavesPage() {
         onOpenChange={setRequestOpen}
         onCreated={() => {
           refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+          queryClient
+            .invalidateQueries({ queryKey: leaveQueryKeys.requests(uid) })
+            .catch((error) => logError('[Leaves] requests refresh failed', error));
           onTabChange('requests');
         }}
         policy={policy}

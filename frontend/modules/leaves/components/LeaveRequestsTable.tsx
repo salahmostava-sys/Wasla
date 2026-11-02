@@ -10,6 +10,8 @@ import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { leaveService } from '@services/leaveService';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
 import {
   type FlightTicketRequestStatus,
   type LeaveRequestRow,
@@ -40,6 +42,7 @@ const TICKET_STATUS_STYLE: Record<FlightTicketRequestStatus, string> = {
 export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [actingOn, setActingOn] = useState<string | null>(null);
+  const uid = authQueryUserId(useAuthQueryGate().userId);
 
   const {
     data: requests = [],
@@ -47,7 +50,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['leaves', 'requests'],
+    queryKey: leaveQueryKeys.requests(uid),
     queryFn: () => leaveService.getRequests(),
     retry: defaultQueryRetry,
     staleTime: 5 * 60_000,

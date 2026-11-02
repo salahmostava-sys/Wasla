@@ -2,6 +2,8 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { leaveService } from '@services/leaveService';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@shared/components/ui/sheet';
 import { BaseTable, type TableColumn } from '@shared/components/ui/base-table';
@@ -63,13 +65,14 @@ const buildColumns = (t: TFunction): TableColumn<LeaveLedgerEntry>[] => [
  */
 export function LeaveLedgerDrawer({ employeeId, employeeName, onClose }: Props) {
   const { t, i18n } = useTranslation();
+  const uid = authQueryUserId(useAuthQueryGate().userId);
   const {
     data: entries = [],
     isLoading,
     error,
     refetch,
   } = useQuery({
-    queryKey: ['leaves', 'ledger', employeeId],
+    queryKey: leaveQueryKeys.ledger(uid, employeeId ?? ''),
     enabled: Boolean(employeeId),
     queryFn: () => leaveService.getEmployeeLedger(employeeId as string),
     retry: defaultQueryRetry,
