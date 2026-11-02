@@ -120,7 +120,7 @@ export const AppCard = ({
           {canEdit && onWorkTypeChange ? (
             /* The whole card is clickable, so interacting with the select must not reach
                it. The handlers sit on this wrapper rather than on SelectTrigger because
-               HeroUI's select filters unknown props off its trigger — only ids, aria-*
+               the React Aria Select filters unknown props off its trigger — only ids, aria-*
                and data-* survive — so a DOM handler passed there would be dropped. */
             <div
               className="pointer-events-auto"

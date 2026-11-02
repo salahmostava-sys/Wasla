@@ -88,7 +88,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     for (let depth = 0; node && depth < 3 && node !== document.body; depth += 1) {
       let part = node.tagName.toLowerCase();
       const testId = node.getAttribute('data-testid') || node.getAttribute('data-slot');
-      if (node.id && !/^[:\d]|react-aria|heroui/i.test(node.id)) { parts.unshift(`${part}#${node.id}`); break; }
+      if (node.id && !/^[:\d]|react-aria/i.test(node.id)) { parts.unshift(`${part}#${node.id}`); break; }
       if (testId) part += `[data-${node.hasAttribute('data-testid') ? 'testid' : 'slot'}="${testId}"]`;
       else {
         const cls = [...node.classList].filter((c) => /^[a-z][\w-]*$/i.test(c) && c.length < 24).slice(0, 2);
@@ -152,7 +152,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
       if (el.tagName === 'A' && el.parentElement && /^(P|LI|SPAN)$/.test(el.parentElement.tagName)
         && (el.parentElement.textContent || '').trim().length > (el.textContent || '').trim().length + 10) continue;
       // A visually hidden native input is represented by its wrapping label/control.
-      // A text field inside a HeroUI wrapper is tapped through the wrapper, which is the
+      // A text field inside a React Aria wrapper is tapped through the wrapper, which is the
       // visible 44px box; the bare <input> inside it is shorter by the wrapper's padding.
       let target: Element = el;
       if (el.tagName === 'INPUT' && ['checkbox', 'radio'].includes((el as HTMLInputElement).type)) {

@@ -329,10 +329,7 @@
     min-width: 0;
   }
 
-  /* [data-rac] excludes React Aria Components elements for the same reason
-     [data-slot] excludes HeroUI ones: both manage their own focus-visible
-     treatment explicitly per adapter (see shared/components/ui/*), so this is
-     strictly a fallback for genuinely unmanaged native elements. */
+  /* [data-rac] and [data-slot] controls draw their own focus ring (see shared/components/ui); this fallback covers native elements only. */
   :is(button, a, input, select, textarea, [role='button'], [role='combobox']):not([data-slot]):not([data-ds-control]):not([data-rac]):focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;

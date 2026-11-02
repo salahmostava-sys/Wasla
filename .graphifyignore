@@ -6,3 +6,7 @@ mocks/
 node_modules/
 build/
 dist/
+.agents/
+.design/
+supabase/migrations/
+graphify-out/
