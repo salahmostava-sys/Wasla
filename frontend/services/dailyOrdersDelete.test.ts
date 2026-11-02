@@ -17,6 +17,12 @@ vi.mock('@services/supabase/client', () => ({
   supabase: { from: fromMock },
 }));
 
+const { toServiceErrorMock } = vi.hoisted(() => ({
+  toServiceErrorMock: vi.fn((error: unknown, label: string) => new Error(label + ': ' + String((error as Error).message))),
+}));
+
+vi.mock('@services/serviceError', () => ({ toServiceError: toServiceErrorMock }));
+
 import { deleteDailyOrdersInMonth } from './dailyOrdersDelete';
 
 describe('deleteDailyOrdersInMonth', () => {
@@ -69,11 +75,28 @@ describe('deleteDailyOrdersInMonth', () => {
   });
 
   it('maps a Supabase error to a service error carrying the label', async () => {
-    fromMock.mockReturnValue(makeDeleteBuilder({ error: new Error('db error'), count: null }));
+    const dbError = new Error('db error');
+    fromMock.mockReturnValue(makeDeleteBuilder({ error: dbError, count: null }));
 
     await expect(
       deleteDailyOrdersInMonth({ employeeId: 'e1' }, '2026-02', 'bulkDeleteService.test'),
-    ).rejects.toThrow('db error');
+    ).rejects.toThrow('bulkDeleteService.test');
+    expect(toServiceErrorMock).toHaveBeenCalledWith(dbError, 'bulkDeleteService.test');
+  });
+
+  it.each([
+    ['empty employeeId with an app', { employeeId: '', appId: 'a1' }],
+    ['empty employeeId alone', { employeeId: '' }],
+    ['empty appId alone', { appId: '' }],
+    ['empty appId with an employee', { employeeId: 'e1', appId: '' }],
+    ['whitespace employeeId', { employeeId: '   ', appId: 'a1' }],
+    ['null employeeId', { employeeId: null, appId: 'a1' }],
+    ['null appId', { employeeId: 'e1', appId: null }],
+  ])('refuses a supplied blank id (%s) before calling Supabase', async (_name, filter) => {
+    await expect(
+      deleteDailyOrdersInMonth(filter as never, '2026-02', 'x.label'),
+    ).rejects.toThrow(RangeError);
+    expect(fromMock).not.toHaveBeenCalled();
   });
 
   it('returns 0 when count is null', async () => {
