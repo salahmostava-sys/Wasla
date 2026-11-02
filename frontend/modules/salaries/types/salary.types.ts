@@ -122,8 +122,14 @@ type SalaryDraftFields = Partial<Pick<
   | 'paymentMethod'
 >>;
 type AssertTrue<T extends true> = T;
+type IsEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+// Exported only so noUnusedLocals does not flag the compile-time assertion.
+// Fails typecheck if a key (even an optional one) is added or removed on either side,
+// or a shared field's type changes.
 export type _SalaryDraftPatchMatchesRow = AssertTrue<
-  [SalaryDraftPatch] extends [SalaryDraftFields] ? ([SalaryDraftFields] extends [SalaryDraftPatch] ? true : false) : false
+  IsEqual<keyof SalaryDraftPatch, keyof SalaryDraftFields> extends true
+    ? IsEqual<SalaryDraftPatch, SalaryDraftFields>
+    : false
 >;
 
 export type SalaryRowSnapshot = Pick<
