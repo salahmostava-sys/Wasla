@@ -35,7 +35,7 @@
 
 | # | المشكلة | المكان | الأداة | الحل باختصار | في الخطة |
 |---:|---|---|---|---|---|
-| 1 | التركيز بالكيبورد مش باين على الأزرار والـ Checkbox والـ Radio والـ Switch. السبب: `outline-none` في Tailwind 4 بيلغي `focus-visible:outline-2`. **اتأكد في المتصفح** (WCAG 2.4.7) | `frontend/shared/components/ui/button.tsx`، `checkbox.tsx`، `radio-group.tsx`، `switch.tsx` | impeccable، playwright-cli | `outline-hidden` بدل `outline-none` + اختبار متصفح للتركيز | T1.1 |
+| 1 | ✅ اتصلحت (T1.1، كوميت b5917285). التركيز بالكيبورد مش باين على الأزرار والـ Checkbox والـ Radio والـ Switch. السبب: `outline-none` في Tailwind 4 بيلغي `focus-visible:outline-2`. **اتأكد في المتصفح** (WCAG 2.4.7) | `frontend/shared/components/ui/button.tsx`، `checkbox.tsx`، `radio-group.tsx`، `switch.tsx` | impeccable، playwright-cli | `outline-hidden` بدل `outline-none` + اختبار متصفح للتركيز | T1.1 |
 | 2 | حقول النص ملهاش حلقة تركيز ولا لون الحد بيتغير. `focus-within:` بيستنى `data-focus-within`، وReact Aria مش بيحطه | `frontend/shared/components/ui/field-chrome.ts:30-32` | impeccable، webapp-testing | `data-[focused]:` بدل `focus-within:` + نقل 6 overrides | T1.2 |
 | 3 | سياسة CSP بتسمح بسكربتات من أي `*.vercel.app` و`*.supabase.co`، وأي حد يقدر يرفع سكربت هناك. نفس الكلام في `connect-src` | `vercel.json` (header ‏Content-Security-Policy) | security-and-hardening | الدومينات بالظبط بدل `*` | T1.7 |
 | 4 | دورة استيراد ثابتة: ملف الوقود بيستورد من الـ webhook، والـ webhook بيستورد من ملف الوقود | `server/lib/telegramFuelImport.js:3` ↔ `server/lib/telegramWebhook.js:22` | fallow | نقل `sendTelegramMessage` لـ `telegram/core/client.js` | T5.1 |
@@ -190,3 +190,37 @@
 - **حوار التفاصيل (grilling) بتاع `improve-codebase-architecture`:** المراجعة نفسها خلصت، لكن الـ skill بيستنى تختار مرشح عشان يدخل في التفاصيل معاك.
 - **قياس أداء حقيقي** (Lighthouse/CrUX): الفحص كان من الكود بس.
 - **قاعدة البيانات نفسها** (السياسات والـ migrations): برة نطاق الفحص ده.
+
+---
+
+## حالة الإصلاح (تحديث بعد تنفيذ المرحلة 0 و1)
+
+اتنفذت بطريقة subagent-driven: وكيل منفّذ بيكتب الاختبار الأول ويشوفه بيفشل، وبعدين وكيل مراجع مستقل. الكوميتات على الفرع `claude/skills-audit-52753a`، ولسه ماتعملش push.
+
+| المشكلة | الحالة | الكوميت |
+|---|---|---|
+| #1 التركيز على الأزرار والـ toggles | ✅ اتصلحت (اختبار متصفح فاتح وداكن) | `b5917285`، `d9adb479` |
+| #2 التركيز على حقول النص | ✅ اتصلحت، وحالة الخطأ بتحافظ على الحد الأحمر | `7f798cfc`، `b7e2b4b0` |
+| #13 placeholder الدخول + قواعد ui-audit | ✅ اتصلحت، وقاعدتين جداد بيمنعوا رجوعها | `600d18ba` |
+| #65 الرواتب بأرقام قديمة، و#20، و#84 | ✅ اتصلحت (حفظ وحذف السلف وتغيير حالة الموظف بيحدّثوا الرواتب) | `503c13c0` |
+| #76 باج "أقل مندوب في الشهر" | ✅ اتصلحت | `e7988adf` |
+| #82، #97 طلبات الإجازة ومفاتيح الكاش | ✅ اتصلحت | `eeffa217` |
+| #83 كاش استيراد الموظفين | ✅ اتصلحت | `6eeaa4ba` |
+| #23، #24، #36 اعتماديات واختبارات يتيمة | ✅ اتصلحت (46 اختبار بقوا بيتشغلوا في الـ CI) | `3077b9ff` |
+| #103 تعليقات HeroUI القديمة + `.graphifyignore` | ✅ اتصلحت | `b43e4d62` |
+| #3 CSP | ⏸ واقفة على D1 (دومينات الإنتاج والمعاينة) | — |
+
+**الأرقام بعد التنفيذ:** اختبارات السيرفر 733 ✔، اختبارات الواجهة 3964 ✔ (كانت 3954)، اختبارات `ui-audit` 19 ✔، `typecheck` و`lint` نضاف، و`audit:ui` رجع من 22 تحذير لـ 20 (وفضل error واحد في `SummaryMetricCard.tsx:44` ده بتاع T4.5).
+
+### مشاكل جديدة طلعت من مراجعة التنفيذ
+
+| # | الخطورة | المشكلة | المكان |
+|---:|---|---|---|
+| 104 | P2 | **الرواتب لسه ممكن تفضل قديمة لحد 5 دقايق** لما يتغير حاجة بتدخل في حساب الراتب غير السلف والطلبات: الحضور، والوقود، وخصومات خارجية معتمدة، وتعديل بيانات الموظف (المدينة، الراتب الأساسي، ربط المنصات). `getMonthlyContext` بيقرا كل ده، لكن مفيش حد بينادي `payrollMonthChanged` بعد الكتابة فيهم. الحضور بيتحدّث بس لو صفحة الرواتب مفتوحة (realtime) | `frontend/services/salaryDataService.ts`، `frontend/modules/attendance/**`، `modules/fuel/**`، `modules/employees/hooks/useEmployeeTable.ts` |
+| 105 | P3 | قاعدة lint بتمنع استيراد `salaryQueryKeys` برة موديول الرواتب مش شغالة على `shared/**` و`services/**` (الـ lint مقفول عليهم). مفيش حد بيستورده هناك دلوقتي، لكن الحماية مش كاملة | `frontend/eslint.config.js` |
+| 106 | P3 | `date-field.tsx` بيستخدم حلقة تركيز `ring-primary/40` (باهتة)، يستاهل فحص تباين | `frontend/shared/components/ui/date-field.tsx:80,134,168` |
+| 107 | P3 | `badge` و`overflow-menu` و`pagination` بيستخدموا `focus:` مع `ring` بدل `focus-visible:`، فالحلقة بتظهر مع الضغط بالماوس كمان | `frontend/shared/components/ui/` |
+| 108 | P3 | `SalaryActionsBar.tsx:165` فيه `focus-within:bg-background` على `Input`، وده ميت (مش بيشتغل على عناصر React Aria) | `frontend/modules/salaries/components/SalaryActionsBar.tsx:165` |
+| 109 | P3 | `frontend/shared/components/ui/sonner.tsx:8-36` فيه تعليق طويل لسه بيشرح ليه التوست مش مبني على HeroUI، وفي حاجة تاريخية تستاهل تحديث | `frontend/shared/components/ui/sonner.tsx` |
+
+**ملحوظة عن الخطة:** تصحيح مهم في T1.1، الخطة كانت بتقول استخدم `outline-hidden`، لكن في Tailwind 4.3.3 اللي عندنا ده كمان بيلغي الحلقة. النمط الصح `focus-visible:outline-2 focus-visible:outline-solid`، وده اللي اتطبّق، وقاعدة `focus-outline-v4` بقت بتمسك الاتنين (`outline-none` و`outline-hidden`).

@@ -2,7 +2,7 @@
 
 > **للوكلاء اللي هينفذوا:** لازم تستخدم skill ‏`superpowers:subagent-driven-development` (الأفضل) أو `superpowers:executing-plans` وتنفذ مهمة مهمة بالترتيب. الخطوات مكتوبة كـ checkbox (`- [ ]`) عشان المتابعة.
 >
-> **الحالة: مسودة مستنية موافقتك.** ماتنفذش أي حاجة غير لما توافق. القرارات اللي أنا خدتها مبدئياً معلّم عليها **(قراري)**، والقرارات اللي محتاجاك (D1–D11) في آخر الملف، وكل مهمة معتمدة على قرار مكتوب جنبها كده.
+> **الحالة (تحديث 2026-11-02):** اتنفذت **T0.1 و T0.2 و T1.1 و T1.2 و T1.3 و T1.4 و T1.5 و T1.6 و T1.8** بطريقة subagent-driven (وكيل منفّذ ثم مراجع مستقل)، والكوميتات في تاريخ الفرع. **T1.7 (CSP) واقفة على D1.** باقي المهام (المراحل 2 لـ 6) لسه ماتنفذتش وبتستنى موافقتك. القرارات اللي أنا خدتها مبدئياً معلّم عليها **(قراري)**، والقرارات اللي محتاجاك (D1–D11) في آخر الملف، وكل مهمة معتمدة على قرار مكتوب جنبها كده.
 
 **الهدف:** نقفل الـ 103 مشكلة اللي في [ISSUES.md](ISSUES.md) في مهام صغيرة. كل مهمة بتتراجع لوحدها، ليها اختبار بيفشل الأول، وأمر تحقق نتيجته معروفة.
 
@@ -146,8 +146,8 @@ T6.1 → T6.2 ; T6.3 … T6.8     (مستقلين)
   npx playwright test --project=public focus-visible
   ```
   في `frontend/`. المتوقع: **FAIL** (`outlineStyle` = `none`).
-- [ ] **الخطوة 3:** في الأربع ملفات، بدّل `outline-none` بـ `outline-hidden`، بس في السلاسل اللي فيها `focus-visible:outline-`.
-  - **السبب:** في Tailwind v4، `outline-none` بيحط `--tw-outline-style: none`، و`outline-hidden` لأ.
+- [x] **الخطوة 3 (اتنفذت، وتصحيح للخطة):** في الأربع ملفات اتشال `outline-none` وأضيف `focus-visible:outline-solid` (و`group-focus-visible:outline-solid` في الـ toggles) جنب `focus-visible:outline-2`.
+  - **تصحيح:** الخطة كانت بتقول `outline-hidden`، لكن في Tailwind 4.3.3 اللي عندنا `outline-hidden` كمان بيحط `outline-style: none`، وبيلغي `focus-visible:outline-2` زي `outline-none` بالظبط. اتأكدنا بالمتصفح (الاختبار فضل أحمر بعد `outline-hidden`). النمط الصح: `focus-visible:outline-2 focus-visible:outline-solid`.
 - [ ] **الخطوة 4:** شغّل الاختبار تاني. المتوقع: **PASS**. بعدها البوابة.
 - [ ] **الخطوة 5: كوميت** `fix(ui): restore visible keyboard focus on shared buttons and toggles`
 
