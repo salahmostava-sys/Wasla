@@ -1,6 +1,6 @@
 import { ReactNode, useState, type CSSProperties } from 'react';
 import AppSidebar from './AppSidebar';
-import ErrorBoundary from './ErrorBoundary';
+import { ErrorBoundary } from './ErrorBoundary';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { MobileSidebarProvider } from '@app/providers/MobileSidebarContext';

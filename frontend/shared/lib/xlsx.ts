@@ -11,9 +11,6 @@ export const loadExcelJS = () => {
   return _cache;
 };
 
-/** Alias for backward compatibility across modules. */
-export const loadXlsx = loadExcelJS;
-
 export interface WorkbookDownloadOptions {
   sheetName: string;
   fileName: string;

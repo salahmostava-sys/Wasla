@@ -34,7 +34,7 @@ import { useSalaryDraft } from '@modules/salaries/hooks/useSalaryDraft';
 
 import { months } from '@modules/salaries/lib/salaryMonths';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
-import { loadXlsx } from '@modules/salaries/lib/salaryPdfLoaders';
+import { loadExcelJS } from '@modules/salaries/lib/salaryPdfLoaders';
 import type { SalaryRow, SchemeData, SortDir } from '@modules/salaries/types/salary.types';
 import type JSZip from 'jszip';
 import { useTemporalContext } from '@app/providers/TemporalContext';
@@ -454,7 +454,7 @@ const Salaries = () => {
         batchQueue={batchQueue}
         batchIndex={batchIndex}
         openWpsDialog={wps.openWpsDialog}
-        loadXlsx={() => { void loadXlsx(); }}
+        loadXlsx={() => { void loadExcelJS(); }}
         onOpenTelegramSlipSend={() => {
           setTelegramSlipEmployeeId(undefined);
           setTelegramSlipSendOpen(true);

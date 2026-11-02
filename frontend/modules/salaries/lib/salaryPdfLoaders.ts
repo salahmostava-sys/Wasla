@@ -4,4 +4,4 @@ export const loadJsPdf = async () => (await import('jspdf')).default;
 
 export const loadJsZip = async () => (await import('jszip')).default;
 
-export { loadExcelJS, loadXlsx } from '@shared/lib/xlsx';
+export { loadExcelJS } from '@shared/lib/xlsx';

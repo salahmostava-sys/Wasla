@@ -8,8 +8,7 @@ import { logError } from '@shared/lib/logger';
 import { useSessionManager } from '@shared/hooks/useSessionManager';
 import { getErrorMessage } from '@services/serviceError';
 import { tl as tlNow } from '@app/i18n/literals';
-
-type AppRole = 'admin' | 'hr' | 'finance' | 'operations' | 'viewer';
+import type { AppRole } from '@shared/constants/permissionDefaults';
 
 interface AuthContextType {
   user: User | null;

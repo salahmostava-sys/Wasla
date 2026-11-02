@@ -3,6 +3,7 @@ import { callServerFunction } from "@services/serverFunction";
 import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 import { ServiceError, throwIfError } from "./serviceError";
 import { tl } from "@app/i18n/literals";
+import type { AppRole } from "@shared/constants/permissionDefaults";
 
 /**
  * Wrapper around callServerFunction() for internal /api/admin-update-user calls.
@@ -34,8 +35,6 @@ async function callAdminApi<T = void>(
     throw new Error("تعذر الاتصال بالخادم. يرجى التحقق من أن الخادم يعمل والمحاولة مجدداً.");
   }
 }
-
-export type AppRole = "admin" | "hr" | "finance" | "operations" | "viewer";
 
 const APP_ROLES = new Set<AppRole>(["admin", "hr", "finance", "operations", "viewer"]);
 const toAppRole = (value: unknown): AppRole | null =>

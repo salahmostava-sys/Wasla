@@ -14,7 +14,7 @@ import { KeyboardShortcuts } from "@shared/components/KeyboardShortcuts";
 import { OfflineIndicator } from "@shared/components/OfflineIndicator";
 import { TooltipProvider } from "@shared/components/ui/tooltip";
 import { Toaster } from "@shared/components/ui/sonner";
-import ErrorBoundary from "@shared/components/ErrorBoundary";
+import { ErrorBoundary } from "@shared/components/ErrorBoundary";
 import Loading from "@shared/components/Loading";
 import PageGuard from "@shared/components/PageGuard";
 import ProtectedRoute from "@shared/components/ProtectedRoute";

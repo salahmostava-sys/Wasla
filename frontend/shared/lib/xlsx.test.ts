@@ -4,7 +4,6 @@ import {
   downloadAoaWorkbook,
   downloadJsonWorkbook,
   loadExcelJS,
-  loadXlsx,
   readExcelMatrix,
   worksheetToMatrix,
 } from './xlsx';
@@ -17,7 +16,6 @@ describe('loadExcelJS utility', () => {
 
     const exceljs = await p1;
     expect(exceljs).toBeDefined();
-    expect(loadXlsx).toBe(loadExcelJS);
   });
 });
 
