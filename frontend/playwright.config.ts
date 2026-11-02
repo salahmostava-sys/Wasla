@@ -37,7 +37,7 @@ export default defineConfig({
   projects: [
     {
       name: 'public',
-      testMatch: ['login.spec.ts', 'auth.spec.ts', 'auth-session.spec.ts'],
+      testMatch: ['login.spec.ts', 'auth.spec.ts', 'auth-session.spec.ts', 'focus-visible.spec.ts'],
       use: {
         ...devices['Desktop Chrome'],
         storageState: { cookies: [], origins: [] },

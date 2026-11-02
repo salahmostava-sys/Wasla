@@ -61,7 +61,7 @@ const Checkbox = React.forwardRef<HTMLLabelElement, CheckboxProps>(
       <span
         className={cn(
           "relative inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-primary bg-background transition-colors duration-150",
-          "outline-none group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+          "group-focus-visible:outline-solid group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
           "group-selected:bg-primary group-indeterminate:bg-primary",
           classNames?.box,
         )}

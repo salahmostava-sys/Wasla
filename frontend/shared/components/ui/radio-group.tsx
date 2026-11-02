@@ -66,7 +66,7 @@ const RadioGroupItem = React.forwardRef<HTMLLabelElement, RadioGroupItemProps>(
       <span
         className={cn(
           "relative inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-primary transition-colors duration-150",
-          "outline-none group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+          "group-focus-visible:outline-solid group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
         )}
       >
         <span className="size-2 rounded-full bg-primary scale-0 transition-transform duration-150 group-selected:scale-100" />

@@ -67,7 +67,7 @@ const Switch = React.forwardRef<HTMLLabelElement, SwitchProps>(
       <span
         className={cn(
           "relative inline-flex shrink-0 items-center rounded-full px-1 bg-border transition-colors duration-150",
-          "outline-none group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
+          "group-focus-visible:outline-solid group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
           "w-11 h-6",
           TRACK_COLOR[color],
           classNames?.track,
