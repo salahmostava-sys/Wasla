@@ -57,7 +57,7 @@ const mockRiders: RiderPerformanceProfile[] = [
 describe('DashboardFleetCommitmentCard', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 8, 14, 12));
+    vi.setSystemTime(new Date('2026-09-14T09:00:00Z'));
   });
 
   afterEach(() => {
@@ -140,7 +140,7 @@ describe('DashboardFleetCommitmentCard', () => {
   });
 
   it('shows integer attendance thresholds that match the rider classifications', () => {
-    vi.setSystemTime(new Date(2026, 8, 11, 12));
+    vi.setSystemTime(new Date('2026-09-11T09:00:00Z'));
     const riders = mockRiders.map((rider, index) => ({ ...rider, activeDays: [9, 8, 4][index] }));
     render(
       <DashboardFleetCommitmentCard monthYear="2026-09" riders={riders} totalRegisteredEmployees={3} activeRidersCount={3} />,
@@ -156,7 +156,7 @@ describe('DashboardFleetCommitmentCard', () => {
   });
 
   it('does not show an inverted moderate attendance range on the first day', () => {
-    vi.setSystemTime(new Date(2026, 8, 1, 12));
+    vi.setSystemTime(new Date('2026-09-01T09:00:00Z'));
     render(<DashboardFleetCommitmentCard monthYear="2026-09" riders={[]} totalRegisteredEmployees={0} activeRidersCount={0} />);
 
     expect(screen.getByRole('button', { name: /دوام متوسط/ })).toHaveTextContent('حضور 40% إلى أقل من 75%');

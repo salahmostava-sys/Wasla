@@ -16,7 +16,7 @@ import { useSpreadsheetQueries } from '@modules/orders/hooks/useSpreadsheetQueri
 import { calculatePlatformTotals, collectEmployeeIdsWithOrdersOnApp } from '@modules/orders/lib/gridHelpers';
 import { getErrorMessage } from '@services/serviceError';
 import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTemplate, printSpreadsheetTable, saveSpreadsheetMonth } from '@modules/orders/lib/spreadsheetFileOps';
-import { getDaysInMonth, monthYear, shiftMonth, isPastMonth } from '@modules/orders/lib/dateMonth';
+import { getDaysInMonth, monthYear, shiftYearMonth, isPastMonth } from '@modules/orders/lib/dateMonth';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { payrollMonthChanged } from '@modules/salaries/lib/payrollFreshness';
@@ -213,14 +213,14 @@ export function useSpreadsheetGrid() {
       setPendingMonthShift(direction);
       return;
     }
-    const next = shiftMonth(year, month, direction);
+    const next = shiftYearMonth(year, month, direction);
     setGlobalMonth(`${next.y}-${String(next.m).padStart(2, '0')}`);
   };
   const confirmDiscardMonthEdits = () => {
     if (pendingMonthShift === null) return;
     const direction = pendingMonthShift;
     setPendingMonthShift(null);
-    const next = shiftMonth(year, month, direction);
+    const next = shiftYearMonth(year, month, direction);
     setGlobalMonth(`${next.y}-${String(next.m).padStart(2, '0')}`);
   };
   const prevMonth = () => navigateMonth(-1);

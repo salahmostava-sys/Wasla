@@ -55,7 +55,7 @@ export function getTodayCivilDate(): CivilDate {
   };
 }
 
-export function getDaysInMonth(year: number, month: number): number {
+function getDaysInMonth(year: number, month: number): number {
   return daysInMonth(`${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`);
 }
 

@@ -1,5 +1,5 @@
 import type { AppLanguage } from '@app/i18n/language';
-import { daysInMonth } from '@shared/lib/businessMonth';
+import { daysInMonth, shiftMonth } from '@shared/lib/businessMonth';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 export const getDaysInMonth = (y: number, m: number) => daysInMonth(monthYear(y, m));
@@ -27,9 +27,9 @@ export const dateStr = (y: number, m: number, d: number) =>
 
 export const monthYear = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`;
 
-export const shiftMonth = (y: number, m: number, delta: number) => {
-  const d = new Date(y, m - 1 + delta, 1);
-  return { y: d.getFullYear(), m: d.getMonth() + 1 };
+export const shiftYearMonth = (y: number, m: number, delta: number) => {
+  const key = shiftMonth(monthYear(y, m), delta);
+  return { y: Number(key.slice(0, 4)), m: Number(key.slice(5, 7)) };
 };
 
 export const isPastMonth = (y: number, m: number) => {

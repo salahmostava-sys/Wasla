@@ -5,7 +5,7 @@ import {
   isPastMonth,
   monthLabel,
   monthYear,
-  shiftMonth,
+  shiftYearMonth,
 } from './dateMonth';
 
 describe('dateMonth utility', () => {
@@ -27,8 +27,10 @@ describe('dateMonth utility', () => {
   });
 
   it('shifts month forward or backward crossing year boundaries', () => {
-    expect(shiftMonth(2026, 12, 1)).toEqual({ y: 2027, m: 1 });
-    expect(shiftMonth(2026, 1, -1)).toEqual({ y: 2025, m: 12 });
+    expect(shiftYearMonth(2026, 12, 1)).toEqual({ y: 2027, m: 1 });
+    expect(shiftYearMonth(2026, 1, -1)).toEqual({ y: 2025, m: 12 });
+    expect(shiftYearMonth(2026, 5, 0)).toEqual({ y: 2026, m: 5 });
+    expect(shiftYearMonth(2026, 3, 13)).toEqual({ y: 2027, m: 4 });
   });
 
   it('checks if month is in the past relative to current date', () => {

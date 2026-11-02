@@ -13,10 +13,9 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { RiderPerformanceProfile } from '@modules/dashboard/lib/performanceEngine';
+import { type RiderPerformanceProfile, monthPacing, pacingMonthKey } from '@modules/dashboard/lib/performanceEngine';
 import { Button } from '@shared/components/ui/button';
 import { ProgressFill } from '@shared/components/ui/progress-indicators';
-import { monthPacing, pacingMonthKey } from '@modules/dashboard/lib/performanceEngine';
 
 interface Props {
   readonly monthYear: string;

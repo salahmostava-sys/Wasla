@@ -1,4 +1,5 @@
 import { toCellText } from './text';
+
 /** Matches backend `salary-engine` and Postgres month filters (YYYY-MM). */
 export const SALARY_MONTH_YEAR_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 

@@ -9,7 +9,7 @@ import { orderService } from '@services/orderService';
 import { isShiftCapableApp } from '@shared/lib/workType';
 import { ShiftsTab } from '@modules/orders/components/ShiftsTab';
 import type { ShiftRow } from '@modules/orders/lib/shiftsGrid';
-import { shiftMonth } from '@modules/orders/lib/dateMonth';
+import { shiftYearMonth } from '@modules/orders/lib/dateMonth';
 import { getErrorMessage } from '@services/serviceError';
 import { payrollMonthChanged } from '@modules/salaries/lib/payrollFreshness';
 import { tl as tlNow } from '@app/i18n/literals';
@@ -79,12 +79,12 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
   });
 
   const handlePrevMonth = useCallback(() => {
-    const n = shiftMonth(year, month, -1);
+    const n = shiftYearMonth(year, month, -1);
     setSelectedMonth(`${n.y}-${String(n.m).padStart(2, '0')}`);
   }, [year, month, setSelectedMonth]);
 
   const handleNextMonth = useCallback(() => {
-    const n = shiftMonth(year, month, 1);
+    const n = shiftYearMonth(year, month, 1);
     setSelectedMonth(`${n.y}-${String(n.m).padStart(2, '0')}`);
   }, [year, month, setSelectedMonth]);
 
