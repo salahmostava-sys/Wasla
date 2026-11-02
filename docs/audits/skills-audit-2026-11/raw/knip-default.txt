@@ -1,0 +1,211 @@
+Unused files (17)
+scripts/audit-supabase-usage.mjs                           
+scripts/check-frontend-bundle.mjs                          
+scripts/gen-types.mjs                                      
+scripts/profile-login.mjs                                  
+scripts/database/approve-drift-baseline.mjs                
+scripts/database/create-t4-schema-only-evidence.mjs        
+scripts/database/fix_all_rls.js                            
+scripts/database/fix_auth_role.js                          
+scripts/database/fix_remaining_auth_uid.js                 
+scripts/database/generate_fk_indexes.js                    
+scripts/database/generate_rls.js                           
+scripts/database/generate_rls_v2.js                        
+scripts/database/review-drift-baseline.mjs                 
+scripts/ui-audit/ui-audit.mjs                              
+frontend/modules/maintenance/lib/maintenanceStoredLabels.ts
+frontend/app/vite-env.d.ts                                 
+shared/fuelImportCore.d.ts                                 
+Unused devDependencies (3)
+postcss         package.json:14:6
+tailwind-merge  package.json:15:6
+tailwindcss     package.json:16:6
+Unlisted dependencies (7)
+jsdom                   .design/system-audit/remediation-tools/auth-session.test.mjs:3:24 
+react                   .design/system-audit/remediation-tools/auth-session.test.mjs:37:65
+@testing-library/react  .design/system-audit/remediation-tools/auth-session.test.mjs:14:10
+@tanstack/react-query   .design/system-audit/remediation-tools/auth-session.test.mjs:15:10
+react-router-dom        .design/system-audit/remediation-tools/auth-session.test.mjs:16:10
+express-rate-limit      api/_requestGuard.js:3:10                                         
+@tanstack/query-core    server/lib/api-tests/dataApiRetryBudget.test.js:4:30              
+Unlisted binaries (1)
+lint-staged  .husky/pre-commit
+Unused exports (166)
+localSupabaseConfig                  function  scripts/baseline/bootstrap-fresh-db.mjs:75:17                            
+applyBaselineFidelityRepairs         function  scripts/baseline/bootstrap-fresh-db.mjs:156:17                           
+seedLocalBootstrapFixtures           function  scripts/baseline/bootstrap-fresh-db.mjs:163:17                           
+applyMigrationFiles                  function  scripts/baseline/bootstrap-fresh-db.mjs:170:17                           
+ensureMigrationTrackingSchema        function  scripts/baseline/bootstrap-fresh-db.mjs:272:17                           
+seedLocalMigrationHistory            function  scripts/baseline/bootstrap-fresh-db.mjs:286:17                           
+applyBaselineSql                     function  scripts/baseline/bootstrap-fresh-db.mjs:302:17                           
+applyBaselineIndexRegistry           function  scripts/baseline/bootstrap-fresh-db.mjs:327:17                           
+runPgTapTests                        function  scripts/baseline/bootstrap-fresh-db.mjs:347:17                           
+captureCatalog                       function  scripts/baseline/bootstrap-fresh-db.mjs:385:17                           
+DRIFT_BASELINE_SCHEMA_VERSION                  scripts/database/drift-baseline.mjs:5:14                                 
+APPROVED_DRIFT_BASELINE_STATUS                 scripts/database/drift-baseline.mjs:6:14                                 
+CANDIDATE_DRIFT_BASELINE_STATUS                scripts/database/drift-baseline.mjs:7:14                                 
+PLATFORM_MANAGED_SCHEMAS                       scripts/database/prepush-ownership.mjs:4:14                              
+PLATFORM_MANAGED_TRIGGERS                      scripts/database/prepush-ownership.mjs:19:14                             
+scanMigrationFileRisk                function  scripts/database/prepush-sql-risk.mjs:87:17                              
+summarizeRiskFindings                function  scripts/database/prepush-sql-risk.mjs:92:17                              
+classifyFile                         function  scripts/ui-audit/engine.mjs:23:17                                        
+APPLICATION_OWNED_RELATIONS                    scripts/database/application-backup-restore.mjs:29:14                    
+RULE_IDS                                       scripts/ui-audit/rules.mjs:436:14                                        
+getCustomAdditionTotal                         frontend/modules/salaries/lib/salaryDomain.ts:802:14                     
+getTotalAdditions                              frontend/modules/salaries/lib/salaryDomain.ts:805:14                     
+MAX_SALARY_APPROVAL_BATCH_SIZE                 frontend/services/salaryService.ts:22:10                                 
+getTelegramActorCandidates           function  frontend/services/telegramService.ts:289:17                              
+EXCLUDED_SPONSORSHIP_STATUSES                  frontend/shared/lib/employeeVisibility.ts:13:14                          
+isInventoryJobTitle                  function  frontend/shared/lib/employeeVisibility.ts:30:17                          
+PRINT_COLORS                                   frontend/shared/lib/printing.ts:33:14                                    
+arabicCountedNoun                    function  frontend/app/i18n/arabicCounts.ts:32:17                                  
+DialogClose                                    frontend/shared/components/ui/dialog.tsx:115:3                           
+isAlertSnoozedForNow                           frontend/shared/hooks/useAlerts.ts:108:14                                
+can                                            frontend/shared/hooks/usePermissions.ts:187:10                           
+SAUDI_BANK_COLORS                              frontend/shared/lib/banks.ts:9:14                                        
+SALARY_MONTH_YEAR_REGEX                        frontend/shared/lib/salaryValidation.ts:2:14                             
+alertTypeKeys                                  frontend/modules/alerts/lib/alertsViewModel.ts:15:14                     
+severityPrintColors                            frontend/modules/alerts/lib/alertsViewModel.ts:59:14                     
+STATUS_AR_CHAR_MAP                             frontend/modules/attendance/lib/attendanceDomain.ts:71:14                
+compareValues                        function  frontend/modules/dashboard/lib/performanceEngine.ts:239:17               
+findAbscondedTierAlertCandidates     function  frontend/modules/employees/hooks/useAbscondedTierMonitor.ts:21:17        
+EMPLOYEE_IMPORT_AFFECTED_QUERY_ROO…            frontend/modules/employees/lib/queryKeys.ts:4:14                         
+inferFirstHolderBeforeRecords                  frontend/modules/fuel/lib/fuelSpreadsheetImport.ts:23:41                 
+normalizeInvoiceItemName                       frontend/modules/maintenance/lib/invoiceComparison.ts:33:14              
+currentBusinessDate                            frontend/modules/orders/components/TelegramOrdersSendDialog.tsx:61:14    
+renderSalarySlipTemplateSection                frontend/modules/salaries/lib/buildSalarySlipHTML.ts:24:14               
+QIWA_COMPONENT_KEYS                            frontend/modules/salaries/lib/qiwaContract.ts:34:14                      
+UNBOUNDED_TIER_TO                              frontend/modules/salaries/lib/schemeCurveCheck.ts:7:14                   
+WPS_MIN_NET_RATIO                              frontend/modules/salaries/lib/wpsExport.ts:107:14                        
+UUID_PATTERN                                   frontend/modules/settings/lib/activityLog.ts:25:14                       
+actionColors                                   frontend/modules/settings/lib/activityLog.ts:27:14                       
+FIELD_LABELS                                   frontend/modules/settings/lib/activityLog.ts:160:14                      
+TECHNICAL_FIELDS                               frontend/modules/settings/lib/activityLog.ts:242:14                      
+changedEntriesForKeys                          frontend/modules/settings/lib/activityLog.ts:316:14                      
+auditPayloadKeys                               frontend/modules/settings/lib/activityLog.ts:340:14                      
+getRoleDefaultValue                  function  frontend/modules/settings/lib/usersAndPermissions.ts:134:17              
+RENTAL_LESSOR_MISSING_LABEL                    frontend/modules/violations/lib/violationReviewFilters.ts:23:14          
+OWNED_VEHICLE_LABEL                            frontend/modules/violations/lib/violationReviewFilters.ts:24:14          
+buttonVariants                                 frontend/shared/components/ui/button.tsx:104:18                          
+isSameCivilDate                      function  frontend/shared/components/ui/date-picker-range.tsx:32:17                
+isCivilDateBefore                    function  frontend/shared/components/ui/date-picker-range.tsx:37:17                
+getTodayCivilDate                    function  frontend/shared/components/ui/date-picker-range.tsx:48:17                
+getDaysInMonth                       function  frontend/shared/components/ui/date-picker-range.tsx:57:17                
+getFirstDayOfWeekInMonth             function  frontend/shared/components/ui/date-picker-range.tsx:61:17                
+AlertDialogTrigger                             frontend/shared/components/ui/alert-dialog.tsx:158:3                     
+Pagination                                     frontend/shared/components/ui/pagination.tsx:104:14                      
+PaginationContent                              frontend/shared/components/ui/pagination.tsx:122:14                      
+PaginationItem                                 frontend/shared/components/ui/pagination.tsx:131:14                      
+PaginationEllipsis                             frontend/shared/components/ui/pagination.tsx:213:14                      
+DEFAULT_CHECKOUT_STAGES                        frontend/shared/components/ui/steps.tsx:307:14                           
+arabicMonths                                   …end/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx:15:14
+monthNameOnly                                  …end/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx:34:14
+SNAPSHOT_YEAR_MIN                              …end/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx:43:14
+SNAPSHOT_YEAR_MAX                              …end/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx:44:14
+snapshotYearOptions                            …end/modules/salaries/components/schemes/SchemeSnapshotPinPanel.tsx:46:14
+findColIndex                                   frontend/modules/vehicles/lib/import/index.ts:5:3                        
+Constants                                      frontend/services/supabase/types.ts:4596:14                              
+FOCUSABLE_SELECTOR                             frontend/shared/components/sidebar/useMobileDrawer.ts:13:14              
+focusableWithin                      function  frontend/shared/components/sidebar/useMobileDrawer.ts:22:17              
+focusFirstAvailable                  function  frontend/shared/components/sidebar/useMobileDrawer.ts:37:17              
+SIDEBAR_SECTIONS_STORAGE_KEY                   frontend/shared/components/sidebar/sidebarSectionState.ts:3:14           
+COLLAPSED_TOOLTIP_DELAY_MS                     frontend/shared/components/sidebar/SidebarNav.tsx:20:14                  
+navLinkClassName                               frontend/shared/components/sidebar/SidebarNav.tsx:22:14                  
+SidebarNavLink                                 frontend/shared/components/sidebar/SidebarNav.tsx:38:14                  
+findAssignmentsForPlate              function  shared/fuelImportCore.js:56:17                                           
+DATA_TABLE_IMPORT_MAX_BYTES                    frontend/shared/components/table/DataTableActions.tsx:4:14               
+splitTrigger                                   frontend/shared/components/ui/modal-shell.tsx:53:14                      
+SheetFooter                                    frontend/shared/components/ui/sheet.tsx:108:58                           
+MONTH_LABELS                                   …tend/modules/employees/components/profile/employeeProfile.utils.ts:54:14
+DATE_FILTER_KEYS                               …ontend/modules/employees/components/table/EmployeeTableFilters.tsx:21:14
+getContrastTextColor                           …ontend/modules/employees/components/table/EmployeeTableFilters.tsx:31:10
+buildCityFilter                      function  …ontend/modules/employees/components/table/EmployeeTableFilters.tsx:51:17
+buildPlatformAppsFilter              function  …ontend/modules/employees/components/table/EmployeeTableFilters.tsx:98:17
+buildSponsorshipFilter               function  …ntend/modules/employees/components/table/EmployeeTableFilters.tsx:130:17
+buildDateRangeFilter                 function  …ntend/modules/employees/components/table/EmployeeTableFilters.tsx:165:17
+buildSelectFilter                    function  …ntend/modules/employees/components/table/EmployeeTableFilters.tsx:188:17
+employeeTierQueryKeys                          frontend/modules/employees/hooks/useEmployeeTierPageData.ts:11:14        
+PlatformProfitCard                   function  frontend/modules/finance/components/FinanceInsights.tsx:6:17             
+transactionTableAppearance           function  frontend/modules/finance/components/FinanceTransactionTable.tsx:134:17   
+FinanceTransactionRow                function  frontend/modules/finance/components/FinanceTransactionTable.tsx:151:17   
+FinanceBalanceCard                   function  frontend/modules/finance/components/FinancePageSections.tsx:112:17       
+FinanceDeleteDescription             function  frontend/modules/finance/components/FinancePageSections.tsx:186:17       
+financeDeleteDescription             function  frontend/modules/finance/components/FinancePageSections.tsx:345:17       
+daysInMonthOf                        function  frontend/modules/fuel/lib/fuelAggregation.ts:14:17                       
+dayOfMonth                           function  frontend/modules/fuel/lib/fuelAggregation.ts:30:17                       
+TYPE_COLORS                                    frontend/modules/maintenance/components/VehicleReportSections.tsx:7:14   
+maintenanceDateLabel                 function  frontend/modules/maintenance/components/VehicleReportSections.tsx:17:17  
+DOC_LABELS                                     frontend/modules/maintenance/components/VehicleReportCard.tsx:30:14      
+docExpiryStatus                      function  frontend/modules/maintenance/components/VehicleReportCard.tsx:38:17      
+getExpiryBadgeStyle                  function  frontend/modules/maintenance/components/VehicleReportCard.tsx:47:17      
+ExpiryBadge                          function  frontend/modules/maintenance/components/VehicleReportCard.tsx:55:17      
+parseCellToAttendance                function  frontend/modules/orders/lib/shiftsGrid.ts:36:17                          
+resolveEmployeeId                    function  frontend/modules/orders/lib/shiftsGrid.ts:44:17                          
+ATTENDANCE_LABELS                              frontend/modules/orders/components/ShiftsTab.tsx:521:10                  
+getEmployeeAssignedApps              function  frontend/modules/orders/lib/import/sharedTypes.ts:18:17                  
+loadExcelJS                                    frontend/modules/salaries/lib/salaryPdfLoaders.ts:7:10                   
+VEHICLE_STATUS_BADGE_CLASSES                   frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:22:14    
+VEHICLE_STATUS_ICONS                           frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:35:14    
+formatDateCell                                 frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:44:14    
+formatNextRentalDueDate                        frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:49:14    
+MotorcycleIdentityCell               function  frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:119:17   
+MotorcycleFuelChipCell               function  frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:143:17   
+MotorcycleRiderCell                  function  frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:187:17   
+MotorcycleStatusCell                 function  frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:210:17   
+MotorcycleRentalCell                 function  frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:261:17   
+MotorcycleActionsCell                function  frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:293:17   
+hasRentalDetails                     function  frontend/modules/vehicles/components/MotorcycleInventoryRow.tsx:341:17   
+MotorcyclePrintRow                   function  frontend/modules/vehicles/components/MotorcyclePrintTable.tsx:7:17       
+MotorcyclePrintHeader                function  frontend/modules/vehicles/components/MotorcyclePrintTable.tsx:72:17      
+VEHICLE_DATE_FILTER_KEYS                       frontend/modules/vehicles/components/VehicleColumnFilterControl.tsx:16:14
+VEHICLE_SELECT_FILTER_OPTIONS                  frontend/modules/vehicles/components/VehicleColumnFilterControl.tsx:22:14
+VehicleDateColumnFilter              function  frontend/modules/vehicles/components/VehicleColumnFilterControl.tsx:41:17
+SortIcon                                       frontend/modules/employees/components/tiers/TierComponents.tsx:102:14    
+findColIndex                         function  frontend/modules/vehicles/lib/import/columnMap.ts:15:17                  
+stripTelegramMarkdown                          server/lib/domains/telegram.js:277:14                                    
+chunkEmployeeIds                               server/lib/domains/telegram.js:521:14                                    
+readExistingSendEmployeeIds          function  server/lib/domains/telegram.js:529:23                                    
+executeViolationNoticePreview        function  server/lib/domains/telegram.js:860:23                                    
+executeViolationNoticeBatch          function  server/lib/domains/telegram.js:922:23                                    
+TELEGRAM_REQUEST_TIMEOUT_MS                    server/lib/telegram/core/client.js:2:14                                  
+TELEGRAM_DELIVERY_OUTCOME                      server/lib/telegram/core/client.js:4:14                                  
+TELEGRAM_MANAGEMENT_ROLES                      server/lib/telegram/management.js:500:14                                 
+listActorMappings                    function  server/lib/telegram/controlCenter.js:194:23                              
+listActorCandidates                  function  server/lib/telegram/controlCenter.js:208:23                              
+updateActorMapping                   function  server/lib/telegram/controlCenter.js:214:23                              
+readAlertConfig                      function  server/lib/telegram/controlCenter.js:239:23                              
+updateAlertConfig                    function  server/lib/telegram/controlCenter.js:246:23                              
+readExecutiveData                    function  server/lib/telegram/executive.js:54:23                                   
+deliverExecutiveMessage              function  server/lib/telegram/executive.js:119:23                                  
+isTelegramBotRole                    function  server/lib/telegram/core/botRoles.js:49:17                               
+roleAllowsChatType                   function  server/lib/telegram/core/botRoles.js:94:17                               
+readOperationsData                   function  server/lib/telegram/operations.js:61:23                                  
+deliverOperationsMessage             function  server/lib/telegram/operations.js:113:23                                 
+operationsKeyboard                   function  server/lib/telegram/operations.js:139:17                                 
+PAYROLL_CAPABILITY_PREFIXES                    server/lib/telegram/core/denyPolicy.js:48:14                             
+riderSelfServiceKeyboard                       server/lib/telegramRiderSelfService.js:44:14                             
+riderSelfServiceCommands                       server/lib/telegramRiderSelfService.js:45:14                             
+telegramMessageInstant               function  server/lib/telegramRiderSelfService.js:323:17                            
+readCurrentVehicle                   function  server/lib/telegramRiderSelfService.js:379:23                            
+ADMIN_PENDING_LIST_LIMIT                       server/lib/telegramRiderSelfService.js:1801:14                           
+ADMIN_RIDERS_LIST_LIMIT                        server/lib/telegramRiderSelfService.js:1802:14                           
+getPendingRequestsSummary            function  server/lib/telegramRiderSelfService.js:1818:23                           
+getRidersStatusOverview              function  server/lib/telegramRiderSelfService.js:1856:23                           
+postgrestLikePattern                 function  server/lib/telegramRiderSelfService.js:1904:17                           
+riderMenuAction                      function  server/lib/telegram/core/riderMenu.js:112:17                             
+riderMenuLabels                      function  server/lib/telegram/core/riderMenu.js:183:17                             
+riderCommandNames                    function  server/lib/telegram/core/riderMenu.js:224:17                             
+parseImportCommandText               function  server/lib/telegramFuelImport.js:53:17                                   
+telegramFuelImportInternals                    server/lib/telegramFuelImport.js:438:14                                  
+Unused exported types (3)
+ViolationAdvanceStatusCellProps  type  frontend/modules/violations/types/violation.types.ts:101:13
+Enums                            type  frontend/services/supabase/types.ts:4562:13                
+CompositeTypes                   type  frontend/services/supabase/types.ts:4579:13                
+Duplicate exports (2)
+ErrorBoundary|default  frontend/shared/components/ErrorBoundary.tsx
+loadExcelJS|loadXlsx   frontend/shared/lib/xlsx.ts                 
+Configuration hints (4)
+supabase                          docs/audits/knip.audit.json  Remove from ignoreBinaries         
+*.{js,mjs,ts}                     docs/audits/knip.audit.json  Refine project pattern (no matches)
+scripts/gates.test.mjs            docs/audits/knip.audit.json  Remove redundant entry pattern     
+app/main.tsx!           frontend  docs/audits/knip.audit.json  Remove redundant entry pattern     

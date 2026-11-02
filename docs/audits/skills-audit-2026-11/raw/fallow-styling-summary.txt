@@ -1,0 +1,69 @@
+styling findings 328
+{
+  'css-token-drift/tailwind-arbitrary-value': 215,
+  'css-token-drift/raw-style-value': 5,
+  'css-selector-complexity/complex-selector': 43,
+  'css-selector-complexity/important-density': 22,
+  'css-selector-complexity/high-specificity': 2,
+  'css-dead-surface/unreferenced-css-class': 41
+}
+top values [
+  [ 'selector complexity 5', 14 ],
+  [ 'selector complexity 6', 8 ],
+  [ 'selector complexity 7', 7 ],
+  [ '1 !important declaration across 1 declaration', 6 ],
+  [ 'selector complexity 9', 5 ],
+  [ 'selector complexity 8', 4 ],
+  [ 'font-size font-size: .75rem', 3 ],
+  [ '1 !important declaration across 2 declarations', 3 ],
+  [ '2 !important declarations across 2 declarations', 3 ],
+  [ 'font-size font-size: .875rem', 2 ],
+  [ 'selector complexity 14', 2 ],
+  [ 'specificity 1-1-0', 2 ],
+  [ '4 !important declarations across 4 declarations', 2 ],
+  [ '5 !important declarations across 5 declarations', 2 ],
+  [ 'border-[var(--ds-field-border)]', 1 ],
+  [ 'bg-[var(--ds-field-bg)]', 1 ],
+  [ 'min-h-[22px]', 1 ],
+  [ 'max-h-[90vh]', 1 ],
+  [ 'h-[38px]', 1 ],
+  [ 'shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)]', 1 ],
+  [ 'shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]', 1 ],
+  [ 'shadow-[inset_0_0_8px_rgba(15,23,42,0.05)]', 1 ],
+  [ 'shadow-[inset_0_0_8px_rgba(2,6,23,0.35)]', 1 ],
+  [ 'max-h-[85vh]', 1 ],
+  [ 'min-w-[200px]', 1 ]
+]
+top files [
+  [ 'frontend/app/styles/components.css', 106 ],
+  [ 'frontend/modules/orders/components/OrdersGridTable.tsx', 7 ],
+  [ 'frontend/modules/attendance/components/MonthlyRecord.tsx', 7 ],
+  [
+    'frontend/modules/employees/components/tiers/TierEditableTable.tsx',
+    7
+  ],
+  [ 'frontend/app/styles/index.css', 7 ],
+  [ 'frontend/modules/auth/pages/LoginPage.tsx', 6 ],
+  [ 'frontend/modules/orders/components/OrdersSummaryTable.tsx', 5 ],
+  [ 'frontend/modules/apps/components/AppCard.tsx', 5 ],
+  [
+    'frontend/modules/employees/components/add-modal/AddEmployeeComponents.tsx',
+    4
+  ],
+  [
+    'frontend/modules/salaries/components/SalarySlipTemplateEditor.tsx',
+    4
+  ],
+  [
+    'frontend/modules/employees/components/CommercialRecordsManager.tsx',
+    4
+  ],
+  [ 'frontend/shared/components/AppLayout.tsx', 4 ]
+]
+frontend/app/styles/components.css decl 344 important 44 empty 28
+frontend/app/styles/index.css decl 240 important 6 empty 1
+summary {"files_analyzed":2,"total_rules":188,"total_declarations":584,"important_declarations":50,"empty_rules":29,"max_nesting_depth":0,"unique_colors":69,"unique_font_sizes":8,"unique_z_indexes":3,"unique_box_shadows":0,"unique_border_radii":2,"unique_line_heights":6,"custom_properties_defined":109,"custom_properties_unreferenced":57,"custom_properties_undefined":2,"keyframes_defined":3,"keyframes_unreferenced":0,"keyframes_undefined":0,"scoped_unused_classes":0,"duplicate_declaration_blocks":0,"duplicate_declarations_total":0,"tailwind_arbitrary_values":216,"tailwind_arbitrary_value_uses":411,"pre
+tailwind_arbitrary_values [{"value":"border-[var(--ds-field-border)]","count":18,"path":"frontend/modules/advances/components/AdvanceFilters.tsx","line":52,"actions":[{"type":"replace-with-token","auto_fixable":false,"description":"Replace this one-off arbitrary value with a scale token from your Tailwind theme, or confirm it is intentional.","command":"grep -rnF 'border-[var(--ds-field-border)]' --include='*.jsx' --include='*.tsx' --include='*.html' --include='*.vue' --include='*.svelte' --include='*.astro' ."}]},{"value":"bg-[var(--ds-field-bg)]","count":16,"path":"frontend/modules/advances/components/AdvanceFilters.
+raw_style_values [{"axis":"font-size","property":"font-size","value":".75rem","path":"frontend/app/styles/components.css","line":72,"nearest_token":{"name":"--text-xs","value":".75rem","path":"frontend/app/styles/index.css","line":52,"distance":0},"actions":[{"type":"replace-with-token","auto_fixable":false,"description":"Replace this raw font-size value with an existing design token or CSS custom property, or confirm this one-off is intentional."}]},{"axis":"line-height","property":"line-height","value":"1","path":"frontend/app/styles/components.css","line":72,"actions":[{"type":"replace-with-token","auto_fix
+unreferenced_css_classes [{"class":"ds-section-header","path":"frontend/app/styles/components.css","line":36,"actions":[{"type":"verify-unused","auto_fixable":false,"description":"Confirm no HTML email, server-rendered template, or CMS content applies the \"ds-section-header\" class before removing it (fallow scanned in-project JS/TS/HTML/Vue/Svelte/Astro/Markdown markup).","command":"grep -rnw 'ds-section-header' --include='*.js' --include='*.jsx' --include='*.ts' --include='*.tsx' --include='*.vue' --include='*.svelte' --include='*.astro' --include='*.html' --include='*.md' --include='*.mdx' ."}]},{"class":"ds-secti
+font_size_unit_mix {"axis":"Font sizes","notations":[{"notation":"rem","count":4},{"notation":"pt","count":2},{"notation":"px","count":1}],"actions":[{"type":"standardize","auto_fixable":false,"description":"Font sizes are authored in several notations; standardize on one (rem is the most common) so the scale is a single source of truth, unless this is an intentional migration in progress."}]}
