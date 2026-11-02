@@ -1,4 +1,5 @@
 import { differenceInDays, parseISO } from 'date-fns';
+import { toCellText } from '@shared/lib/text';
 import type { Employee, SortDir } from '@modules/employees/types/employee.types';
 import {
   normalizeEmployeeCities,
@@ -17,17 +18,6 @@ export const parseBranchFilter = (branch: BranchKey): Exclude<BranchKey, 'all'> 
 export const getEmployeeFieldValue = (employee: Employee, field: string): unknown => {
   return (employee as Record<string, unknown>)[field];
 };
-
-function safeText(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return '';
-  }
-}
 
 export const getEmployeeCities = (employee: Pick<Employee, 'cities' | 'city'>): string[] =>
   normalizeEmployeeCities(employee.cities ?? [], employee.city);
@@ -164,8 +154,8 @@ export function sortEmployees(rows: Employee[], sortField: string | null, sortDi
         const aVal = getEmployeeFieldValue(a, sortField);
         const bVal = getEmployeeFieldValue(b, sortField);
         return [
-          typeof aVal === 'number' ? aVal : safeText(aVal),
-          typeof bVal === 'number' ? bVal : safeText(bVal),
+          typeof aVal === 'number' ? aVal : toCellText(aVal),
+          typeof bVal === 'number' ? bVal : toCellText(bVal),
         ];
       })();
     if (va < vb) return sortDir === 'asc' ? -1 : 1;

@@ -1,4 +1,5 @@
 import { todayISO, toLocalISODate } from './formatters';
+import { toCellText } from './text';
 
 /** أعمدة استيراد/تصدير الاتصالات (employee_tiers) مع إبقاء المعرّفات الداخلية كما هي. */
 export const EMPLOYEE_TIER_IO_COLUMNS = [
@@ -26,7 +27,7 @@ const HEADER_ALIASES: Readonly<Record<TierImportColumnKey, readonly string[]>> =
   renewal_date: ['تاريخ التجديد', 'Renewal Date'],
 };
 
-const normalizeHeader = (value: unknown) => toSafeText(value).trim().toLocaleLowerCase('en-US');
+const normalizeHeader = (value: unknown) => toCellText(value).trim().toLocaleLowerCase('en-US');
 
 /**
  * Resolves both the new user-facing template and the previous Arabic template.
@@ -74,17 +75,6 @@ const NOT_DELIVERED_VALUES = new Set([
   'غير مسلّمة',
 ]);
 
-function toSafeText(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return '';
-  }
-}
-
 /** تحويل تاريخ من Excel (رقم تسلسلي) أو نص إلى yyyy-MM-dd */
 export function parseTierRenewalDate(value: unknown): string {
   if (value === undefined || value === null || value === '') {
@@ -95,7 +85,7 @@ export function parseTierRenewalDate(value: unknown): string {
     const d = new Date(utcMs);
     if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
   }
-  const s = toSafeText(value).trim();
+  const s = toCellText(value).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   const parsed = Date.parse(s);
   // Date.parse reads non-ISO strings (e.g. 10/15/2026) as LOCAL midnight, so
@@ -105,7 +95,7 @@ export function parseTierRenewalDate(value: unknown): string {
 }
 
 function normalizeDeliveryStatus(value: unknown): string {
-  return toSafeText(value).trim().toLocaleLowerCase('en-US');
+  return toCellText(value).trim().toLocaleLowerCase('en-US');
 }
 
 export function isTierDeliveryStatusSupported(value: unknown): boolean {
@@ -119,7 +109,7 @@ export function parseTierDeliveryStatus(value: unknown): typeof STATUS_DELIVERED
 }
 
 export function splitTierPlatformNames(raw: unknown): string[] {
-  return toSafeText(raw)
+  return toCellText(raw)
     .split(/[,،;؛]/)
     .map((x) => x.trim())
     .filter(Boolean);

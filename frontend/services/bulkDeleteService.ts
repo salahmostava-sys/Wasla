@@ -1,58 +1,27 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
-import { monthBounds } from '@shared/lib/businessMonth';
+import { deleteDailyOrdersInMonth } from '@services/dailyOrdersDelete';
 
 export const bulkDeleteService = {
   /**
    * حذف كل طلبات موظف في شهر معين
    */
   deleteEmployeeMonth: async (employeeId: string, monthYear: string) => {
-    const { from, to } = monthBounds(monthYear);
-
-    const { error, count } = await supabase
-      .from('daily_orders')
-      .delete({ count: 'exact' })
-      .eq('employee_id', employeeId)
-      .gte('date', from)
-      .lte('date', to);
-
-    if (error) throw toServiceError(error, 'bulkDeleteService.deleteEmployeeMonth');
-    return count || 0;
+    return deleteDailyOrdersInMonth({ employeeId }, monthYear, 'bulkDeleteService.deleteEmployeeMonth');
   },
 
   /**
    * حذف طلبات موظف على منصة معينة في شهر معين
    */
   deleteEmployeeAppMonth: async (employeeId: string, appId: string, monthYear: string) => {
-    const { from, to } = monthBounds(monthYear);
-
-    const { error, count } = await supabase
-      .from('daily_orders')
-      .delete({ count: 'exact' })
-      .eq('employee_id', employeeId)
-      .eq('app_id', appId)
-      .gte('date', from)
-      .lte('date', to);
-
-    if (error) throw toServiceError(error, 'bulkDeleteService.deleteEmployeeAppMonth');
-    return count || 0;
+    return deleteDailyOrdersInMonth({ employeeId, appId }, monthYear, 'bulkDeleteService.deleteEmployeeAppMonth');
   },
 
   /**
    * حذف كل طلبات منصة في شهر معين
    */
   deleteAppMonth: async (appId: string, monthYear: string) => {
-    const { from, to } = monthBounds(monthYear);
-
-    const { error, count } = await supabase
-      .from('daily_orders')
-      .delete({ count: 'exact' })
-      .eq('app_id', appId)
-      .gte('date', from)
-      .lte('date', to);
-
-    if (error) throw toServiceError(error, 'bulkDeleteService.deleteAppMonth');
-    return count || 0;
+    return deleteDailyOrdersInMonth({ appId }, monthYear, 'bulkDeleteService.deleteAppMonth');
   },
 
   /**

@@ -1,26 +1,17 @@
+import { toCellText } from './text';
+
 /** بعد نشر نسخة جديدة قد يطلب المتصفح chunk قديمًا — إعادة تحميل الصفحة تجلب `index.html` وأسماء الملفات الصحيحة. */
 
 const RELOAD_TS_KEY = '__chunk_reload_ts__';
-
-function safeUnknownToText(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return '';
-  }
-}
 
 function reasonToString(reason: unknown): string {
   if (reason instanceof Error) {
     return `${reason.message} ${reason.stack ?? ''}`;
   }
   if (reason && typeof reason === 'object' && 'message' in reason) {
-    return safeUnknownToText((reason as { message?: unknown }).message);
+    return toCellText((reason as { message?: unknown }).message);
   }
-  return safeUnknownToText(reason);
+  return toCellText(reason);
 }
 
 export function isLikelyStaleChunkError(message: string): boolean {

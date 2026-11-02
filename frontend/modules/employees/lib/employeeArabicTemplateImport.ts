@@ -1,4 +1,5 @@
 import { parseExcelDate } from '@shared/lib/excelDateParse';
+import { toCellText } from '@shared/lib/text';
 import { readExcelMatrix } from '@shared/lib/xlsx';
 import { employeeService } from '@services/employeeService';
 import { EMPLOYEE_IMPORT_COLUMNS } from '@shared/constants/excelSchemas';
@@ -49,19 +50,8 @@ const HEADER_TO_DB: Record<string, DbKey> = Object.fromEntries(
 );
 export const EMPLOYEE_TEMPLATE_AR_HEADERS = EMPLOYEE_IMPORT_COLUMNS.map((column) => column.label) as readonly string[];
 
-function toSafeText(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return '';
-  }
-}
-
 function normalizeHeaderCell(raw: unknown): string {
-  return toSafeText(raw)
+  return toCellText(raw)
     .replaceAll('\uFEFF', '')
     .replaceAll(/\s+/g, ' ')
     .trim();
@@ -69,7 +59,7 @@ function normalizeHeaderCell(raw: unknown): string {
 
 function strVal(v: unknown): string | undefined {
   if (v === undefined || v === null || v === '') return undefined;
-  const s = toSafeText(v).trim();
+  const s = toCellText(v).trim();
   return s === '' ? undefined : s;
 }
 
@@ -90,7 +80,7 @@ function isDateDbKey(key: DbKey): boolean {
 }
 
 function parseEnumValue(key: DbKey, raw: unknown): string | undefined {
-  const v = toSafeText(raw).trim().toLowerCase();
+  const v = toCellText(raw).trim().toLowerCase();
   if (key === 'salary_type') return v === 'orders' || v === 'shift' ? v : undefined;
   if (key === 'status') return v === 'active' || v === 'inactive' || v === 'ended' ? v : undefined;
   if (key === 'license_status') return v === 'has_license' || v === 'no_license' || v === 'applied' ? v : undefined;
