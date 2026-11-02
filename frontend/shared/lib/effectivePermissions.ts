@@ -6,7 +6,7 @@
  * 4. missing row -> role template default
  */
 import { PERMISSION_PAGE_ENTRIES, pageHasApproval, pageHasPayment } from '@shared/constants/permissionPages';
-import { DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/hooks/usePermissions';
+import { DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/constants/permissionDefaults';
 import type { PermissionMap } from '@services/permissionsService';
 
 const EMPTY: PagePermission = {

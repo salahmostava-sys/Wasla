@@ -5,7 +5,7 @@
  */
 import type { PagePermission, PermissionMap } from '@services/permissionsService';
 import { userPermissionService, type PagePermissionRow } from '@services/userPermissionService';
-import type { AppRole } from '@shared/hooks/usePermissions';
+import type { AppRole } from '@shared/constants/permissionDefaults';
 import { getDefaultPermissionUpserts, getPermissionUpserts } from '@shared/lib/permissionUpserts';
 import { can, type PermissionAction } from '@shared/lib/permissionActions';
 
