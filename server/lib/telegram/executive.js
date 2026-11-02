@@ -14,6 +14,7 @@ import {
   settleTelegramDeliveryAttempt,
 } from './delivery.js';
 import { callTelegramBotEnvelope } from './core/client.js';
+import { riyadhMonth, riyadhToday } from './core/time.js';
 import { checkRateLimit } from '../rateLimit.js';
 
 const INTENTS = Object.freeze([
@@ -41,12 +42,6 @@ async function count(adminClient, table, configure = (query) => query) {
   return result.count ?? 0;
 }
 
-function currentMonth() {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit',
-  }).format(new Date());
-}
-
 function response(ar, en, locale) {
   return { text: locale === 'en' ? en : ar };
 }
@@ -72,12 +67,12 @@ export async function readExecutiveData(adminClient, intent, locale = 'ar') {
     return response(`القوى العاملة النشطة: ${total}`, `Active workforce: ${total}`, locale);
   }
   if (intent.action === 'attendance') {
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
+    const today = riyadhToday();
     const total = await count(adminClient, 'attendance', (query) => query.eq('date', today));
     return response(`سجلات الحضور اليوم: ${total}`, `Attendance records today: ${total}`, locale);
   }
   if (intent.action === 'orders') {
-    const result = await adminClient.from('daily_orders').select('orders_count').gte('date', `${currentMonth()}-01`);
+    const result = await adminClient.from('daily_orders').select('orders_count').gte('date', `${riyadhMonth()}-01`);
     if (result.error) throw new Error(result.error.message);
     const total = (result.data ?? []).reduce((sum, row) => sum + Number(row.orders_count ?? 0), 0);
     return response(`طلبات الشهر: ${total}`, `Orders this month: ${total}`, locale);
@@ -96,7 +91,7 @@ export async function readExecutiveData(adminClient, intent, locale = 'ar') {
   }
   if (intent.action === 'finance') {
     const result = await adminClient.from('finance_transactions')
-      .select('type, amount, reference_type').eq('month_year', currentMonth())
+      .select('type, amount, reference_type').eq('month_year', riyadhMonth())
       .or('reference_type.is.null,reference_type.neq.salaries')
       .not('category', 'ilike', '%salary%').not('category', 'ilike', '%payroll%')
       .not('category', 'ilike', '%راتب%').not('category', 'ilike', '%رواتب%');
@@ -108,7 +103,7 @@ export async function readExecutiveData(adminClient, intent, locale = 'ar') {
     return response(`الملخص المالي دون الرواتب: إيرادات ${totals.revenue ?? 0} · مصروفات ${totals.expense ?? 0}`, `Finance excluding payroll: revenue ${totals.revenue ?? 0} · expenses ${totals.expense ?? 0}`, locale);
   }
   if (intent.action === 'payroll') {
-    const result = await adminClient.from('salary_records').select('net_salary').eq('month_year', currentMonth()).eq('is_approved', true);
+    const result = await adminClient.from('salary_records').select('net_salary').eq('month_year', riyadhMonth()).eq('is_approved', true);
     if (result.error) throw new Error(result.error.message);
     const total = (result.data ?? []).reduce((sum, row) => sum + Number(row.net_salary ?? 0), 0);
     return response(`إجمالي الرواتب المعتمدة: ${total}`, `Approved payroll total: ${total}`, locale);
@@ -123,7 +118,7 @@ export async function deliverExecutiveMessage({ adminClient, bot, update, text, 
     category: intent.action === 'payroll' ? 'payroll_summary' : 'executive_summary',
     source: 'executive_summary', locale, text,
     idempotencyKey: `executive:update:${update.update_id}:${intent.action}`,
-    metadata: intent.action === 'payroll' ? { period: currentMonth() } : { capability: intent.capability },
+    metadata: intent.action === 'payroll' ? { period: riyadhMonth() } : { capability: intent.capability },
   });
   if (!created.created) return;
   const attemptNo = await beginTelegramDeliveryAttempt(adminClient, created.delivery.id);

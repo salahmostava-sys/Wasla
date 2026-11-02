@@ -4,6 +4,7 @@ import {
   settleTelegramDeliveryAttempt,
 } from './delivery.js';
 import { callTelegramBotEnvelope } from './core/client.js';
+import { riyadhToday } from './core/time.js';
 
 const DAY_MS = 86_400_000;
 
@@ -71,12 +72,6 @@ export function formatOperationsAlert(alert, mode = 'ar') {
   if (mode === 'en') return en;
   if (mode === 'bilingual') return `${ar}\n\n${en}`;
   return ar;
-}
-
-function riyadhToday(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(now);
 }
 
 async function readAlertInputs(adminClient, today, thresholds) {

@@ -26,6 +26,7 @@
 
 import { telegramT } from './telegram/core/i18n.js';
 import { fetchTelegramFile } from './telegram/core/client.js';
+import { riyadhToday as riyadhDate } from './telegram/core/time.js';
 import { TELEGRAM_DEFAULT_LOCALE, resolveTelegramLocale } from './telegram/core/locale.js';
 import {
   matchRiderMenuAction,
@@ -327,13 +328,7 @@ export function telegramMessageInstant(message, fallback = new Date()) {
   return new Date(epochSeconds * 1000).toISOString();
 }
 
-export function riyadhDate(now = new Date()) {
-  const dateParts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(now);
-  const datePart = (type) => dateParts.find((token) => token.type === type)?.value;
-  return `${datePart('year')}-${datePart('month')}-${datePart('day')}`;
-}
+export { riyadhDate };
 
 function addDays(isoDate, days) {
   const shiftedDate = new Date(`${isoDate}T12:00:00.000Z`);

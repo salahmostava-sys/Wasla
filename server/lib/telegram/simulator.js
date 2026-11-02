@@ -1,5 +1,5 @@
 import { riderKeyboard } from './core/riderMenu.js';
-import { formatOrderReply, menuText, parseRiderAction, readRiderFigures } from '../telegramWebhook.js';
+import { formatOrderReply, menuText, parseRiderAction, readRiderFigures } from './rider/orders.js';
 import { replyForRiderSelfServiceAction } from '../telegramRiderSelfService.js';
 
 const SCREEN_TEXT = Object.freeze({

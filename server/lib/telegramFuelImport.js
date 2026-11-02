@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { parseFuelMatrix, buildFuelImportRows, buildDailyLookup } from '../../shared/fuelImportCore.js';
 import { TelegramWebhookError, callTelegramBot, downloadTelegramFile, sendTelegramMessage } from './telegram/core/client.js';
+import { riyadhMonth } from './telegram/core/time.js';
 
 const require = createRequire(import.meta.url);
 const { getErrorMessage, logError } = require('../../api/_lib.js');
@@ -26,11 +27,7 @@ function daysInMonth(year, month) {
 }
 
 function riyadhYearMonth(now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit',
-  }).formatToParts(now);
-  const year = Number(parts.find((p) => p.type === 'year')?.value);
-  const month = Number(parts.find((p) => p.type === 'month')?.value);
+  const [year, month] = riyadhMonth(now).split('-').map(Number);
   return { year, month };
 }
 

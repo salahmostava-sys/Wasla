@@ -7,7 +7,7 @@ import {
 } from './delivery.js';
 import { findBotByRole } from './core/botRegistry.js';
 import { riderKeyboard } from './core/riderMenu.js';
-import { menuText } from '../telegramWebhook.js';
+import { menuText } from './rider/orders.js';
 import { callTelegramBotEnvelope } from './core/client.js';
 import { simulateRider } from './simulator.js';
 import { writeTelegramAdminAudit } from './audit.js';

@@ -7,7 +7,7 @@ import { validateTelegramRequest } from '../requestValidation.js';
 import { checkRateLimit } from '../rateLimit.js';
 import { readRiderDailyRows } from '../riderDailyRows.js';
 import { readTelegramSettingsWithSchema } from '../telegramSettings.js';
-import { riyadhDate } from '../telegramRiderSelfService.js';
+import { riyadhToday as riyadhDate } from '../telegram/core/time.js';
 import {
   callTelegramBotEnvelope,
   configureTelegramRiderMenu,
