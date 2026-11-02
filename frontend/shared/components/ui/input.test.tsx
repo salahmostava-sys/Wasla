@@ -22,7 +22,7 @@ describe('Input component', () => {
 
     expect(input.className).toContain('border-[var(--ds-field-border)]');
     expect(input.className).toContain('pointer-coarse:min-h-11');
-    expect(input.className).toContain('data-[focused]:ring-2')
+    expect(input.className).toContain('data-[focused]:ring-2');
     expect(input.className).toContain('focus:ring-2');
   });
 

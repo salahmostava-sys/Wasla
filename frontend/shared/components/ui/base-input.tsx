@@ -39,9 +39,7 @@ export const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
           id={inputId}
           aria-label={label}
           ref={ref}
-          // `focus-within`, not `focus-visible`: the class list lands on the field
-          // box that wraps the input, so the ring has to react to focus *inside* it.
-          className={`${error ? 'border-destructive focus-within:ring-destructive/20' : ''} ${className}`}
+          className={`${error ? 'border-destructive data-[focused]:border-destructive focus:border-destructive data-[focused]:ring-destructive/20 focus:ring-destructive/20' : ''} ${className}`}
           aria-invalid={!!error}
           aria-errormessage={error ? `${inputId}-error` : undefined}
           {...props}

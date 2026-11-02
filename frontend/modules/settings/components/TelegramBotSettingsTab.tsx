@@ -234,7 +234,7 @@ function TemplateEditor({ template, issues, canEdit, onChange, onInsert }: Reado
         resizeMode="vertical"
         className={cn(
           'bg-muted/20 text-xs font-sans leading-relaxed',
-          hasIssues && 'border-destructive focus-within:ring-destructive',
+          hasIssues && 'border-destructive data-[focused]:border-destructive focus:border-destructive data-[focused]:ring-destructive focus:ring-destructive',
         )}
         disabled={!canEdit}
         aria-invalid={hasIssues}

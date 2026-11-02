@@ -28,6 +28,10 @@ test.describe('keyboard focus is visible', () => {
       await page.goto('/login');
       await expect(page.locator('#login-email')).toBeVisible();
 
+      const restingBorder = await page.evaluate(
+        () => getComputedStyle(document.querySelector('input[name=email]')!).borderColor,
+      );
+
       // Tab order: theme toggle, language toggle, email.
       for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
 
@@ -49,7 +53,7 @@ test.describe('keyboard focus is visible', () => {
           return !transparent && parseFloat(lengths[3] ?? '0') > 0;
         });
       await expect.poll(async () => hasVisibleRing((await read()).boxShadow)).toBe(true);
-      await expect.poll(async () => (await read()).borderColor).not.toBe('rgb(123, 137, 163)');
+      await expect.poll(async () => (await read()).borderColor).not.toBe(restingBorder);
     });
   }
 });

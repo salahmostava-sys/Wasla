@@ -18,6 +18,13 @@ describe('BaseInput component', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('keeps the destructive border on a focused invalid field', () => {
+    render(<BaseInput label="رقم الهاتف" error="رقم الهاتف غير صحيح" />);
+    const input = screen.getByRole('textbox');
+    expect(input.className).toContain('focus:border-destructive');
+    expect(input.className).toContain('data-[focused]:border-destructive');
+  });
+
   it('announces a required field and hides the visual asterisk from assistive tech', () => {
     const { container } = render(<BaseInput label="الاسم" required />);
 
