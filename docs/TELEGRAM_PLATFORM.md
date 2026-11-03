@@ -58,11 +58,15 @@ Document-update approvals promote a rider-submitted Telegram file into the exist
 `employee-documents` storage bucket (`server/lib/telegram/requests/review.js`,
 `promoteRiderDocument()`) *before* the RPC runs; the RPC only records the resulting path.
 
-Authorization is permission-module scoped (`server/lib/domains/telegram.js`,
+Authorization is permission-module scoped (`server/lib/telegram/requests/catalog.js`,
 `REQUEST_TYPES_BY_MODULE`): the `settings` module can resolve all 12 types, the `attendance`
-module only `check_in`/`check_out`/`attendance_correction`. Allowed types are read from
-`user_permissions` server-side and passed into the RPC as an argument — never trusted from the
-frontend.
+module only `check_in`/`check_out`/`attendance_correction`. Both the Telegram callback and the
+dashboard go through `reviewRiderRequest` (`requests/review.js`), which uses the *effective*
+permission rule (`hasEffectiveWaslaPermission` in `telegram/actors.js`: inactive denies, Super
+Admin allows, an explicit `user_permissions` row wins including a deny, otherwise the role
+template; the JS template mirror covers only `settings.admin`, so it is stricter than the
+database for `attendance` on admin/hr, which is fail-closed). The allowed types are passed into
+the RPC as an argument and re-checked there — never trusted from the frontend.
 
 ## Data-update campaigns
 
@@ -194,6 +198,7 @@ import from the module that owns the code.
 | `telegram/requests/` | Rider request lifecycle: `catalog.js` (request types, callback encode/decode), `review.js` (`reviewRiderRequest`/`resolveRiderRequest`, one authorization rule for the Telegram callback and the dashboard), `notices.js` (admin-group notices) |
 | `telegram/operations/` | Operations-bot read side: `readModels.js` (pending requests, rider status, daily stats), `adminConsole.js` (`/find` etc. behind actor + capability) |
 | `telegram/outbound/` | Sending: `audience.js` (who may be messaged), `notificationLog.js` (claim, send once, settle, `deliverOnce`), `requestError.js` |
+| `telegram/` (top level) | `actors.js` (effective permission), `alerts.js`, `audit.js`, `controlCenter.js`, `delivery.js`, `executive.js`, `management.js`, `operations.js`, `router.js`, `simulator.js`; plus `core/redact.js` and `core/riderCatalog.js` (rider message catalog) |
 | `telegram/admin/` | Dashboard actions: `actions.js` (`TELEGRAM_ACTIONS`, one table: schema, permission, runner; an unknown action is rejected), `schemas.js` |
 
 `telegramWebhook.js` keeps only the HTTP handlers and the dispatcher; `domains/telegram.js`
