@@ -1,4 +1,6 @@
 import { supabase } from '@services/supabase/client';
+import { z } from 'zod';
+import { logError } from '@shared/lib/logger';
 import { toServiceError } from '@services/serviceError';
 
 export type PerformanceTrendCode = 'up' | 'down' | 'stable';
@@ -219,126 +221,162 @@ export interface OrderImportBatch {
   completed_at: string | null;
 }
 
-// ─── RPC Response Mapper ─────────────────────────────────────────────────────
-// The RPC returns snake_case / differently-named keys. This mapper converts the
-// raw JSON to the typed `PerformanceDashboardResponse` shape so the frontend
-// never touches raw DB keys.
+// ─── RPC Response Contract ───────────────────────────────────────────────────
+// Mirrors EXACTLY what `performance_dashboard_rpc` returns today (latest body:
+// supabase/migrations/20260722000000_optimize_dashboard_performance.sql, exposed
+// through the invoker wrapper from 20260726001000). Keys built with
+// jsonb_build_object are camelCase; sections built with row_to_json(<cte>)
+// (monthComparison, weekComparison, topRiderToday, lowestRiderToday) are
+// snake_case because they carry the CTE column names. Unused keys are stripped.
+// Nullable only where the SQL can really yield NULL.
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapRpcToDashboardResponse(raw: any): PerformanceDashboardResponse {
-  if (!raw || typeof raw !== 'object') {
-    return buildEmptyDashboardResponse();
+const rpcNumber = z.number();
+
+const RpcLeaderboardEntrySchema = z.object({
+  employeeId: z.string(),
+  employeeName: z.string(),
+  city: z.string().nullable(), // employees.city is nullable
+  totalOrders: rpcNumber,
+  activeDays: rpcNumber,
+  avgOrdersPerDay: rpcNumber.nullable(), // ROUND(x / NULLIF(active_days, 0))
+  consistencyRatio: rpcNumber.nullable(), // ROUND(x / NULLIF(active_days, 0))
+  growthPct: rpcNumber,
+  targetAchievementPct: rpcNumber,
+  rankPosition: rpcNumber,
+  trendCode: z.enum(['up', 'down', 'stable']),
+});
+
+const RpcRiderTodaySchema = z
+  .object({
+    employee_id: z.string(),
+    employee_name: z.string(),
+    total_orders: rpcNumber,
+  })
+  .nullable(); // scalar subquery returns NULL when no rider has orders
+
+const RpcAlertSchema = z.object({
+  employeeId: z.string(),
+  employeeName: z.string(),
+  alertType: z.enum(['declining', 'inactive_recently', 'below_target', 'low_consistency']),
+  severity: z.enum(['high', 'medium']),
+  totalOrders: rpcNumber,
+  activeDays: rpcNumber,
+  growthPct: rpcNumber,
+  lastActiveDate: z.string().nullable(), // v_rider_monthly_performance.last_active_date
+  targetAchievementPct: rpcNumber,
+  consistencyRatio: rpcNumber.nullable(),
+});
+
+export const PerformanceRpcSchema = z.object({
+  summary: z.object({
+    totalRiders: rpcNumber,
+    activeRiders: rpcNumber,
+    totalOrders: rpcNumber,
+    avgOrdersPerRider: rpcNumber,
+    monthYear: z.string(),
+    today: z.string(),
+    effectiveEndDate: z.string(),
+  }),
+  targets: z.object({ totalTargetOrders: rpcNumber, targetAchievementPct: rpcNumber }),
+  performanceDistribution: z.object({
+    excellent: rpcNumber,
+    good: rpcNumber,
+    average: rpcNumber,
+    weak: rpcNumber,
+  }),
+  monthComparison: z.object({
+    current_orders: rpcNumber,
+    previous_orders: rpcNumber,
+    current_active_days: rpcNumber,
+    previous_active_days: rpcNumber,
+  }),
+  weekComparison: z.object({ current_orders: rpcNumber, previous_orders: rpcNumber }),
+  riderLeaderboard: z.array(RpcLeaderboardEntrySchema),
+  topRiderToday: RpcRiderTodaySchema,
+  lowestRiderToday: RpcRiderTodaySchema,
+  appComparison: z.array(
+    z.object({
+      appId: z.string(),
+      appName: z.string(),
+      brandColor: z.string(),
+      textColor: z.string(),
+      totalOrders: rpcNumber,
+      riderCount: rpcNumber,
+      targetOrders: rpcNumber,
+      previousOrders: rpcNumber,
+      growthPct: rpcNumber,
+      targetAchievementPct: rpcNumber,
+    }),
+  ),
+  ordersByCity: z.array(z.object({ city: z.string(), orders: rpcNumber })),
+  dailyTrend: z.array(z.object({ date: z.string(), orders: rpcNumber })),
+  monthlyTrend: z.array(
+    z.object({
+      monthYear: z.string(),
+      totalOrders: rpcNumber,
+      activeRiders: rpcNumber,
+      avgOrdersPerRider: rpcNumber.nullable(), // ROUND(x / NULLIF(active_riders, 0))
+    }),
+  ),
+  alerts: z.array(RpcAlertSchema),
+});
+
+type PerformanceRpc = z.infer<typeof PerformanceRpcSchema>;
+type RpcLeaderboardEntry = z.infer<typeof RpcLeaderboardEntrySchema>;
+
+function mapRpcToDashboardResponse(raw: unknown): PerformanceDashboardResponse {
+  const parsed = PerformanceRpcSchema.safeParse(raw);
+  if (!parsed.success) {
+    logError('[Performance] RPC shape mismatch', parsed.error);
+    throw toServiceError(
+      new Error('performance_dashboard_rpc returned an unexpected response shape'),
+      'performanceService.getDashboard',
+    );
   }
+  return buildDashboardResponse(parsed.data);
+}
 
-  // ── riderLeaderboard → rankings ──────────────────────────────────────────
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const leaderboard: any[] = Array.isArray(raw.riderLeaderboard) ? raw.riderLeaderboard : [];
+function buildDashboardResponse(rpc: PerformanceRpc): PerformanceDashboardResponse {
+  const leaderboard = rpc.riderLeaderboard;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mapEntry = (entry: any, rank: number): PerformanceRankingEntry => ({
-    employeeId: entry.employeeId ?? entry.employee_id ?? '',
-    employeeName: entry.employeeName ?? entry.employee_name ?? '',
-    city: entry.city ?? null,
-    totalOrders: Number(entry.totalOrders ?? entry.total_orders ?? 0),
-    activeDays: Number(entry.activeDays ?? entry.active_days ?? 0),
-    avgOrdersPerDay: Number(entry.avgOrdersPerDay ?? entry.avg_orders_per_day ?? 0),
-    consistencyRatio: Number(entry.consistencyRatio ?? entry.consistency_ratio ?? 0),
-    growthPct: Number(entry.growthPct ?? entry.growth_pct ?? 0),
-    targetAchievementPct: Number(entry.targetAchievementPct ?? entry.target_achievement_pct ?? 0),
-    rank: Number(entry.rankPosition ?? entry.rank_position ?? entry.rank ?? rank + 1),
-    trendCode: (entry.trendCode ?? entry.trend_code ?? 'stable') as PerformanceTrendCode,
+  const mapEntry = (entry: RpcLeaderboardEntry): PerformanceRankingEntry => ({
+    employeeId: entry.employeeId,
+    employeeName: entry.employeeName,
+    city: entry.city,
+    totalOrders: entry.totalOrders,
+    activeDays: entry.activeDays,
+    avgOrdersPerDay: entry.avgOrdersPerDay ?? 0,
+    consistencyRatio: entry.consistencyRatio ?? 0,
+    growthPct: entry.growthPct,
+    targetAchievementPct: entry.targetAchievementPct,
+    rank: entry.rankPosition,
+    trendCode: entry.trendCode,
   });
 
-  const sorted = [...leaderboard].sort(
-    (a, b) => Number(b.totalOrders ?? b.total_orders ?? 0) - Number(a.totalOrders ?? a.total_orders ?? 0),
-  );
-  const topPerformers = sorted.slice(0, 20).map((entry, index) => mapEntry(entry, index));
-  const lowPerformers = [...sorted].reverse().slice(0, 20).map((entry, index) => mapEntry(entry, index));
-  const mostImproved = [...leaderboard]
-    .sort((a, b) => Number(b.growthPct ?? b.growth_pct ?? 0) - Number(a.growthPct ?? a.growth_pct ?? 0))
-    .slice(0, 10)
-    .map((entry, index) => mapEntry(entry, index));
-  const mostDeclined = [...leaderboard]
-    .sort((a, b) => Number(a.growthPct ?? a.growth_pct ?? 0) - Number(b.growthPct ?? b.growth_pct ?? 0))
-    .slice(0, 10)
-    .map((entry, index) => mapEntry(entry, index));
+  const sorted = [...leaderboard].sort((a, b) => b.totalOrders - a.totalOrders);
+  const topPerformers = sorted.slice(0, 20).map(mapEntry);
+  const lowPerformers = [...sorted].reverse().slice(0, 20).map(mapEntry);
+  const mostImproved = [...leaderboard].sort((a, b) => b.growthPct - a.growthPct).slice(0, 10).map(mapEntry);
+  const mostDeclined = [...leaderboard].sort((a, b) => a.growthPct - b.growthPct).slice(0, 10).map(mapEntry);
 
-  // ── monthComparison / weekComparison → comparison ────────────────────────
-  const mc = raw.monthComparison ?? raw.month_comparison ?? {};
-  const wc = raw.weekComparison ?? raw.week_comparison ?? {};
-  const currentOrders = Number(mc.current_orders ?? mc.currentOrders ?? 0);
-  const previousOrders = Number(mc.previous_orders ?? mc.previousOrders ?? 0);
-  const currentActiveDays = Number(mc.current_active_days ?? mc.currentActiveDays ?? 0);
-  const previousActiveDays = Number(mc.previous_active_days ?? mc.previousActiveDays ?? 0);
-  const weekCurrent = Number(wc.current_orders ?? wc.currentOrders ?? 0);
-  const weekPrevious = Number(wc.previous_orders ?? wc.previousOrders ?? 0);
-
-  // ── summary ──────────────────────────────────────────────────────────────
-  const s = raw.summary ?? {};
-  const topRiderToday = raw.topRiderToday ?? raw.top_rider_today ?? null;
-  const lowestRiderToday = raw.lowestRiderToday ?? raw.lowest_rider_today ?? null;
+  const mc = rpc.monthComparison;
+  const wc = rpc.weekComparison;
+  const toToday = (r: PerformanceRpc['topRiderToday']) =>
+    r ? { employeeId: r.employee_id, employeeName: r.employee_name, totalOrders: r.total_orders } : null;
   const topRiderMonth = topPerformers[0] ?? null;
   const lowRiderMonth = lowPerformers[0] ?? null;
 
-  // ── distribution ─────────────────────────────────────────────────────────
-  const dist = raw.performanceDistribution ?? raw.performance_distribution ?? {};
-
-  // ── appComparison → ordersByApp ──────────────────────────────────────────
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const ordersByApp = (Array.isArray(raw.appComparison) ? raw.appComparison : []).map((ac: any) => ({
-    appId: ac.appId ?? ac.app_id ?? '',
-    appName: ac.appName ?? ac.app_name ?? '',
-    brandColor: ac.brandColor ?? ac.brand_color ?? '#1e40af',
-    textColor: ac.textColor ?? ac.text_color ?? '#ffffff',
-    orders: Number(ac.totalOrders ?? ac.total_orders ?? 0),
-    riders: Number(ac.riderCount ?? ac.rider_count ?? 0),
-    targetOrders: Number(ac.targetOrders ?? ac.target_orders ?? 0),
-    targetAchievementPct: Number(ac.targetAchievementPct ?? ac.target_achievement_pct ?? 0),
-    previousOrders: Number(ac.previousOrders ?? ac.previous_orders ?? 0),
-    growthPct: Number(ac.growthPct ?? ac.growth_pct ?? 0),
-  }));
-
-  // ── alerts ───────────────────────────────────────────────────────────────
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const alerts: PerformanceAlert[] = (Array.isArray(raw.alerts) ? raw.alerts : []).map((a: any) => ({
-    employeeId: a.employeeId ?? a.employee_id,
-    employeeName: a.employeeName ?? a.employee_name,
-    alertType: normaliseAlertType(a.alertType ?? a.alert_type),
-    severity: normaliseSeverity(a.severity),
-    totalOrders: a.totalOrders ?? a.total_orders,
-    activeDays: a.activeDays ?? a.active_days,
-    growthPct: a.growthPct ?? a.growth_pct,
-    lastActiveDate: a.lastActiveDate ?? a.last_active_date ?? null,
-    targetAchievementPct: a.targetAchievementPct ?? a.target_achievement_pct,
-    consistencyRatio: a.consistencyRatio ?? a.consistency_ratio,
-  }));
-
-  // ── targets ──────────────────────────────────────────────────────────────
-  const targets = raw.targets ?? {};
-
   return {
-    monthYear: raw.summary?.monthYear ?? raw.monthYear ?? '',
-    effectiveEndDate: raw.summary?.effectiveEndDate ?? raw.effectiveEndDate ?? '',
-    leaderboardDate: raw.leaderboardDate ?? raw.summary?.today ?? '',
+    monthYear: rpc.summary.monthYear,
+    effectiveEndDate: rpc.summary.effectiveEndDate,
+    leaderboardDate: rpc.summary.today,
     summary: {
-      totalOrders: Number(s.totalOrders ?? s.total_orders ?? 0),
-      activeRiders: Number(s.activeRiders ?? s.active_riders ?? 0),
-      activeEmployees: Number(s.totalRiders ?? s.total_riders ?? s.activeRiders ?? 0),
-      avgOrdersPerRider: Number(s.avgOrdersPerRider ?? s.avg_orders_per_rider ?? 0),
-      topPerformerToday: topRiderToday
-        ? {
-            employeeId: topRiderToday.employeeId ?? topRiderToday.employee_id ?? '',
-            employeeName: topRiderToday.employeeName ?? topRiderToday.employee_name ?? '',
-            totalOrders: Number(topRiderToday.totalOrders ?? topRiderToday.total_orders ?? 0),
-          }
-        : null,
-      lowPerformerToday: lowestRiderToday
-        ? {
-            employeeId: lowestRiderToday.employeeId ?? lowestRiderToday.employee_id ?? '',
-            employeeName: lowestRiderToday.employeeName ?? lowestRiderToday.employee_name ?? '',
-            totalOrders: Number(lowestRiderToday.totalOrders ?? lowestRiderToday.total_orders ?? 0),
-          }
-        : null,
+      totalOrders: rpc.summary.totalOrders,
+      activeRiders: rpc.summary.activeRiders,
+      activeEmployees: rpc.summary.totalRiders,
+      avgOrdersPerRider: rpc.summary.avgOrdersPerRider,
+      topPerformerToday: toToday(rpc.topRiderToday),
+      lowPerformerToday: toToday(rpc.lowestRiderToday),
       topPerformerMonth: topRiderMonth
         ? {
             employeeId: topRiderMonth.employeeId,
@@ -357,99 +395,48 @@ function mapRpcToDashboardResponse(raw: any): PerformanceDashboardResponse {
     },
     comparison: {
       month: {
-        currentOrders,
-        previousOrders,
+        currentOrders: mc.current_orders,
+        previousOrders: mc.previous_orders,
         growthPct:
-          previousOrders > 0
-            ? Math.round(((currentOrders - previousOrders) / previousOrders) * 1000) / 10
+          mc.previous_orders > 0
+            ? Math.round(((mc.current_orders - mc.previous_orders) / mc.previous_orders) * 1000) / 10
             : 0,
-        currentActiveDays,
-        previousActiveDays,
-        activeDaysDelta: currentActiveDays - previousActiveDays,
+        currentActiveDays: mc.current_active_days,
+        previousActiveDays: mc.previous_active_days,
+        activeDaysDelta: mc.current_active_days - mc.previous_active_days,
       },
       week: {
-        currentOrders: weekCurrent,
-        previousOrders: weekPrevious,
+        currentOrders: wc.current_orders,
+        previousOrders: wc.previous_orders,
         growthPct:
-          weekPrevious > 0
-            ? Math.round(((weekCurrent - weekPrevious) / weekPrevious) * 1000) / 10
+          wc.previous_orders > 0
+            ? Math.round(((wc.current_orders - wc.previous_orders) / wc.previous_orders) * 1000) / 10
             : 0,
       },
     },
     targets: {
-      totalTargetOrders: Number(targets.totalTargetOrders ?? 0),
-      targetAchievementPct: Number(targets.targetAchievementPct ?? 0),
+      totalTargetOrders: rpc.targets.totalTargetOrders,
+      targetAchievementPct: rpc.targets.targetAchievementPct,
     },
-    distribution: {
-      excellent: Number(dist.excellent ?? 0),
-      good: Number(dist.good ?? 0),
-      average: Number(dist.average ?? 0),
-      weak: Number(dist.weak ?? 0),
-    },
-    ordersByApp,
-    ordersByCity: Array.isArray(raw.ordersByCity) ? raw.ordersByCity : [],
-    dailyTrend: Array.isArray(raw.dailyTrend) ? raw.dailyTrend : [],
-    monthlyTrend: Array.isArray(raw.monthlyTrend)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ? raw.monthlyTrend.map((m: any) => ({
-          monthYear: m.monthYear ?? m.month_year ?? '',
-          totalOrders: Number(m.totalOrders ?? m.total_orders ?? 0),
-          activeRiders: Number(m.activeRiders ?? m.active_riders ?? 0),
-          avgOrdersPerRider: Number(m.avgOrdersPerRider ?? m.avg_orders_per_rider ?? 0),
-        }))
-      : [],
-    rankings: {
-      topPerformers,
-      lowPerformers,
-      mostImproved,
-      mostDeclined,
-    },
-    alerts,
+    distribution: { ...rpc.performanceDistribution },
+    ordersByApp: rpc.appComparison.map((ac) => ({
+      appId: ac.appId,
+      appName: ac.appName,
+      brandColor: ac.brandColor,
+      textColor: ac.textColor,
+      orders: ac.totalOrders,
+      riders: ac.riderCount,
+      targetOrders: ac.targetOrders,
+      targetAchievementPct: ac.targetAchievementPct,
+      previousOrders: ac.previousOrders,
+      growthPct: ac.growthPct,
+    })),
+    ordersByCity: rpc.ordersByCity,
+    dailyTrend: rpc.dailyTrend,
+    monthlyTrend: rpc.monthlyTrend.map((m) => ({ ...m, avgOrdersPerRider: m.avgOrdersPerRider ?? 0 })),
+    rankings: { topPerformers, lowPerformers, mostImproved, mostDeclined },
+    alerts: rpc.alerts.map((a) => ({ ...a, consistencyRatio: a.consistencyRatio ?? undefined })),
   };
-}
-
-function buildEmptyDashboardResponse(): PerformanceDashboardResponse {
-  return {
-    monthYear: '',
-    effectiveEndDate: '',
-    leaderboardDate: '',
-    summary: {
-      totalOrders: 0,
-      activeRiders: 0,
-      activeEmployees: 0,
-      avgOrdersPerRider: 0,
-      topPerformerToday: null,
-      lowPerformerToday: null,
-      topPerformerMonth: null,
-      lowPerformerMonth: null,
-    },
-    comparison: {
-      month: { currentOrders: 0, previousOrders: 0, growthPct: 0, currentActiveDays: 0, previousActiveDays: 0, activeDaysDelta: 0 },
-      week: { currentOrders: 0, previousOrders: 0, growthPct: 0 },
-    },
-    targets: { totalTargetOrders: 0, targetAchievementPct: 0 },
-    distribution: { excellent: 0, good: 0, average: 0, weak: 0 },
-    ordersByApp: [],
-    ordersByCity: [],
-    dailyTrend: [],
-    monthlyTrend: [],
-    rankings: { topPerformers: [], lowPerformers: [], mostImproved: [], mostDeclined: [] },
-    alerts: [],
-  };
-}
-
-function normaliseAlertType(raw: string | undefined): PerformanceAlertType {
-  if (raw === 'declining' || raw === 'inactive_recently' || raw === 'below_target' || raw === 'low_consistency') {
-    return raw;
-  }
-  return 'below_target';
-}
-
-function normaliseSeverity(raw: string | undefined): PerformanceSeverity {
-  if (raw === 'critical') return 'high';
-  if (raw === 'warning') return 'medium';
-  if (raw === 'high' || raw === 'medium' || raw === 'low') return raw;
-  return 'low';
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────
