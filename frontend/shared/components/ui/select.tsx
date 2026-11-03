@@ -202,10 +202,12 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
         // the app's `dir`, so the selects that render Arabic option lists pass it.
         dir={content?.dir}
         offset={4}
+        // ui-audit-ignore-next-line focus-outline-removed -- popover wrapper only positions the list; React Aria moves focus into the listbox options
         className="z-[70] min-w-[var(--trigger-width)] outline-none"
       >
         <AriaListBox
           className={cn(
+            // ui-audit-ignore-next-line focus-outline-removed -- listbox container hands focus to its options; the focused option draws the ring
             "max-h-72 min-w-[8rem] overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-float outline-none",
             content?.className,
           )}
@@ -217,7 +219,7 @@ const Select = ({ value, defaultValue, onValueChange, disabled, open, onOpenChan
               textValue={item.textValue ?? textFromNode(item.children)}
               isDisabled={item.disabled}
               className={cn(
-                "flex cursor-pointer flex-row items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none",
+                "flex cursor-pointer flex-row items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
                 "disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11",
                 item.className,

@@ -170,10 +170,12 @@ function MotorcycleFuelChipCell({
           // 32×18 so the control doesn't dominate a row of 12-14px text.
           // Geometry stays self-consistent with the default's own recipe (4px
           // inline padding, thumb flush against the far edge when selected) —
-          // see shared/components/ui/switch.tsx.
+          // see shared/components/ui/switch.tsx. The thumb travels by transform
+          // (track 32 - padding 8 - thumb 12 = 12px = 0.75rem), so this override
+          // replaces the default's translate, not a margin.
           classNames={{
             track: 'w-8 h-[18px]',
-            thumb: 'w-3 h-3 group-selected:ms-3',
+            thumb: 'w-3 h-3 group-selected:translate-x-[calc(var(--dir-sign)*0.75rem)]',
           }}
         />
         {updatingVehicleId === v.id && (

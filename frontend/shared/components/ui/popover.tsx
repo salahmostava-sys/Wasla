@@ -101,6 +101,7 @@ const Popover = ({ open, defaultOpen, onOpenChange, modal = false, children }: P
         placement={placementFor(side ?? DEFAULT_SIDE, align ?? DEFAULT_ALIGN)}
         offset={sideOffset}
         isNonModal={!modal}
+        // ui-audit-ignore-next-line focus-outline-removed -- popover wrapper only positions the dialog; React Aria focuses the dialog or its first tabbable child
         className="z-50 outline-none"
         style={{ "--popover-trigger-width": "var(--trigger-width)" } as React.CSSProperties}
       >
@@ -109,6 +110,7 @@ const Popover = ({ open, defaultOpen, onOpenChange, modal = false, children }: P
           // nearest honest name for what it opens.
           aria-label={rest["aria-label"] ?? triggerLabel}
           {...(rest as Omit<typeof rest, "role">)}
+          // ui-audit-ignore-next-line focus-outline-removed -- the dialog is a focus-scope container; focus lands on its tabbable children, which carry their own rings
           className={cn("w-72 rounded-md border bg-popover p-4 text-popover-foreground shadow-float outline-none", className)}
         >
           {body}

@@ -63,9 +63,14 @@ const Autocomplete = React.forwardRef<HTMLInputElement, AutocompleteProps>(
       }}
     >
       <AriaInput ref={ref} placeholder={placeholder} className={cn(INPUT_CHROME, className)} />
-      <AriaPopover offset={4} className="z-[70] min-w-[var(--trigger-width)] outline-none">
+      <AriaPopover
+        offset={4}
+        // ui-audit-ignore-next-line focus-outline-removed -- popover wrapper is never focused: ComboBox keeps DOM focus on the input and points at the option via aria-activedescendant
+        className="z-[70] min-w-[var(--trigger-width)] outline-none"
+      >
         <AriaListBox
           renderEmptyState={() => <div className="p-2 text-sm text-muted-foreground">{emptyContent}</div>}
+          // ui-audit-ignore-next-line focus-outline-removed -- listbox container is never focused: virtual focus, DOM focus stays on the input; the focused option draws the ring
           className="max-h-72 overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-float outline-none"
         >
           {items.map((item) => (
@@ -74,7 +79,7 @@ const Autocomplete = React.forwardRef<HTMLInputElement, AutocompleteProps>(
               id={item.value}
               textValue={item.textValue ?? (typeof item.label === "string" ? item.label : item.value)}
               isDisabled={item.disabled}
-              className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus:bg-accent data-[disabled]:opacity-50 pointer-coarse:min-h-11"
+              className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[disabled]:opacity-50 pointer-coarse:min-h-11"
             >
               {item.label ?? item.value}
             </AriaListBoxItem>

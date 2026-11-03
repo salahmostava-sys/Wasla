@@ -194,6 +194,7 @@ export const ContentSlot = React.forwardRef<
         <AriaDialog
           ref={ref}
           aria-describedby={hasDescription ? descriptionId : undefined}
+          // ui-audit-ignore-next-line focus-outline-removed -- the modal dialog is a focus-scope container; focus lands on its first tabbable child, not the container
           className={cn("relative flex flex-col outline-none", animate && "data-[entering]:animate-in data-[entering]:zoom-in-95", className)}
           {...props}
         >

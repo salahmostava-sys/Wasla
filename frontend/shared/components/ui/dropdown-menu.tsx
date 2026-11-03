@@ -196,7 +196,7 @@ export interface DropdownMenuProps {
 }
 
 const ITEM_CLASS = cn(
-  "flex cursor-pointer flex-row items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none",
+  "flex cursor-pointer flex-row items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
   "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
   "disabled:cursor-not-allowed disabled:opacity-50",
   TOUCH_TARGET_HEIGHT,
@@ -269,10 +269,12 @@ const DropdownMenu = ({ modal = true, open, onOpenChange, children }: DropdownMe
         placement={placement}
         offset={content?.sideOffset}
         isNonModal={!modal}
+        // ui-audit-ignore-next-line focus-outline-removed -- popover wrapper only positions the menu; React Aria moves focus into the menu items
         className="z-[70] outline-none"
       >
         <AriaMenu
           className={cn(
+            // ui-audit-ignore-next-line focus-outline-removed -- menu container hands focus to its items; the focused item draws the ring
             "min-w-[8rem] max-h-[min(24rem,var(--available-height,24rem))] overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-float outline-none",
             content?.className,
             content?.menuClassName,

@@ -125,6 +125,7 @@ export const DateField = ({
         {(segment) => (
           <AriaDateSegment
             segment={segment}
+            // ui-audit-ignore-next-line focus-outline-removed -- the focused segment is filled with focus:bg-primary / text-primary-foreground (strong contrast); the rule only recognises ring/outline/border/shadow
             className="rounded-sm px-0.5 text-foreground caret-transparent outline-none placeholder-shown:text-muted-foreground focus:bg-primary focus:text-primary-foreground data-[type=literal]:px-0 data-[placeholder]:text-muted-foreground"
           />
         )}
@@ -141,8 +142,14 @@ export const DateField = ({
         {errorMessage}
       </AriaText>
     )}
-    <AriaPopover offset={4} className="z-[70] outline-none">
-      <AriaDialog className="rounded-md border bg-popover p-3 text-popover-foreground shadow-float outline-none">
+    <AriaPopover
+      offset={4}
+      // ui-audit-ignore-next-line focus-outline-removed -- popover wrapper only positions the calendar; focus moves into the calendar grid
+      className="z-[70] outline-none"
+    >
+      <AriaDialog
+        // ui-audit-ignore-next-line focus-outline-removed -- the dialog is a focus-scope container; focus lands on the calendar cells, which draw their own state
+        className="rounded-md border bg-popover p-3 text-popover-foreground shadow-float outline-none">
         <AriaCalendar className="w-64">
           <header className="mb-2 flex items-center justify-between gap-1">
             <AriaButton slot="previous" className={NAV_BUTTON}>
