@@ -28,7 +28,7 @@
  * lower-case-ASCII-only by specification. Only each command's DESCRIPTION is localized.
  *
  * Callback data is likewise never translated — see the note on `violation_ack:` in
- * telegramRiderSelfService.js. Only visible text is a translation target.
+ * telegram/rider/parse.js. Only visible text is a translation target.
  */
 
 import { TELEGRAM_LOCALES } from './locale.js';
@@ -108,11 +108,6 @@ const RIDER_KEYBOARD_LAYOUT = Object.freeze([
 
 const ACTION_BY_ID = new Map(RIDER_MENU_ACTIONS.map((entry) => [entry.action, entry]));
 
-/** The declaration for one action id, or null. */
-export function riderMenuAction(actionId) {
-  return ACTION_BY_ID.get(actionId) ?? null;
-}
-
 /** One action's visible label in one locale. */
 export function riderMenuLabel(actionId, locale) {
   const entry = ACTION_BY_ID.get(actionId);
@@ -179,11 +174,6 @@ export function matchRiderMenuAction(text) {
   return ACTION_BY_LABEL.get(text.trim()) ?? null;
 }
 
-/** Every label the bot recognises, in every locale. Exists so tests can enumerate it. */
-export function riderMenuLabels() {
-  return [...ACTION_BY_LABEL.keys()];
-}
-
 /**
  * The actions that actually have a keyboard button, in keyboard order.
  *
@@ -218,9 +208,4 @@ export function riderCommands(locale) {
         description: telegramT(locale, `rider.command.${entry.command}`),
       })),
   ];
-}
-
-/** The command names the bot answers. ASCII, locale-independent, asserted by tests. */
-export function riderCommandNames() {
-  return riderCommands('ar').map((entry) => entry.command);
 }

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { processTelegramUpdate } from './telegramWebhook.js';
-import { executeTelegramAction, TelegramRequestError } from './domains/telegram.js';
+import { executeTelegramAction } from './domains/telegram.js';
+import { TelegramRequestError } from './telegram/outbound/requestError.js';
 import { hasEffectiveWaslaPermission } from './telegram/actors.js';
 
 const USER_ID = 'user-1';

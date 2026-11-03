@@ -6,7 +6,7 @@ import {
   formatPendingRequestsList,
   formatRidersStatusList,
   getOperationsDailyStats,
-} from './telegramRiderSelfService.js';
+} from './telegram/operations/readModels.js';
 import { processTelegramUpdate } from './telegramWebhook.js';
 
 // Admin-chat messages go out WITHOUT parse_mode, so Markdown markers would be

@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  acknowledgeRiderViolation,
-  parseRiderSelfServiceAction,
-  replyForRiderSelfServiceAction,
-  resolveRiderRequest,
-  sendProactiveRiderAlerts,
-  telegramRiderInternals,
-} from './telegramRiderSelfService.js';
+import { sendProactiveRiderAlerts } from './telegram/rider/alerts.js';
+import { parseRiderSelfServiceAction } from './telegram/rider/parse.js';
+import { replyForRiderSelfServiceAction } from './telegram/rider/replies.js';
+import { acknowledgeRiderViolation } from './telegram/rider/violations.js';
+import { resolveRiderRequest } from './telegram/requests/review.js';
 import { riderMenuLabel } from './telegram/core/riderMenu.js';
 
 const employee = {
@@ -202,17 +199,38 @@ test('violation acknowledgement verifies ownership before creating immutable evi
   assert.equal(result.handled, true);
 });
 
-test('expiry formatting distinguishes due soon, valid and already expired documents', () => {
-  const { expiryLine } = telegramRiderInternals;
-  assert.match(expiryLine('rider.doc.residency', '2026-08-06', '2026-08-01', 'ar'), /متبقي 5 يوم/u);
-  assert.match(expiryLine('rider.doc.residency', '2026-07-31', '2026-08-01', 'ar'), /انتهى منذ 1 يوم/u);
-  assert.match(expiryLine('rider.doc.residency', '2027-08-01', '2026-08-01', 'ar'), /🟢/u);
-  assert.match(expiryLine('rider.doc.residency', '2026-08-06', '2026-08-01', 'en'), /5 day\(s\) remaining/u);
-  assert.match(expiryLine('rider.doc.residency', '2026-07-31', '2026-08-01', 'en'), /expired 1 day\(s\) ago/u);
+/**
+ * The documents reply is the only caller of expiryLine that a test can reach through the
+ * public reply function, so the expiry shapes are asserted on its text.
+ */
+async function documentsText({ residency = null, vehicleRegistration = null }, today, locale) {
+  const client = createClient({
+    employees: ok({ residency_expiry: residency, license_expiry: null, health_insurance_expiry: null }),
+    vehicle_assignments: ok(vehicleRegistration
+      ? {
+        vehicle_id: vehicleId,
+        start_date: '2026-07-01',
+        vehicles: { id: vehicleId, plate_number: 'ABC', plate_number_en: 'ABC', registration_expiry: vehicleRegistration },
+      }
+      : null),
+  });
+  const response = await replyForRiderSelfServiceAction(
+    { adminClient: client, today, locale }, employee, { kind: 'documents' }, {},
+  );
+  return response.text;
+}
+
+test('expiry formatting distinguishes due soon, valid and already expired documents', async () => {
+  const expiry = (residency, locale) => documentsText({ residency }, '2026-08-01', locale);
+  assert.match(await expiry('2026-08-06', 'ar'), /متبقي 5 يوم/u);
+  assert.match(await expiry('2026-07-31', 'ar'), /انتهى منذ 1 يوم/u);
+  assert.match(await expiry('2027-08-01', 'ar'), /🟢/u);
+  assert.match(await expiry('2026-08-06', 'en'), /5 day\(s\) remaining/u);
+  assert.match(await expiry('2026-07-31', 'en'), /expired 1 day\(s\) ago/u);
   // The document is named from the catalog, so a broken lookup shows up here rather
   // than being echoed back as the key.
-  assert.match(expiryLine('rider.doc.residency', '2026-08-06', '2026-08-01', 'en'), /Residency/u);
-  assert.doesNotMatch(expiryLine('rider.doc.residency', '2026-08-06', '2026-08-01', 'en'), /rider\.doc/u);
+  assert.match(await expiry('2026-08-06', 'en'), /Residency/u);
+  assert.doesNotMatch(await expiry('2026-08-06', 'en'), /rider\.doc/u);
 });
 
 test('daily alerts keep documents and violations in separate idempotent messages', async () => {
@@ -553,32 +571,23 @@ test('acknowledgeRiderViolation rejects callback when rider does not own the vio
   assert.match(botCalls[0][1].text, /غير متاحة/u);
 });
 
-test('expiryLine emits red marker when expiry is exactly today', () => {
-  const arabic = telegramRiderInternals.expiryLine('rider.doc.vehicle_registration', '2026-08-01', '2026-08-01', 'ar');
+test('expiry line emits red marker when expiry is exactly today', async () => {
+  const arabic = await documentsText({ vehicleRegistration: '2026-08-01' }, '2026-08-01', 'ar');
   assert.match(arabic, /🔴/u);
   assert.match(arabic, /ينتهي اليوم/u);
 
-  const english = telegramRiderInternals.expiryLine('rider.doc.vehicle_registration', '2026-08-01', '2026-08-01', 'en');
+  const english = await documentsText({ vehicleRegistration: '2026-08-01' }, '2026-08-01', 'en');
   assert.match(english, /🔴/u);
   assert.match(english, /expires today/u);
 });
 
-test('expiryLine reports an unrecorded date in the rider language', () => {
-  assert.match(
-    telegramRiderInternals.expiryLine('rider.doc.residency', null, '2026-08-01', 'ar'),
-    /غير مسجل/u,
-  );
-  assert.match(
-    telegramRiderInternals.expiryLine('rider.doc.residency', null, '2026-08-01', 'en'),
-    /not recorded/u,
-  );
+test('expiry line reports an unrecorded date in the rider language', async () => {
+  assert.match(await documentsText({}, '2026-08-01', 'ar'), /غير مسجل/u);
+  assert.match(await documentsText({}, '2026-08-01', 'en'), /not recorded/u);
 });
 
-test('expiryLine falls back to Arabic for an unknown locale', () => {
-  assert.match(
-    telegramRiderInternals.expiryLine('rider.doc.residency', '2026-08-06', '2026-08-01', 'fr'),
-    /متبقي 5 يوم/u,
-  );
+test('expiry line falls back to Arabic for an unknown locale', async () => {
+  assert.match(await documentsText({ residency: '2026-08-06' }, '2026-08-01', 'fr'), /متبقي 5 يوم/u);
 });
 
 test('sendProactiveRiderAlerts short-circuits when there are no active recipients', async () => {

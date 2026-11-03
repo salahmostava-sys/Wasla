@@ -22,12 +22,9 @@ import { readTelegramAudience } from '../outbound/audience.js';
 import { TelegramRequestError } from '../outbound/requestError.js';
 import { sendTelegramDelivery } from '../outbound/notificationLog.js';
 import { CONTROL_CENTER_RUNNERS } from '../controlCenter.js';
-import {
-  callTelegramBot,
-  configureTelegramRiderMenu,
-  resolveTelegramWebhookOrigin,
-  TelegramWebhookError,
-} from '../../telegramWebhook.js';
+import { callTelegramBot, TelegramWebhookError } from '../core/client.js';
+import { configureTelegramRiderMenu, resolveTelegramWebhookOrigin } from '../../telegramWebhook.js';
+import { reviewRiderRequest } from '../requests/review.js';
 import { executeTelegramCampaignAction } from '../../domains/telegramCampaigns.js';
 import { executeTelegramSalarySlipAction } from '../../domains/telegramSalarySlips.js';
 import { TELEGRAM_ACTION_SCHEMAS } from './schemas.js';
@@ -71,7 +68,6 @@ async function inspectTelegramBot({ settings, request }) {
 }
 
 async function resolveRiderRequest({ adminClient, settings, request, context }) {
-  const { reviewRiderRequest } = await import('../../telegramRiderSelfService.js');
   const review = await reviewRiderRequest(adminClient, {
     reviewer: { kind: 'dashboard', userId: context.actorUserId },
     requestId: request.request_id,

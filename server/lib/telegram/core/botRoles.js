@@ -46,7 +46,7 @@ const ROLE_SET = new Set(TELEGRAM_BOT_ROLES);
  * and `isTelegramBotRole(new String('rider'))` are both false, because a value
  * that merely stringifies to a role name is not a role.
  */
-export function isTelegramBotRole(value) {
+function isTelegramBotRole(value) {
   return typeof value === 'string' && ROLE_SET.has(value);
 }
 
@@ -89,9 +89,3 @@ export const TELEGRAM_ROLE_CHAT_SCOPES = Object.freeze({
   [TELEGRAM_BOT_ROLE_OPERATIONS]: Object.freeze(['group', 'supergroup']),
   [TELEGRAM_BOT_ROLE_EXECUTIVE]: Object.freeze(['private']),
 });
-
-/** True when `chatType` is a scope this role may legitimately be addressed in. */
-export function roleAllowsChatType(role, chatType) {
-  const scopes = TELEGRAM_ROLE_CHAT_SCOPES[assertTelegramBotRole(role)];
-  return typeof chatType === 'string' && scopes.includes(chatType);
-}

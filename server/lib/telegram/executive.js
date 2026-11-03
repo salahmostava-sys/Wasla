@@ -47,7 +47,7 @@ function response(ar, en, locale) {
   return { text: locale === 'en' ? en : ar };
 }
 
-export async function readExecutiveData(adminClient, intent, locale = 'ar') {
+async function readExecutiveData(adminClient, intent, locale = 'ar') {
   if (intent.action === 'help') {
     return response(
       'الأوامر: /summary /workforce /attendance /orders /vehicles /documents /violations /requests /finance. يظهر /payroll فقط بصلاحية مستقلة.',
@@ -112,7 +112,7 @@ export async function readExecutiveData(adminClient, intent, locale = 'ar') {
   throw new Error('Unsupported executive action');
 }
 
-export async function deliverExecutiveMessage({ adminClient, bot, update, text, intent, locale }) {
+async function deliverExecutiveMessage({ adminClient, bot, update, text, intent, locale }) {
   const chatId = updateChatId(update);
   const created = await createTelegramDelivery(adminClient, {
     botRole: 'executive', recipientType: 'wasla_user', telegramChatId: chatId,

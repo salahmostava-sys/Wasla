@@ -2,7 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { checkRateLimit } from './rateLimit.js';
 import { readTelegramSettings } from './telegramSettings.js';
-import { reviewRiderRequest, sendProactiveRiderAlerts } from './telegramRiderSelfService.js';
+import { reviewRiderRequest } from './telegram/requests/review.js';
+import { sendProactiveRiderAlerts } from './telegram/rider/alerts.js';
 import { handleRiderUpdate } from './telegram/rider/conversation.js';
 import { validateTelegramWebhookUpdate } from './requestValidation.js';
 import { handleAdminConsole } from './telegram/operations/adminConsole.js';
@@ -18,14 +19,11 @@ import { resolveTelegramLocale } from './telegram/core/locale.js';
 import { riderCommands } from './telegram/core/riderMenu.js';
 import { redactTokens, redactingLogger } from './telegram/core/redact.js';
 import { routeTelegramUpdate, updateChatId, updateSender } from './telegram/router.js';
-import { formatOrderReply, menuText, parseRiderAction, readRiderFigures } from './telegram/rider/orders.js';
-export { formatOrderReply, menuText, parseRiderAction, readRiderFigures };
 import { handleOperationsUpdate } from './telegram/operations.js';
 import { handleExecutiveUpdate } from './telegram/executive.js';
 import { sendOperationsAlerts } from './telegram/alerts.js';
 import { callTelegramBot, sendTelegramMessage, TelegramWebhookError } from './telegram/core/client.js';
 import { decodeReviewCallback } from './telegram/requests/catalog.js';
-export { callTelegramBot, callTelegramBotEnvelope, TelegramWebhookError, sendTelegramMessage } from './telegram/core/client.js';
 
 const require = createRequire(import.meta.url);
 const {

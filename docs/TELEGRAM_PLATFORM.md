@@ -28,7 +28,7 @@ trusting a role field in the request body.
 ## Rider bot
 
 Menu/keyboard registry: `server/lib/telegram/core/riderMenu.js`. Business logic:
-`server/lib/telegramRiderSelfService.js`.
+`server/lib/telegram/rider/` (see "Module map" below).
 
 Keyboard actions: check-in / check-out (photo-verified), attendance viewing and correction
 requests, vehicle info, fault reporting, document/violation viewing, performance/ranking,
@@ -55,7 +55,7 @@ the caller's allowed types against the row's real type, applies the type-specifi
 resolved — never as a blind approve. `SECURITY INVOKER`, `service_role`-only.
 
 Document-update approvals promote a rider-submitted Telegram file into the existing
-`employee-documents` storage bucket (`server/lib/telegramRiderSelfService.js`,
+`employee-documents` storage bucket (`server/lib/telegram/requests/review.js`,
 `promoteRiderDocument()`) *before* the RPC runs; the RPC only records the resulting path.
 
 Authorization is permission-module scoped (`server/lib/domains/telegram.js`,
@@ -168,8 +168,9 @@ locale overrides are transient and never update the employee.
 | Rider menu/keyboard registry | `server/lib/telegram/core/riderMenu.js` |
 | Webhook entry point | `api/telegram-webhook.js` → `server/lib/handlers.js` |
 | Admin action API entry point | `api/telegram.js` → `server/lib/handlers.js` |
-| Rider bot core + low-level Telegram calls | `server/lib/telegramWebhook.js` |
-| Rider self-service business logic | `server/lib/telegramRiderSelfService.js` |
+| Webhook handler, update dispatcher (`processTelegramUpdate`), alert cron handlers | `server/lib/telegramWebhook.js` |
+| Low-level Telegram calls (`callTelegramBot`, `sendTelegramMessage`, file download) | `server/lib/telegram/core/client.js` |
+| Rider self-service business logic | `server/lib/telegram/rider/*` (module map below) |
 | Admin domain logic | `server/lib/domains/telegram.js` |
 | Canonical outbox / attempt lifecycle | `server/lib/telegram/delivery.js` |
 | Actor mapping and linking | `server/lib/telegram/actors.js` |
@@ -180,6 +181,23 @@ locale overrides are transient and never update the employee.
 | Salary-slip send logic | `server/lib/domains/telegramSalarySlips.js` |
 | Frontend admin UI | `frontend/modules/settings/components/Telegram*.tsx` |
 | Frontend salary-slip send UI | `frontend/modules/salaries/components/SalarySlipTelegramSendPanel.tsx` |
+
+## Module map
+
+`server/lib/telegramRiderSelfService.js` (the compatibility barrel) no longer exists:
+import from the module that owns the code.
+
+| Folder | Owns |
+|---|---|
+| `telegram/core/` | Transport and shared policy: `client.js` (Bot API calls, file download, error redaction), `time.js` (Riyadh dates), `authorization.js`, `botRegistry.js`/`botRoles.js`, `denyPolicy.js`, `locale.js`/`i18n.js`/`riderMenu.js` |
+| `telegram/rider/` | The rider conversation: `conversation.js` (`handleRiderUpdate`, eligibility), `parse.js` (message to action), `orders.js` (order figures), `replies.js` (read-only replies), `submissions.js` (requests and uploads), `violations.js`, `alerts.js` (proactive daily alerts), `common.js` |
+| `telegram/requests/` | Rider request lifecycle: `catalog.js` (request types, callback encode/decode), `review.js` (`reviewRiderRequest`/`resolveRiderRequest`, one authorization rule for the Telegram callback and the dashboard), `notices.js` (admin-group notices) |
+| `telegram/operations/` | Operations-bot read side: `readModels.js` (pending requests, rider status, daily stats), `adminConsole.js` (`/find` etc. behind actor + capability) |
+| `telegram/outbound/` | Sending: `audience.js` (who may be messaged), `notificationLog.js` (claim, send once, settle, `deliverOnce`), `requestError.js` |
+| `telegram/admin/` | Dashboard actions: `actions.js` (`TELEGRAM_ACTIONS`, one table: schema, permission, runner; an unknown action is rejected), `schemas.js` |
+
+`telegramWebhook.js` keeps only the HTTP handlers and the dispatcher; `domains/telegram.js`
+keeps the dashboard action runners that have not moved yet.
 
 ## Migrations
 

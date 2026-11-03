@@ -3,9 +3,9 @@
 import { riyadhToday as riyadhDate } from '../core/time.js';
 import { readCurrentVehicle } from '../rider/common.js';
 
-export const ADMIN_PENDING_LIST_LIMIT = 10;
+const ADMIN_PENDING_LIST_LIMIT = 10;
 
-export const ADMIN_RIDERS_LIST_LIMIT = 20;
+const ADMIN_RIDERS_LIST_LIMIT = 20;
 
 /** Newest pending requests plus the real total, which can exceed the list. */
 export async function getPendingRequestsPage(adminClient) {
@@ -19,10 +19,6 @@ export async function getPendingRequestsPage(adminClient) {
   if (error) throw new Error(error.message);
   const items = data || [];
   return { items, total: count ?? items.length };
-}
-
-export async function getPendingRequestsSummary(adminClient) {
-  return (await getPendingRequestsPage(adminClient)).items;
 }
 
 export async function getOperationsDailyStats(adminClient, todayDate) {
@@ -57,10 +53,6 @@ export async function getRidersStatusPage(adminClient) {
   if (error) throw new Error(error.message);
   const items = riders || [];
   return { items, total: count ?? items.length };
-}
-
-export async function getRidersStatusOverview(adminClient) {
-  return (await getRidersStatusPage(adminClient)).items;
 }
 
 /** Admin-chat text for the pending-requests list. */
@@ -107,7 +99,7 @@ export function formatRidersStatusList({ items, total }) {
  * inside it. LIKE metacharacters are escaped separately, since quoting makes a
  * value literal to the *filter parser* but `ilike` still interprets `%` and `_`.
  */
-export function postgrestLikePattern(rawValue) {
+function postgrestLikePattern(rawValue) {
   const likeEscaped = String(rawValue).replace(/([\\%_])/gu, '\\$1');
   const quoted = likeEscaped.replace(/(["\\])/gu, '\\$1');
   return `"%${quoted}%"`;

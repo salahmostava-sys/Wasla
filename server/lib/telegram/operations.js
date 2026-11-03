@@ -64,7 +64,7 @@ async function count(adminClient, table, configure = (query) => query) {
   return result.count ?? 0;
 }
 
-export async function readOperationsData(adminClient, intent) {
+async function readOperationsData(adminClient, intent) {
   if (intent.action === 'help') {
     return {
       ar: 'الأوامر المتاحة: الموظف، الحضور، الطلبات، المركبات، الصيانة، المستندات، المخالفات، الطلبات المعلقة، الانتهاء، مراجعة IBAN.',
@@ -114,7 +114,7 @@ export async function readOperationsData(adminClient, intent) {
   return { ar: `${labels[intent.action][0]}: ${total}`, en: `${labels[intent.action][1]}: ${total}` };
 }
 
-export async function deliverOperationsMessage({ adminClient, bot, update, text, intent }) {
+async function deliverOperationsMessage({ adminClient, bot, update, text, intent }) {
   const chatId = updateChatId(update);
   const idempotencyKey = `operations:update:${update.update_id}:${intent.action}`;
   const created = await createTelegramDelivery(adminClient, {
@@ -140,7 +140,7 @@ export async function deliverOperationsMessage({ adminClient, bot, update, text,
   }
 }
 
-export function operationsKeyboard() {
+function operationsKeyboard() {
   return {
     keyboard: [
       [{ text: 'الموظف' }, { text: 'الحضور' }, { text: 'الطلبات' }],

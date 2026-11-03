@@ -21,7 +21,6 @@
 
 - اختبار pgTAP لسياسات `daily_orders`: الجدول تغطيه حاليًا صلاحيات الجدول فقط (`production_table_acl_hardening.test.sql`). سياساته تعتمد `is_internal_user` و`has_permission('work_orders', …)` وقوالب الأدوار، فالاختبار يجب أن يُكتب ويُشغَّل مع `npm run db:baseline-reset` على Docker محلي، لا أن يُكتب دون تشغيل.
 - التحقق من استرجاع النسخ الاحتياطية (`npm run db:validate-backup-restore`) يدوي ويحتاج Docker Desktop وملفات `.backups` المحلية، فلا يصلح workflow على GitHub (الفوترة متوقفة أيضًا). شغّله أول كل شهر وسجّل التاريخ هنا. آخر تشغيل مسجّل: —
-- `server/lib/telegramRiderSelfService.js` (2047 سطرًا): مرشح للتقسيم إلى `server/lib/telegram/rider/` مع إبقاء الملف الحالي barrel يعيد التصدير، بشرط نجاح `npm run test:server` قبل وبعد.
 
 ## الإصلاحات المنفذة
 

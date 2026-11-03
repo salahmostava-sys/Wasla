@@ -15,11 +15,7 @@
 
 export { salaryEngineHandler } from './domains/salary.js';
 export { dataGatewayHandler } from './domains/dataGateway.js';
-export {
-  executeTelegramBroadcast,
-  readTelegramAudience,
-  telegramHandler,
-} from './domains/telegram.js';
+export { telegramHandler } from './domains/telegram.js';
 export { adminUpdateUserHandler } from './domains/admin.js';
 export { aiAnalyticsHandler, aiChatHandler, groqChatHandler } from './domains/ai.js';
 export { telegramOperationsAlertsHandler, telegramRiderAlertsHandler, telegramWebhookHandler } from './telegramWebhook.js';

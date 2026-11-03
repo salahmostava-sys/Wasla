@@ -1,7 +1,7 @@
 import { resolveTelegramLocale } from './core/locale.js';
 import { riderKeyboard } from './core/riderMenu.js';
 import { formatOrderReply, menuText, parseRiderAction, readRiderFigures } from './rider/orders.js';
-import { replyForRiderSelfServiceAction } from '../telegramRiderSelfService.js';
+import { replyForRiderSelfServiceAction } from './rider/replies.js';
 
 const SCREEN_TEXT = Object.freeze({
   menu: '/menu',

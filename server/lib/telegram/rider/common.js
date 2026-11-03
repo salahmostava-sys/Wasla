@@ -75,6 +75,3 @@ export async function readCurrentVehicle(adminClient, employeeId) {
   return throwIfError(assignmentResponse) ?? null;
 }
 
-export const telegramRiderInternals = {
-  expiryLine,
-};

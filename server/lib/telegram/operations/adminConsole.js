@@ -31,7 +31,7 @@ import {
 } from './readModels.js';
 import { handleAdminFuelDocumentUpload, handleAdminImportCommand } from '../../telegramFuelImport.js';
 
-export const RIDER_SEARCH_CAPABILITY = 'operations.riders.search';
+const RIDER_SEARCH_CAPABILITY = 'operations.riders.search';
 
 /**
  * The permission that unlocks national id and phone in the console. Wasla has no
@@ -39,7 +39,7 @@ export const RIDER_SEARCH_CAPABILITY = 'operations.riders.search';
  * edit per page), so the strictest existing grant on the employee records is used:
  * employees.can_edit. Changing the rule is a change to this one constant.
  */
-export const SENSITIVE_RIDER_DATA_PERMISSION = Object.freeze({ key: 'employees', field: 'can_edit' });
+const SENSITIVE_RIDER_DATA_PERMISSION = Object.freeze({ key: 'employees', field: 'can_edit' });
 
 const SUPER_ADMIN_KEYBOARD = {
   keyboard: [
@@ -125,7 +125,7 @@ export function renderRiderSearch(result, locale, { showSensitive = false, searc
  * Both permissions are judged by the effective rule (Super Admin, explicit row,
  * role template), so an explicit deny wins.
  */
-export async function authorizeRiderSearch(adminClient, { senderTelegramUserId, requireOperationsLink }) {
+async function authorizeRiderSearch(adminClient, { senderTelegramUserId, requireOperationsLink }) {
   const denied = { allowed: false, showSensitive: false };
   if (senderTelegramUserId === undefined || senderTelegramUserId === null) return denied;
   const actor = await resolveTelegramActor(

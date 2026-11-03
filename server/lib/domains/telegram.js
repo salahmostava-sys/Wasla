@@ -8,14 +8,12 @@ import { checkRateLimit } from '../rateLimit.js';
 import { readRiderDailyRows } from '../riderDailyRows.js';
 import { readTelegramSettingsWithSchema } from '../telegramSettings.js';
 import { riyadhToday as riyadhDate } from '../telegram/core/time.js';
-import {
-  callTelegramBotEnvelope,
-  TelegramWebhookError,
-} from '../telegramWebhook.js';
 import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
 import {
+  callTelegramBotEnvelope,
   fetchTelegramFile,
   TELEGRAM_REQUEST_TIMEOUT_MS,
+  TelegramWebhookError,
 } from '../telegram/core/client.js';
 import {
   BATCH_SEND_CONCURRENCY,
@@ -23,7 +21,6 @@ import {
   isTelegramAudienceEligible,
   mapWithConcurrency,
   readExistingSendEmployeeIds,
-  readTelegramAudience,
   readTelegramAudienceRows,
   uniqueEmployeeIds,
 } from '../telegram/outbound/audience.js';
@@ -40,22 +37,6 @@ import { TelegramRequestError } from '../telegram/outbound/requestError.js';
 import { REQUEST_TYPES_BY_MODULE } from '../telegram/requests/catalog.js';
 import { findTelegramAction } from '../telegram/admin/actions.js';
 
-// Compatibility surface: these moved to telegram/outbound/ and stay importable
-// from here until the domain barrel is retired.
-export {
-  BATCH_SEND_CONCURRENCY,
-  chunkEmployeeIds,
-  isTelegramAudienceEligible,
-  mapWithConcurrency,
-  readExistingSendEmployeeIds,
-  readTelegramAudience,
-  readTelegramAudienceRows,
-  uniqueEmployeeIds,
-  postTelegramMessage,
-  sendTelegramDelivery,
-  stripTelegramMarkdown,
-  TelegramRequestError,
-};
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
 import { redactTokens } from '../telegram/core/redact.js';
 import { buildTelegramBotRegistry, resolveTelegramBotToken } from '../telegram/core/botRegistry.js';
@@ -416,7 +397,7 @@ async function readViolationNoticeState(adminClient, employeeIds) {
  * Reads exactly who would be notified and about what, without contacting Telegram
  * or claiming a delivery slot.
  */
-export async function executeViolationNoticePreview(adminClient, settings, request) {
+async function executeViolationNoticePreview(adminClient, settings, request) {
   const employeeIds = uniqueEmployeeIds(request.employee_ids);
   const date = riyadhDate();
   const [{ employees, finesByEmployee }, existingSendIds] = await Promise.all([
@@ -478,7 +459,7 @@ async function sendViolationNoticeRow(adminClient, settings, employee, fines, re
  * come from external_deductions, so the notice cannot be forged and cannot drift
  * from the payroll figures the same rows drive.
  */
-export async function executeViolationNoticeBatch(adminClient, settings, request) {
+async function executeViolationNoticeBatch(adminClient, settings, request) {
   if (!settings?.bot_token) {
     throw new TelegramRequestError('Telegram bot token is not configured', 503);
   }
@@ -813,9 +794,9 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
   // module that does not exist ('../telegramBotClient.js'), so this action threw
   // "Cannot find module" whenever it ran without an explicit callBotImpl — i.e.
   // every real call, since the only production call site (executeTelegramAction
-  // below) never supplies one. callTelegramBotEnvelope (telegramWebhook.js) is
+  // below) never supplies one. callTelegramBotEnvelope (telegram/core/client.js) is
   // the function that actually returns the {ok, result} envelope this code reads.
-  const callBot = callBotImpl ?? (await import('../telegramWebhook.js')).callTelegramBotEnvelope;
+  const callBot = callBotImpl ?? callTelegramBotEnvelope;
   const fileResponse = await callBot(settings.bot_token, 'getFile', {
     file_id: riderRequest.telegram_photo_file_id,
   });

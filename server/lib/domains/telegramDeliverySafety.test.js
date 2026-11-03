@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { sendTelegramDelivery } from './telegram.js';
+import { sendTelegramDelivery } from '../telegram/outbound/notificationLog.js';
 
 const DAILY_DELIVERY_REQUEST = {
   action: 'rider_daily',

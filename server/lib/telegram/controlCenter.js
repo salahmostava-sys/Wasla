@@ -191,7 +191,7 @@ export async function retryDelivery(adminClient, request, context) {
   }
 }
 
-export async function listActorMappings(adminClient) {
+async function listActorMappings(adminClient) {
   const result = await adminClient.from('telegram_actor_mappings')
     .select('id, user_id, telegram_user_id, operations_enabled, executive_enabled, executive_domains, is_active, verified_at, updated_at')
     .order('updated_at', { ascending: false });
@@ -205,13 +205,13 @@ export async function listActorMappings(adminClient) {
   return { rows: mappings.map(({ user_id: userId, ...mapping }) => ({ ...mapping, user_name: names.get(userId) ?? 'Wasla user' })) };
 }
 
-export async function listActorCandidates(adminClient) {
+async function listActorCandidates(adminClient) {
   const profiles = await adminClient.from('profiles').select('id, name').eq('is_active', true).order('name').limit(500);
   if (profiles.error) throw new Error(profiles.error.message);
   return { rows: profiles.data ?? [] };
 }
 
-export async function updateActorMapping(adminClient, request, actorUserId) {
+async function updateActorMapping(adminClient, request, actorUserId) {
   if (request.is_active && !request.operations_enabled && !request.executive_enabled) {
     const error = new Error('An active mapping requires at least one role');
     error.status = 400;
@@ -236,14 +236,14 @@ export async function updateActorMapping(adminClient, request, actorUserId) {
   return result.data;
 }
 
-export async function readAlertConfig(adminClient) {
+async function readAlertConfig(adminClient) {
   const result = await adminClient.from('telegram_operations_alert_config')
     .select('is_enabled, thresholds, updated_at').eq('id', true).single();
   if (result.error) throw new Error(result.error.message);
   return result.data;
 }
 
-export async function updateAlertConfig(adminClient, request, actorUserId) {
+async function updateAlertConfig(adminClient, request, actorUserId) {
   const thresholds = [...new Set(request.thresholds)].sort((a, b) => b - a);
   const result = await adminClient.from('telegram_operations_alert_config').update({
     is_enabled: request.is_enabled, thresholds, updated_by: actorUserId, updated_at: new Date().toISOString(),

@@ -178,7 +178,8 @@ test('downloadTelegramFile maps a failed file download to a token-free TelegramW
   );
 });
 
-test('sendTelegramMessage is exported from core/client.js and re-exported by telegramWebhook.js (same function reference)', async () => {
+test('sendTelegramMessage lives in core/client.js only; telegramWebhook.js no longer re-exports it', async () => {
   const webhook = await import('../../telegramWebhook.js');
-  assert.equal(webhook.sendTelegramMessage, sendTelegramMessage);
+  assert.equal(typeof sendTelegramMessage, 'function');
+  assert.equal(webhook.sendTelegramMessage, undefined);
 });

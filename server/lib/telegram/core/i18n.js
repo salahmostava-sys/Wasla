@@ -4,7 +4,7 @@
  * ── The problem this replaces ───────────────────────────────────────────────
  *
  * Today every Telegram string is an Arabic literal inlined at its use site, and
- * telegramRiderSelfService.js is 58 KB largely because of it. Adding English by the
+ * the rider reply code was 58 KB largely because of it. Adding English by the
  * obvious route — branching at each site — doubles that, and worse, invites the
  * branch to be placed around the QUERY rather than around the formatting. Once one
  * handler reads `if (locale === 'en') { …query… } else { …query… }`, the two paths

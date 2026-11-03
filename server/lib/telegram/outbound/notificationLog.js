@@ -145,7 +145,7 @@ export async function postTelegramMessage(botToken, delivery) {
 
 const UNIQUE_VIOLATION = '23505';
 
-export function telegramLogRow(delivery, status, errorMessage = null) {
+function telegramLogRow(delivery, status, errorMessage = null) {
   return {
     employee_id: delivery.employeeId,
     // chat_id is BIGINT. It used to be stringified here and coerced by PostgREST.
@@ -213,7 +213,7 @@ export async function claimDailySend(adminClient, delivery) {
 // pending claim is automatically reclaimed. An explicit admin force-send is
 // the existing reviewed recovery path and preserves the audit history.
 
-export async function settleDailySend(adminClient, claimId, status, errorMessage = null) {
+async function settleDailySend(adminClient, claimId, status, errorMessage = null) {
   const { error } = await adminClient
     .from('telegram_notification_logs')
     .update({ status, error_message: errorMessage })

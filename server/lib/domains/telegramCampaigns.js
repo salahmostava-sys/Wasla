@@ -332,7 +332,7 @@ export async function executeTelegramCampaignAction(adminClient, settings, reque
 /**
  * Best-effort campaign attribution for a rider's own submission.
  *
- * No conversation state exists in this bot (see telegramRiderSelfService.js) —
+ * No conversation state exists in this bot (see telegram/rider/conversation.js) —
  * every rider flow is one stateless message — so there is no session to
  * remember "this rider is mid-campaign-response". Instead: if this rider has an
  * un-responded recipient row for an active campaign that actually asked for

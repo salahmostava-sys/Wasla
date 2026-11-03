@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleRiderUpdate } from './conversation.js';
-import { telegramFuelImportInternals } from '../../telegramFuelImport.js';
+import { isEmployeeExcludedFromImport } from '../../telegramFuelImport.js';
 
 const ARABIC = /[؀-ۿ]/u;
 const CHAT_ID = 123456789;
@@ -152,7 +152,7 @@ for (const [name, patch] of INELIGIBLE) {
   });
 
   test(`the fuel import excludes ${name} too (one rule)`, () => {
-    assert.equal(telegramFuelImportInternals.isEmployeeExcludedFromImport({ ...employee, ...patch }), true);
+    assert.equal(isEmployeeExcludedFromImport({ ...employee, ...patch }), true);
   });
 }
 
@@ -160,7 +160,7 @@ test('an active rider is eligible on the message path and for the fuel import', 
   const { transport, adminClient } = await run(privateUpdate('/orders'));
   assert.equal(calledOrders(adminClient), true);
   assert.match(transport.sent[0].text, /24 طلب/u);
-  assert.equal(telegramFuelImportInternals.isEmployeeExcludedFromImport(employee), false);
+  assert.equal(isEmployeeExcludedFromImport(employee), false);
 });
 
 test('Telegram switched off for the rider is refused in their language and does not touch the fuel import rule', async () => {
@@ -170,11 +170,11 @@ test('Telegram switched off for the rider is refused in their language and does 
   assert.doesNotMatch(transport.sent[0].text, ARABIC);
   assert.equal(calledOrders(adminClient), false);
   // The fuel list is an office-side roster: Telegram opt-out does not remove a rider from it.
-  assert.equal(telegramFuelImportInternals.isEmployeeExcludedFromImport(row), false);
+  assert.equal(isEmployeeExcludedFromImport(row), false);
 });
 
 test('the fuel import still drops inventory job titles', () => {
-  assert.equal(telegramFuelImportInternals.isEmployeeExcludedFromImport({ ...employee, job_title: 'Warehouse clerk' }), true);
+  assert.equal(isEmployeeExcludedFromImport({ ...employee, job_title: 'Warehouse clerk' }), true);
 });
 
 // ── Linking ──────────────────────────────────────────────────────────────────

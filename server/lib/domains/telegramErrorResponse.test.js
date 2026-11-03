@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { TelegramRequestError, telegramErrorResponse } from './telegram.js';
+import { telegramErrorResponse } from './telegram.js';
+import { TelegramRequestError } from '../telegram/outbound/requestError.js';
 import { TelegramWebhookError } from '../telegram/core/client.js';
 
 test('an unexpected PostgREST failure is answered with a fixed 500 message', () => {

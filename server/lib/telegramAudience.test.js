@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { executeTelegramBroadcast, readTelegramAudience } from './handlers.js';
+import { executeTelegramBroadcast } from './domains/telegram.js';
+import { readTelegramAudience } from './telegram/outbound/audience.js';
 
 const rows = [
   {

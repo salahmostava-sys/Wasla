@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { parseFuelMatrix, buildFuelImportRows, buildDailyLookup } from '../../shared/fuelImportCore.js';
-import { TelegramWebhookError, callTelegramBot, downloadTelegramFile, sendTelegramMessage } from './telegram/core/client.js';
+import { downloadTelegramFile, sendTelegramMessage } from './telegram/core/client.js';
 import { authorizeRiderScope, TelegramAuthorizationError } from './telegram/core/authorization.js';
 import { TELEGRAM_BOT_ROLE_RIDER } from './telegram/core/botRoles.js';
 import { riyadhMonth } from './telegram/core/time.js';
@@ -49,7 +49,7 @@ function isWithinSaneRange(year, month, now) {
 const IMPORT_COMMAND_PATTERN = /^\/(import_km|import_fuel)(?:@\w+)?(?:\s+(\S+))?/u;
 
 /** Parses an admin-group message's text as an import command. Returns null if it isn't one. */
-export function parseImportCommandText(text) {
+function parseImportCommandText(text) {
   const match = (text ?? '').trim().match(IMPORT_COMMAND_PATTERN);
   if (!match) return null;
   const metric = match[1] === 'import_km' ? 'km' : 'fuel';
@@ -161,7 +161,7 @@ function isRiderEligibleForRoster(employee) {
   }
 }
 
-function isEmployeeExcludedFromImport(employee) {
+export function isEmployeeExcludedFromImport(employee) {
   return !isRiderEligibleForRoster(employee) || isInventoryJobTitle(employee.job_title);
 }
 
@@ -438,12 +438,3 @@ export async function handleAdminFuelDocumentUpload({ adminClient, botToken, cha
   }));
   return { handled: true };
 }
-
-export const telegramFuelImportInternals = {
-  parseImportCommandText,
-  isWithinSaneRange,
-  daysInMonth,
-  isEmployeeExcludedFromImport,
-  buildFuelImportReport,
-  buildParseFailureMessage,
-};

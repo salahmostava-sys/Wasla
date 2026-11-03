@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { parseRiderSelfServiceAction, replyForRiderSelfServiceAction } from './telegramRiderSelfService.js';
+import { parseRiderSelfServiceAction } from './telegram/rider/parse.js';
+import { replyForRiderSelfServiceAction } from './telegram/rider/replies.js';
 import { riderKeyboard, riderMenuLabel, RIDER_MENU_ACTIONS } from './telegram/core/riderMenu.js';
 import { TELEGRAM_MESSAGES } from './telegram/core/i18n.js';
 

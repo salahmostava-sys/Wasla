@@ -30,7 +30,6 @@ import {
   TELEGRAM_BOT_ROLES,
   TELEGRAM_BOT_ROLE_EXECUTIVE,
   TELEGRAM_BOT_ROLE_OPERATIONS,
-  TELEGRAM_BOT_ROLE_RIDER,
 } from './core/botRoles.js';
 import { findBotByRole } from './core/botRegistry.js';
 import {
@@ -495,10 +494,3 @@ export function findManagementPayloadLeaks(payload, secrets = []) {
   walk(payload, '');
   return leaks;
 }
-
-/** The roles a management payload may describe. Re-exported so callers need one import. */
-export const TELEGRAM_MANAGEMENT_ROLES = Object.freeze([
-  TELEGRAM_BOT_ROLE_RIDER,
-  TELEGRAM_BOT_ROLE_OPERATIONS,
-  TELEGRAM_BOT_ROLE_EXECUTIVE,
-]);

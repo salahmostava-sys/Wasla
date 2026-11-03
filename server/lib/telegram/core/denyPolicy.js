@@ -45,7 +45,7 @@ import {
  * capability added later under an existing family is denied by default rather than
  * by remembering to extend this list.
  */
-export const PAYROLL_CAPABILITY_PREFIXES = Object.freeze([
+const PAYROLL_CAPABILITY_PREFIXES = Object.freeze([
   'finance.salary',
   'finance.payroll',
   'finance.deduction.personal',

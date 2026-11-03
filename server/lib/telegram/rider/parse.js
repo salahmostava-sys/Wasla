@@ -1,18 +1,6 @@
 /** Rider self-service message parsing: a Telegram message in, an action descriptor out. Locale-free by design. */
 
-import { matchRiderMenuAction, riderCommands, riderKeyboard } from '../core/riderMenu.js';
-
-/**
- * The rider keyboard and command list, per locale.
- *
- * Thin re-exports so callers keep importing rider surfaces from the rider module while
- * the single declaration lives in `telegram/core/riderMenu.js`. They take a locale
- * because a reply keyboard is drawn once into the rider's chat: it has to be drawn in
- * their language, and recognising a tap has to keep working when that language changes.
- */
-export const riderSelfServiceKeyboard = (locale) => riderKeyboard(locale);
-
-export const riderSelfServiceCommands = (locale) => riderCommands(locale);
+import { matchRiderMenuAction } from '../core/riderMenu.js';
 
 const SAUDI_IBAN_PATTERN = /^SA\d{22}$/u;
 
