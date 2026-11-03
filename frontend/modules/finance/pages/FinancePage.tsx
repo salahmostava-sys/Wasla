@@ -99,8 +99,8 @@ export default function FinancePage() {
   const monthLabel = format(new Date(`${selectedMonth}-01`), 'MMMM yyyy', {
     locale: i18n.resolvedLanguage === 'en' ? enUS : ar,
   });
-  // The carry-over RPC stores this label inside the copied description and de-duplicates on it,
-  // so it must not change with the UI language (unlike the displayed monthLabel).
+  // The carry-over RPC stores this label inside the copied description, and legacy rows (no notes) are matched
+  // on it, so it must not change with the UI language (unlike the displayed monthLabel).
   const carryOverMonthLabel = format(new Date(`${selectedMonth}-01`), 'MMMM yyyy', { locale: ar });
   const [newRevenue, setNewRevenue] = useState({ amount: '', description: '' });
   const [newExpense, setNewExpense] = useState({ amount: '', description: '' });

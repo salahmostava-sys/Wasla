@@ -21,6 +21,6 @@ describe('Switch component', () => {
     const dense = thumbOf({ thumb: "w-3 h-3 group-selected:translate-x-[calc(var(--dir-sign)*0.75rem)]" });
     expect(dense).toContain("group-selected:translate-x-[calc(var(--dir-sign)*0.75rem)]");
     expect(dense).not.toContain("1.25rem");
-    expect(dense).not.toMatch(/(^|s)(group-selected:)?ms-/);
+    expect(dense).not.toMatch(/(^|\s)(group-selected:)?ms-/);
   });
 });

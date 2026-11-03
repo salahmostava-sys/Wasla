@@ -16,7 +16,7 @@ export const EXCLUDED_SPONSORSHIP_STATUSES = ['absconded', 'terminated'] as cons
  * Sponsorship statuses that mean the employee has left the company. Alerts use
  * this wider list than EXCLUDED_SPONSORSHIP_STATUSES (which governs rosters and
  * salaries), so no expiry alert is raised for someone who is gone.
- * Decision D11 (2026-11-03): a decision to revisit.
+ * Decision D11 (2026-11-03, option a): alerts use all six statuses, same as rosters.
  */
 export const LEFT_COMPANY_SPONSORSHIP_STATUSES = [
   'absconded',
