@@ -1,7 +1,7 @@
 import { getSlipTranslations } from '@shared/lib/salarySlipTranslations';
 import { buildSalarySlipHTML } from '@modules/salaries/lib/buildSalarySlipHTML';
 import { buildSlipFieldsFromRow, buildSlipEmployeeInfo } from '@modules/salaries/lib/buildSalarySlipFields';
-import { calculateCanonicalPayrollTotals } from '@modules/salaries/lib/salaryDomain';
+import { calculateCanonicalPayrollTotals, remainingAfterTransfer } from '@modules/salaries/lib/salaryDomain';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { CompanyBranding } from '@shared/lib/documentBranding';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
@@ -30,7 +30,7 @@ export function buildBatchSlipHTML(
   const totalEarnings = totalPlatformSalary + totalAdditions;
   const totalDeductions = payrollTotals.totalDeductions;
   const netSalary = payrollTotals.netSalary;
-  const remaining = netSalary - row.transfer;
+  const remaining = remainingAfterTransfer(netSalary, row.transfer);
 
   const computed = {
     totalPlatformSalary,

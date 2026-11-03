@@ -1242,3 +1242,12 @@ describe('buildSalaryRows — FIX #4: platformSalaries stores raw float', () => 
   });
 });
 
+
+import { remainingAfterTransfer } from './salaryDomain';
+
+describe('remainingAfterTransfer', () => {
+  it('remainingAfterTransfer subtracts the transfer', () => {
+    expect(remainingAfterTransfer(1000, 400)).toBe(600);
+    expect(remainingAfterTransfer(0, 0)).toBe(0);
+  });
+});

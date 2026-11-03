@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import type { SalaryRow, SortDir } from '@modules/salaries/types/salary.types';
-import { calculateCanonicalPayrollTotals } from '@modules/salaries/lib/salaryDomain';
+import { calculateCanonicalPayrollTotals, remainingAfterTransfer } from '@modules/salaries/lib/salaryDomain';
 import { toComparableSortValue } from '@modules/salaries/lib/salaryConstants';
 
 export function computeSalaryRow(r: SalaryRow) {
@@ -8,7 +8,7 @@ export function computeSalaryRow(r: SalaryRow) {
   const totalPlatformSalary = totals.grossSalary;
   const totalAdditions = totals.totalAdditions;
   const totalWithSalary = totalPlatformSalary + totalAdditions;
-  const remaining = totals.netSalary - r.transfer;
+  const remaining = remainingAfterTransfer(totals.netSalary, r.transfer);
   return {
     totalPlatformSalary,
     totalAdditions,

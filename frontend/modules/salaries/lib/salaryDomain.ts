@@ -859,6 +859,9 @@ export const calculateCanonicalPayrollTotals = (
   };
 };
 
+/** The one rule for what is still owed after the amount already transferred. */
+export const remainingAfterTransfer = (net: number, transfer: number): number => net - transfer;
+
 export const buildSalaryApprovalRecord = ({
   row,
   monthYear,

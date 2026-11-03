@@ -16,7 +16,7 @@ import { toast } from '@shared/components/ui/sonner';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { SalarySlipPayrollDeliveryStatus } from '@services/telegramService';
 import { SalarySlipTelegramStatusBadge } from './SalarySlipTelegramStatusBadge';
-import { calculateCanonicalPayrollTotals } from '@modules/salaries/lib/salaryDomain';
+import { calculateCanonicalPayrollTotals, remainingAfterTransfer } from '@modules/salaries/lib/salaryDomain';
 import { useTl, tl as tlNow } from '@app/i18n/literals';
 
 export type PayslipModalProps = Readonly<{
@@ -71,7 +71,7 @@ export function PayslipModal({
   const totalBonus = totalAdditions;
   const totalDeductions = payrollTotals.totalDeductions;
   const netSalary = payrollTotals.netSalary;
-  const remaining = netSalary - row.transfer;
+  const remaining = remainingAfterTransfer(netSalary, row.transfer);
 
   const computed = {
     totalPlatformSalary,
