@@ -112,9 +112,13 @@
     color: var(--ds-table-header-text);
     border-bottom: 1px solid var(--ds-table-header-rule);
   }
+/* SalaryTableHeader sets --salary-platform-header-* inline per platform; these are the
+   defaults for a header with no platform colour (an inline value outranks them). */
 .salary-platform-th {
-    background: var(--salary-platform-header-bg, var(--ds-table-header-bg));
-    color: var(--salary-platform-header-text, var(--ds-table-header-text));
+    --salary-platform-header-bg: var(--ds-table-header-bg);
+    --salary-platform-header-text: var(--ds-table-header-text);
+    background: var(--salary-platform-header-bg);
+    color: var(--salary-platform-header-text);
   }
 .app-content-shell .salary-table th {
     height: 2.25rem;
@@ -136,13 +140,15 @@
     height: 2rem;
   }
 .app-content-shell .salary-table input[type='number'] {
-    min-height: 1.75rem !important;
+    min-height: 1.75rem;
     height: 1.75rem;
   }
 .app-content-shell .salary-table button:not([role='checkbox']) {
     min-height: 1.75rem;
   }
 @media (max-width: 767px) {
+    /* !important in this block: the zoom, max-height and position it resets are set by
+       inline style on the table (SalaryTable, SalaryRowCells), which only !important beats. */
     .app-content-shell .salary-table-surface {
       zoom: 1 !important;
     }
@@ -161,6 +167,7 @@
       position: static !important;
     }
 
+    /* !important: keep the 44px touch target over the compact desktop heights above. */
     .app-content-shell .salary-table :is(.salary-table-select, input[type='number'], [data-slot='input-wrapper'], button:not([role='checkbox']), [role='button']) {
       min-height: 2.75rem !important;
       height: 2.75rem;
@@ -207,10 +214,13 @@
     border-collapse: separate;
     border-spacing: 0;
   }
-.employees-table-scroll {
+/* Same specificity as the `.app-content-shell :is(.overflow-x-auto, …)` rule above and later
+   in the file, so it wins the scrollbar-gutter tie without !important. */
+.app-content-shell .employees-table-scroll,
+  .employees-table-scroll {
     overflow-x: auto;
     overscroll-behavior-inline: contain;
-    scrollbar-gutter: auto !important;
+    scrollbar-gutter: auto;
     -webkit-overflow-scrolling: touch;
   }
 .employees-table .ta-th {
@@ -228,14 +238,13 @@
 .employees-table tbody tr {
     border-bottom: 1px solid var(--ds-outline-variant);
     transition: background-color 100ms ease;
-    transform: none !important;
   }
 .employees-table tbody tr:last-child {
     border-bottom: 0;
   }
 .employees-table tbody tr:hover {
     background: var(--ds-hover-surface);
-    box-shadow: none !important;
+    box-shadow: none;
   }
 .employees-table .ta-td > * {
     min-width: 0;
@@ -320,6 +329,8 @@
   }
 .data-table-numeric {
     direction: ltr;
+    /* !important: figures end-align even on cells that also carry text-center, and
+       `.data-table tbody td` (higher specificity) sets text-align: start. */
     text-align: end !important;
     font-family: var(--font-numeric);
     font-variant-numeric: tabular-nums lining-nums;
@@ -483,6 +494,8 @@
     animation: page-enter 140ms ease-out both;
   }
 /* ─── NProgress bar — matches brand primary ──────────────────── */
+/* !important: nprogress/nprogress.css is imported unlayered (ProgressBar.tsx), so it
+   outranks every rule in the utilities layer; only !important gets this back on top. */
 #nprogress .bar {
     background: var(--ds-primary) !important;
     height: 3px !important;
@@ -490,7 +503,9 @@
 #nprogress .peg {
     box-shadow: none !important;
   }
-/* ─── Theme transition — smooth color swap ────────────────────── */
+/* ─── Theme transition — smooth color swap ──────────────────────
+   !important: for the ~350ms the class is on <html> (ThemeContext), every element's own
+   transition (button press, row hover, component utilities) must yield to this one. */
 html.theme-transitioning,
   html.theme-transitioning *,
   html.theme-transitioning *::before,
@@ -516,6 +531,8 @@ html.theme-transitioning {
     animation: offline-pulse 2s ease-in-out infinite;
   }
 /* ─── Print-friendly overrides ────────────────────────────────── */
+/* !important throughout this block: print must beat component utilities and inline
+   styles (sticky columns, backgrounds), and these rules only apply when printing. */
 @media print {
     @page {
       size: A4 portrait;
