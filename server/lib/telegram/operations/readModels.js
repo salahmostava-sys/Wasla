@@ -189,7 +189,11 @@ export async function searchRiderForAdmin(adminClient, query) {
   };
 }
 
-export function formatAdminRiderCard(data) {
+/**
+ * `showSensitive: false` leaves the national id and phone lines out entirely;
+ * the default keeps every existing caller's output unchanged.
+ */
+export function formatAdminRiderCard(data, { showSensitive = true } = {}) {
   const { employee: emp, vehicle, orderRow, latestDate, monthYear } = data;
   const statusEmoji = emp.status === 'active' ? '🟢 نشط' : '🔴 غير نشط';
   const tgStatus = emp.telegram_chat_id ? `✅ مربوط (${emp.telegram_username ? '@' + emp.telegram_username : 'ID: ' + emp.telegram_chat_id})` : '❌ غير مربوط';
@@ -199,9 +203,11 @@ export function formatAdminRiderCard(data) {
     '━━━━━━━━━━━━━━━━━━',
     `👤 الاسم: ${emp.name}`,
     `💼 الحالة: ${statusEmoji}`,
-    `🪪 رقم الهوية / الإقامة: ${emp.national_id || 'غير مسجل'}`,
-    `📞 رقم الجوال: ${emp.phone || 'غير مسجل'}`,
   ];
+  if (showSensitive) {
+    lines.push(`🪪 رقم الهوية / الإقامة: ${emp.national_id || 'غير مسجل'}`);
+    lines.push(`📞 رقم الجوال: ${emp.phone || 'غير مسجل'}`);
+  }
 
   if (emp.city) lines.push(`🏙️ المدينة / الفرع: ${emp.city}`);
   lines.push(`📱 حالة التليجرام: ${tgStatus}`);
@@ -238,15 +244,15 @@ export function formatAdminRiderCard(data) {
   return lines.join('\n');
 }
 
-export function formatMultipleRidersFound(query, employees) {
+export function formatMultipleRidersFound(query, employees, { showSensitive = true } = {}) {
   const lines = [
     `🔍 نتائج البحث عن: ${query} (تم العثور على ${employees.length}):`,
     '━━━━━━━━━━━━━━━━━━',
   ];
   employees.forEach((emp, i) => {
     lines.push(`${i + 1}. ${emp.name} (${emp.status === 'active' ? '🟢' : '🔴'})`);
-    lines.push(`   🪪 ${emp.national_id || 'بدون إقامة'} | 📞 ${emp.phone || 'بدون جوال'}`);
-    lines.push(`   🔎 للتفاصيل أرسل: /find ${emp.national_id || emp.id}`);
+    if (showSensitive) lines.push(`   🪪 ${emp.national_id || 'بدون إقامة'} | 📞 ${emp.phone || 'بدون جوال'}`);
+    lines.push(`   🔎 للتفاصيل أرسل: /find ${showSensitive ? (emp.national_id || emp.id) : emp.id}`);
     lines.push('');
   });
   return lines.join('\n');

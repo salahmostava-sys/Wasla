@@ -4,21 +4,13 @@ import { checkRateLimit } from './rateLimit.js';
 import { readTelegramSettings } from './telegramSettings.js';
 import {
   acknowledgeRiderViolation,
-  formatAdminRiderCard,
-  formatMultipleRidersFound,
-  getOperationsDailyStats,
-  getPendingRequestsPage,
-  getRidersStatusPage,
-  formatPendingRequestsList,
-  formatRidersStatusList,
   parseRiderSelfServiceAction,
   replyForRiderSelfServiceAction,
   reviewRiderRequest,
-  searchRiderForAdmin,
   sendProactiveRiderAlerts,
 } from './telegramRiderSelfService.js';
 import { validateTelegramWebhookUpdate } from './requestValidation.js';
-import { handleAdminFuelDocumentUpload, handleAdminImportCommand } from './telegramFuelImport.js';
+import { handleAdminConsole } from './telegram/operations/adminConsole.js';
 import { TELEGRAM_BOT_ROLE_OPERATIONS, TELEGRAM_BOT_ROLE_RIDER } from './telegram/core/botRoles.js';
 import {
   buildTelegramBotRegistry,
@@ -56,18 +48,6 @@ const {
 const logTelegramError = redactingLogger(logError);
 
 const WEBHOOK_PATH = '/api/telegram-webhook';
-
-const SUPER_ADMIN_KEYBOARD = {
-  keyboard: [
-    [{ text: '🔍 بحث عن مندوب' }, { text: '📊 ملخص اليوم' }],
-    [{ text: '⏳ الطلبات المعلقة' }, { text: '🛵 المندوبين النشطين' }],
-    [{ text: '🟢 تسجيل حضور (Check-In)' }, { text: '🔴 تسجيل انصراف (Check-Out)' }],
-    [{ text: '📦 طلبات آخر يوم مسجّل' }, { text: '📈 إجمالي طلبات الشهر' }],
-  ],
-  resize_keyboard: true,
-  is_persistent: true,
-  one_time_keyboard: false,
-};
 
 const UNLINKED_KEYBOARD = {
   keyboard: [
@@ -472,175 +452,9 @@ export async function processTelegramUpdate(options) {
 
   // Process Admin Group & Super Admin Commands & Quick Buttons
   if (isAdmin) {
-    if (isAdminGroup && message.document) {
-      return handleAdminFuelDocumentUpload({ adminClient, botToken, chatId, fetchImpl }, message);
-    }
-
-    const adminReplyMarkup = isAdminPersonal ? SUPER_ADMIN_KEYBOARD : undefined;
-
-    // Plain text quick actions in private chat for Super Admin
-    if (isAdminPersonal && message.text) {
-      const trimmedText = message.text.trim();
-      if (trimmedText === '🔍 بحث عن مندوب') {
-        const text = [
-          '🔍 البحث عن بيانات أي مندوب:',
-          'أرسل اسم المندوب، أو رقم الهوية/الإقامة، أو رقم الجوال.',
-          '',
-          'أمثلة:',
-          '• `/find أحمد`',
-          '• `/find 2456789012`',
-          '• `/find 0501234567`',
-        ].join('\n');
-        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-      if (trimmedText === '📊 ملخص اليوم') {
-        const stats = await getOperationsDailyStats(adminClient);
-        const text = [
-          `📊 ملخص عمليات وصلة اليوم (${stats.date}):`,
-          `📦 إجمالي الطلبات المسجلة: ${stats.dailyOrders}`,
-          `👥 المندوبين النشطين: ${stats.activeRiders}`,
-          `⏳ الطلبات المعلقة: ${stats.pendingRequests}`,
-        ].join('\n');
-        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-      if (trimmedText === '⏳ الطلبات المعلقة') {
-        const pendingPage = await getPendingRequestsPage(adminClient);
-        await sendTelegramMessage(botToken, chatId, formatPendingRequestsList(pendingPage), { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-      if (trimmedText === '🛵 المندوبين النشطين') {
-        const ridersPage = await getRidersStatusPage(adminClient);
-        await sendTelegramMessage(botToken, chatId, formatRidersStatusList(ridersPage), { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-      if (trimmedText === '🟢 تسجيل حضور (Check-In)') {
-        const text = [
-          '🟢 تسجيل حضور اليوم (Check-In):',
-          '📸 يرجى إرسال صورة سيلفي أو صورة من موقع العمل مباشرة لتوثيق حضورك.',
-        ].join('\n');
-        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-      if (trimmedText === '🔴 تسجيل انصراف (Check-Out)') {
-        const text = '🔴 تسجيل انصراف: تم تسجيل طلب الانصراف بنجاح وإشعار النظام.';
-        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-      if (trimmedText === '📦 طلبات آخر يوم مسجّل' || trimmedText === '📈 إجمالي طلبات الشهر') {
-        const stats = await getOperationsDailyStats(adminClient);
-        const text = [
-          `📊 إحصائيات العمليات والطلبات:`,
-          `📦 إجمالي الطلبات اليومية: ${stats.dailyOrders}`,
-          `👥 المندوبين النشطين: ${stats.activeRiders}`,
-          `⏳ الطلبات المعلقة: ${stats.pendingRequests}`,
-          '',
-          'للبحث عن طلبات مندوب محدد: اكتب اسمه أو اضغط 🔍 بحث عن مندوب.',
-        ].join('\n');
-        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-    }
-
-    if (message.text?.startsWith('/')) {
-      const commandParts = message.text.trim().split(/\s+/u);
-      const command = commandParts[0]?.split('@')[0]?.toLowerCase();
-      const commandArg = commandParts.slice(1).join(' ').trim();
-
-      if (command === '/import_km' || command === '/import_fuel') {
-        return handleAdminImportCommand({ adminClient, botToken, chatId, fetchImpl }, message.text);
-      }
-
-      if (command === '/find' || command === '/search' || command === '/rider') {
-        if (!commandArg) {
-          const helpText = [
-            '🔍 استخدام أمر البحث عن مندوب:',
-            'اكتب بعد الأمر الاسم، أو رقم الهوية/الإقامة، أو رقم الهاتف.',
-            '',
-            'أمثلة:',
-            '• `/find أحمد`',
-            '• `/find 2456789012`',
-            '• `/find 0501234567`',
-          ].join('\n');
-          await sendTelegramMessage(botToken, chatId, helpText, { replyMarkup: adminReplyMarkup, fetchImpl });
-          return { handled: true };
-        }
-        const searchResult = await searchRiderForAdmin(adminClient, commandArg);
-        if (searchResult.kind === 'not_found') {
-          await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على أي مندوب يطابق: ${searchResult.query}`, { replyMarkup: adminReplyMarkup, fetchImpl });
-        } else if (searchResult.kind === 'multiple') {
-          const text = formatMultipleRidersFound(searchResult.query, searchResult.employees);
-          await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-        } else if (searchResult.kind === 'single') {
-          const text = formatAdminRiderCard(searchResult);
-          await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-        }
-        return { handled: true };
-      }
-
-      if (command === '/pending') {
-        const pendingPage = await getPendingRequestsPage(adminClient);
-        await sendTelegramMessage(botToken, chatId, formatPendingRequestsList(pendingPage), { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-
-      if (command === '/stats') {
-        const stats = await getOperationsDailyStats(adminClient);
-        const text = [
-          `📊 ملخص عمليات وصلة اليوم (${stats.date}):`,
-          `📦 إجمالي الطلبات المسجلة: ${stats.dailyOrders}`,
-          `👥 المندوبين النشطين: ${stats.activeRiders}`,
-          `⏳ الطلبات المعلقة: ${stats.pendingRequests}`,
-        ].join('\n');
-        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-
-      if (command === '/riders') {
-        const ridersPage = await getRidersStatusPage(adminClient);
-        await sendTelegramMessage(botToken, chatId, formatRidersStatusList(ridersPage), { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-
-      if (command === '/start' || command === '/help' || command === '/menu') {
-        const title = isAdminPersonal
-          ? '👑 أهلاً بك في لوحة تحكم المدير التنفيذي (Wasla Super Admin)'
-          : '👑 لوحة تحكم وتوجيه جروب الإدارة (Wasla Admin Operations Hub)';
-        const text = [
-          title,
-          '',
-          '👇 القائمة الرئيسية التفاعلية جاهزة بالأسفل مباشرة:',
-          '• 🔍 بحث عن مندوب: للاستعلام عن أي مندوب بالاسم أو الجوال أو الإقامة',
-          '• 📊 ملخص اليوم: إحصائيات التشغيل والطلبات لليوم',
-          '• ⏳ الطلبات المعلقة: طلبات المناديب بانتظار الاعتماد',
-          '• 🛵 المندوبين النشطين: قائمة المناديب المربوطين بالتليجرام',
-          '',
-          '💡 ملاحظة: لا تحتاج لفتح القائمة الجانبية (Menu)، يمكنك الضغط على أي زر في الأسفل مباشرة.',
-        ].join('\n');
-        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-        return { handled: true };
-      }
-
-      return { handled: true };
-    }
-
-    // In private chat with Super Admin, any arbitrary non-command text triggers rider search!
-    if (isAdminPersonal && message.text) {
-      const searchResult = await searchRiderForAdmin(adminClient, message.text);
-      if (searchResult.kind === 'not_found') {
-        await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على أي مندوب يطابق: ${searchResult.query}\n\nأرسل الاسم أو رقم الإقامة للبحث.`, { replyMarkup: adminReplyMarkup, fetchImpl });
-      } else if (searchResult.kind === 'multiple') {
-        const text = formatMultipleRidersFound(searchResult.query, searchResult.employees);
-        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-      } else if (searchResult.kind === 'single') {
-        const text = formatAdminRiderCard(searchResult);
-        await sendTelegramMessage(botToken, chatId, text, { replyMarkup: adminReplyMarkup, fetchImpl });
-      }
-      return { handled: true };
-    }
-
-    return { handled: true };
+    return handleAdminConsole({
+      adminClient, botToken, chatId, fetchImpl, locale, isAdminGroup, isAdminPersonal, message,
+    });
   }
 
   const rateLimit = await checkRateLimit(adminClient, {

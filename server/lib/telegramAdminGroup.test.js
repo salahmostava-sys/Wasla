@@ -688,6 +688,10 @@ test('processTelegramUpdate recognizes super admin personal chat id and handles 
     },
   };
 
+  // The console now resolves the sender as a Wasla actor allowed to search riders.
+  const riderRows = adminClient.from;
+  adminClient.from = (table) => reviewerTable(table) ?? riderRows.call(adminClient, table);
+
   const update = {
     update_id: 201,
     message: {
@@ -746,6 +750,10 @@ test('processTelegramUpdate handles plain text rider search for super admin in p
       };
     },
   };
+
+  // The console now resolves the sender as a Wasla actor allowed to search riders.
+  const riderRows = adminClient.from;
+  adminClient.from = (table) => reviewerTable(table) ?? riderRows.call(adminClient, table);
 
   const update = {
     update_id: 202,
