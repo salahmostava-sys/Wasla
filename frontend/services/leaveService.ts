@@ -164,7 +164,9 @@ function extractLeaveAndTicketMaps(rows: unknown[] | null): LeaveHistoryMaps {
 export const leaveService = {
   getBalances: async (): Promise<LeaveBalance[]> => {
     const [balancesRes, employeesRes, requestsRes] = await Promise.all([
-      sb.from('leave_balances').select('*').order('employee_name'),
+      sb.from('leave_balances')
+        .select('employee_id, employee_name, opening_days, accrued_days, carryover_days, adjustment_days, used_days, encashed_days, settled_days, pending_days, available_days')
+        .order('employee_name'),
       sb.from('employees').select('id, join_date, status, sponsorship_status, probation_end_date, job_title'),
       sb.from('leave_requests')
         .select('employee_id, end_date, status, includes_flight_ticket, flight_ticket_status, flight_ticket_issued_at, reason')
@@ -209,7 +211,7 @@ export const leaveService = {
   getEmployeeLedger: async (employeeId: string): Promise<LeaveLedgerEntry[]> => {
     const { data, error } = await sb
       .from('leave_ledger')
-      .select('*')
+      .select('id, employee_id, entry_date, days, source, ref_id, note, created_by, created_at')
       .eq('employee_id', employeeId)
       .order('entry_date', { ascending: false })
       .order('created_at', { ascending: false });
@@ -220,7 +222,7 @@ export const leaveService = {
   getLeaveTypes: async (): Promise<LeaveTypeRow[]> => {
     const { data, error } = await sb
       .from('leave_types')
-      .select('*')
+      .select('id, code, name_ar, name_en, is_paid, affects_balance, requires_attachment, max_days_per_year, is_active, sort_order')
       .eq('is_active', true)
       .order('sort_order');
     if (error) handleSupabaseError(error, 'leaveService.getLeaveTypes');
@@ -230,7 +232,7 @@ export const leaveService = {
   getActivePolicy: async (): Promise<LeavePolicyRow | null> => {
     const { data, error } = await sb
       .from('leave_policies')
-      .select('*')
+      .select('id, name, days_before_threshold, days_after_threshold, seniority_threshold_years, max_carryover_days, carryover_expiry_months, count_weekly_rest, extend_on_holiday, flight_ticket_cycle_years, is_active')
       .eq('is_active', true)
       .maybeSingle();
     if (error) handleSupabaseError(error, 'leaveService.getActivePolicy');
@@ -240,7 +242,7 @@ export const leaveService = {
   getHolidays: async (): Promise<PublicHolidayRow[]> => {
     const { data, error } = await sb
       .from('public_holidays')
-      .select('*')
+      .select('id, name_ar, start_date, end_date, is_active')
       .eq('is_active', true)
       .order('start_date');
     if (error) handleSupabaseError(error, 'leaveService.getHolidays');

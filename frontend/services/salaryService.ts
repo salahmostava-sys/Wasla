@@ -581,7 +581,7 @@ export const salaryService = {
   getByEmployee: async (employeeId: string) => {
     const { data, error } = await supabase
       .from('salary_records')
-      .select('*')
+      .select('id, employee_id, month_year, base_salary, allowances, attendance_deduction, advance_deduction, external_deduction, manual_deduction, manual_deduction_note, net_salary, payment_method, calc_source, calc_status, is_approved, approved_at, approved_by, paid_at, paid_by, sheet_snapshot, version, created_at, created_by, updated_at, updated_by')
       .eq('employee_id', employeeId)
       .order('month_year', { ascending: false });
     if (error) handleSupabaseError(error, 'salaryService.getByEmployee');

@@ -50,6 +50,28 @@ describe('violationService', () => {
     });
   });
 
+  describe('getRentalViolationCharges', () => {
+    const charge = (n: number) => ({ id: `c${n}`, violation_number: `v${n}` });
+
+    it('pages past the 1000-row API cap and returns every charge', async () => {
+      const page1 = Array.from({ length: 1000 }, (_, i) => charge(i));
+      const page2 = Array.from({ length: 500 }, (_, i) => charge(1000 + i));
+      fromMock
+        .mockImplementationOnce(() => createQueryBuilder({ data: page1, error: null }))
+        .mockImplementationOnce(() => createQueryBuilder({ data: page2, error: null }));
+
+      const rows = await violationService.getRentalViolationCharges();
+
+      expect(rows).toHaveLength(1500);
+      expect(fromMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('surfaces a Supabase error', async () => {
+      tableResults.rental_violation_charges = { data: null, error: new Error('rls') };
+      await expect(violationService.getRentalViolationCharges()).rejects.toThrow('rls');
+    });
+  });
+
   describe('getViolations', () => {
     it('returns rows on success', async () => {
       tableResults.external_deductions = {

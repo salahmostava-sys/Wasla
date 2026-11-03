@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
 import { sanitizeLikeQuery } from '@shared/lib/security';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import type { TablesInsert } from '@services/supabase/types';
 
 const VIOLATION_REVIEW_TABLE = 'violation_review_queue';
@@ -109,13 +110,19 @@ export const violationService = {
   },
 
   getRentalViolationCharges: async () => {
-    const { data, error } = await supabase
-      .from(RENTAL_CHARGE_TABLE)
-      .select('id, violation_number, incident_date, violation_time, violation_city, amount, violation_description, violation_plate_number, violation_vehicle_brand, note, lessor_name, status, settled_at')
-      .order('incident_date', { ascending: false })
-      .limit(1000);
-    if (error) throw toServiceError(error, 'violationService.getRentalViolationCharges');
-    return data ?? [];
+    // PostgREST caps a single response at 1000 rows, so a bare `.limit(1000)`
+    // silently dropped every charge past the first page.
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from(RENTAL_CHARGE_TABLE)
+        .select('id, violation_number, incident_date, violation_time, violation_city, amount, violation_description, violation_plate_number, violation_vehicle_brand, note, lessor_name, status, settled_at')
+        .order('incident_date', { ascending: false })
+        // incident_date ties are common (one report, many tickets); `id` keeps paging deterministic.
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      throw toServiceError(error, 'violationService.getRentalViolationCharges');
+    }
   },
 
   /**
