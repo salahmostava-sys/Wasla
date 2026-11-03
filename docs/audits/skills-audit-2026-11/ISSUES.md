@@ -247,7 +247,7 @@
 
 | # | الخطورة | المشكلة | المكان |
 |---:|---|---|---|
-| 110 | P3 (قرار منك) | `maintenanceStoredLabels.ts` مفيش حد بيستورده، لكن علامات `tlKey` اللي فيه هي اللي مخلّية 7 مدخلات في `literalCatalog` "مستخدمة" واختبار `literals.test.ts` بيعتمد عليها. مسحه ممكن يضيّع ترجمات إنجليزي لقيم الصيانة المخزّنة بالعربي. القرار: نحافظ على الترجمات بطريقة تانية ونمسح الملف، ولا نسيبه | `frontend/modules/maintenance/lib/maintenanceStoredLabels.ts` |
+| 110 | P3 ✅ اتقفلت بقرارك (2026-11-03): الملف يفضل وفوقه تعليق يشرح ليه موجود | `maintenanceStoredLabels.ts` مفيش حد بيستورده، لكن علامات `tlKey` اللي فيه هي اللي مخلّية 7 مدخلات في `literalCatalog` "مستخدمة" واختبار `literals.test.ts` بيعتمد عليها. مسحه ممكن يضيّع ترجمات إنجليزي لقيم الصيانة المخزّنة بالعربي. القرار: نحافظ على الترجمات بطريقة تانية ونمسح الملف، ولا نسيبه | `frontend/modules/maintenance/lib/maintenanceStoredLabels.ts` |
 | 111 | P3 | بعد مسح الـ override بتاع `postcss-selector-parser` (كان باتش أمني، ومفيش حاجة بتعتمد عليه دلوقتي)، لو أي حزمة جديدة سحبت نسخة قديمة مفيش حاجة بتثبّتها على 7.1.6. يتضاف فحص `npm audit` في مهمة الاعتماديات الجاية | `package.json` |
 | 112 | P3 | تأكيد لـ #105: الأنماط الأساسية بتاعة `no-restricted-imports` (أيقونات lucide بس، ومنع axios/swr/redux، وقاعدة `../../*`) مش شغالة على ملفات `shared/**` و`services/**`. الحل: إضافة `...baseRestrictedImportPatterns` لقاعدتين `@typescript-eslint/no-restricted-imports` في `eslint.config.js` (حوالي :291 و:315) | `frontend/eslint.config.js` |
 | 113 | P3 | `date-picker-range.tsx` فيه نسخة `getDaysInMonth` مطابقة لنسخة `orders/lib/dateMonth.ts`. اتساب لأن `shared/` ممنوع يستورد من `modules/`. هتتحل مع `businessMonth` في T3.1 | `frontend/shared/components/ui/date-picker-range.tsx:57` |
@@ -283,7 +283,7 @@
 | 119 | P3 | كارت الـ pacing بيكتب "الشهر انتهى" جنب "0 من N يوم" في الشهر المستقبلي. الصياغة قديمة بس بقت متناقضة أكتر، ويستاهل حالة "لسه ماابتدأش" | `frontend/modules/dashboard/components/DashboardTargetPacingCard.tsx:~102` |
 | 120 | P3 | محلّلين متسامحين شبه بعض لصيغة `YYYY-M`: `normalizeMonthKey` في الـ engine وinline في `fuelAggregation.daysInMonthOf`. يتدمجوا في `tryParseMonthKey` في `businessMonth` | `performanceEngine.ts`، `fuelAggregation.ts` |
 | 121 | P3 | `shiftMonth` مابتتأكدش إن `delta` عدد صحيح. مفيش حد بيبعت غير ±1 حالياً، فمفيش خطر فعلي | `frontend/shared/lib/businessMonth.ts` |
-| 122 | P3 | `orderService.safeUnknownText` سابتها لأنها بترجّع رسالة "خطأ غير معروف" بدل نص فاضي (سلوك مختلف عن `toCellText`). لو عايزهم واحد، لازم قرار عن الرسالة | `frontend/services/orderService.ts:80` |
+| 122 | P3 ✅ اتقفلت بقرارك (2026-11-03): نسيبها زي ما هي، السلوك مقصود | `orderService.safeUnknownText` سابتها لأنها بترجّع رسالة "خطأ غير معروف" بدل نص فاضي (سلوك مختلف عن `toCellText`). لو عايزهم واحد، لازم قرار عن الرسالة | `frontend/services/orderService.ts:80` |
 | 123 | عملية | T3.3 اتكوميتت في كوميتين (المهمة + جولة التصحيح)، وقيد 9 في الخطة بيقول كوميت واحد لكل مهمة. يتعمل squash وقت الدمج لو القيد صارم | `d8f1bfc7` + `98233d8a` |
 
 ### حالة المرحلة 5 (تليجرام على السيرفر)
