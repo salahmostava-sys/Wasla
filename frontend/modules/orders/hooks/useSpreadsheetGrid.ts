@@ -154,10 +154,13 @@ export function useSpreadsheetGrid() {
     () => allEmployeesWithAssignmentsOrOrders.filter((emp) => emp.name.includes(search)),
     [allEmployeesWithAssignmentsOrOrders, search],
   );
-  const visibleApps = platformFilter === 'all' ? sq.apps : sq.apps.filter((a) => a.id === platformFilter);
+  const visibleApps = useMemo(
+    () => (platformFilter === 'all' ? sq.apps : sq.apps.filter((a) => a.id === platformFilter)),
+    [sq.apps, platformFilter],
+  );
   const now = new Date();
   const days = getDaysInMonth(year, month);
-  const dayArr = Array.from({ length: days }, (_, i) => i + 1);
+  const dayArr = useMemo(() => Array.from({ length: days }, (_, i) => i + 1), [days]);
   const today = now.getFullYear() === year && now.getMonth() + 1 === month ? now.getDate() : -1;
 
   const getVal = useCallback(
@@ -226,14 +229,14 @@ export function useSpreadsheetGrid() {
   const prevMonth = () => navigateMonth(-1);
   const nextMonth = () => navigateMonth(1);
 
-  const toggleExpand = (empId: string) => {
+  const toggleExpand = useCallback((empId: string) => {
     setExpandedEmp((prev) => {
       const next = new Set(prev);
       if (next.has(empId)) next.delete(empId);
       else next.add(empId);
       return next;
     });
-  };
+  }, []);
 
   const handleCellClick = useCallback(
     (e: React.MouseEvent, empId: string, day: number) => {

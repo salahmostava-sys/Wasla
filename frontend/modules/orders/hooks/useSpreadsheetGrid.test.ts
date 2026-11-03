@@ -1,0 +1,68 @@
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { useSpreadsheetGrid } from './useSpreadsheetGrid';
+
+const APPS = [
+  { id: 'app-1', name: 'Talabat' },
+  { id: 'app-2', name: 'Jahez' },
+];
+
+// One stable object per mocked source: the point of the test is that the hook,
+// not its inputs, is what keeps the references steady across renders.
+const queries = vi.hoisted(() => ({
+  loading: false,
+  employees: [] as unknown[],
+  apps: [] as unknown[],
+  appEmployeeIds: {},
+  spreadsheetMonthData: {},
+  spreadsheetMonthLock: false,
+  spreadsheetBaseError: null,
+  spreadsheetMonthError: null,
+  spreadsheetLockError: null,
+  qk: { spreadsheetMonthLock: () => ['lock'] },
+}));
+queries.apps = APPS;
+
+vi.mock('@tanstack/react-query', () => ({
+  useQuery: () => ({ data: undefined }),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
+vi.mock('@shared/hooks/useMonthlyActiveEmployeeIds', () => ({
+  useMonthlyActiveEmployeeIds: () => ({ data: undefined }),
+}));
+vi.mock('@shared/hooks/usePermissions', () => ({
+  usePermissions: () => ({ permissions: { can_edit: true } }),
+}));
+vi.mock('@shared/hooks/useAuthQueryGate', () => ({
+  useAuthQueryGate: () => ({ enabled: true, userId: 'u1' }),
+  authQueryUserId: (id: string) => id,
+}));
+vi.mock('@shared/hooks/useUrlParamState', () => ({
+  useUrlParamState: (_key: string, initial = '') => [initial, vi.fn()],
+}));
+vi.mock('@app/providers/TemporalContext', () => ({
+  useTemporalContext: () => ({ selectedMonth: '2026-03', setSelectedMonth: vi.fn() }),
+}));
+vi.mock('@modules/orders/hooks/useSpreadsheetQueries', () => ({
+  useSpreadsheetQueries: () => queries,
+}));
+vi.mock('@shared/components/ui/sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('@services/orderService', () => ({ orderService: {} }));
+vi.mock('@services/performanceService', () => ({ performanceService: {} }));
+vi.mock('@services/bulkDeleteService', () => ({ bulkDeleteService: {} }));
+vi.mock('@modules/salaries/lib/payrollFreshness', () => ({ payrollMonthChanged: vi.fn() }));
+
+describe('useSpreadsheetGrid reference stability', () => {
+  it('keeps visibleApps, dayArr and toggleExpand identical across re-renders with the same inputs', () => {
+    const { result, rerender } = renderHook(() => useSpreadsheetGrid());
+    const first = result.current;
+
+    rerender();
+
+    expect(result.current.visibleApps).toBe(first.visibleApps);
+    expect(result.current.dayArr).toBe(first.dayArr);
+    expect(result.current.toggleExpand).toBe(first.toggleExpand);
+    expect(first.dayArr).toHaveLength(31);
+    expect(first.visibleApps).toEqual(APPS);
+  });
+});
