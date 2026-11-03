@@ -3,14 +3,8 @@
 import { telegramT } from '../core/i18n.js';
 import { callTelegramBotEnvelope, fetchTelegramFile, sendTelegramMessage } from '../core/client.js';
 import { resolveTelegramLocale } from '../core/locale.js';
-
-/** document_update_* request_type → the one employees column it may promote to. */
-const DOCUMENT_REQUEST_COLUMNS = {
-  document_update_id: 'id_photo_url',
-  document_update_iqama: 'iqama_photo_url',
-  document_update_license: 'license_photo_url',
-  document_update_personal: 'personal_photo_url',
-};
+import { hasEffectiveWaslaPermission, resolveTelegramActor } from '../actors.js';
+import { DOCUMENT_REQUEST_COLUMNS, REQUEST_TYPES_BY_MODULE, RIDER_REQUEST_TYPES } from './catalog.js';
 
 const DOCUMENT_MIME_EXTENSIONS = {
   'image/jpeg': 'jpg',
@@ -160,4 +154,125 @@ export async function resolveRiderRequest(adminClient, {
     employeeName: request?.employees?.name ?? 'المندوب',
     riderChatId,
   };
+}
+
+/** The request types `userId` may resolve: the union of the modules they can edit (effective permission). */
+async function readReviewableTypes(adminClient, userId) {
+  const allowed = new Set();
+  for (const [module, types] of Object.entries(REQUEST_TYPES_BY_MODULE)) {
+    // settings owns every type, so a settings editor needs no further lookups.
+    if (allowed.size === RIDER_REQUEST_TYPES.length) break;
+    if (await hasEffectiveWaslaPermission(adminClient, userId, { key: module, field: 'can_edit' })) {
+      for (const type of types) allowed.add(type);
+    }
+  }
+  return [...allowed];
+}
+
+/** The Wasla user id behind the reviewer, or null when they are not an active, linked user. */
+async function resolveReviewerUserId(adminClient, reviewer, requireOperationsLink) {
+  if (reviewer?.kind === 'dashboard') return reviewer.userId || null;
+  if (reviewer?.kind !== 'telegram') return null;
+  const telegramUserId = reviewer.telegramUserId;
+  if (telegramUserId === null || telegramUserId === undefined || String(telegramUserId).trim() === '') return null;
+  // Being in the admin group is a Telegram fact, not a Wasla authorization: the
+  // presser must map (verified, active) to an active Wasla user. The shared admin
+  // group additionally requires the link to carry the operations role.
+  const actor = await resolveTelegramActor(adminClient, telegramUserId, requireOperationsLink ? { role: 'operations' } : {});
+  return actor?.userId && actor.isActive === true ? actor.userId : null;
+}
+
+/**
+ * Best-effort removal of the approve/reject buttons from the admin-group notice.
+ * A failure here never fails or undoes the decision, which is already applied.
+ */
+async function clearNoticeButtons(transport, notice) {
+  const base = { chat_id: notice.chatId, message_id: notice.messageId, reply_markup: { inline_keyboard: [] } };
+  try {
+    // Plain text, no parse_mode: the text Telegram hands back has its markup already
+    // stripped and quotes rider input, and @usernames broke legacy Markdown.
+    if (notice.caption && transport?.editMessageCaption) {
+      await transport.editMessageCaption({ ...base, caption: notice.caption + (notice.decisionNote ?? '') });
+    } else if (notice.text && transport?.editMessageText) {
+      await transport.editMessageText({ ...base, text: notice.text + (notice.decisionNote ?? '') });
+    } else if (transport?.editMessageReplyMarkup) {
+      await transport.editMessageReplyMarkup(base);
+    }
+  } catch {
+    // Decision already applied.
+  }
+}
+
+/**
+ * The one rider-request review, used by the Telegram callback buttons AND the
+ * dashboard action. Returns `{ status, reason?, currentStatus?, result? }` where
+ * status is 'approved' | 'rejected' | 'forbidden' | 'not_found' | 'already_resolved'
+ * (`result` is the raw resolveRiderRequest outcome for adapters that must echo it).
+ *
+ * ONE authorization rule for both reviewer kinds. `reviewer` is
+ * `{ kind: 'telegram', telegramUserId }` (mapped through the verified actor link) or
+ * `{ kind: 'dashboard', userId }`. The user must hold the EFFECTIVE can_edit
+ * permission (inactive profile denies; Super Admin allows; an explicit
+ * user_permissions row is authoritative, deny included; else the role template)
+ * on a module that owns the request's TYPE (REQUEST_TYPES_BY_MODULE), and the type
+ * must be in RIDER_REQUEST_TYPES. Forbidden reasons: 'no_permission' (no module)
+ * and 'forbidden_request_type' (not owned by the reviewer's modules).
+ *
+ * `notice` ({ chatId, messageId, caption?, text?, decisionNote? }) is the admin-group
+ * message carrying the buttons. When present, the buttons are removed after a
+ * decision through `transport` (editMessageReplyMarkup, or editMessageCaption /
+ * editMessageText when the notice carries its original body), best-effort. Only the
+ * Telegram callback path knows it (from the callback query). The dashboard passes
+ * none because no stored reference to the group notice exists, so after a dashboard
+ * decision the group message keeps live buttons (issue #68, open).
+ */
+export async function reviewRiderRequest(adminClient, {
+  reviewer,
+  requestId,
+  decision,
+  transport,
+  notice = null,
+  requireOperationsLink = true,
+  resolvedByLabel = null,
+  botToken = null,
+  fetchImpl,
+  resolve = resolveRiderRequest,
+}) {
+  const userId = await resolveReviewerUserId(adminClient, reviewer, requireOperationsLink);
+  const allowedTypes = userId ? await readReviewableTypes(adminClient, userId) : [];
+  if (allowedTypes.length === 0) return { status: 'forbidden', reason: 'no_permission' };
+
+  const { data: stored, error: readError } = await adminClient
+    .from('telegram_rider_requests')
+    .select('id, request_type')
+    .eq('id', requestId)
+    .maybeSingle();
+  if (readError) throw new Error(readError.message);
+  if (!stored) return { status: 'not_found' };
+  if (!RIDER_REQUEST_TYPES.includes(stored.request_type) || !allowedTypes.includes(stored.request_type)) {
+    return { status: 'forbidden', reason: 'forbidden_request_type' };
+  }
+
+  const result = await resolve(adminClient, {
+    requestId,
+    decision,
+    allowedTypes,
+    resolvedBy: userId,
+    resolvedByAdminName: resolvedByLabel ?? undefined,
+    botToken,
+    fetchImpl,
+  });
+
+  if (!result.success) {
+    if (result.reason === 'already_resolved') {
+      return { status: 'already_resolved', currentStatus: result.status, result };
+    }
+    if (result.reason === 'forbidden_request_type') {
+      return { status: 'forbidden', reason: 'forbidden_request_type', result };
+    }
+    return { status: 'not_found', result };
+  }
+
+  if (notice) await clearNoticeButtons(transport, notice);
+  return { status: decision === 'approve' ? 'approved' : 'rejected', result };
 }

@@ -39,6 +39,7 @@ import {
   stripTelegramMarkdown,
 } from '../telegram/outbound/notificationLog.js';
 import { TelegramRequestError } from '../telegram/outbound/requestError.js';
+import { REQUEST_TYPES_BY_MODULE } from '../telegram/requests/catalog.js';
 import { executeControlCenterAction } from '../telegram/controlCenter.js';
 import { executeTelegramCampaignAction } from './telegramCampaigns.js';
 import { executeTelegramSalarySlipAction } from './telegramSalarySlips.js';
@@ -137,28 +138,6 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   salary_slip_delivery_log: ['salaries', 'can_view'],
 };
 
-/**
- * Which rider request types each permission module may see and act on.
- *
- * Rider requests are not one homogeneous queue. `iban_update` changes where a
- * rider's salary is paid and belongs to whoever administers settings; the
- * attendance module has no business reading it, let alone approving it. Granting
- * a module blanket access to `resolve_rider_request` would have handed anyone
- * with attendance edit rights the ability to redirect payroll, because the
- * generic resolver takes an arbitrary request id and the type was never checked.
- *
- * So authorization is by request TYPE, derived server-side from the stored row —
- * never from anything the caller sends, and never from frontend filtering.
- */
-const REQUEST_TYPES_BY_MODULE = {
-  settings: [
-    'attendance_correction', 'vehicle_fault', 'iban_update', 'check_in', 'check_out',
-    'name_change', 'phone_change', 'language_change',
-    'document_update_id', 'document_update_iqama', 'document_update_license', 'document_update_personal',
-  ],
-  attendance: ['check_in', 'check_out', 'attendance_correction'],
-};
-
 /** Request types the caller may view/resolve, as the union of their modules. */
 async function readAuthorizedRequestTypes(callerClient, userId, permissionField) {
   const modules = Object.keys(REQUEST_TYPES_BY_MODULE);
@@ -184,7 +163,15 @@ const REQUEST_SCOPED_ACTIONS = {
   resolve_rider_request: 'can_edit',
 };
 
+/**
+ * resolve_rider_request is authorized by reviewRiderRequest itself (effective
+ * permission per request type, the same rule as the Telegram buttons), so the
+ * explicit-rows gate below does not apply to it.
+ */
+const SELF_AUTHORIZING_ACTIONS = new Set(['resolve_rider_request']);
+
 async function assertTelegramPermission(callerClient, userId, action) {
+  if (SELF_AUTHORIZING_ACTIONS.has(action)) return {};
   const requestScopedField = REQUEST_SCOPED_ACTIONS[action];
   if (requestScopedField) {
     // Passing this gate only proves the caller may reach the action at all. WHICH
@@ -1173,15 +1160,21 @@ async function executeTelegramAction(adminClient, settings, request, context = {
     return getRiderRequests(adminClient, request.status, context.allowedRequestTypes);
   }
   if (request.action === 'resolve_rider_request') {
-    const { resolveRiderRequest } = await import('../telegramRiderSelfService.js');
-    return resolveRiderRequest(adminClient, {
+    const { reviewRiderRequest } = await import('../telegramRiderSelfService.js');
+    const review = await reviewRiderRequest(adminClient, {
+      reviewer: { kind: 'dashboard', userId: context.actorUserId },
       requestId: request.request_id,
       decision: request.decision,
-      allowedTypes: context.allowedRequestTypes,
-      resolvedBy: context.actorUserId,
-      resolvedByAdminName: 'لوحة التحكم',
+      resolvedByLabel: 'لوحة التحكم',
       botToken: settings?.bot_token,
+      // No `notice`: the dashboard has no stored reference to the admin-group
+      // message, so its buttons are not removed here (issue #68 stays open).
     });
+    if (review.reason === 'no_permission') {
+      throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
+    }
+    // The dashboard client reads resolveRiderRequest's own shape.
+    return review.result ?? { success: false, reason: review.status === 'forbidden' ? 'forbidden_request_type' : 'not_found' };
   }
   if (request.action === 'get_request_photo') {
     return getRiderRequestPhoto(adminClient, settings, request.request_id, context.allowedRequestTypes);

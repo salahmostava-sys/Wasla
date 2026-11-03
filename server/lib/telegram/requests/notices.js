@@ -1,13 +1,14 @@
 /** Admin-group notices raised when a rider submits a request. */
 
 import { formatDate } from '../rider/common.js';
+import { encodeReviewCallback } from './catalog.js';
 
 export async function notifyIbanAdmin(context, employee, action, requestId) {
   const replyMarkup = requestId ? {
     inline_keyboard: [
       [
-        { text: '✅ موافقة', callback_data: `req:approve:${requestId}` },
-        { text: '❌ رفض', callback_data: `req:reject:${requestId}` },
+        { text: '✅ موافقة', callback_data: encodeReviewCallback('approve', requestId) },
+        { text: '❌ رفض', callback_data: encodeReviewCallback('reject', requestId) },
       ],
     ],
   } : undefined;
@@ -26,8 +27,8 @@ export async function notifyIbanAdmin(context, employee, action, requestId) {
 export async function notifyProfileFieldAdmin(context, employee, requestId, titleAr, detailAr) {
   const replyMarkup = requestId ? {
     inline_keyboard: [[
-      { text: '✅ موافقة', callback_data: `req:approve:${requestId}` },
-      { text: '❌ رفض', callback_data: `req:reject:${requestId}` },
+      { text: '✅ موافقة', callback_data: encodeReviewCallback('approve', requestId) },
+      { text: '❌ رفض', callback_data: encodeReviewCallback('reject', requestId) },
     ]],
   } : undefined;
 
@@ -46,8 +47,8 @@ export async function notifyDocumentUpdateAdmin(context, employee, requestId, me
   if (!context.settings.admin_group_id) return;
   const replyMarkup = requestId ? {
     inline_keyboard: [[
-      { text: '✅ موافقة', callback_data: `req:approve:${requestId}` },
-      { text: '❌ رفض', callback_data: `req:reject:${requestId}` },
+      { text: '✅ موافقة', callback_data: encodeReviewCallback('approve', requestId) },
+      { text: '❌ رفض', callback_data: encodeReviewCallback('reject', requestId) },
     ]],
   } : undefined;
   const caption = [meta.adminTitleAr, `المندوب: ${employee.name}`, `رقم الطلب: ${requestId ?? 'مسجل'}`].join('\n');
@@ -78,8 +79,8 @@ export async function notifyFaultAdmin(context, notification) {
   const replyMarkup = requestId ? {
     inline_keyboard: [
       [
-        { text: '✅ تم المعالجة', callback_data: `req:approve:${requestId}` },
-        { text: '❌ رفض/تجاهل', callback_data: `req:reject:${requestId}` },
+        { text: '✅ تم المعالجة', callback_data: encodeReviewCallback('approve', requestId) },
+        { text: '❌ رفض/تجاهل', callback_data: encodeReviewCallback('reject', requestId) },
       ],
     ],
   } : undefined;
@@ -102,8 +103,8 @@ export async function notifyAttendanceCorrectionAdmin(context, employee, action,
   const replyMarkup = requestId ? {
     inline_keyboard: [
       [
-        { text: '✅ موافقة (تعديل الحضور)', callback_data: `req:approve:${requestId}` },
-        { text: '❌ رفض الطلب', callback_data: `req:reject:${requestId}` },
+        { text: '✅ موافقة (تعديل الحضور)', callback_data: encodeReviewCallback('approve', requestId) },
+        { text: '❌ رفض الطلب', callback_data: encodeReviewCallback('reject', requestId) },
       ],
     ],
   } : undefined;
@@ -130,8 +131,8 @@ export async function notifyCheckInAdmin(context, { employee, action, requestId 
   const replyMarkup = requestId ? {
     inline_keyboard: [
       [
-        { text: '✅ اعتماد الحضور', callback_data: `req:approve:${requestId}` },
-        { text: '❌ رفض', callback_data: `req:reject:${requestId}` },
+        { text: '✅ اعتماد الحضور', callback_data: encodeReviewCallback('approve', requestId) },
+        { text: '❌ رفض', callback_data: encodeReviewCallback('reject', requestId) },
       ],
     ],
   } : undefined;
@@ -171,8 +172,8 @@ export async function notifyCheckOutAdmin(context, { employee, action, requestId
   const replyMarkup = requestId ? {
     inline_keyboard: [
       [
-        { text: '✅ اعتماد الانصراف', callback_data: `req:approve:${requestId}` },
-        { text: '❌ رفض', callback_data: `req:reject:${requestId}` },
+        { text: '✅ اعتماد الانصراف', callback_data: encodeReviewCallback('approve', requestId) },
+        { text: '❌ رفض', callback_data: encodeReviewCallback('reject', requestId) },
       ],
     ],
   } : undefined;

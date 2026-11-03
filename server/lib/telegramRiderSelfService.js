@@ -51,6 +51,7 @@ export {
 } from './telegram/rider/alerts.js';
 export {
   resolveRiderRequest,
+  reviewRiderRequest,
 } from './telegram/requests/review.js';
 export {
   ADMIN_PENDING_LIST_LIMIT,

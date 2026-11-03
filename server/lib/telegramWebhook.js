@@ -13,7 +13,7 @@ import {
   formatRidersStatusList,
   parseRiderSelfServiceAction,
   replyForRiderSelfServiceAction,
-  resolveRiderRequest,
+  reviewRiderRequest,
   searchRiderForAdmin,
   sendProactiveRiderAlerts,
 } from './telegramRiderSelfService.js';
@@ -37,12 +37,7 @@ import { handleOperationsUpdate } from './telegram/operations.js';
 import { handleExecutiveUpdate } from './telegram/executive.js';
 import { sendOperationsAlerts } from './telegram/alerts.js';
 import { callTelegramBot, sendTelegramMessage, TelegramWebhookError } from './telegram/core/client.js';
-import {
-  hasEffectiveWaslaPermission,
-  permissionForTelegramCapability,
-  resolveTelegramActor,
-} from './telegram/actors.js';
-import { OPERATIONS_IBAN_REVIEW_CAPABILITY } from './telegram/core/authorization.js';
+import { decodeReviewCallback } from './telegram/requests/catalog.js';
 export { callTelegramBot, callTelegramBotEnvelope, TelegramWebhookError, sendTelegramMessage } from './telegram/core/client.js';
 
 const require = createRequire(import.meta.url);
@@ -61,52 +56,6 @@ const {
 const logTelegramError = redactingLogger(logError);
 
 const WEBHOOK_PATH = '/api/telegram-webhook';
-/**
- * Request types resolvable from the Telegram admin surfaces.
- *
- * Kept in step with the approve/reject buttons the bot attaches when notifying
- * admins. Passed to the resolver so the database enforces it against the stored
- * request_type — a callback_data string is attacker-shaped input, so the id in it
- * decides nothing on its own.
- */
-const ADMIN_RESOLVABLE_REQUEST_TYPES = [
-  'attendance_correction',
-  'vehicle_fault',
-  'iban_update',
-  'check_in',
-  'check_out',
-  'name_change',
-  'phone_change',
-  'language_change',
-  'document_update_id',
-  'document_update_iqama',
-  'document_update_license',
-  'document_update_personal',
-];
-
-/**
- * The Wasla user behind an approve/reject button press, or null.
- *
- * Being in the admin group is a Telegram fact, not a Wasla authorization, so the
- * presser's Telegram user id must map (verified, active) to an ACTIVE Wasla user
- * holding the request-review capability — the same capability the operations bot
- * requires for IBAN review. That capability is settings.can_edit, which covers
- * every type in ADMIN_RESOLVABLE_REQUEST_TYPES. It is evaluated as the EFFECTIVE
- * permission (Super Admin, explicit row, else role template), not the explicit
- * row alone. The shared admin group additionally requires the link to carry the
- * operations role; the admin personal chat accepts any verified link.
- */
-async function resolveRequestReviewer(adminClient, telegramUserId, { requireOperationsLink = true } = {}) {
-  if (telegramUserId === null || telegramUserId === undefined || String(telegramUserId).trim() === '') return null;
-  const actor = await resolveTelegramActor(adminClient, telegramUserId, requireOperationsLink ? { role: 'operations' } : {});
-  if (!actor?.userId || actor.isActive !== true) return null;
-  const permitted = await hasEffectiveWaslaPermission(
-    adminClient,
-    actor.userId,
-    permissionForTelegramCapability(OPERATIONS_IBAN_REVIEW_CAPABILITY),
-  );
-  return permitted ? actor : null;
-}
 
 const SUPER_ADMIN_KEYBOARD = {
   keyboard: [
@@ -434,99 +383,90 @@ export async function processTelegramUpdate(options) {
   }
 
   // Process Admin Interactive Callbacks (req:approve: / req:reject:)
-  if (isAdmin && callbackQuery?.data?.startsWith('req:')) {
-    const data = callbackQuery.data;
-    if (data.startsWith('req:approve:') || data.startsWith('req:reject:')) {
-      const decision = data.startsWith('req:approve:') ? 'approve' : 'reject';
-      const requestId = data.replace(/^req:(?:approve|reject):/iu, '');
-      const adminName = callbackQuery.from?.first_name || callbackQuery.from?.username || 'المشرف';
+  const reviewCallback = isAdmin ? decodeReviewCallback(callbackQuery?.data) : null;
+  if (reviewCallback) {
+    const { decision, requestId } = reviewCallback;
+    const adminName = callbackQuery.from?.first_name || callbackQuery.from?.username || 'المشرف';
 
-      try {
-        // Reaching this branch required the chat id to match the configured
-        // admin group / super-admin chat, but the chat alone is not the
-        // authorization boundary: whoever pressed the button must also resolve
-        // to an active Wasla reviewer (see resolveRequestReviewer). The type set
-        // is still passed explicitly so the RPC enforces it against the row's
-        // real type rather than trusting the callback payload's id.
-        const telegramUserId = callbackQuery.from?.id;
-        const reviewer = await resolveRequestReviewer(adminClient, telegramUserId, {
-          requireOperationsLink: isAdminGroup,
-        });
-        if (!reviewer) {
-          await callTelegramBot(botToken, 'answerCallbackQuery', {
-            callback_query_id: callbackQuery.id,
-            text: '⛔ غير مصرح لك باعتماد أو رفض الطلبات. اربط حساب تيليجرام بحساب وصلة يملك صلاحية المراجعة.',
-            show_alert: true,
-          }, fetchImpl);
-          return { handled: true, denied: true };
-        }
+    try {
+      // Reaching this branch required the chat id to match the configured
+      // admin group / super-admin chat, but the chat alone is not the
+      // authorization boundary: reviewRiderRequest maps whoever pressed the
+      // button to an active Wasla user and applies the same effective-permission,
+      // per-request-type rule as the dashboard. The RPC enforces the type set
+      // against the row's real type rather than trusting the callback payload's id.
+      const telegramUserId = callbackQuery.from?.id;
+      const callBot = (method, payload) => callTelegramBot(botToken, method, payload, fetchImpl);
 
-        const res = await resolveRiderRequest(adminClient, {
-          requestId,
-          decision,
-          allowedTypes: ADMIN_RESOLVABLE_REQUEST_TYPES,
-          resolvedBy: reviewer.userId,
-          // The RPC stores this label in resolution_note, so the Telegram
-          // account that pressed the button stays traceable without a schema change.
-          resolvedByAdminName: `${adminName} (Telegram ${telegramUserId})`,
-          botToken,
-          fetchImpl,
-        });
+      // Plain text, no parse_mode: the caption/text Telegram hands back has its
+      // markup already stripped and quotes rider input, and usernames such as
+      // @ahmed_ali broke legacy Markdown — Telegram rejected the edit and the
+      // approve/reject buttons stayed on the message.
+      const decisionNote = decision === 'approve'
+        ? `\n\n✅ تمت الموافقة بواسطة @${callbackQuery.from?.username || adminName}`
+        : `\n\n❌ تم الرفض بواسطة @${callbackQuery.from?.username || adminName}`;
 
-        if (!res.success) {
-          await callTelegramBot(botToken, 'answerCallbackQuery', {
-            callback_query_id: callbackQuery.id,
-            text: res.reason === 'already_resolved'
-              ? `تم اتخاذ القرار في هذا الطلب مسبقاً (${res.status === 'resolved' ? 'مقبول' : 'مرفوض'}).`
-              : 'الطلب غير موجود.',
-            show_alert: true,
-          }, fetchImpl);
-          return { handled: true };
-        }
+      const review = await reviewRiderRequest(adminClient, {
+        reviewer: { kind: 'telegram', telegramUserId },
+        requestId,
+        decision,
+        requireOperationsLink: isAdminGroup,
+        // The RPC stores this label in resolution_note, so the Telegram
+        // account that pressed the button stays traceable without a schema change.
+        resolvedByLabel: `${adminName} (Telegram ${telegramUserId})`,
+        botToken,
+        fetchImpl,
+        notice: {
+          chatId,
+          messageId: message.message_id,
+          caption: message.caption,
+          text: message.text,
+          decisionNote,
+        },
+        transport: {
+          editMessageCaption: (payload) => callBot('editMessageCaption', payload),
+          editMessageText: (payload) => callBot('editMessageText', payload),
+          editMessageReplyMarkup: (payload) => callBot('editMessageReplyMarkup', payload),
+        },
+      });
 
+      if (review.reason === 'no_permission') {
         await callTelegramBot(botToken, 'answerCallbackQuery', {
           callback_query_id: callbackQuery.id,
-          text: decision === 'approve' ? '✅ تم التوثيق والموافقة بنجاح' : '❌ تم رفض الطلب',
+          text: '⛔ غير مصرح لك باعتماد أو رفض الطلبات. اربط حساب تيليجرام بحساب وصلة يملك صلاحية المراجعة.',
+          show_alert: true,
         }, fetchImpl);
+        return { handled: true, denied: true };
+      }
 
-        // Plain text, no parse_mode: the caption/text Telegram hands back has its
-        // markup already stripped and quotes rider input, and usernames such as
-        // @ahmed_ali broke legacy Markdown — Telegram rejected the edit and the
-        // approve/reject buttons stayed on the message.
-        const decisionNotice = decision === 'approve'
-          ? `\n\n✅ تمت الموافقة بواسطة @${callbackQuery.from?.username || adminName}`
-          : `\n\n❌ تم الرفض بواسطة @${callbackQuery.from?.username || adminName}`;
-
-        if (message.caption) {
-          await callTelegramBot(botToken, 'editMessageCaption', {
-            chat_id: chatId,
-            message_id: message.message_id,
-            caption: message.caption + decisionNotice,
-            reply_markup: { inline_keyboard: [] },
-          }, fetchImpl).catch(() => {});
-        } else if (message.text) {
-          await callTelegramBot(botToken, 'editMessageText', {
-            chat_id: chatId,
-            message_id: message.message_id,
-            text: message.text + decisionNotice,
-            reply_markup: { inline_keyboard: [] },
-          }, fetchImpl).catch(() => {});
-        }
-
-        // The rider notification itself (in their own language) is now sent by
-        // resolveRiderRequest, which every resolver path shares — see its doc
-        // comment. Sending it again here would double-notify the rider.
-
-        return { handled: true };
-      } catch (error) {
-        logError('Telegram request resolution failed', { request_id: requestId, error: getErrorMessage(error) });
+      if (review.status !== 'approved' && review.status !== 'rejected') {
         await callTelegramBot(botToken, 'answerCallbackQuery', {
           callback_query_id: callbackQuery.id,
-          text: 'تعذر تنفيذ القرار حالياً. حاول مرة أخرى.',
+          text: review.status === 'already_resolved'
+            ? `تم اتخاذ القرار في هذا الطلب مسبقاً (${review.currentStatus === 'resolved' ? 'مقبول' : 'مرفوض'}).`
+            : 'الطلب غير موجود.',
           show_alert: true,
         }, fetchImpl);
         return { handled: true };
       }
+
+      await callTelegramBot(botToken, 'answerCallbackQuery', {
+        callback_query_id: callbackQuery.id,
+        text: decision === 'approve' ? '✅ تم التوثيق والموافقة بنجاح' : '❌ تم رفض الطلب',
+      }, fetchImpl);
+
+      // The rider notification itself (in their own language) is sent by
+      // resolveRiderRequest, which every resolver path shares. Sending it again
+      // here would double-notify the rider.
+      return { handled: true };
+    } catch (error) {
+      logError('Telegram request resolution failed', { request_id: requestId, error: getErrorMessage(error) });
+      await callTelegramBot(botToken, 'answerCallbackQuery', {
+        callback_query_id: callbackQuery.id,
+        text: 'تعذر تنفيذ القرار حالياً. حاول مرة أخرى.',
+        show_alert: true,
+      }, fetchImpl);
+      return { handled: true };
     }
   }
 
