@@ -196,7 +196,7 @@ export interface DropdownMenuProps {
 }
 
 const ITEM_CLASS = cn(
-  "flex cursor-pointer flex-row items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+  "flex cursor-pointer flex-row items-center justify-start gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-ring",
   "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
   "disabled:cursor-not-allowed disabled:opacity-50",
   TOUCH_TARGET_HEIGHT,

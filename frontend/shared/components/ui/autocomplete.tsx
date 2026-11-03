@@ -79,7 +79,7 @@ const Autocomplete = React.forwardRef<HTMLInputElement, AutocompleteProps>(
               id={item.value}
               textValue={item.textValue ?? (typeof item.label === "string" ? item.label : item.value)}
               isDisabled={item.disabled}
-              className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[disabled]:opacity-50 pointer-coarse:min-h-11"
+              className="flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-ring data-[disabled]:opacity-50 pointer-coarse:min-h-11"
             >
               {item.label ?? item.value}
             </AriaListBoxItem>
