@@ -24,7 +24,7 @@
  * hit and the faces are in place well inside `printDelayMs`.
  */
 export const PRINT_FONT_STYLESHEET_HREF =
-  'https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;600;700&family=Noto+Kufi+Arabic:wght@500;600;700&display=swap';
+  'https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@500;600;700&display=swap';
 
 /**
  * Print palette — the DESIGN.md §2 tokens as literal colours, because a print
@@ -63,7 +63,7 @@ export function buildPrintCss({ dir = 'rtl', dense = false, extra = '' }: PrintC
     table { width: 100%; border-collapse: collapse; }
     th { background: ${PRINT_COLORS.header}; color: ${PRINT_COLORS.headerInk}; padding: ${cell}; text-align: start; font-size: ${body}px; white-space: nowrap; }
     td { padding: ${cell}; border-bottom: 1px solid ${PRINT_COLORS.border}; text-align: start; white-space: nowrap; vertical-align: middle; }
-    tr:nth-child(even) td { background: ${PRINT_COLORS.zebra}; }
+    tr:nth-child(even):not(.grid-row-detail) td, tr.grid-row-even td { background: ${PRINT_COLORS.zebra}; }
     @media print {
       body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .no-print-table-export { display: none !important; }

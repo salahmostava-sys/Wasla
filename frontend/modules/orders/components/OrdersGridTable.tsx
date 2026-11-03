@@ -102,7 +102,7 @@ const OrdersGridRow = React.memo(({
 
   return (
     <tbody data-index={idx} ref={measureRef}>
-      <tr className={`border-b border-border/40 select-none ${isExpanded ? 'border-b-0' : ''}`}>
+      <tr className={`border-b border-border/40 select-none ${idx % 2 === 1 ? 'grid-row-even' : ''} ${isExpanded ? 'border-b-0' : ''}`}>
         <td
           className="ta-td sticky start-0 z-20 px-0.5 border-e border-border tabular-nums text-muted-foreground font-medium"
           style={{
@@ -211,7 +211,7 @@ const OrdersGridRow = React.memo(({
         return (
           <tr
             key={`${emp.id}-${app.id}`}
-            className="border-b border-border/20 bg-[var(--rowbg)]"
+            className="grid-row-detail border-b border-border/20 bg-[var(--rowbg)]"
             style={rowStyle}
           >
             <td className="sticky start-0 z-20 border-e border-border bg-[var(--rowbg)]" style={{ minWidth: seqColMin, width: seqColMin }} aria-hidden tabIndex={-1} />

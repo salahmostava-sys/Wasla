@@ -88,4 +88,31 @@ describe('OrdersGridTable virtualisation', () => {
 
     expect(container.querySelectorAll('button[data-emp-idx][data-day="1"]')).toHaveLength(300);
   });
+
+  it('stripes by rider index parity, not by position in the mounted window', () => {
+    const { container } = render(<OrdersGridTable {...baseProps} filteredEmployees={riders(300)} />);
+
+    const main = [...container.querySelectorAll<HTMLElement>('tbody[data-index] > tr:first-child')];
+    expect(main.length).toBeGreaterThan(1);
+    for (const row of main) {
+      const idx = Number(row.parentElement?.getAttribute('data-index'));
+      expect(row.classList.contains('grid-row-even')).toBe(idx % 2 === 1);
+    }
+  });
+
+  it('uses the real rider index for parity and marks expanded platform rows as detail', () => {
+    const { container } = render(
+      <OrdersGridTable
+        {...baseProps}
+        filteredEmployees={riders(3)}
+        expandedEmp={new Set(['emp-1'])}
+      />,
+    );
+
+    const bodies = [...container.querySelectorAll<HTMLElement>('tbody[data-index]')];
+    expect(bodies[0].querySelector('tr')?.classList.contains('grid-row-even')).toBe(false);
+    expect(bodies[1].querySelector('tr')?.classList.contains('grid-row-even')).toBe(true);
+    expect(bodies[2].querySelector('tr')?.classList.contains('grid-row-even')).toBe(false);
+    expect(bodies[1].querySelectorAll('tr.grid-row-detail')).toHaveLength(1);
+  });
 });

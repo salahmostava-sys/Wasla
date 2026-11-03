@@ -369,8 +369,10 @@
   }
 /* Even rows are striped so a long row stays traceable; hover still wins. Sticky cells
    paint their own fill (bg-card) to cover scrolled content, so they take the stripe too. */
-:is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(:hover),
-  :is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(:hover) > .sticky {
+:is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(.grid-row-detail, :hover),
+  :is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(.grid-row-detail, :hover) > .sticky,
+  .dense-grid-table tbody tr.grid-row-even:not(:hover),
+  .dense-grid-table tbody tr.grid-row-even:not(:hover) > .sticky {
     background: var(--ds-table-stripe);
   }
 /* The leading column (plate number, name, SIM number — the row's identity) sits flush
