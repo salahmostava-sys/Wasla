@@ -407,7 +407,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
           {loading ? (
             <SkeletonPage label={tl('جارِ تحميل الحملات...')} variant="section" />
           ) : campaigns.length === 0 ? (
-            <div className="py-12 text-center text-muted-foreground border-2 border-dashed rounded-xl bg-slate-50/50 dark:bg-slate-900/50">
+            <div className="py-12 text-center text-muted-foreground border-2 border-dashed rounded-xl bg-muted/50">
               <Megaphone className="h-10 w-10 mx-auto mb-2 opacity-60" />
               <p className="font-semibold text-base">{tl('لا توجد حملات بعد')}</p>
               <p className="text-sm">{tl('أنشئ حملة جديدة لطلب تحديث بيانات المناديب.')}</p>
@@ -416,7 +416,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
             <div className="overflow-x-auto">
               <table className="w-full text-start text-sm border-collapse">
                 <thead>
-                  <tr className="border-b bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-semibold">
+                  <tr className="border-b bg-muted text-muted-foreground font-semibold">
                     <th className="py-3 px-4">{tl('العنوان')}</th>
                     <th className="py-3 px-4">{tl('النطاق المطلوب')}</th>
                     <th className="py-3 px-4">{tl('المستهدفون')}</th>
@@ -427,7 +427,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                 <tbody className="divide-y">
                   {campaigns.map((campaign) => (
                     <Fragment key={campaign.id}>
-                      <tr className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
+                      <tr className="hover:bg-muted/50 transition-colors">
                         <td className="py-3.5 px-4 font-bold">
                           <Button
                             type="button"

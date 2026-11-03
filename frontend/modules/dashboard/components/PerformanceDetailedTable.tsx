@@ -149,12 +149,12 @@ export function PerformanceDetailedTable({
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('dashSearchByName')}
               aria-label={t('dashSearchByName')}
-              className="h-9 w-full rounded-xl border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] ps-8 pe-3 text-sm"
+              className="h-9 w-full rounded-xl border-field bg-field-bg ps-8 pe-3 text-sm"
               dir={i18n.dir()}
             />
           </div>
           {/* Tier filter */}
-          <div className="flex gap-1 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] rounded-xl p-0.5">
+          <div className="flex gap-1 bg-field-bg border border-field rounded-xl p-0.5">
             {tiers.map((tier) => (
               <Button type="button" variant="ghost" size="sm"
                 key={tier.value}

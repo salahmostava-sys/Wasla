@@ -383,13 +383,13 @@ function SponsorshipBar({ sponsored, notSponsored, absconded, terminated, total 
     <div className="space-y-1" role="img" aria-label={t('sponsorshipDistribution')}>
       <div className="h-4 rounded-full overflow-hidden flex gap-0.5" aria-hidden="true">
         {sponsored > 0 && <div className="bg-success h-full" style={{ width: widthOf(sponsored) }} title={`${t('sponsored')}: ${sponsored}`} />}
-        {notSponsored > 0 && <div className="bg-slate-400 h-full" style={{ width: widthOf(notSponsored) }} title={`${t('notSponsored')}: ${notSponsored}`} />}
+        {notSponsored > 0 && <div className="bg-muted-foreground h-full" style={{ width: widthOf(notSponsored) }} title={`${t('notSponsored')}: ${notSponsored}`} />}
         {absconded > 0 && <div className="bg-destructive h-full" style={{ width: widthOf(absconded) }} title={`${t('absconded')}: ${absconded}`} />}
         {terminated > 0 && <div className="bg-warning/60 h-full" style={{ width: widthOf(terminated) }} title={`${t('terminated')}: ${terminated}`} />}
       </div>
       <div className="flex gap-4 text-xs text-muted-foreground flex-wrap">
         {sponsored > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-success" />{t('sponsored')} {pctOf(sponsored)}</span>}
-        {notSponsored > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-slate-400" />{t('notSponsored')} {pctOf(notSponsored)}</span>}
+        {notSponsored > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-muted-foreground" />{t('notSponsored')} {pctOf(notSponsored)}</span>}
         {absconded > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-destructive" />{t('absconded')} {pctOf(absconded)}</span>}
         {terminated > 0 && <span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full bg-warning/60" />{t('terminated')} {pctOf(terminated)}</span>}
       </div>

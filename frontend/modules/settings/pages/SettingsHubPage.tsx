@@ -115,7 +115,7 @@ const HUB_COPY = {
     chooseSection: 'اختر قسم الإعدادات',
     sections: 'أقسام الإعدادات',
     content: 'محتوى الإعدادات',
-    asideBorder: 'border-l',
+    asideBorder: 'border-e',
   },
   en: {
     lang: 'en',
@@ -127,7 +127,7 @@ const HUB_COPY = {
     chooseSection: 'Choose settings section',
     sections: 'Settings sections',
     content: 'Settings content',
-    asideBorder: 'border-r',
+    asideBorder: 'border-e',
   },
 } as const satisfies Record<HubLanguage, { lang: HubLanguage } & Record<string, string>>;
 type HubCopy = (typeof HUB_COPY)[HubLanguage];

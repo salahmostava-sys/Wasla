@@ -82,7 +82,7 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
 
           {/* Results Display */}
           {result && (
-            <div className="bg-slate-50 dark:bg-slate-900 border rounded-xl p-4 space-y-3 animate-in fade-in zoom-in-95">
+            <div className="bg-muted border rounded-xl p-4 space-y-3 animate-in fade-in zoom-in-95">
               <div className="flex items-center justify-between pb-2 border-b">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 bg-primary/10 text-primary rounded-lg">
@@ -99,25 +99,25 @@ export default function TelegramBotInspectorModal({ open, onOpenChange }: Props)
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div className="bg-white dark:bg-slate-800 p-2.5 rounded-lg border">
+                <div className="bg-card p-2.5 rounded-lg border">
                   <span className="text-muted-foreground block text-xs">{tl('معرف البوت (ID)')}</span>
-                  <span className="font-mono font-bold text-sm text-slate-800 dark:text-slate-200">
+                  <span className="font-mono font-bold text-sm text-foreground">
                     {result.id}
                   </span>
                 </div>
 
-                <div className="bg-white dark:bg-slate-800 p-2.5 rounded-lg border">
+                <div className="bg-card p-2.5 rounded-lg border">
                   <span className="text-muted-foreground block text-xs">{tl('نوع المحادثة')}</span>
-                  <span className="font-bold text-sm text-slate-800 dark:text-slate-200 capitalize">
+                  <span className="font-bold text-sm text-foreground capitalize">
                     {result.type}
                   </span>
                 </div>
               </div>
 
               {result.description && (
-                <div className="bg-white dark:bg-slate-800 p-3 rounded-lg border text-xs">
+                <div className="bg-card p-3 rounded-lg border text-xs">
                   <span className="text-muted-foreground block text-xs mb-1">{tl('الوصف المكتوب في البوت:')}</span>
-                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <p className="text-foreground leading-relaxed">
                     {result.description}
                   </p>
                 </div>

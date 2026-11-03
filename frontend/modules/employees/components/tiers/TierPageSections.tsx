@@ -200,7 +200,7 @@ export function TierToolbar(props: Readonly<TierToolbarProps>) {
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors border ${
               props.statusFilter === status.value
                 ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-[var(--ds-field-bg)] border-[var(--ds-field-border)] text-muted-foreground hover:bg-accent'
+                : 'bg-field-bg border-field text-muted-foreground hover:bg-accent'
             }`}
           >
             {status.label}

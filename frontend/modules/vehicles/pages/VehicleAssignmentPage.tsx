@@ -225,7 +225,7 @@ const VehicleAssignment = () => {
             onChange={(e) => setSearch(e.target.value)}
           />
         </TableToolbarPrimary>
-        <TableToolbarGroup className="gap-1 rounded-lg bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)] p-1">
+        <TableToolbarGroup className="gap-1 rounded-lg bg-field-bg border border-field p-1">
           {[
             { key: 'all', label: tr('pageUiAll') },
             { key: 'active', label: tr('pageUiInUse') },

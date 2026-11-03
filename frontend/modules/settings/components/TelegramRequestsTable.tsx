@@ -106,24 +106,24 @@ function RequestDetailsCell({ req, onPreview }: Readonly<{ req: TelegramRiderReq
   const tl = useTl();
   return (
     <div className="space-y-1">
-      <p className="font-semibold text-slate-900 dark:text-slate-100">{req.description}</p>
+      <p className="font-semibold text-foreground">{req.description}</p>
       {req.new_iban && (
-        <div className="text-xs font-mono bg-slate-100 dark:bg-slate-800 p-1.5 rounded text-success font-semibold dir-ltr text-right">
+        <div className="text-xs font-mono bg-muted p-1.5 rounded text-success font-semibold dir-ltr text-right">
           {req.new_iban}
         </div>
       )}
       {req.proposed_name && (
-        <div className="text-xs font-mono bg-slate-100 dark:bg-slate-800 p-1.5 rounded text-info font-semibold text-start">
+        <div className="text-xs font-mono bg-muted p-1.5 rounded text-info font-semibold text-start">
           {req.proposed_name}
         </div>
       )}
       {req.proposed_phone && (
-        <div className="text-xs font-mono bg-slate-100 dark:bg-slate-800 p-1.5 rounded text-primary font-semibold dir-ltr text-right">
+        <div className="text-xs font-mono bg-muted p-1.5 rounded text-primary font-semibold dir-ltr text-right">
           {req.proposed_phone}
         </div>
       )}
       {req.proposed_language && (
-        <div className="text-xs font-mono bg-slate-100 dark:bg-slate-800 p-1.5 rounded text-primary font-semibold text-start">
+        <div className="text-xs font-mono bg-muted p-1.5 rounded text-primary font-semibold text-start">
           {req.proposed_language === 'ar' ? tl('العربية') : tl('الإنجليزية')}
         </div>
       )}
@@ -144,12 +144,12 @@ function RequestDetailsCell({ req, onPreview }: Readonly<{ req: TelegramRiderReq
         </Badge>
       )}
       {req.requested_date && (
-        <div className="text-xs text-slate-500">
+        <div className="text-xs text-muted-foreground">
           {tl('تاريخ المطلوب: {{requested_date}}', { requested_date: req.requested_date })}
         </div>
       )}
       {req.vehicles && (
-        <div className="text-xs text-slate-500">
+        <div className="text-xs text-muted-foreground">
           {tl('المركبة: {{plate_number}}', { plate_number: req.vehicles.plate_number })}
         </div>
       )}
@@ -175,7 +175,7 @@ function RequestActionsCell({ req, canEdit, resolvingId, onResolve }: Readonly<R
   const tl = useTl();
   if (req.status !== 'pending') {
     return (
-      <span className="text-xs text-slate-400 font-medium">
+      <span className="text-xs text-muted-foreground font-medium">
         {tl('تم الحسم بواسطة')}{' '}{req.resolution_note || tl('الإدارة')}
       </span>
     );
@@ -241,7 +241,7 @@ function RequestsTableBody({
   }
   if (filteredRequests.length === 0) {
     return (
-      <div className="py-12 text-center text-muted-foreground border-2 border-dashed rounded-xl bg-slate-50/50 dark:bg-slate-900/50">
+      <div className="py-12 text-center text-muted-foreground border-2 border-dashed rounded-xl bg-muted/50">
         <CheckCircle2 className="h-10 w-10 text-success mx-auto mb-2" />
         <p className="font-semibold text-base">{tl('لا توجد طلبات في هذه القائمة حالياً')}</p>
         <p className="text-sm">{tl('أي طلب جديد من المندوبين سيظهر هنا فوراً لإدارته.')}</p>
@@ -252,7 +252,7 @@ function RequestsTableBody({
     <div className="overflow-x-auto">
       <table className="w-full text-start text-sm border-collapse">
         <thead>
-          <tr className="border-b bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-semibold">
+          <tr className="border-b bg-muted text-muted-foreground font-semibold">
             <th className="py-3 px-4">{tl('المندوب')}</th>
             <th className="py-3 px-4">{tl('نوع الطلب')}</th>
             <th className="py-3 px-4">{tl('تفاصيل الطلب')}</th>
@@ -263,10 +263,10 @@ function RequestsTableBody({
         </thead>
         <tbody className="divide-y">
           {filteredRequests.map((req) => (
-            <tr key={req.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
+            <tr key={req.id} className="hover:bg-muted/50 transition-colors">
               <td className="py-3.5 px-4 font-medium">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded-full text-slate-700 dark:text-slate-300">
+                  <div className="p-2 bg-muted rounded-full text-foreground">
                     <User className="h-4 w-4" />
                   </div>
                   <div>

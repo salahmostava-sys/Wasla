@@ -81,6 +81,7 @@ const config = {
         neutral: neutralSurface, stone: neutralSurface,
       },
       colors: {
+        field: { DEFAULT: "var(--ds-field-border)", bg: "var(--ds-field-bg)" },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

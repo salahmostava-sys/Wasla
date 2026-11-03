@@ -113,7 +113,7 @@ export const DateField = ({
       data-ds-control="date"
       className={cn(
         // Mirrors ui/input.tsx so a date field is indistinguishable from a text one.
-        'flex h-[38px] min-h-0 w-full items-center gap-2 rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 shadow-none',
+        'flex h-[38px] min-h-0 w-full items-center gap-2 rounded-lg border border-field bg-field-bg px-3 shadow-none',
         'transition-[background-color,border-color,box-shadow] duration-200',
         'focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20',
         'invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',

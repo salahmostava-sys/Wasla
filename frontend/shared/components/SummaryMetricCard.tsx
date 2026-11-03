@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { Skeleton } from '@shared/components/ui/skeleton';
 
 export type SummaryMetricTone = 'primary' | 'success' | 'warning' | 'destructive' | 'info' | 'neutral';
 
@@ -41,7 +42,7 @@ export function SummaryMetricCard({
       </div>
       <div className="min-w-0 [overflow-wrap:anywhere]">
         {loading ? (
-          <span className="block h-7 w-14 animate-pulse rounded bg-muted" aria-label="…" />
+          <Skeleton className="h-7 w-14" aria-label="…" />
         ) : (
           <p className="kpi-value text-xl text-foreground sm:text-2xl">{value}</p>
         )}

@@ -14,7 +14,7 @@ describe('Textarea component', () => {
 
     const textarea = screen.getByRole('textbox', { name: 'Notes' });
 
-    expect(textarea.className).toContain('border-[var(--ds-field-border)]');
+    expect(textarea.className).toContain('border-field');
     expect(textarea.className).toContain('min-h-[80px]');
     expect(textarea).toHaveClass('resize-none');
   });

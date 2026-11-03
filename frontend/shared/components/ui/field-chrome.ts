@@ -31,7 +31,7 @@ const TOUCH_FLOOR = "pointer-coarse:min-h-11";
  * A caller suppressing it must override both spellings (`data-[focused]:ring-0 focus:ring-0`).
  */
 const NATIVE_FIELD = [
-  "w-full border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 text-foreground shadow-none",
+  "w-full border border-field bg-field-bg px-3 py-2 text-foreground shadow-none",
   "placeholder:text-[hsl(var(--placeholder-foreground))] transition-[background-color,border-color,color,box-shadow] duration-200",
   "outline-none data-[focused]:ring-2 data-[focused]:ring-primary/20 data-[focused]:border-primary focus:ring-2 focus:ring-primary/20 focus:border-primary",
   "disabled:cursor-not-allowed disabled:opacity-50",
@@ -55,7 +55,7 @@ export const TEXTAREA_NATIVE_CHROME = `min-h-[80px] rounded-md text-base md:text
  */
 export const TRIGGER_NATIVE_CHROME = [
   `flex h-[38px] min-h-0 ${TOUCH_FLOOR} w-full items-center justify-between gap-2 rounded-lg text-sm text-foreground`,
-  "border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 py-2 shadow-none",
+  "border border-field bg-field-bg px-3 py-2 shadow-none",
   "transition-[background-color,border-color,color,box-shadow] duration-200",
   "outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary aria-expanded:border-primary",
   "disabled:cursor-not-allowed disabled:opacity-50",

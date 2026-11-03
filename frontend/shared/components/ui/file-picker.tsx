@@ -33,7 +33,7 @@ export function FilePicker({ id, file, onChange, accept, disabled, className }: 
   return (
     <div
       className={cn(
-        'flex h-[38px] min-w-0 items-center gap-2 rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] ps-1 pe-2',
+        'flex h-[38px] min-w-0 items-center gap-2 rounded-lg border border-field bg-field-bg ps-1 pe-2',
         'focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20',
         disabled && 'cursor-not-allowed opacity-50',
         className,

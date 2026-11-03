@@ -31,7 +31,7 @@ export function SalarySchemeSelector(props: Readonly<{
       </div>
       <Link
         to={settingsHref}
-        className="inline-flex h-8 flex-shrink-0 items-center gap-1.5 rounded-lg border border-warning/40 bg-[var(--ds-field-bg)] px-3 text-xs font-bold text-warning transition-colors hover:bg-warning/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-warning"
+        className="inline-flex h-8 flex-shrink-0 items-center gap-1.5 rounded-lg border border-warning/40 bg-field-bg px-3 text-xs font-bold text-warning transition-colors hover:bg-warning/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-warning"
       >
         <Settings2 size={13} />
         <span>{tl('فتح الإعداد')}</span>

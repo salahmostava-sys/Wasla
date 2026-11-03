@@ -101,7 +101,7 @@ export function SalaryActionsBar({
   const { t } = useTranslation();
   function renderSalaryViewModes() {
     return (
-      <div className="flex items-center bg-[var(--ds-field-bg)] p-0.5 rounded-xl border border-[var(--ds-field-border)]">
+      <div className="flex items-center bg-field-bg p-0.5 rounded-xl border border-field">
         <Button
           size="sm"
           variant={viewMode === 'table' ? 'secondary' : 'ghost'}
@@ -304,7 +304,7 @@ function SalaryTableZoom({
   return (
     viewMode === 'table' &&
     onZoomChange && (
-      <div className="flex items-center bg-[var(--ds-field-bg)] p-0.5 rounded-xl border border-[var(--ds-field-border)]">
+      <div className="flex items-center bg-field-bg p-0.5 rounded-xl border border-field">
         <Button
           type="button"
           size="sm"

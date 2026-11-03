@@ -36,14 +36,14 @@ export function SalaryMonthSelector(props: Readonly<SalaryMonthSelectorProps>) {
       <div className="flex items-center gap-2">
         <Link
           to="/orders"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 text-xs font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-field bg-field-bg px-3 text-xs font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Package size={13} />
           {t('orders')}
         </Link>
         <Link
           to="/orders?tab=shifts"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 text-xs font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-field bg-field-bg px-3 text-xs font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Clock size={13} />
           {t('shifts')}

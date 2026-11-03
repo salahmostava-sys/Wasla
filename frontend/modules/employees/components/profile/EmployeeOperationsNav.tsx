@@ -35,7 +35,7 @@ export function EmployeeOperationsNav({ employeeName, activeTab }: EmployeeOpera
           <Link
             to={destination}
             key={path}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--ds-field-border)] bg-[var(--ds-field-bg)] px-3 text-sm font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary sm:min-h-8"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-field bg-field-bg px-3 text-sm font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary sm:min-h-8"
           >
             <Icon size={14} />
             {t(labelKey)}

@@ -45,7 +45,9 @@ SheetTrigger.displayName = "SheetTrigger";
  * `side="left"` has always meant the left edge of the screen, in Arabic too.
  */
 const SIDE_CLASS: Record<Side, string> = {
+  // ui-audit-ignore-next-line physical-direction -- side names the screen edge (see above), so the margin must stay physical
   right: "ml-auto h-full w-full max-w-md",
+  // ui-audit-ignore-next-line physical-direction -- side names the screen edge (see above), so the margin must stay physical
   left: "mr-auto h-full w-full max-w-md",
   top: "mb-auto w-full self-start",
   bottom: "mt-auto w-full self-end",

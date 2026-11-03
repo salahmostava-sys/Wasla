@@ -75,8 +75,8 @@ const Switch = React.forwardRef<HTMLLabelElement, SwitchProps>(
       >
         <span
           className={cn(
-            "pointer-events-none rounded-full bg-white shadow-sm transition-[margin-inline-start] duration-150",
-            "w-4 h-4 group-selected:ms-5",
+            "pointer-events-none rounded-full bg-white shadow-sm transition-transform duration-150",
+            "w-4 h-4 group-selected:translate-x-[calc(var(--dir-sign)*1.25rem)]",
             classNames?.thumb,
           )}
         />

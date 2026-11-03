@@ -95,6 +95,12 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   opt into `text-center` / `.data-table-numeric`); even rows striped `--ds-table-stripe`,
   row hover `--ds-hover-surface`. 40px rows.
 - **Floating layers** (menus, popovers, dialogs) are the only things with a shadow: `shadow-float`.
+- **Exception — orders grid pinned columns:** `OrdersGridTable` pins its sequence and rider
+  columns (`sticky`, `border-e-2 border-border`) and gives them a soft one-sided edge shadow
+  (`shadow-[4px_0_12px_-2px …]`, navy-tinted, never black). It is not a surface shadow: the
+  columns sit over horizontally scrolling day cells, and the hairline alone does not tell the
+  reader that content is sliding underneath. Scoped to those pinned cells only; no other table
+  or surface takes it.
 - **Loaders:** skeletons matching the layout; spinners only inside the control that is busy.
 - **Badges:** tinted fill, darker text, 6px radius, semibold.
 
@@ -133,7 +139,7 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 ## 8. Anti-Patterns (Strictly Banned)
 - **NO emojis anywhere.** Use clean SVGs (e.g., Lucide icons) instead.
 - **NO extra typefaces.** Noto Sans Arabic for text, Noto Kufi Arabic for display — see §3.
-- **NO shadows on surfaces, NO washed/tinted card backgrounds, NO gradient washes.**
+- **NO shadows on surfaces (sole exception: the orders-grid pinned-column edge, §4), NO washed/tinted card backgrounds, NO gradient washes.**
 - **NO pure black (`#000000`) surfaces.** Black is allowed only as the text ink defined in §2; it is banned as a background, surface, overlay fill or shadow colour.
 - **NO neon/outer glow shadows.**
 - **NO oversaturated accents.** Fills are tints; text is the darkest shade of the same

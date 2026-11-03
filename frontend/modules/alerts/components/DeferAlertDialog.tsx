@@ -66,7 +66,7 @@ export function DeferAlertDialog({
                   className={`h-11 sm:h-10 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex-1 border ${
                     days === preset
                       ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-[var(--ds-field-bg)] border-[var(--ds-field-border)] text-muted-foreground hover:bg-accent'
+                      : 'bg-field-bg border-field text-muted-foreground hover:bg-accent'
                   }`}
                 >
                   {t('alertsDaysShort', { count: Number(preset) })}

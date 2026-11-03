@@ -49,7 +49,7 @@ export const AdvanceFilters = ({
         {[{ v: 'all', l: t('all') }, { v: 'active', l: t('active') }, { v: 'has_debt', l: t('advanceHasDebt') }, { v: 'completed', l: t('advanceCompleted') }].map(s => (
           <Button variant="ghost" type="button" key={s.v} onClick={() => setStatusFilter(s.v)}
             aria-pressed={statusFilter === s.v}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors border ${statusFilter === s.v ? 'bg-primary text-primary-foreground border-primary' : 'bg-[var(--ds-field-bg)] border-[var(--ds-field-border)] text-muted-foreground hover:bg-accent'}`}>
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors border ${statusFilter === s.v ? 'bg-primary text-primary-foreground border-primary' : 'bg-field-bg border-field text-muted-foreground hover:bg-accent'}`}>
             {s.l}
           </Button>
         ))}

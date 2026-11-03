@@ -293,6 +293,13 @@
     scrollbar-color: hsl(var(--border)) transparent;
   }
 
+  /* Reading-direction sign, inherited from the nearest dir attribute (a local dir=ltr
+     island inside an rtl page resolves correctly, unlike the rtl: variant). Lets a
+     transform follow the inline axis, e.g. the Switch thumb. */
+  :root,
+  [dir="ltr"] { --dir-sign: 1; }
+  [dir="rtl"] { --dir-sign: -1; }
+
   html {
     scrollbar-gutter: auto;
     font-family: var(--font-sans);

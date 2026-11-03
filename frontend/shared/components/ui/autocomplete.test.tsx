@@ -14,7 +14,7 @@ describe('Autocomplete component', () => {
 
     const input = screen.getByRole('combobox', { name: 'Employee' });
 
-    expect(input.className).toContain('border-[var(--ds-field-border)]');
+    expect(input.className).toContain('border-field');
     expect(input.className).toContain('pointer-coarse:min-h-11');
   });
 });

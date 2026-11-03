@@ -18,7 +18,7 @@ describe('Select component', () => {
     const trigger = screen.getByRole('button', { name: /Choose/ });
 
     expect(trigger).toHaveAttribute('data-ds-control', 'select');
-    expect(trigger?.className).toContain('border-[var(--ds-field-border)]');
-    expect(trigger?.className).toContain('bg-[var(--ds-field-bg)]');
+    expect(trigger?.className).toContain('border-field');
+    expect(trigger?.className).toContain('bg-field-bg');
   });
 });

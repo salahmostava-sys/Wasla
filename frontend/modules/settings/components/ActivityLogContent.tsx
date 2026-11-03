@@ -385,7 +385,7 @@ function ActivityLogFilters({
   }
 
   return (
-    <div className="rounded-xl p-3 flex flex-wrap items-center gap-3 bg-[var(--ds-field-bg)] border border-[var(--ds-field-border)]">
+    <div className="rounded-xl p-3 flex flex-wrap items-center gap-3 bg-field-bg border border-field">
       {/* Search */}
       <div className="relative flex-1 min-w-[180px]">
         <Search
