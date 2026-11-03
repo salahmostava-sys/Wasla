@@ -430,7 +430,7 @@ export async function processTelegramUpdate(options) {
         },
       });
 
-      if (review.reason === 'no_permission') {
+      if (review.status === 'forbidden') {
         await callTelegramBot(botToken, 'answerCallbackQuery', {
           callback_query_id: callbackQuery.id,
           text: '⛔ غير مصرح لك باعتماد أو رفض الطلبات. اربط حساب تيليجرام بحساب وصلة يملك صلاحية المراجعة.',

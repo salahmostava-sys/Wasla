@@ -118,7 +118,6 @@ const TELEGRAM_PERMISSION_BY_ACTION = {
   violation_notice_batch: ['violation_resolver', 'can_edit'],
   get_telegram_dashboard_stats: ['settings', 'can_view'],
   get_rider_requests: ['settings', 'can_view'],
-  resolve_rider_request: ['settings', 'can_edit'],
   get_request_photo: ['settings', 'can_view'],
   inspect_telegram_bot: ['settings', 'can_view'],
   // Data-update campaigns: same module as everything else Telegram-admin, same
@@ -160,7 +159,6 @@ async function readAuthorizedRequestTypes(callerClient, userId, permissionField)
 const REQUEST_SCOPED_ACTIONS = {
   get_rider_requests: 'can_view',
   get_request_photo: 'can_view',
-  resolve_rider_request: 'can_edit',
 };
 
 /**
@@ -1101,7 +1099,7 @@ export async function updateTelegramGroupLanguageMode(adminClient, currentSettin
   return { group_language_mode: saved?.group_language_mode ?? null };
 }
 
-async function executeTelegramAction(adminClient, settings, request, context = {}) {
+export async function executeTelegramAction(adminClient, settings, request, context = {}) {
   if (request.action === 'get_settings') return publicTelegramSettings(settings);
   if (request.action === 'get_bot_roles') return readTelegramBotRoles(adminClient, context);
   if (request.action === 'test_bot_connection') return testTelegramBotRole(request, context);

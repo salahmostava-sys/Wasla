@@ -220,8 +220,12 @@ export function telegramLinkCodeFromText(text) {
 /**
  * Role-template defaults mirrored from private.role_permission_templates
  * (supabase/migrations/20260813140000_effective_permission_precedence.sql).
- * Only the modules checked through hasEffectiveWaslaPermission are mirrored; any
- * other module or field falls back to deny, so a missing entry can never grant.
+ * Only `settings` (admin) is mirrored here, although hasEffectiveWaslaPermission is
+ * also asked about `attendance` (rider-request review). The database templates
+ * additionally grant attendance.can_edit to admin and hr, so for a user whose only
+ * grant is such a template this mirror is stricter than the dashboard database:
+ * any module or field not listed falls back to deny, so a missing entry can never
+ * grant (fail-closed). Explicit user_permissions rows and Super Admin do apply.
  */
 const ROLE_TEMPLATE_DEFAULTS = Object.freeze({
   settings: Object.freeze({
