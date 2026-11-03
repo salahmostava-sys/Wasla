@@ -11,6 +11,7 @@ import {
   startOfDay,
 } from "date-fns";
 import i18n from "@app/i18n";
+import { LEFT_COMPANY_SPONSORSHIP_STATUSES } from "./employeeVisibility";
 import { getNextMonthlyRentalDueDate } from "@shared/lib/vehicleRental";
 
 const ISO_DATE_FORMAT = "yyyy-MM-dd";
@@ -216,8 +217,10 @@ const shouldSkipEmployeeExpiryAlerts = (emp: EmployeeAlertRow) => {
     return true;
   }
 
-  const invalidStatuses = ['absconded', 'expired', 'terminated', 'inactive', 'canceled', 'final_exit'];
-  return Boolean(emp.sponsorship_status && invalidStatuses.includes(emp.sponsorship_status.toLowerCase()));
+  return Boolean(
+    emp.sponsorship_status
+    && (LEFT_COMPANY_SPONSORSHIP_STATUSES as readonly string[]).includes(emp.sponsorship_status.toLowerCase()),
+  );
 };
 
 const buildResidencyAlert = (

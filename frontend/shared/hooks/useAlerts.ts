@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import { format, addDays } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
+import { useLanguage } from '@app/providers/LanguageContext';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { alertsService } from '@services/alertsService';
@@ -60,6 +61,7 @@ export const useAlertSummary = () => {
 
 export const useAlerts = (options: { enabled?: boolean; minHorizonDate?: string } = {}) => {
   const { settings } = useSystemSettings();
+  const { lang } = useLanguage();
   const { enabled: authEnabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const iqamaAlertDays = settings?.iqama_alert_days ?? 90;
@@ -67,7 +69,7 @@ export const useAlerts = (options: { enabled?: boolean; minHorizonDate?: string 
   const minHorizonDate = options.minHorizonDate;
 
   const query = useQuery({
-    queryKey: alertQueryKeys.pageData(uid, iqamaAlertDays, minHorizonDate),
+    queryKey: alertQueryKeys.pageData(uid, iqamaAlertDays, lang, minHorizonDate),
     enabled: queryEnabled,
     queryFn: async () => {
       const today = new Date();

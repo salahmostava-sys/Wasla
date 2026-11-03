@@ -12,6 +12,21 @@
  */
 export const EXCLUDED_SPONSORSHIP_STATUSES = ['absconded', 'terminated'] as const;
 
+/**
+ * Sponsorship statuses that mean the employee has left the company. Alerts use
+ * this wider list than EXCLUDED_SPONSORSHIP_STATUSES (which governs rosters and
+ * salaries), so no expiry alert is raised for someone who is gone.
+ * Decision D11 (2026-11-03): a decision to revisit.
+ */
+export const LEFT_COMPANY_SPONSORSHIP_STATUSES = [
+  'absconded',
+  'expired',
+  'terminated',
+  'inactive',
+  'canceled',
+  'final_exit',
+] as const;
+
 export type EmployeeLike = {
   id: string;
   status?: string | null;

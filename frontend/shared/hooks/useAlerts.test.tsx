@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAlerts, useAlertSummary, useOpenAlerts } from './useAlerts';
 import { alertsService } from '@services/alertsService';
@@ -21,6 +21,11 @@ vi.mock('@app/providers/AuthContext', () => ({
 vi.mock('@shared/hooks/useAuthQueryGate', () => ({
   useAuthQueryGate: () => ({ userId: 'user-1', authReady: true, enabled: true }),
   authQueryUserId: (id: string) => id,
+}));
+
+const languageState = vi.hoisted(() => ({ lang: 'ar' as 'ar' | 'en' }));
+vi.mock('@app/providers/LanguageContext', () => ({
+  useLanguage: () => ({ lang: languageState.lang }),
 }));
 
 vi.mock('@shared/hooks/useQueryErrorToast', () => ({
@@ -49,6 +54,24 @@ vi.mock('@shared/lib/alertsBuilder', () => ({
 describe('useAlerts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    languageState.lang = 'ar';
+  });
+
+  it('rebuilds the alerts when the language changes, since their text is translated at build time', async () => {
+    const emptyResponses = Array.from({ length: 8 }, () => ({ data: [], error: null }));
+    vi.mocked(alertsService.fetchAlertsDataWithTimeout).mockResolvedValue(
+      emptyResponses as unknown as Awaited<ReturnType<typeof alertsService.fetchAlertsDataWithTimeout>>,
+    );
+    vi.mocked(buildAlertsFromResponses).mockReturnValue([]);
+
+    const { result, rerender } = renderHook(() => useAlerts(), { wrapper: createQueryClientWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(buildAlertsFromResponses).toHaveBeenCalledTimes(1);
+
+    languageState.lang = 'en';
+    act(() => { rerender(); });
+
+    await waitFor(() => expect(buildAlertsFromResponses).toHaveBeenCalledTimes(2));
   });
 
   it('returns alerts built from fetched responses', async () => {

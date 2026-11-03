@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildAlertsFromResponses } from './alertsBuilder';
+import { LEFT_COMPANY_SPONSORSHIP_STATUSES } from './employeeVisibility';
 
 describe('buildAlertsFromResponses', () => {
   it('includes commercial record name and renewal cost in employee expiry alerts when present', () => {
@@ -590,5 +591,48 @@ describe('buildAlertsFromResponses', () => {
 
     expect(alerts).toEqual([]);
   });
-});
 
+  describe('employees who left the company', () => {
+    const alertsFor = (sponsorshipStatus: string) =>
+      buildAlertsFromResponses(
+        {
+          employeesRes: {
+            data: [{
+              id: `emp-${sponsorshipStatus}`,
+              name: 'موظف',
+              residency_expiry: '2026-07-01',
+              probation_end_date: null,
+              status: 'active',
+              sponsorship_status: sponsorshipStatus,
+            }],
+          },
+          vehiclesRes: { data: [] },
+          platformAccountsRes: { data: [] },
+          dbAlertsRes: { data: [] },
+          sparePartsRes: { data: [] },
+          abscondedRes: { data: [] },
+          commercialRecordsRes: { data: [] },
+          rentalVehiclesRes: { data: [] },
+        },
+        '2026-07-31',
+        new Date(2026, 6, 15),
+      );
+
+    it('defines the six statuses that mean the employee has left (decision D11)', () => {
+      expect([...LEFT_COMPANY_SPONSORSHIP_STATUSES].sort()).toEqual(
+        ['absconded', 'canceled', 'expired', 'final_exit', 'inactive', 'terminated'],
+      );
+    });
+
+    it.each(['absconded', 'expired', 'terminated', 'inactive', 'canceled', 'final_exit', 'FINAL_EXIT'])(
+      'raises no expiry alerts for sponsorship status %s',
+      (status) => {
+        expect(alertsFor(status)).toEqual([]);
+      },
+    );
+
+    it.each(['sponsored', 'valid'])('still raises the residency alert for sponsorship status %s', (status) => {
+      expect(alertsFor(status).map((alert) => alert.type)).toContain('residency');
+    });
+  });
+});
