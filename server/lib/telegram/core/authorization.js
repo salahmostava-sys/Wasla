@@ -120,13 +120,17 @@ export function roleMayReachCapability(role, capability) {
  * command argument), the comparison against this scope is what stops it from being
  * honoured.
  *
- * Account state is checked here rather than per feature. An inactive, ended or
- * absconded employee, or one with Telegram switched off, has no scope at all —
- * which is stricter than the status checks currently scattered through
- * replyToLinkedRider, and is why those remain in place for the compatibility path
- * while T2 migrates onto this.
+ * Account state is checked here, and ONLY here: this is the one eligibility rule for
+ * a rider. An inactive or ended employee, one whose sponsorship is absconded or
+ * terminated, or one with Telegram switched off, has no scope at all. The rider
+ * conversation and the fuel-import roster both ask this function, so the two cannot
+ * drift apart.
+ *
+ * `requireTelegramEnabled: false` leaves the Telegram opt-out out of the check, for
+ * office-side rosters (the fuel import) where a rider who muted the bot is still a
+ * rider. Every other rule still applies.
  */
-export function authorizeRiderScope(bot, { employee }) {
+export function authorizeRiderScope(bot, { employee }, { requireTelegramEnabled = true } = {}) {
   if (!bot || bot.role !== TELEGRAM_BOT_ROLE_RIDER) {
     throw new TelegramAuthorizationError('wrong_bot_role');
   }
@@ -139,7 +143,10 @@ export function authorizeRiderScope(bot, { employee }) {
   if (employee.sponsorship_status === 'absconded') {
     throw new TelegramAuthorizationError('employee_absconded');
   }
-  if (employee.telegram_notifications_enabled === false) {
+  if (employee.sponsorship_status === 'terminated') {
+    throw new TelegramAuthorizationError('employee_terminated');
+  }
+  if (requireTelegramEnabled && employee.telegram_notifications_enabled === false) {
     throw new TelegramAuthorizationError('telegram_disabled_for_employee');
   }
   return Object.freeze({

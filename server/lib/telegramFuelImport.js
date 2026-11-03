@@ -1,6 +1,8 @@
 import { createRequire } from 'node:module';
 import { parseFuelMatrix, buildFuelImportRows, buildDailyLookup } from '../../shared/fuelImportCore.js';
 import { TelegramWebhookError, callTelegramBot, downloadTelegramFile, sendTelegramMessage } from './telegram/core/client.js';
+import { authorizeRiderScope, TelegramAuthorizationError } from './telegram/core/authorization.js';
+import { TELEGRAM_BOT_ROLE_RIDER } from './telegram/core/botRoles.js';
 import { riyadhMonth } from './telegram/core/time.js';
 
 const require = createRequire(import.meta.url);
@@ -135,7 +137,9 @@ export async function handleAdminImportCommand({ adminClient, botToken, chatId, 
 
 // Mirrors frontend/shared/lib/employeeVisibility.ts's `isEmployeeExcluded` —
 // riders hidden from the browser's fuel importer stay hidden from the bot's.
-const EXCLUDED_SPONSORSHIP_STATUSES = new Set(['absconded', 'terminated']);
+// Account state is the rider rule in authorizeRiderScope (the one eligibility seam);
+// only the inventory job title is specific to this roster.
+const ROSTER_BOT = Object.freeze({ role: TELEGRAM_BOT_ROLE_RIDER });
 const INVENTORY_JOB_TITLE_KEYWORDS = ['مخزون', 'مستودع', 'inventory', 'warehouse'];
 
 function isInventoryJobTitle(jobTitle) {
@@ -144,11 +148,19 @@ function isInventoryJobTitle(jobTitle) {
   return INVENTORY_JOB_TITLE_KEYWORDS.some((keyword) => normalized.includes(keyword));
 }
 
+function isRiderEligibleForRoster(employee) {
+  try {
+    // The Telegram opt-out is a chat preference, not a reason to leave the roster.
+    authorizeRiderScope(ROSTER_BOT, { employee }, { requireTelegramEnabled: false });
+    return true;
+  } catch (error) {
+    if (error instanceof TelegramAuthorizationError) return false;
+    throw error;
+  }
+}
+
 function isEmployeeExcludedFromImport(employee) {
-  return employee.status === 'inactive'
-    || employee.status === 'ended'
-    || EXCLUDED_SPONSORSHIP_STATUSES.has(employee.sponsorship_status)
-    || isInventoryJobTitle(employee.job_title);
+  return !isRiderEligibleForRoster(employee) || isInventoryJobTitle(employee.job_title);
 }
 
 async function paginate(fetchPage) {

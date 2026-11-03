@@ -1,3 +1,4 @@
+import { resolveTelegramLocale } from './core/locale.js';
 import { riderKeyboard } from './core/riderMenu.js';
 import { formatOrderReply, menuText, parseRiderAction, readRiderFigures } from './rider/orders.js';
 import { replyForRiderSelfServiceAction } from '../telegramRiderSelfService.js';
@@ -53,7 +54,7 @@ export async function simulateRider(adminClient, { employeeId, locale: requested
     throw error;
   }
   const employee = result.data;
-  const locale = requestedLocale ?? (employee.preferred_language === 'en' ? 'en' : 'ar');
+  const locale = requestedLocale ?? resolveTelegramLocale({ employeePreferredLanguage: employee.preferred_language });
   const action = parseRiderAction(SCREEN_TEXT[screen] ?? '/menu');
   let text = menuText(employee.name, locale);
   let dataAsOf = null;

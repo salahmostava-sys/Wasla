@@ -70,3 +70,17 @@ test('payroll is denied by default and works only when domain and Wasla permissi
   assert.equal(allowed.handled, true);
   assert.equal(deliveries.length, 1);
 });
+
+test('the executive reply language follows the handset language through the shared resolver', async () => {
+  const seen = [];
+  for (const languageCode of ['en', 'en-US', 'ar-SA', 'fr', undefined]) {
+    await handleExecutiveUpdate({
+      bot,
+      update: { ...update, message: { ...update.message, from: { id: 7001, language_code: languageCode } } },
+      resolveActor: async () => actor(),
+      readData: async (_intent, { locale }) => { seen.push(locale); return { text: 'ok' }; },
+      deliver: async () => {},
+    });
+  }
+  assert.deepEqual(seen, ['en', 'en', 'ar', 'ar', 'ar']);
+});

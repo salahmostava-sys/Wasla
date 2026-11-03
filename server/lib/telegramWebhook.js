@@ -2,13 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { checkRateLimit } from './rateLimit.js';
 import { readTelegramSettings } from './telegramSettings.js';
-import {
-  acknowledgeRiderViolation,
-  parseRiderSelfServiceAction,
-  replyForRiderSelfServiceAction,
-  reviewRiderRequest,
-  sendProactiveRiderAlerts,
-} from './telegramRiderSelfService.js';
+import { reviewRiderRequest, sendProactiveRiderAlerts } from './telegramRiderSelfService.js';
+import { handleRiderUpdate } from './telegram/rider/conversation.js';
 import { validateTelegramWebhookUpdate } from './requestValidation.js';
 import { handleAdminConsole } from './telegram/operations/adminConsole.js';
 import { TELEGRAM_BOT_ROLE_OPERATIONS, TELEGRAM_BOT_ROLE_RIDER } from './telegram/core/botRoles.js';
@@ -48,18 +43,6 @@ const {
 const logTelegramError = redactingLogger(logError);
 
 const WEBHOOK_PATH = '/api/telegram-webhook';
-
-const UNLINKED_KEYBOARD = {
-  keyboard: [
-    [{ text: '🆔 استخراج معرف حسابي (Chat ID)' }],
-    [{ text: '❓ كيفية تفعيل الحساب' }],
-  ],
-  resize_keyboard: true,
-  is_persistent: true,
-  one_time_keyboard: false,
-};
-
-
 
 /**
  * The secret registered with setWebhook for one bot.
@@ -163,376 +146,231 @@ export async function configureTelegramRiderMenu(options) {
 }
 
 /**
- * Which language to answer this update in.
- *
- * Delegates to the T1 resolver rather than deciding anything itself, so the rider
- * bot, the group formatter and every later role agree on the priority. Called twice
- * per update on purpose: once before the rider is known — where `language_code` from
- * the sender's Telegram app is genuinely all there is — and again once the employee
- * row has been read, so their recorded preference can take part.
- *
- * There is no saved in-bot preference yet; `employees.preferred_language` is the
- * configured fallback. A column for a rider choosing their own language in the bot
- * needs a migration and belongs to a later phase, and the resolver already has the
- * slot for it, so adding it later changes nothing here.
+ * The language to answer in before the sender is known to be a rider: the handset's
+ * Telegram app language is all there is. The rider conversation re-resolves it once
+ * the employee row has been read.
  */
-function riderLocale(update, employee) {
-  return resolveTelegramLocale({
-    telegramLanguageCode: updateSender(update)?.language_code,
-    employeePreferredLanguage: employee?.preferred_language,
-  });
+function handsetLocale(update) {
+  return resolveTelegramLocale({ telegramLanguageCode: updateSender(update)?.language_code });
 }
 
-async function findLinkedRider(adminClient, chatId) {
-  const { data: employees, error } = await adminClient
-    .from('employees')
-    .select('id, name, status, sponsorship_status, telegram_notifications_enabled, preferred_language')
-    .eq('telegram_chat_id', String(chatId))
-    .limit(2);
-  if (error) throw new Error(error.message);
-  if (!employees?.length) return { kind: 'unlinked' };
-  if (employees.length > 1) return { kind: 'ambiguous' };
-  return { kind: 'linked', employee: employees[0] };
+/** The first word of a text message as a lower-case command ('/id@bot' -> '/id'). */
+function commandOf(message) {
+  return message.text?.trim().split(/\s+/u)[0]?.split('@')[0]?.toLowerCase();
 }
 
-async function recordTelegramBotActivity(context, employee, action) {
-  const { adminClient, chatId, updateId, telegramUsername } = context;
-  const { error } = await adminClient.rpc('record_telegram_bot_activity', {
-    p_employee_id: employee.id,
-    p_update_id: updateId,
-    p_telegram_chat_id: chatId,
-    p_action: action,
-    p_telegram_username: telegramUsername ?? null,
-  });
+function inspectReport(botInfo, target) {
+  return [
+    `🔎 نتيجة فحص واستعلام البوت (${botInfo.title || botInfo.first_name || target}):`,
+    `🤖 اسم البوت: ${botInfo.first_name || ''} ${botInfo.last_name || ''}`.trim(),
+    `👤 اسم المستخدم: @${botInfo.username || target}`,
+    `🆔 معرف البوت (ID): ${botInfo.id}`,
+    `📝 الوصف: ${botInfo.description || botInfo.bio || 'لا يوجد وصف عام معلن'}`,
+    `⚡ حالة النشاط: ✅ البوت متصل ومسجل في التليجرام`,
+  ].join('\n');
+}
 
-  if (error) {
-    logError('Telegram bot activity could not be recorded', {
-      employee_id: employee.id,
-      update_id: updateId,
-      error: error.message,
-    });
+async function inspectBot({ botToken, chatId, fetchImpl, message }) {
+  const parts = message.text.trim().split(/\s+/u);
+  const target = parts[1]?.replace(/^@/u, '') || 'BotFather';
+  try {
+    const res = await callTelegramBot(botToken, 'getChat', { chat_id: `@${target}` }, fetchImpl);
+    if (res?.ok && res?.result) {
+      await sendTelegramMessage(botToken, chatId, inspectReport(res.result, target), { fetchImpl });
+    } else {
+      await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على البوت أو المحادثة @${target}. تأكد من اسم المستخدم.`, { fetchImpl });
+    }
+  } catch {
+    await sendTelegramMessage(botToken, chatId, `⚠️ تعذر استعلام بيانات البوت @${target}.`, { fetchImpl });
   }
 }
 
-async function replyToLinkedRider(context, employee, action, message) {
-  const { adminClient, botToken, chatId, fetchImpl, locale } = context;
-  if (employee.status === 'inactive' || employee.status === 'ended' || employee.sponsorship_status === 'absconded') {
-    return sendTelegramMessage(botToken, chatId, telegramT(locale, 'auth.employee_inactive'), { fetchImpl });
+async function answerServiceDisabled({ botToken, callbackQuery, chatId, fetchImpl, locale }) {
+  const disabledText = telegramT(locale, 'common.service_disabled');
+  if (callbackQuery) {
+    await callTelegramBot(botToken, 'answerCallbackQuery', {
+      callback_query_id: callbackQuery.id,
+      text: disabledText,
+      show_alert: true,
+    }, fetchImpl);
+  } else {
+    await sendTelegramMessage(botToken, chatId, disabledText, { fetchImpl });
   }
-  if (employee.telegram_notifications_enabled === false) {
-    return sendTelegramMessage(
-      botToken, chatId, telegramT(locale, 'rider.gate.notifications_disabled'), { fetchImpl },
-    );
-  }
-  if (action.kind === 'menu') {
-    return sendTelegramMessage(botToken, chatId, menuText(employee.name, locale), {
-      keyboard: true, locale, fetchImpl,
-    });
-  }
-  if (action.kind === 'date_help' || action.kind === 'invalid_date') {
-    return sendTelegramMessage(botToken, chatId, telegramT(locale, 'rider.orders.date_help'), {
-      keyboard: true, locale, fetchImpl,
-    });
-  }
+}
 
-  const selfServiceReply = await replyForRiderSelfServiceAction({
-    ...context,
-    sendMessage: (targetChatId, text, options = {}) => sendTelegramMessage(
-      botToken, targetChatId, text, { ...options, fetchImpl },
-    ),
-    callBot: (method, payload) => callTelegramBot(botToken, method, payload, fetchImpl),
-    onAdminNotificationError: (error, requestId) => logError('Telegram rider request admin notification failed', {
-      request_id: requestId,
-      error: getErrorMessage(error),
-    }),
-  }, employee, action, message);
-  if (selfServiceReply) {
-    return sendTelegramMessage(botToken, chatId, selfServiceReply.text, {
-      replyMarkup: selfServiceReply.replyMarkup,
-      keyboard: !selfServiceReply.replyMarkup,
-      locale,
+function reviewerLabel(callbackQuery) {
+  return callbackQuery.from?.first_name || callbackQuery.from?.username || 'المشرف';
+}
+
+function reviewDecisionNote(decision, callbackQuery) {
+  const who = callbackQuery.from?.username || reviewerLabel(callbackQuery);
+  return decision === 'approve'
+    ? `\n\n✅ تمت الموافقة بواسطة @${who}`
+    : `\n\n❌ تم الرفض بواسطة @${who}`;
+}
+
+function reviewAnswerText(review, decision) {
+  if (review.status === 'forbidden') {
+    return '⛔ غير مصرح لك باعتماد أو رفض الطلبات. اربط حساب تيليجرام بحساب وصلة يملك صلاحية المراجعة.';
+  }
+  if (review.status === 'already_resolved') {
+    return `تم اتخاذ القرار في هذا الطلب مسبقاً (${review.currentStatus === 'resolved' ? 'مقبول' : 'مرفوض'}).`;
+  }
+  if (review.status !== 'approved' && review.status !== 'rejected') return 'الطلب غير موجود.';
+  return decision === 'approve' ? '✅ تم التوثيق والموافقة بنجاح' : '❌ تم رفض الطلب';
+}
+
+/**
+ * Admin Interactive Callbacks (req:approve: / req:reject:).
+ *
+ * Reaching this means the chat id matched the configured admin group / super-admin
+ * chat, but the chat alone is not the authorization boundary: reviewRiderRequest
+ * maps whoever pressed the button to an active Wasla user and applies the same
+ * effective-permission, per-request-type rule as the dashboard. The RPC enforces the
+ * type set against the row's real type rather than trusting the callback payload.
+ */
+async function handleReviewCallback(options, reviewCallback) {
+  const { adminClient, botToken, callbackQuery, chatId, fetchImpl, isAdminGroup, message } = options;
+  const { decision, requestId } = reviewCallback;
+  const callBot = (method, payload) => callTelegramBot(botToken, method, payload, fetchImpl);
+  try {
+    const telegramUserId = callbackQuery.from?.id;
+    const review = await reviewRiderRequest(adminClient, {
+      reviewer: { kind: 'telegram', telegramUserId },
+      requestId,
+      decision,
+      requireOperationsLink: isAdminGroup,
+      // The RPC stores this label in resolution_note, so the Telegram
+      // account that pressed the button stays traceable without a schema change.
+      resolvedByLabel: `${reviewerLabel(callbackQuery)} (Telegram ${telegramUserId})`,
+      botToken,
       fetchImpl,
+      notice: {
+        chatId,
+        messageId: message.message_id,
+        caption: message.caption,
+        text: message.text,
+        // Plain text, no parse_mode: the caption/text Telegram hands back has its
+        // markup already stripped and quotes rider input, and usernames such as
+        // @ahmed_ali broke legacy Markdown — Telegram rejected the edit and the
+        // approve/reject buttons stayed on the message.
+        decisionNote: reviewDecisionNote(decision, callbackQuery),
+      },
+      transport: {
+        editMessageCaption: (payload) => callBot('editMessageCaption', payload),
+        editMessageText: (payload) => callBot('editMessageText', payload),
+        editMessageReplyMarkup: (payload) => callBot('editMessageReplyMarkup', payload),
+      },
     });
-  }
-
-  const { reportDate, row } = await readRiderFigures(adminClient, employee.id, action.date);
-  const text = reportDate && row
-    ? formatOrderReply(action, row, reportDate, locale)
-    : telegramT(locale, 'rider.orders.none');
-  return sendTelegramMessage(botToken, chatId, text, { keyboard: true, locale, fetchImpl });
-}
-
-async function acknowledgeViolationCallback(context, callbackQuery) {
-  const { adminClient, botToken, chatId, fetchImpl } = context;
-  const rider = await findLinkedRider(adminClient, chatId);
-  if (rider.kind !== 'linked') {
-    await callTelegramBot(botToken, 'answerCallbackQuery', {
+    const decided = review.status === 'approved' || review.status === 'rejected';
+    await callBot('answerCallbackQuery', {
       callback_query_id: callbackQuery.id,
-      text: 'تعذر تحديد حساب المندوب.',
+      text: reviewAnswerText(review, decision),
+      ...(decided ? {} : { show_alert: true }),
+    });
+    // The rider notification itself (in their own language) is sent by
+    // resolveRiderRequest, which every resolver path shares. Sending it again
+    // here would double-notify the rider.
+    return review.status === 'forbidden' ? { handled: true, denied: true } : { handled: true };
+  } catch (error) {
+    logError('Telegram request resolution failed', { request_id: requestId, error: getErrorMessage(error) });
+    await callBot('answerCallbackQuery', {
+      callback_query_id: callbackQuery.id,
+      text: 'تعذر تنفيذ القرار حالياً. حاول مرة أخرى.',
       show_alert: true,
-    }, fetchImpl);
+    });
     return { handled: true };
   }
-  await recordTelegramBotActivity(context, rider.employee, 'violation_acknowledgement');
-  if (rider.employee.status === 'inactive' || rider.employee.status === 'ended'
-      || rider.employee.sponsorship_status === 'absconded'
-      || rider.employee.telegram_notifications_enabled === false) {
-    await callTelegramBot(botToken, 'answerCallbackQuery', {
-      callback_query_id: callbackQuery.id,
-      text: 'حساب المندوب غير نشط.',
-      show_alert: true,
-    }, fetchImpl);
-    return { handled: true };
-  }
-  return acknowledgeRiderViolation({
-    ...context,
-    callBot: (method, payload) => callTelegramBot(botToken, method, payload, fetchImpl),
-  }, rider.employee, callbackQuery);
 }
 
+/** True for an update that carries nothing the bot can act on. */
+function hasNothingToHandle(message, callbackQuery) {
+  if (!message) return true;
+  if (callbackQuery) return false;
+  return !(message.text || message.caption || message.photo?.length || message.document);
+}
+
+/** Which kind of chat sent the update, judged against the configured admin chats. */
+function classifyChat(settings, chatId) {
+  const sameChat = (configured) => Boolean(configured) && String(chatId) === String(configured);
+  const isAdminGroup = sameChat(settings.admin_group_id);
+  const isAdminPersonal = sameChat(settings.admin_personal_chat_id);
+  return { isAdminGroup, isAdminPersonal, isAdmin: isAdminGroup || isAdminPersonal };
+}
+
+const CHAT_ID_COMMANDS = new Set(['/id', '/chatid', '/myid']);
+
+/**
+ * Chat-discovery commands, answered before anything else: /id in any chat, /inspect
+ * only in the admin chats (the same restriction as other privileged commands).
+ * Returns null when the update is neither.
+ */
+async function answerDiscoveryCommand({ botToken, chatId, fetchImpl, isAdmin, message }) {
+  const textCommand = commandOf(message);
+  if (CHAT_ID_COMMANDS.has(textCommand)) {
+    await sendTelegramMessage(botToken, chatId, `🆔 معرف هذه المجموعة/المحادثة (Chat ID):\n${chatId}`, { fetchImpl });
+    return { handled: true };
+  }
+  if (isAdmin && textCommand === '/inspect') {
+    await inspectBot({ botToken, chatId, fetchImpl, message });
+    return { handled: true };
+  }
+  return null;
+}
+
+/**
+ * The dispatcher: classifies the chat and hands the update to the one module that
+ * owns that kind of conversation.
+ *
+ *   discovery commands (/id, /inspect) -> answered here
+ *   admin chat + review button         -> reviewRiderRequest
+ *   admin chat                         -> handleAdminConsole
+ *   private rider chat                 -> handleRiderUpdate
+ */
 export async function processTelegramUpdate(options) {
   const { adminClient, settings, update, fetchImpl = fetch } = options;
   const callbackQuery = update.callback_query;
   const message = callbackQuery?.message ?? update.message;
-  if (!message) return { ignored: true };
-  if (!callbackQuery && !message.text && !message.caption && !message.photo?.length && !message.document) return { ignored: true };
+  if (hasNothingToHandle(message, callbackQuery)) return { ignored: true };
 
   const chatId = message.chat.id;
-  const adminGroupId = settings.admin_group_id ? String(settings.admin_group_id) : null;
-  const adminPersonalChatId = settings.admin_personal_chat_id ? String(settings.admin_personal_chat_id) : null;
-  const isAdminGroup = Boolean(adminGroupId && String(chatId) === adminGroupId);
-  const isAdminPersonal = Boolean(adminPersonalChatId && String(chatId) === adminPersonalChatId);
-  const isAdmin = isAdminGroup || isAdminPersonal;
-
-  const telegramUsername = callbackQuery?.from?.username ?? update.message?.from?.username ?? null;
-  // Everything before the employee row is read can only go on the sender's Telegram
-  // app language. Re-resolved once the rider is known, so a rider whose file says
-  // English is answered in English even from an Arabic handset.
-  let locale = riderLocale(update, null);
+  const { isAdminGroup, isAdminPersonal, isAdmin } = classifyChat(settings, chatId);
   // The resolved rider bot's own token when the router supplied one; the canonical
   // resolver otherwise for direct callers of this compatibility path.
   const botToken = options.botToken
     ?? resolveTelegramBotToken(TELEGRAM_BOT_ROLE_RIDER, settings);
 
-  // Allow /id or /chatid command in any group/chat to easily discover the Chat ID
-  const textCommand = message.text?.trim().split(/\s+/u)[0]?.split('@')[0]?.toLowerCase();
-  if (textCommand === '/id' || textCommand === '/chatid' || textCommand === '/myid') {
-    await sendTelegramMessage(botToken, chatId, `🆔 معرف هذه المجموعة/المحادثة (Chat ID):\n${chatId}`, { fetchImpl });
-    return { handled: true };
-  }
-
-  // Restrict /inspect to the same admin chats as other privileged commands.
-  if (isAdmin && textCommand === '/inspect') {
-    const parts = message.text.trim().split(/\s+/u);
-    const target = parts[1]?.replace(/^@/u, '') || 'BotFather';
-    try {
-      const res = await callTelegramBot(botToken, 'getChat', { chat_id: `@${target}` }, fetchImpl);
-      if (res?.ok && res?.result) {
-        const botInfo = res.result;
-        const text = [
-          `🔎 نتيجة فحص واستعلام البوت (${botInfo.title || botInfo.first_name || target}):`,
-          `🤖 اسم البوت: ${botInfo.first_name || ''} ${botInfo.last_name || ''}`.trim(),
-          `👤 اسم المستخدم: @${botInfo.username || target}`,
-          `🆔 معرف البوت (ID): ${botInfo.id}`,
-          `📝 الوصف: ${botInfo.description || botInfo.bio || 'لا يوجد وصف عام معلن'}`,
-          `⚡ حالة النشاط: ✅ البوت متصل ومسجل في التليجرام`,
-        ].join('\n');
-        await sendTelegramMessage(botToken, chatId, text, { fetchImpl });
-      } else {
-        await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على البوت أو المحادثة @${target}. تأكد من اسم المستخدم.`, { fetchImpl });
-      }
-    } catch {
-      await sendTelegramMessage(botToken, chatId, `⚠️ تعذر استعلام بيانات البوت @${target}.`, { fetchImpl });
-    }
-    return { handled: true };
-  }
+  const discovery = await answerDiscoveryCommand({ botToken, chatId, fetchImpl, isAdmin, message });
+  if (discovery) return discovery;
 
   if (!isAdmin && message.chat.type !== 'private') return { ignored: true };
   if (!settings.enabled) {
-    const disabledText = telegramT(locale, 'common.service_disabled');
-    if (callbackQuery) {
-      await callTelegramBot(botToken, 'answerCallbackQuery', {
-        callback_query_id: callbackQuery.id,
-        text: disabledText,
-        show_alert: true,
-      }, fetchImpl);
-    } else {
-      await sendTelegramMessage(botToken, chatId, disabledText, { fetchImpl });
-    }
+    // Everything before the employee row is read can only go on the sender's Telegram
+    // app language; the rider conversation re-resolves it once the rider is known.
+    await answerServiceDisabled({ botToken, callbackQuery, chatId, fetchImpl, locale: handsetLocale(update) });
     return { handled: true };
   }
+  if (!isAdmin) return handleRiderUpdate({ adminClient, settings, update, transport: riderTransport(botToken, fetchImpl) });
 
-  // Process Admin Interactive Callbacks (req:approve: / req:reject:)
-  const reviewCallback = isAdmin ? decodeReviewCallback(callbackQuery?.data) : null;
+  const reviewCallback = decodeReviewCallback(callbackQuery?.data);
   if (reviewCallback) {
-    const { decision, requestId } = reviewCallback;
-    const adminName = callbackQuery.from?.first_name || callbackQuery.from?.username || 'المشرف';
-
-    try {
-      // Reaching this branch required the chat id to match the configured
-      // admin group / super-admin chat, but the chat alone is not the
-      // authorization boundary: reviewRiderRequest maps whoever pressed the
-      // button to an active Wasla user and applies the same effective-permission,
-      // per-request-type rule as the dashboard. The RPC enforces the type set
-      // against the row's real type rather than trusting the callback payload's id.
-      const telegramUserId = callbackQuery.from?.id;
-      const callBot = (method, payload) => callTelegramBot(botToken, method, payload, fetchImpl);
-
-      // Plain text, no parse_mode: the caption/text Telegram hands back has its
-      // markup already stripped and quotes rider input, and usernames such as
-      // @ahmed_ali broke legacy Markdown — Telegram rejected the edit and the
-      // approve/reject buttons stayed on the message.
-      const decisionNote = decision === 'approve'
-        ? `\n\n✅ تمت الموافقة بواسطة @${callbackQuery.from?.username || adminName}`
-        : `\n\n❌ تم الرفض بواسطة @${callbackQuery.from?.username || adminName}`;
-
-      const review = await reviewRiderRequest(adminClient, {
-        reviewer: { kind: 'telegram', telegramUserId },
-        requestId,
-        decision,
-        requireOperationsLink: isAdminGroup,
-        // The RPC stores this label in resolution_note, so the Telegram
-        // account that pressed the button stays traceable without a schema change.
-        resolvedByLabel: `${adminName} (Telegram ${telegramUserId})`,
-        botToken,
-        fetchImpl,
-        notice: {
-          chatId,
-          messageId: message.message_id,
-          caption: message.caption,
-          text: message.text,
-          decisionNote,
-        },
-        transport: {
-          editMessageCaption: (payload) => callBot('editMessageCaption', payload),
-          editMessageText: (payload) => callBot('editMessageText', payload),
-          editMessageReplyMarkup: (payload) => callBot('editMessageReplyMarkup', payload),
-        },
-      });
-
-      if (review.status === 'forbidden') {
-        await callTelegramBot(botToken, 'answerCallbackQuery', {
-          callback_query_id: callbackQuery.id,
-          text: '⛔ غير مصرح لك باعتماد أو رفض الطلبات. اربط حساب تيليجرام بحساب وصلة يملك صلاحية المراجعة.',
-          show_alert: true,
-        }, fetchImpl);
-        return { handled: true, denied: true };
-      }
-
-      if (review.status !== 'approved' && review.status !== 'rejected') {
-        await callTelegramBot(botToken, 'answerCallbackQuery', {
-          callback_query_id: callbackQuery.id,
-          text: review.status === 'already_resolved'
-            ? `تم اتخاذ القرار في هذا الطلب مسبقاً (${review.currentStatus === 'resolved' ? 'مقبول' : 'مرفوض'}).`
-            : 'الطلب غير موجود.',
-          show_alert: true,
-        }, fetchImpl);
-        return { handled: true };
-      }
-
-      await callTelegramBot(botToken, 'answerCallbackQuery', {
-        callback_query_id: callbackQuery.id,
-        text: decision === 'approve' ? '✅ تم التوثيق والموافقة بنجاح' : '❌ تم رفض الطلب',
-      }, fetchImpl);
-
-      // The rider notification itself (in their own language) is sent by
-      // resolveRiderRequest, which every resolver path shares. Sending it again
-      // here would double-notify the rider.
-      return { handled: true };
-    } catch (error) {
-      logError('Telegram request resolution failed', { request_id: requestId, error: getErrorMessage(error) });
-      await callTelegramBot(botToken, 'answerCallbackQuery', {
-        callback_query_id: callbackQuery.id,
-        text: 'تعذر تنفيذ القرار حالياً. حاول مرة أخرى.',
-        show_alert: true,
-      }, fetchImpl);
-      return { handled: true };
-    }
+    return handleReviewCallback({
+      adminClient, botToken, callbackQuery, chatId, fetchImpl, isAdminGroup, message,
+    }, reviewCallback);
   }
-
-  // Process Admin Group & Super Admin Commands & Quick Buttons
-  if (isAdmin) {
-    return handleAdminConsole({
-      adminClient, botToken, chatId, fetchImpl, locale, isAdminGroup, isAdminPersonal, message,
-    });
-  }
-
-  const rateLimit = await checkRateLimit(adminClient, {
-    subject: String(chatId), action: 'telegram_rider_menu', limit: 20, windowSeconds: 60,
+  return handleAdminConsole({
+    adminClient, botToken, chatId, fetchImpl, locale: handsetLocale(update), isAdminGroup, isAdminPersonal, message,
   });
-  if (!rateLimit.allowed) {
-    const throttledText = telegramT(locale, 'common.too_many_requests');
-    if (callbackQuery) {
-      await callTelegramBot(botToken, 'answerCallbackQuery', {
-        callback_query_id: callbackQuery.id,
-        text: throttledText,
-        show_alert: true,
-      }, fetchImpl);
-    } else {
-      await sendTelegramMessage(botToken, chatId, throttledText, { fetchImpl });
-    }
-    return { handled: true };
-  }
+}
 
-  if (callbackQuery) {
-    try {
-      return await acknowledgeViolationCallback({
-        adminClient,
-        botToken,
-        chatId,
-        fetchImpl,
-        updateId: update.update_id,
-        telegramUsername,
-      }, callbackQuery);
-    } catch (error) {
-      logError('Telegram violation acknowledgement failed', { chat_id: String(chatId), error: getErrorMessage(error) });
-      await callTelegramBot(botToken, 'answerCallbackQuery', {
-        callback_query_id: callbackQuery.id,
-        text: telegramT(locale, 'common.error'),
-        show_alert: true,
-      }, fetchImpl);
-      return { handled: true };
-    }
-  }
-
-  const rider = await findLinkedRider(adminClient, chatId);
-  if (rider.kind === 'unlinked') {
-    const unlinkedText = [
-      telegramT(locale, 'rider.welcome_title'),
-      '',
-      telegramT(locale, 'rider.welcome_chat_id_label'),
-      `${chatId}`,
-      '',
-      telegramT(locale, 'rider.welcome_steps_title'),
-      telegramT(locale, 'rider.welcome_step_send_id'),
-      telegramT(locale, 'rider.welcome_step_after_link'),
-    ].join('\n');
-    await sendTelegramMessage(botToken, chatId, unlinkedText, { replyMarkup: UNLINKED_KEYBOARD, fetchImpl });
-    return { handled: true };
-  }
-  if (rider.kind === 'ambiguous') {
-    logError('Telegram chat id is linked to multiple employees', { chat_id: String(chatId) });
-    await sendTelegramMessage(botToken, chatId, telegramT(locale, 'auth.link_ambiguous'), { fetchImpl });
-    return { handled: true };
-  }
-
-  // The rider is known now, so their recorded preference joins the resolution.
-  locale = riderLocale(update, rider.employee);
-
-  const action = parseRiderSelfServiceAction(message) ?? parseRiderAction(message.text ?? message.caption ?? '');
-  await recordTelegramBotActivity({
-    adminClient,
-    chatId,
-    updateId: update.update_id,
-    telegramUsername,
-  }, rider.employee, action.kind);
-  try {
-    await replyToLinkedRider({ adminClient, botToken, chatId, fetchImpl, settings, locale }, rider.employee, action, message);
-  } catch (error) {
-    logError('Telegram rider self-service reply failed', { chat_id: String(chatId), action: action.kind, error: getErrorMessage(error) });
-    await sendTelegramMessage(botToken, chatId, telegramT(locale, 'common.error'), { fetchImpl });
-  }
-  return { handled: true };
+/** The two Telegram calls the rider conversation is allowed to make. */
+function riderTransport(botToken, fetchImpl) {
+  return {
+    sendMessage: (targetChatId, text, sendOptions = {}) => sendTelegramMessage(
+      botToken, targetChatId, text, { ...sendOptions, fetchImpl },
+    ),
+    callBot: (method, payload) => callTelegramBot(botToken, method, payload, fetchImpl),
+  };
 }
 
 /**

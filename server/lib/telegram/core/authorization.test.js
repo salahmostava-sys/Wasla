@@ -96,6 +96,29 @@ test('an inactive, ended or absconded employee gets no rider scope', () => {
   );
 });
 
+test('a terminated rider gets no rider scope', () => {
+  assert.equal(
+    reasonOf(() => authorizeRiderScope(riderBot, { employee: { ...activeEmployee, sponsorship_status: 'terminated' } })),
+    'employee_terminated',
+  );
+});
+
+test('the Telegram opt-out can be left out of the check for office-side rosters', () => {
+  const optedOut = { ...activeEmployee, telegram_notifications_enabled: false };
+  assert.equal(reasonOf(() => authorizeRiderScope(riderBot, { employee: optedOut })), 'telegram_disabled_for_employee');
+  assert.equal(
+    authorizeRiderScope(riderBot, { employee: optedOut }, { requireTelegramEnabled: false }).employeeId,
+    OWN_ID,
+  );
+  // The account-state rules still apply when the opt-out is ignored.
+  assert.equal(
+    reasonOf(() => authorizeRiderScope(
+      riderBot, { employee: { ...optedOut, status: 'ended' } }, { requireTelegramEnabled: false },
+    )),
+    'employee_not_active',
+  );
+});
+
 test('a non-rider bot cannot obtain a rider scope', () => {
   assert.equal(reasonOf(() => authorizeRiderScope(operationsBot, { employee: activeEmployee })), 'wrong_bot_role');
   assert.equal(reasonOf(() => authorizeRiderScope(executiveBot, { employee: activeEmployee })), 'wrong_bot_role');

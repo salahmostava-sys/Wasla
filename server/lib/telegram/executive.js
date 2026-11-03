@@ -14,6 +14,7 @@ import {
   settleTelegramDeliveryAttempt,
 } from './delivery.js';
 import { callTelegramBotEnvelope } from './core/client.js';
+import { resolveTelegramLocale } from './core/locale.js';
 import { riyadhMonth, riyadhToday } from './core/time.js';
 import { checkRateLimit } from '../rateLimit.js';
 
@@ -137,7 +138,7 @@ export async function deliverExecutiveMessage({ adminClient, bot, update, text, 
 }
 
 export async function handleExecutiveUpdate({
-  bot, update, adminClient, locale = updateSender(update)?.language_code === 'en' ? 'en' : 'ar',
+  bot, update, adminClient, locale = resolveTelegramLocale({ telegramLanguageCode: updateSender(update)?.language_code }),
   resolveActor = (telegramUserId, capability) => resolveTelegramActor(adminClient, telegramUserId, { role: 'executive', capability }),
   readData = (intent) => readExecutiveData(adminClient, intent, locale),
   deliver = (delivery) => deliverExecutiveMessage({ adminClient, bot, update, locale, ...delivery }),

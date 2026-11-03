@@ -198,6 +198,19 @@ test('target command reports the stored target and calculated remaining orders',
   assert.match(telegram.calls[0].body.text, /المتبقي: 20 طلب/u);
 });
 
+test('a terminated rider is refused through the dispatcher, in the recorded language', async () => {
+  const adminClient = createAdminClient({
+    employees: [{ ...employee, sponsorship_status: 'terminated', preferred_language: 'en' }],
+  });
+  const telegram = createTelegramFetch();
+
+  await processTelegramUpdate({ adminClient, settings, update: privateUpdate('/orders'), fetchImpl: telegram.fetchImpl });
+
+  assert.equal(telegram.calls.length, 1);
+  assert.match(telegram.calls[0].body.text, /not active/u);
+  assert.equal(adminClient.tracker.rpcCalls.some(([name]) => name === 'rider_daily_notification_rows'), false);
+});
+
 test('an absconded rider cannot use Telegram self-service even before database synchronization', async () => {
   const adminClient = createAdminClient({
     employees: [{ ...employee, sponsorship_status: 'absconded', telegram_notifications_enabled: true }],

@@ -238,6 +238,15 @@ export const TELEGRAM_RIDER_MESSAGES = Object.freeze({
     ar: 'تم تسجيل اطلاعك على المخالفة.',
     en: 'Your acknowledgement has been recorded.',
   },
+  // Answers to the acknowledgement button when the rider cannot be served at all.
+  'rider.violations.account_unresolved': {
+    ar: 'تعذر تحديد حساب المندوب.',
+    en: 'Your rider account could not be identified.',
+  },
+  'rider.violations.account_inactive': {
+    ar: 'حساب المندوب غير نشط.',
+    en: 'Your rider account is not active.',
+  },
   'rider.violations.not_yours': {
     ar: 'المخالفة غير متاحة لهذا الحساب.',
     en: 'This violation is not available for this account.',
