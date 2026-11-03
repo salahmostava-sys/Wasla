@@ -9,8 +9,6 @@
  * (`.font-display`, `.page-title`, `.kpi-value`). Its geometric Kufi forms give the
  * product its voice at sizes where Noto Sans would read as plain body text.
  */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;500;600;700&family=Noto+Kufi+Arabic:wght@500;600;700&display=swap');
-
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/preflight.css' layer(base);
 @import './components.css' layer(utilities);

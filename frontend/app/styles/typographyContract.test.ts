@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
  */
 const stylesDirectory = path.dirname(fileURLToPath(import.meta.url));
 const styles = readApplicationStyles(stylesDirectory);
+const indexHtml = readFileSync(path.join(stylesDirectory, '../../index.html'), 'utf8');
 const tailwindConfig = readFileSync(path.join(stylesDirectory, '../../tailwind.config.js'), 'utf8');
 
 const stack = (name: string) => {
@@ -18,9 +19,14 @@ const stack = (name: string) => {
 };
 
 describe('typography contract', () => {
-  it('loads both families with the weights the UI asks for', () => {
-    expect(styles).toContain('family=Noto+Sans+Arabic:wght@300;400;500;600;700');
-    expect(styles).toContain('family=Noto+Kufi+Arabic:wght@500;600;700');
+  it('loads both families from the HTML with the weights the UI asks for', () => {
+    expect(indexHtml).toContain('family=Noto+Sans+Arabic:wght@400;500;600;700');
+    expect(indexHtml).toContain('family=Noto+Kufi+Arabic:wght@500;600;700');
+    expect(indexHtml).not.toContain('wght@300');
+  });
+
+  it('does not block CSS parsing with a font @import', () => {
+    expect(styles).not.toMatch(/@import\s+url\(['"]?https:\/\/fonts\.googleapis\.com/);
   });
 
   it('retires the previous faces', () => {
