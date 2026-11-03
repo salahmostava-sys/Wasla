@@ -258,26 +258,33 @@ export async function updateAlertConfig(adminClient, request, actorUserId) {
   return result.data;
 }
 
-export async function executeControlCenterAction(adminClient, request, context) {
-  if (request.action === 'delivery_history') return readDeliveryHistory(adminClient, request, context);
-  if (request.action === 'delivery_details') return readDeliveryDetails(adminClient, request, context);
-  if (request.action === 'retry_delivery') return retryDelivery(adminClient, request, context);
-  if (request.action === 'rider_simulator') {
-    return simulateRider(adminClient, {
-      employeeId: request.employee_id,
-      locale: request.locale,
-      screen: request.screen,
-    });
-  }
-  if (request.action === 'send_test_to_me') return sendTestToMe(adminClient, request, context);
-  if (request.action === 'actor_mapping_list') return listActorMappings(adminClient);
-  if (request.action === 'actor_candidate_list') return listActorCandidates(adminClient);
-  if (request.action === 'actor_link_create') return createTelegramLinkChallenge(adminClient, {
+/**
+ * Dashboard runners of the control-center actions, keyed by action name. The
+ * Telegram action table (admin/actions.js) is what decides which of these a
+ * request may reach; this map only says how each one is run.
+ */
+export const CONTROL_CENTER_RUNNERS = {
+  delivery_history: (adminClient, request, context) => readDeliveryHistory(adminClient, request, context),
+  delivery_details: (adminClient, request, context) => readDeliveryDetails(adminClient, request, context),
+  retry_delivery: (adminClient, request, context) => retryDelivery(adminClient, request, context),
+  rider_simulator: (adminClient, request) => simulateRider(adminClient, {
+    employeeId: request.employee_id,
+    locale: request.locale,
+    screen: request.screen,
+  }),
+  send_test_to_me: (adminClient, request, context) => sendTestToMe(adminClient, request, context),
+  actor_mapping_list: (adminClient) => listActorMappings(adminClient),
+  actor_candidate_list: (adminClient) => listActorCandidates(adminClient),
+  actor_link_create: (adminClient, request, context) => createTelegramLinkChallenge(adminClient, {
     userId: request.user_id, roles: request.roles, executiveDomains: request.executive_domains,
     createdBy: context.actorUserId,
-  });
-  if (request.action === 'actor_mapping_update') return updateActorMapping(adminClient, request, context.actorUserId);
-  if (request.action === 'alert_config_get') return readAlertConfig(adminClient);
-  if (request.action === 'alert_config_update') return updateAlertConfig(adminClient, request, context.actorUserId);
-  return null;
+  }),
+  actor_mapping_update: (adminClient, request, context) => updateActorMapping(adminClient, request, context.actorUserId),
+  alert_config_get: (adminClient) => readAlertConfig(adminClient),
+  alert_config_update: (adminClient, request, context) => updateAlertConfig(adminClient, request, context.actorUserId),
+};
+
+export async function executeControlCenterAction(adminClient, request, context) {
+  const runner = CONTROL_CENTER_RUNNERS[request.action];
+  return runner ? runner(adminClient, request, context) : null;
 }

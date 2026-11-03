@@ -10,8 +10,6 @@ import { readTelegramSettingsWithSchema } from '../telegramSettings.js';
 import { riyadhToday as riyadhDate } from '../telegram/core/time.js';
 import {
   callTelegramBotEnvelope,
-  configureTelegramRiderMenu,
-  resolveTelegramWebhookOrigin,
   TelegramWebhookError,
 } from '../telegramWebhook.js';
 import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
@@ -40,9 +38,7 @@ import {
 } from '../telegram/outbound/notificationLog.js';
 import { TelegramRequestError } from '../telegram/outbound/requestError.js';
 import { REQUEST_TYPES_BY_MODULE } from '../telegram/requests/catalog.js';
-import { executeControlCenterAction } from '../telegram/controlCenter.js';
-import { executeTelegramCampaignAction } from './telegramCampaigns.js';
-import { executeTelegramSalarySlipAction } from './telegramSalarySlips.js';
+import { findTelegramAction } from '../telegram/admin/actions.js';
 
 // Compatibility surface: these moved to telegram/outbound/ and stay importable
 // from here until the domain barrel is retired.
@@ -82,61 +78,6 @@ const {
 
 // ─── Telegram ────────────────────────────────────────────────────────────────
 
-const TELEGRAM_PERMISSION_BY_ACTION = {
-  get_settings: ['settings', 'can_view'],
-  get_audience: ['settings', 'can_view'],
-  get_bot_roles: ['settings', 'can_view'],
-  // can_edit rather than can_view: it reaches out to Telegram with a stored
-  // credential. Read-only towards Wasla, but still an action somebody performs.
-  test_bot_connection: ['settings', 'can_edit'],
-  read_webhook_status: ['settings', 'can_edit'],
-  update_group_language_mode: ['settings', 'can_edit'],
-  // Setup actions. All can_edit: handling a bot credential — even only to validate it —
-  // is a change to how the platform is configured, and a viewer must not reach it.
-  // Button visibility in the browser is not what enforces this; this table is.
-  test_bot_token: ['settings', 'can_edit'],
-  save_bot_token: ['settings', 'can_edit'],
-  update_operations_group: ['settings', 'can_edit'],
-  configure_rider_menu: ['settings', 'can_edit'],
-  update_settings: ['settings', 'can_edit'],
-  send_test_to_me: ['settings', 'can_edit'],
-  delivery_history: ['settings', 'can_view'],
-  delivery_details: ['settings', 'can_view'],
-  retry_delivery: ['settings', 'can_edit'],
-  rider_simulator: ['settings', 'can_view'],
-  actor_mapping_list: ['settings', 'can_view'],
-  actor_candidate_list: ['settings', 'can_view'],
-  actor_link_create: ['settings', 'can_edit'],
-  actor_mapping_update: ['settings', 'can_edit'],
-  alert_config_get: ['settings', 'can_view'],
-  alert_config_update: ['settings', 'can_edit'],
-  broadcast: ['settings', 'can_edit'],
-  employee_test: ['employees', 'can_edit'],
-  rider_daily_preview: ['orders', 'can_edit'],
-  rider_daily_batch: ['orders', 'can_edit'],
-  violation_notice_preview: ['violation_resolver', 'can_view'],
-  violation_notice_batch: ['violation_resolver', 'can_edit'],
-  get_telegram_dashboard_stats: ['settings', 'can_view'],
-  get_rider_requests: ['settings', 'can_view'],
-  get_request_photo: ['settings', 'can_view'],
-  inspect_telegram_bot: ['settings', 'can_view'],
-  // Data-update campaigns: same module as everything else Telegram-admin, same
-  // view/edit split as the rest of this table.
-  campaign_list: ['settings', 'can_view'],
-  campaign_create: ['settings', 'can_edit'],
-  campaign_send: ['settings', 'can_edit'],
-  campaign_progress: ['settings', 'can_view'],
-  // Payroll is the operational sender. Telegram Control Center is only the
-  // monitoring/history surface, so these actions use Payroll permissions and
-  // are additionally role-gated server-side by assertSalarySlipPayrollPermission.
-  salary_slip_payroll_status: ['salaries', 'can_view'],
-  salary_slip_send_preview: ['salaries', 'can_view'],
-  salary_slip_send_batch: ['salaries', 'can_edit'],
-  salary_slip_resend: ['salaries', 'can_edit'],
-  salary_slip_upload: ['salaries', 'can_edit'],
-  salary_slip_delivery_log: ['salaries', 'can_view'],
-};
-
 /** Request types the caller may view/resolve, as the union of their modules. */
 async function readAuthorizedRequestTypes(callerClient, userId, permissionField) {
   const modules = Object.keys(REQUEST_TYPES_BY_MODULE);
@@ -155,46 +96,33 @@ async function readAuthorizedRequestTypes(callerClient, userId, permissionField)
   return [...allowed];
 }
 
-/** Actions whose authorization is by request type rather than a single module. */
-const REQUEST_SCOPED_ACTIONS = {
-  get_rider_requests: 'can_view',
-  get_request_photo: 'can_view',
-};
-
-/**
- * resolve_rider_request is authorized by reviewRiderRequest itself (effective
- * permission per request type, the same rule as the Telegram buttons), so the
- * explicit-rows gate below does not apply to it.
- */
-const SELF_AUTHORIZING_ACTIONS = new Set(['resolve_rider_request']);
-
 async function assertTelegramPermission(callerClient, userId, action) {
-  if (SELF_AUTHORIZING_ACTIONS.has(action)) return {};
-  const requestScopedField = REQUEST_SCOPED_ACTIONS[action];
-  if (requestScopedField) {
+  const permission = findTelegramAction(action)?.permission;
+  if (!permission) {
+    throw new TelegramRequestError('Unknown or unpermitted Telegram action', 403);
+  }
+  // Authorized by the runner itself (resolve_rider_request).
+  if (permission.selfAuthorizing) return {};
+  if (permission.requestScoped) {
     // Passing this gate only proves the caller may reach the action at all. WHICH
     // requests they may see or resolve is decided per row, against the stored
-    // request_type, by the handlers below.
-    const allowedTypes = await readAuthorizedRequestTypes(callerClient, userId, requestScopedField);
+    // request_type, by the handlers.
+    const allowedTypes = await readAuthorizedRequestTypes(callerClient, userId, permission.requestScoped);
     if (allowedTypes.length === 0) {
       throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
     }
     return { allowedTypes };
   }
 
-  const spec = TELEGRAM_PERMISSION_BY_ACTION[action];
-  if (!spec) {
-    throw new TelegramRequestError('Unknown or unpermitted Telegram action', 403);
-  }
-  const [permissionKey, permissionField] = spec;
-  const { data: permission, error } = await callerClient
+  const { module: permissionKey, field: permissionField } = permission;
+  const { data: row, error } = await callerClient
     .from('user_permissions')
     .select('can_view, can_edit')
     .eq('user_id', userId)
     .eq('permission_key', permissionKey)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!permission?.[permissionField]) {
+  if (!row?.[permissionField]) {
     throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
   }
   return {};
@@ -1100,115 +1028,31 @@ export async function updateTelegramGroupLanguageMode(adminClient, currentSettin
 }
 
 export async function executeTelegramAction(adminClient, settings, request, context = {}) {
-  if (request.action === 'get_settings') return publicTelegramSettings(settings);
-  if (request.action === 'get_bot_roles') return readTelegramBotRoles(adminClient, context);
-  if (request.action === 'test_bot_connection') return testTelegramBotRole(request, context);
-  if (request.action === 'read_webhook_status') return readTelegramWebhook(request, context);
-  if (request.action === 'test_bot_token') return testTelegramBotToken(request);
-  if (request.action === 'save_bot_token') {
-    return saveTelegramBotToken(adminClient, settings, request, context);
-  }
-  if (request.action === 'update_operations_group') {
-    return updateTelegramOperationsGroup(adminClient, settings, request, context);
-  }
-  if (request.action === 'update_group_language_mode') {
-    return updateTelegramGroupLanguageMode(adminClient, settings, request, context);
-  }
-  if (request.action === 'get_audience') return readTelegramAudience(adminClient);
-  if ([
-    'send_test_to_me', 'delivery_history', 'delivery_details', 'retry_delivery', 'rider_simulator',
-    'actor_mapping_list', 'actor_candidate_list', 'actor_link_create', 'actor_mapping_update',
-    'alert_config_get', 'alert_config_update',
-  ].includes(request.action)) {
-    return executeControlCenterAction(adminClient, request, context);
-  }
-  if (request.action === 'get_telegram_dashboard_stats') {
-    return getTelegramDashboardStats(adminClient, settings);
-  }
-  if (request.action === 'inspect_telegram_bot') {
-    if (!settings?.bot_token) {
-      throw new TelegramRequestError('Telegram bot token is not configured', 503);
-    }
-    const cleanTarget = (request.bot_username || '').replace(/^@/u, '').trim();
-    if (!cleanTarget) throw new TelegramRequestError('Bot username is required', 400);
-
-    const { callTelegramBot, TelegramWebhookError } = await import('../telegramWebhook.js');
-    let chat;
-    try {
-      chat = await callTelegramBot(settings.bot_token, 'getChat', { chat_id: `@${cleanTarget}` });
-    } catch (error) {
-      if (error instanceof TelegramWebhookError) {
-        throw new TelegramRequestError(`Could not find Telegram bot or chat @${cleanTarget}`, 404);
-      }
-      throw error;
-    }
-    if (!chat) {
-      throw new TelegramRequestError(`Could not find Telegram bot or chat @${cleanTarget}`, 404);
-    }
-    return {
-      id: chat.id,
-      username: chat.username || cleanTarget,
-      first_name: chat.first_name || chat.title || cleanTarget,
-      type: chat.type,
-      description: chat.description || chat.bio || null,
-      active: true,
-    };
-  }
-  if (request.action === 'get_rider_requests') {
-    return getRiderRequests(adminClient, request.status, context.allowedRequestTypes);
-  }
-  if (request.action === 'resolve_rider_request') {
-    const { reviewRiderRequest } = await import('../telegramRiderSelfService.js');
-    const review = await reviewRiderRequest(adminClient, {
-      reviewer: { kind: 'dashboard', userId: context.actorUserId },
-      requestId: request.request_id,
-      decision: request.decision,
-      resolvedByLabel: 'لوحة التحكم',
-      botToken: settings?.bot_token,
-      // No `notice`: the dashboard has no stored reference to the admin-group
-      // message, so its buttons are not removed here (issue #68 stays open).
-    });
-    if (review.reason === 'no_permission') {
-      throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
-    }
-    // The dashboard client reads resolveRiderRequest's own shape.
-    return review.result ?? { success: false, reason: review.status === 'forbidden' ? 'forbidden_request_type' : 'not_found' };
-  }
-  if (request.action === 'get_request_photo') {
-    return getRiderRequestPhoto(adminClient, settings, request.request_id, context.allowedRequestTypes);
-  }
-  if (request.action === 'configure_rider_menu') {
-    return configureTelegramRiderMenu({
-      settings,
-      webhookOrigin: resolveTelegramWebhookOrigin(),
-    });
-  }
-  if (request.action === 'update_settings') {
-    return updateTelegramSettings(adminClient, settings, request);
-  }
-  if (request.action === 'rider_daily_preview') {
-    return executeRiderDailyPreview(adminClient, settings, request);
-  }
-  if (request.action === 'rider_daily_batch') {
-    return executeRiderDailyBatch(adminClient, settings, request);
-  }
-  if (request.action === 'broadcast') {
-    return executeTelegramBroadcast(adminClient, settings, request);
-  }
-  if (request.action === 'violation_notice_preview') {
-    return executeViolationNoticePreview(adminClient, settings, request);
-  }
-  if (request.action === 'violation_notice_batch') {
-    return executeViolationNoticeBatch(adminClient, settings, request);
-  }
-  if (request.action.startsWith('campaign_')) {
-    return executeTelegramCampaignAction(adminClient, settings, request, context);
-  }
-  if (request.action.startsWith('salary_slip_')) {
-    return executeTelegramSalarySlipAction(adminClient, settings, request, context);
-  }
-  return sendTelegramDelivery(adminClient, settings, request);
+  const entry = findTelegramAction(request.action);
+  if (!entry) throw new TelegramWebhookError('Unknown action', 400);
+  return entry.run({ adminClient, settings, request, context, local: TELEGRAM_LOCAL_HANDLERS });
 }
+
+/** Handlers that live in this module, handed to the action table (which cannot import it). */
+const TELEGRAM_LOCAL_HANDLERS = {
+  publicTelegramSettings,
+  readTelegramBotRoles,
+  testTelegramBotRole,
+  readTelegramWebhook,
+  testTelegramBotToken,
+  saveTelegramBotToken,
+  updateTelegramOperationsGroup,
+  updateTelegramGroupLanguageMode,
+  updateTelegramSettings,
+  executeTelegramBroadcast,
+  executeRiderDailyPreview,
+  executeRiderDailyBatch,
+  executeViolationNoticePreview,
+  executeViolationNoticeBatch,
+  getTelegramDashboardStats,
+  getRiderRequests,
+  getRiderRequestPhoto,
+};
 
 /**
  * Gateway statuses mean Telegram itself (the upstream) failed. The error raised
@@ -1246,7 +1090,7 @@ export async function telegramHandler(req, res) {
     const validation = validateTelegramRequest(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const request = validation.value;
-    const authorization = request.action.startsWith('salary_slip_')
+    const authorization = findTelegramAction(request.action)?.payrollRole
       ? await assertSalarySlipPayrollPermission(auth.callerClient, auth.user.id, request.action)
       : await assertTelegramPermission(auth.callerClient, auth.user.id, request.action);
 
