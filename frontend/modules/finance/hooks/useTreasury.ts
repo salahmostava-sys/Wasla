@@ -7,6 +7,7 @@ import type { TreasuryTransaction } from '../types/treasury';
 import type { TablesInsert } from '@services/supabase/types';
 import { useUndo } from '@shared/context/UndoContext';
 import { tl, useTl } from '@app/i18n/literals';
+import { treasuryQueryKeys } from '../lib/queryKeys';
 
 function describeTreasuryTxType(type: TreasuryTransaction['type']): string {
   if (type === 'income') return tl('إيراد');
@@ -22,28 +23,28 @@ export function useTreasury(from: string, to: string) {
   const { registerAction } = useUndo();
 
   const accountsQuery = useQuery({
-    queryKey: ['treasury_accounts', userKey],
+    queryKey: treasuryQueryKeys.accounts(userKey),
     queryFn: () => treasuryService.getAccounts(),
     enabled,
   });
 
   const appsQuery = useQuery({
-    queryKey: ['treasury_apps', userKey],
+    queryKey: treasuryQueryKeys.apps(userKey),
     queryFn: () => treasuryService.getApps(),
     enabled,
   });
 
   const categoriesQuery = useQuery({
-    queryKey: ['treasury_categories', userKey],
+    queryKey: treasuryQueryKeys.categories(userKey),
     queryFn: () => treasuryService.getCategories(),
     enabled,
   });
 
   const balancesQuery = useQuery({
-    queryKey: ['treasury_balances', userKey],
+    queryKey: treasuryQueryKeys.balances(userKey),
     queryFn: async () => {
       const accounts = await queryClient.fetchQuery({
-        queryKey: ['treasury_accounts', userKey],
+        queryKey: treasuryQueryKeys.accounts(userKey),
         queryFn: () => treasuryService.getAccounts(),
         staleTime: 5 * 60_000,
       });
@@ -53,7 +54,7 @@ export function useTreasury(from: string, to: string) {
   });
 
   const transactionsQuery = useQuery({
-    queryKey: ['treasury_transactions', userKey, from, to],
+    queryKey: treasuryQueryKeys.transactions(userKey, from, to),
     queryFn: () => treasuryService.getTransactions(from, to),
     enabled: enabled && !!from && !!to,
   });
@@ -61,14 +62,14 @@ export function useTreasury(from: string, to: string) {
   const createTransaction = useMutation({
     mutationFn: (input: TablesInsert<'treasury_transactions'>) => treasuryService.createTransaction(input),
     onSuccess: (newTx) => {
-      queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.transactions });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.balances });
       registerAction({
         description: tl('إضافة قيد — {{type}} {{value}}', { type: describeTreasuryTxType(newTx.type), value: formatCurrency(Number(newTx.amount)) }),
         undoCommand: async () => {
           await treasuryService.deleteTransaction(newTx.id);
-          queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
-          queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
+          queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.transactions });
+          queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.balances });
         },
       });
     },
@@ -77,10 +78,10 @@ export function useTreasury(from: string, to: string) {
   const updateTransactionMutation = useMutation({
     mutationFn: ({ id, input }: { id: string; input: Partial<TreasuryTransaction> }) => treasuryService.updateTransaction(id, input),
     onSuccess: (_updatedTx, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.transactions });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.balances });
       // Snapshot current transactions to find old data
-      const currentTxs: TreasuryTransaction[] | undefined = queryClient.getQueryData(['treasury_transactions', userKey, from, to]);
+      const currentTxs: TreasuryTransaction[] | undefined = queryClient.getQueryData(treasuryQueryKeys.transactions(userKey, from, to));
       const prevTx = currentTxs?.find(t => t.id === variables.id);
       if (prevTx) {
         registerAction({
@@ -96,8 +97,8 @@ export function useTreasury(from: string, to: string) {
               description: prevTx.description,
               transaction_date: prevTx.transaction_date,
             });
-            queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
-            queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
+            queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.transactions });
+            queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.balances });
           },
         });
       }
@@ -110,8 +111,8 @@ export function useTreasury(from: string, to: string) {
       return { deletedTx: tx, _: await treasuryService.deleteTransaction(tx.id) };
     },
     onSuccess: ({ deletedTx }) => {
-      queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.transactions });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.balances });
       registerAction({
         description: tl('حذف قيد — {{type}} {{value}}', { type: describeTreasuryTxType(deletedTx.type), value: formatCurrency(Number(deletedTx.amount)) }),
         undoCommand: async () => {
@@ -126,8 +127,8 @@ export function useTreasury(from: string, to: string) {
             attachment_url: deletedTx.attachment_url,
             transaction_date: deletedTx.transaction_date,
           });
-          queryClient.invalidateQueries({ queryKey: ['treasury_transactions'] });
-          queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
+          queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.transactions });
+          queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.balances });
         },
       });
     },
@@ -136,30 +137,30 @@ export function useTreasury(from: string, to: string) {
   const createAccount = useMutation({
     mutationFn: (input: TablesInsert<'treasury_accounts'>) => treasuryService.createAccount(input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['treasury_accounts'] });
-      queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.accounts });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.balances });
     },
   });
 
   const createCategory = useMutation({
     mutationFn: (input: TablesInsert<'treasury_categories'>) => treasuryService.createCategory(input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['treasury_categories'] });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.categories });
     },
   });
 
   const deleteAccount = useMutation({
     mutationFn: (id: string) => treasuryService.deactivateAccount(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['treasury_accounts'] });
-      queryClient.invalidateQueries({ queryKey: ['treasury_balances'] });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.accounts });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.balances });
     },
   });
 
   const deleteCategory = useMutation({
     mutationFn: (id: string) => treasuryService.deactivateCategory(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['treasury_categories'] });
+      queryClient.invalidateQueries({ queryKey: treasuryQueryKeys.prefix.categories });
     },
   });
 

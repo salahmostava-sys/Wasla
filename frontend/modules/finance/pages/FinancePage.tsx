@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { financeQueryKeys } from '@modules/finance/lib/queryKeys';
+import { logError } from '@shared/lib/logger';
 import { shiftMonth } from '@shared/lib/businessMonth';
 import { todayISO } from '@shared/lib/formatters';
 
@@ -98,6 +99,9 @@ export default function FinancePage() {
   const monthLabel = format(new Date(`${selectedMonth}-01`), 'MMMM yyyy', {
     locale: i18n.resolvedLanguage === 'en' ? enUS : ar,
   });
+  // The carry-over RPC stores this label inside the copied description and de-duplicates on it,
+  // so it must not change with the UI language (unlike the displayed monthLabel).
+  const carryOverMonthLabel = format(new Date(`${selectedMonth}-01`), 'MMMM yyyy', { locale: ar });
   const [newRevenue, setNewRevenue] = useState({ amount: '', description: '' });
   const [newExpense, setNewExpense] = useState({ amount: '', description: '' });
   const [carryingOver, setCarryingOver] = useState(false);
@@ -107,14 +111,20 @@ export default function FinancePage() {
     const row = type === 'revenue' ? newRevenue : newExpense;
     if (!row.amount || Number(row.amount) <= 0) return;
     const today = todayISO();
-    await createTransaction({
-      type,
-      category: type === 'revenue' ? 'إيرادات' : 'مصاريف',
-      description: row.description || undefined,
-      amount: Number(row.amount),
-      month_year: selectedMonth,
-      date: today.startsWith(selectedMonth) ? today : `${selectedMonth}-01`,
-    });
+    try {
+      await createTransaction({
+        type,
+        category: type === 'revenue' ? 'إيرادات' : 'مصاريف',
+        description: row.description || undefined,
+        amount: Number(row.amount),
+        month_year: selectedMonth,
+        date: today.startsWith(selectedMonth) ? today : `${selectedMonth}-01`,
+      });
+    } catch (error) {
+      // useFinance already shows the error toast; keep the draft so the user can retry.
+      logError('[Finance] add transaction failed', error);
+      return;
+    }
     if (type === 'revenue') setNewRevenue({ amount: '', description: '' });
     else setNewExpense({ amount: '', description: '' });
   };
@@ -125,22 +135,13 @@ export default function FinancePage() {
     setCarryingOver(true);
     try {
       const nextMonth = shiftMonth(selectedMonth, 1);
-      const existing = await financeService.getByMonth(nextMonth);
-      const copiedIds = new Set(existing.map((row) => row.notes).filter(Boolean));
-      // A fast no-op path only; the database owns the final decision and atomic insert.
-      const needsCopy = expenseItems.some((item) => !item.is_auto &&
-        !copiedIds.has(`carry-over:${selectedMonth}:${item.id}`) &&
-        !existing.some((row) => row.type === 'expense' && row.category === item.category &&
-          row.amount === item.amount && row.notes == null && row.reference_type == null &&
-          row.reference_id == null && row.description === `${item.description || item.category} (مرحّل من ${monthLabel})`));
-      if (needsCopy) {
-        const copied = await financeService.carryOverExpenses(selectedMonth, monthLabel);
-        if (copied > 0) {
-          await queryClient.invalidateQueries({ queryKey: financeQueryKeys.summary(uid, nextMonth) });
-          sonnerToast.success(tr('financeCarryOverSuccess', { copied }));
-        }
-        refetch();
+      // The database owns the decision (it skips rows already carried over) and returns the copied count.
+      const copied = await financeService.carryOverExpenses(selectedMonth, carryOverMonthLabel);
+      if (copied > 0) {
+        await queryClient.invalidateQueries({ queryKey: financeQueryKeys.summary(uid, nextMonth) });
+        sonnerToast.success(tr('financeCarryOverSuccess', { copied }));
       }
+      refetch();
     } catch {
       sonnerToast.error(tr('financeCarryOverError'), { description: tr('financeCarryOverRetry') });
     } finally {

@@ -133,26 +133,42 @@ describe('monthly finance actions', () => {
     expect(financeService.create).not.toHaveBeenCalled();
   });
 
-  it('skips expenses already copied into the next month', async () => {
+  it('carry over trusts the RPC result', async () => {
     storedTransactions = [{ ...transaction, id: 'expense-1', type: 'expense', category: 'مصاريف' }];
-    vi.mocked(financeService.getByMonth).mockResolvedValue([{ ...storedTransactions[0], notes: 'carry-over:2026-10:expense-1', month_year: '2026-11' }]);
+    vi.mocked(financeService.carryOverExpenses).mockResolvedValue(0);
+    const successToast = vi.spyOn(toast, 'success');
     await renderFinance();
     fireEvent.click(screen.getByRole('button', { name: /ترحيل/ }));
-    await waitFor(() => expect(financeService.getByMonth).toHaveBeenCalled());
+    await waitFor(() => expect(financeService.carryOverExpenses).toHaveBeenCalledTimes(1));
+    expect(financeService.getByMonth).not.toHaveBeenCalled();
+    expect(successToast).not.toHaveBeenCalled();
     expect(financeService.create).not.toHaveBeenCalled();
-    expect(financeService.carryOverExpenses).not.toHaveBeenCalled();
   });
 
-  it('skips exact legacy carry-over rows without notes or references', async () => {
-    storedTransactions = [{ ...transaction, id: 'expense-1', type: 'expense', category: 'مصاريف', amount: 100 }];
-    vi.mocked(financeService.getByMonth).mockResolvedValue([{
-      ...storedTransactions[0], id: 'legacy-1', month_year: '2026-11',
-      description: `${storedTransactions[0].description} (مرحّل من ${format(new Date('2026-10-01'), 'MMMM yyyy', { locale: ar })})`,
-    }]);
+  it('always sends the Arabic month label to the carry-over RPC, even in English', async () => {
+    await i18n.changeLanguage('en');
+    storedTransactions = [{ ...transaction, id: 'expense-1', type: 'expense', category: 'مصاريف' }];
+    vi.mocked(financeService.carryOverExpenses).mockResolvedValue(0);
     await renderFinance();
-    fireEvent.click(screen.getByRole('button', { name: /ترحيل/ }));
-    await waitFor(() => expect(financeService.getByMonth).toHaveBeenCalled());
-    expect(financeService.carryOverExpenses).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /carry/i }));
+    const arabicLabel = format(new Date('2026-10-01'), 'MMMM yyyy', { locale: ar });
+    await waitFor(() => expect(financeService.carryOverExpenses).toHaveBeenCalledWith('2026-10', arabicLabel));
+  });
+
+  it('a failed add shows an error and does not throw', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    vi.mocked(financeService.create).mockRejectedValueOnce(new Error('insert failed'));
+    const errorToast = vi.spyOn(toast, 'error');
+    await renderFinance();
+    fireEvent.change(screen.getAllByPlaceholderText('0')[0], { target: { value: '175' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة إيراد' }));
+    await waitFor(() => expect(errorToast).toHaveBeenCalled());
+    await new Promise(resolve => setTimeout(resolve, 0));
+    process.off('unhandledRejection', unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
+    // the draft is kept so the user can retry
+    expect(screen.getAllByPlaceholderText('0')[0]).toHaveValue(175);
   });
 
   it('delegates missing expenses to the atomic RPC once', async () => {
