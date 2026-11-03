@@ -109,7 +109,8 @@ export function isTelegramAudienceEligible(employee) {
     && employee.telegram_notifications_enabled !== false
     && employee.status !== 'inactive'
     && employee.status !== 'ended'
-    && employee.sponsorship_status !== 'absconded';
+    && employee.sponsorship_status !== 'absconded'
+    && employee.sponsorship_status !== 'terminated';
 }
 
 export async function readTelegramAudience(adminClient) {

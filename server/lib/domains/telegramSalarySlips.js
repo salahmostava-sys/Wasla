@@ -152,7 +152,8 @@ function isSalarySlipRiderEligible(employee) {
   return employee.telegram_notifications_enabled !== false
     && employee.status !== 'inactive'
     && employee.status !== 'ended'
-    && employee.sponsorship_status !== 'absconded';
+    && employee.sponsorship_status !== 'absconded'
+    && employee.sponsorship_status !== 'terminated';
 }
 
 function candidateBaseStatus(candidate) {

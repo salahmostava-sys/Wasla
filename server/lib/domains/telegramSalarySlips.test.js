@@ -197,6 +197,23 @@ test('salary_slip_send_preview reports not_linked, slip_unavailable, already_sen
   assert.equal(byId.e3, 'slip_unavailable');
 });
 
+test('salary_slip_send_preview marks terminated and absconded riders not_eligible', async () => {
+  const mk = (id, sponsorship) => ({ id, name: id, telegram_chat_id: '111', status: 'active', sponsorship_status: sponsorship, telegram_notifications_enabled: true });
+  const client = createAdminClient({
+    employees: [mk('e1', 'not_sponsored'), mk('e2', 'terminated'), mk('e3', 'absconded')],
+    salaryRecords: ['e1', 'e2', 'e3'].map((id) => ({ employee_id: id, month_year: '2026-07' })),
+    deliveries: makeTable([]),
+    storageFiles: {},
+  });
+  const result = await executeTelegramSalarySlipAction(client, {}, {
+    action: 'salary_slip_send_preview', month_year: '2026-07', employee_ids: ['e1', 'e2', 'e3'],
+  }, {});
+  const byId = Object.fromEntries(result.rows.map((row) => [row.employee_id, row.status]));
+  assert.equal(byId.e2, 'not_eligible');
+  assert.equal(byId.e3, 'not_eligible');
+  assert.notEqual(byId.e1, 'not_eligible');
+});
+
 test('salary_slip_send_preview returns every Payroll bulk-review count, including previous failures', async () => {
   const storageFiles = {
     'payroll-slips/e1/2026-07.pdf': VALID_PDF,

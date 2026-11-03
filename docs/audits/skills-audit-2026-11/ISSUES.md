@@ -314,7 +314,7 @@
 
 | # | الخطورة | المشكلة | المكان |
 |---|---|---|---|
-| 124 | P2 | **قرار منك:** البث والحملات وقسايم الرواتب لسه بتبعت لمندوب `terminated` (قاعدة الأهلية فيها غير قاعدة المندوب). والتنبيهات اليومية للمخالفات بتبعت له زرار تأكيد بيترفض. محتاج قرار: هل المندوب `terminated` يستلم رسايل صادرة؟ | `telegram/outbound/audience.js:107`، `domains/telegramSalarySlips.js:151`، `telegram/rider/alerts.js:75-81` |
+| 124 | P2 | ✅ **اتقفلت بقرارك (أ):** المندوب `terminated` (وكمان `absconded` في التنبيهات) مابقاش يستلم أي رسالة صادرة: البث والحملات وقسايم الرواتب وتنبيهات المخالفات، زي قاعدة البوت. اختبارات جديدة لكل مكان من التلاتة (831 ✔) | `outbound/audience.js`، `domains/telegramSalarySlips.js`، `rider/alerts.js` |
 | 125 | P2 | **قرار منك:** لا يوجد مفتاح صلاحية `employees.view_sensitive` أصلاً. استخدمنا `employees.can_edit` كبديل مؤقت لإظهار الهوية والتليفون في `/find`. إضافة مفتاح حقيقي تحتاج migration | `telegram/operations/adminConsole.js:90` (`SENSITIVE_RIDER_DATA_PERMISSION`) |
 | 126 | P2 | **قرار منك:** قالب الدور في الـ JS بيغطي `settings.admin` بس، وقالب قاعدة البيانات بيدّي `attendance.can_edit` لـ admin وhr. فمستخدم hr من غير صف صريح مرفوض في أنواع الحضور الـ 3 (أمان زيادة). تطابق قاعدة البيانات يوسّع الصلاحية | `telegram/actors.js:223-230` |
 | 127 | P2 | أوامر الأدمن `/pending` و`/riders` (بتعرض chat ids) و`/stats` و`/import_km` و`/import_fuel` ورفع مستند الوقود لسه بتتحكم بمعرّف الشات بس، من غير حساب أو صلاحية | `operations/adminConsole.js:195-254`، `telegramFuelImport.js:89` |

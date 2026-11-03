@@ -124,10 +124,8 @@ export function roleMayReachCapability(role, capability) {
  * inactive or ended employee, one whose sponsorship is absconded or terminated, or
  * one with Telegram switched off, has no scope at all. The rider conversation and
  * the fuel-import roster both ask this function, so those two cannot drift apart.
- * Known gap (tracked follow-up): the outbound audience
- * (outbound/audience.js isTelegramAudienceEligible) and the salary-slip recipients
- * (domains/telegramSalarySlips.js isSalarySlipRiderEligible) still admit terminated
- * riders.
+ * The outbound audience, the salary-slip recipients and the daily alerts apply the same
+ * terminated/absconded exclusion on their own query shapes.
  *
  * `requireTelegramEnabled: false` leaves the Telegram opt-out out of the check, for
  * office-side rosters (the fuel import) where a rider who muted the bot is still a

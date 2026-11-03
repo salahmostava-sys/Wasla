@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { executeTelegramBroadcast } from './domains/telegram.js';
-import { readTelegramAudience } from './telegram/outbound/audience.js';
+import { isTelegramAudienceEligible, readTelegramAudience } from './telegram/outbound/audience.js';
 
 const rows = [
   {
@@ -139,4 +139,11 @@ test('broadcast personalizes each eligible message and reports every skipped rec
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('a terminated or absconded rider is never in the outbound audience', () => {
+  const base = { telegram_chat_id: 1, telegram_notifications_enabled: true, status: 'active' };
+  assert.equal(isTelegramAudienceEligible({ ...base, sponsorship_status: 'not_sponsored' }), true);
+  assert.equal(isTelegramAudienceEligible({ ...base, sponsorship_status: 'terminated' }), false);
+  assert.equal(isTelegramAudienceEligible({ ...base, sponsorship_status: 'absconded' }), false);
 });

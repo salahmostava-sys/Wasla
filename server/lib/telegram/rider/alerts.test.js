@@ -27,7 +27,7 @@ function readQuery(data) {
   return query;
 }
 
-function createAlertClient() {
+function createAlertClient(rider = RIDER) {
   const logs = [];
   const logTable = {
     insert(payload) {
@@ -58,7 +58,7 @@ function createAlertClient() {
     logs,
     from(table) {
       if (table === 'telegram_notification_logs') return logTable;
-      if (table === 'employees') return readQuery([RIDER]);
+      if (table === 'employees') return readQuery([rider]);
       return readQuery([]);
     },
   };
@@ -101,4 +101,18 @@ test('a definite alert failure is marked failed and retried by the next run', as
   assert.equal(sends, 2);
   assert.equal(second.sent, 1);
   assert.equal(client.logs.at(-1).status, 'sent');
+});
+
+test('terminated and absconded riders get no proactive alert; an active sponsored rider still does', async () => {
+  for (const sponsorship of ['terminated', 'absconded']) {
+    const client = createAlertClient({ ...RIDER, sponsorship_status: sponsorship });
+    let sends = 0;
+    await runAlerts(client, async () => { sends += 1; });
+    assert.equal(sends, 0, `${sponsorship} rider must not be messaged`);
+    assert.equal(client.logs.length, 0);
+  }
+  const client = createAlertClient({ ...RIDER, sponsorship_status: 'not_sponsored' });
+  let sends = 0;
+  await runAlerts(client, async () => { sends += 1; });
+  assert.equal(sends, 1);
 });

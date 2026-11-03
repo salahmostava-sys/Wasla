@@ -73,12 +73,14 @@ async function sendReservedAlert(context, employee, messageType, message) {
 async function alertRecipients(adminClient) {
   const recipientsResponse = await adminClient
     .from('employees')
-    .select('id, name, telegram_chat_id, telegram_notifications_enabled, preferred_language, residency_expiry, license_expiry, health_insurance_expiry')
+    .select('id, name, telegram_chat_id, telegram_notifications_enabled, sponsorship_status, preferred_language, residency_expiry, license_expiry, health_insurance_expiry')
     .eq('status', 'active')
     .not('telegram_chat_id', 'is', null)
     .limit(2000);
   return (throwIfError(recipientsResponse) ?? [])
-    .filter(({ telegram_notifications_enabled: enabled }) => enabled !== false);
+    .filter(({ telegram_notifications_enabled: enabled, sponsorship_status: sponsorship }) => (
+      enabled !== false && sponsorship !== 'terminated' && sponsorship !== 'absconded'
+    ));
 }
 
 async function assignedVehiclesByEmployee(adminClient, employeeIds) {
