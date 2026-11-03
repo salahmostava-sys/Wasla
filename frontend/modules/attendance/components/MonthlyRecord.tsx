@@ -1,7 +1,7 @@
 import { BaseInput } from '@shared/components/ui/base-input';
 import type React from 'react';
-import { useState, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { useQuery, useMutation, useQueryClient, replaceEqualDeep } from "@tanstack/react-query";
 import { Loader2, FileText, Search } from "lucide-react";
 import { Skeleton } from "@shared/components/ui/skeleton";
 import { useLanguage } from "@app/providers/LanguageContext";
@@ -16,8 +16,9 @@ import { ResizableTextarea } from "@shared/components/ui/resizable-textarea";
 import { Button } from "@shared/components/ui/button";
 import { TableStatusPanel } from "@shared/components/ui/table-status-panel";
 import { cn } from "@shared/lib/utils";
-import { buildAttendanceGridData, filterEmployeesBySearchAndApp } from "../lib/attendanceDomain";
+import { buildAttendanceGridData, filterEmployeesBySearchAndApp, type EmployeeGridRow } from "../lib/attendanceDomain";
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { BulkAttendanceDialog } from './BulkAttendanceDialog';
 import { dashboardQueryKeys } from '@modules/dashboard/lib/queryKeys';
 import { daysInMonth as monthLength, monthBounds } from '@shared/lib/businessMonth';
@@ -182,6 +183,71 @@ const CellEditorDialog = ({
   );
 };
 
+interface MonthlyRecordRowProps {
+  row: EmployeeGridRow;
+  daysArray: number[];
+  canEdit: boolean;
+  lang: string;
+  t: TFunction;
+  onEditCell: (cell: { empId: string; empName: string; day: number; record: CellData | null }) => void;
+}
+
+/** One employee's line. Memoised: it re-renders only when its own row (or the shared
+ *  display inputs) change, not on every keystroke, dialog toggle or sibling edit. */
+const MonthlyRecordRow = memo(function MonthlyRecordRow({ row, daysArray, canEdit, lang, t, onEditCell }: Readonly<MonthlyRecordRowProps>) {
+  return (
+    <tr className="hover:bg-muted/30 transition-colors">
+      <th scope="row" className="sticky start-0 z-10 bg-card p-3 text-start border-b border-e border-border font-medium text-foreground">
+        <div className="truncate w-full max-w-[140px]" title={row.name}>{row.name}</div>
+      </th>
+      {daysArray.map(d => {
+        const record = row.recordByDay[d];
+        const status = record?.status || 'none';
+        const config = STATUS_MAP[status];
+        const hasNote = !!record?.note;
+
+        // Without an explicit label the button announced only its
+        // one-letter abbreviation ("ح"), which says nothing about whose
+        // day it is or what the status means.
+        const cellLabel = t('dayWithStatus', { name: row.name, day: d, status: t(config.labelKey) });
+
+        return (
+          <td key={d} className="p-0 border-b border-e border-border relative align-middle">
+            <Button variant="ghost" type="button"
+              onClick={() => onEditCell({ empId: row.id, empName: row.name, day: d, record: record || null })}
+              disabled={!canEdit}
+              className={cn(
+                "w-full h-[40px] flex items-center justify-center transition-colors relative hover:bg-muted/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
+                config.color
+              )}
+              title={cellLabel}
+              aria-label={hasNote ? `${cellLabel} — ${t('hasNote')}` : cellLabel}
+            >
+              <span aria-hidden className={cn("font-bold text-xs", status === 'none' && "text-muted-foreground/30")}>
+                {lang === 'ar' ? config.arChar : config.enChar}
+              </span>
+
+              {hasNote && (
+                <div className="absolute top-0.5 start-0.5 text-primary">
+                  <FileText size={10} className="opacity-80" aria-hidden />
+                </div>
+              )}
+            </Button>
+          </td>
+        );
+      })}
+      {SUMMARY_STATUSES.map((status) => (
+        <td
+          key={status}
+          className={cn('p-3 text-center border-b border-border font-bold', STATUS_MAP[status].totalColor)}
+        >
+          {row.summary[SUMMARY_COUNT_KEYS[status]] || '-'}
+        </td>
+      ))}
+    </tr>
+  );
+});
+
 const MONTHLY_RECORD_SKELETON_ROW_KEYS = ['sk-row-1', 'sk-row-2', 'sk-row-3', 'sk-row-4', 'sk-row-5', 'sk-row-6'] as const;
 
 const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }: Readonly<MonthlyRecordProps>) => {
@@ -225,6 +291,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
   const [isBulkDialogOpen, setIsBulkDialogOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearch = useDeferredValue(searchQuery);
   const [selectedAppId, setSelectedAppId] = useState<string>('all');
 
   const bulkMutation = useMutation({
@@ -289,15 +356,26 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
     }
   });
 
+  const previousGridRef = useRef<EmployeeGridRow[]>([]);
   const gridData = useMemo(() => {
     const employees = (data?.employees ?? []) as Employee[];
     const attendanceRows = (data?.attendanceRows ?? []) as CellData[];
-    return buildAttendanceGridData(employees, attendanceRows);
+    const next = buildAttendanceGridData(employees, attendanceRows);
+    // A refetch rebuilds every row object; reuse the previous ones where the content is
+    // equal so memoised rows re-render only for employees whose records changed.
+    const stable = replaceEqualDeep(previousGridRef.current, next);
+    previousGridRef.current = stable;
+    return stable;
   }, [data]);
 
   const filteredGridData = useMemo(() => {
-    return filterEmployeesBySearchAndApp(gridData, searchQuery, selectedAppId, data?.employeeApps ?? []);
-  }, [gridData, searchQuery, selectedAppId, data?.employeeApps]);
+    return filterEmployeesBySearchAndApp(gridData, deferredSearch, selectedAppId, data?.employeeApps ?? []);
+  }, [gridData, deferredSearch, selectedAppId, data?.employeeApps]);
+
+  const handleEditCell = useCallback(
+    (cell: NonNullable<typeof editingCell>) => setEditingCell(cell),
+    [],
+  );
 
   const toolbarActionsRegion = (
     <div className="flex flex-1 flex-wrap justify-end gap-2 sm:flex-none">
@@ -432,55 +510,15 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
                 </tr>
               ) : (
                 filteredGridData.map(row => (
-                  <tr key={row.id} className="hover:bg-muted/30 transition-colors">
-                    <th scope="row" className="sticky start-0 z-10 bg-card p-3 text-start border-b border-e border-border font-medium text-foreground">
-                      <div className="truncate w-full max-w-[140px]" title={row.name}>{row.name}</div>
-                    </th>
-                    {daysArray.map(d => {
-                      const record = row.recordByDay[d];
-                      const status = record?.status || 'none';
-                      const config = STATUS_MAP[status];
-                      const hasNote = !!record?.note;
-
-                      // Without an explicit label the button announced only its
-                      // one-letter abbreviation ("ح"), which says nothing about whose
-                      // day it is or what the status means.
-                      const cellLabel = t('dayWithStatus', { name: row.name, day: d, status: t(config.labelKey) });
-
-                      return (
-                        <td key={d} className="p-0 border-b border-e border-border relative align-middle">
-                          <Button variant="ghost" type="button"
-                            onClick={() => setEditingCell({ empId: row.id, empName: row.name, day: d, record: record || null })}
-                            disabled={!canEdit}
-                            className={cn(
-                              "w-full h-[40px] flex items-center justify-center transition-colors relative hover:bg-muted/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
-                              config.color
-                            )}
-                            title={cellLabel}
-                            aria-label={hasNote ? `${cellLabel} — ${t('hasNote')}` : cellLabel}
-                          >
-                            <span aria-hidden className={cn("font-bold text-xs", status === 'none' && "text-muted-foreground/30")}>
-                              {lang === 'ar' ? config.arChar : config.enChar}
-                            </span>
-
-                            {hasNote && (
-                              <div className="absolute top-0.5 start-0.5 text-primary">
-                                <FileText size={10} className="opacity-80" aria-hidden />
-                              </div>
-                            )}
-                          </Button>
-                        </td>
-                      );
-                    })}
-                    {SUMMARY_STATUSES.map((status) => (
-                      <td
-                        key={status}
-                        className={cn('p-3 text-center border-b border-border font-bold', STATUS_MAP[status].totalColor)}
-                      >
-                        {row.summary[SUMMARY_COUNT_KEYS[status]] || '-'}
-                      </td>
-                    ))}
-                  </tr>
+                  <MonthlyRecordRow
+                    key={row.id}
+                    row={row}
+                    daysArray={daysArray}
+                    canEdit={canEdit}
+                    lang={lang}
+                    t={t}
+                    onEditCell={handleEditCell}
+                  />
                 ))
               )}
             </tbody>
