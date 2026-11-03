@@ -1,0 +1,83 @@
+import { render, screen } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { OrdersGridTable } from './OrdersGridTable';
+
+vi.mock('@shared/hooks/useAppColors', () => ({
+  getAppColor: () => ({ bg: '#11111122', text: '#111111', cellBg: '#ffffff', val: '#111111' }),
+}));
+
+const VIEWPORT_HEIGHT = 400;
+const ROW_HEIGHT = 36;
+
+// jsdom has no layout, so the virtualizer sees a 0px scroll box and 0px rows.
+// Give the scroll container a real viewport and every other element a row height.
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.classList.contains('orders-grid-scroll') ? VIEWPORT_HEIGHT : ROW_HEIGHT;
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+    configurable: true,
+    get: () => 1200,
+  });
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+const riders = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({ id: `emp-${i}`, name: `Rider ${i}` }));
+
+const baseProps = {
+  loading: false,
+  tableRef: { current: null },
+  seqColMin: 36,
+  repColMin: 132,
+  days: 2,
+  year: 2026,
+  month: 3,
+  today: -1,
+  visibleApps: [{ id: 'app-1', name: 'Talabat' }],
+  appColorsList: [],
+  expandedEmp: new Set<string>(),
+  cellPopover: null,
+  canEditMonth: true,
+  dayArr: [1, 2],
+  getVal: () => 0,
+  getActiveApps: () => [{ id: 'app-1', name: 'Talabat' }],
+  empDayTotal: () => 0,
+  empMonthTotal: () => 0,
+  empAppMonthTotal: () => 0,
+  shortName: (name: string) => name,
+  toggleExpand: vi.fn(),
+  handleCellClick: vi.fn(),
+};
+
+describe('OrdersGridTable virtualisation', () => {
+  it('mounts only the rows near the viewport for a large roster', () => {
+    const { container } = render(<OrdersGridTable {...baseProps} filteredEmployees={riders(300)} />);
+
+    const mounted = container.querySelectorAll('tbody tr').length;
+    expect(mounted).toBeGreaterThan(0);
+    expect(mounted).toBeLessThan(60);
+  });
+
+  it('keeps the totals row and column headers even when rows are windowed', () => {
+    const { container } = render(<OrdersGridTable {...baseProps} filteredEmployees={riders(300)} />);
+
+    expect(screen.getByRole('columnheader', { name: 'المجموع' })).toBeInTheDocument();
+    const lastRow = container.querySelector('tbody:last-of-type tr');
+    expect(lastRow?.className).toContain('border-t-2');
+    expect(lastRow?.querySelectorAll('td')).toHaveLength(2 + 2);
+    expect(screen.getByRole('button', { name: 'عرض منصات Rider 0' })).toBeInTheDocument();
+  });
+
+  it('renders every row when asked to (used while printing)', () => {
+    const { container } = render(<OrdersGridTable {...baseProps} renderAllRows filteredEmployees={riders(300)} />);
+
+    expect(container.querySelectorAll('button[data-emp-idx][data-day="1"]')).toHaveLength(300);
+  });
+});

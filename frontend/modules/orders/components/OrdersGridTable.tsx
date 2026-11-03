@@ -1,4 +1,5 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
@@ -35,6 +36,212 @@ type PopoverState = { empId: string; day: number; x: number; y: number };
 
 const DAY_COLUMN_MIN_WIDTH = 32;
 const TOTAL_COLUMN_MIN_WIDTH = 56;
+/** Collapsed rider row height (h-8 cell button + border); expanded rows are measured. */
+const ROW_HEIGHT_ESTIMATE = 33;
+/** Riders mounted before the scroll box has been measured. */
+const INITIAL_ROWS_BEFORE_MEASURE = 30;
+
+type DayMeta = { d: number; isWeekend: boolean; isThursday: boolean; isToday: boolean };
+
+type RowProps = {
+  emp: Employee;
+  idx: number;
+  isExpanded: boolean;
+  /** Day whose cell popover is open for this rider, if any. */
+  openDay: number | null;
+  seqColMin: number;
+  repColMin: number;
+  dayMeta: DayMeta[];
+  visibleApps: App[];
+  appColorsList: AppColorData[];
+  canEditMonth: boolean;
+  getVal: (empId: string, appId: string, day: number) => number;
+  getActiveApps: (empId: string) => App[];
+  empDayTotal: (empId: string, day: number) => number;
+  empMonthTotal: (empId: string) => number;
+  empAppMonthTotal: (empId: string, appId: string) => number;
+  shortName: (name: string) => string;
+  toggleExpand: (employeeId: string) => void;
+  handleCellClick: (event: React.MouseEvent, employeeId: string, day: number) => void;
+  handleCellKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>, empIdx: number, day: number) => void;
+  /** Virtualizer measure ref; omitted when every row is rendered. */
+  measureRef?: (node: HTMLElement | null) => void;
+};
+
+/**
+ * One rider (plus its expanded platform rows) in its own <tbody>, so the
+ * virtualizer can measure the whole group and memo can skip it when nothing
+ * about this rider changed.
+ */
+const OrdersGridRow = React.memo(({
+  emp,
+  idx,
+  isExpanded,
+  openDay,
+  seqColMin,
+  repColMin,
+  dayMeta,
+  visibleApps,
+  appColorsList,
+  canEditMonth,
+  getVal,
+  getActiveApps,
+  empDayTotal,
+  empMonthTotal,
+  empAppMonthTotal,
+  shortName,
+  toggleExpand,
+  handleCellClick,
+  handleCellKeyDown,
+  measureRef,
+}: Readonly<RowProps>) => {
+  const { t } = useTranslation();
+  const activeApps = getActiveApps(emp.id);
+  const total = empMonthTotal(emp.id);
+  const rowBg = idx % 2 === 0 ? 'hsl(var(--card))' : 'hsl(var(--muted))';
+
+  return (
+    <tbody data-index={idx} ref={measureRef}>
+      <tr className={`border-b border-border/40 select-none ${isExpanded ? 'border-b-0' : ''}`}>
+        <td
+          className="ta-td sticky start-0 z-20 px-0.5 border-e border-border tabular-nums text-muted-foreground font-medium"
+          style={{
+            backgroundColor: isExpanded ? 'hsl(var(--muted))' : rowBg,
+            minWidth: seqColMin,
+            width: seqColMin,
+          }}
+        >
+          {idx + 1}
+        </td>
+        <th
+          scope="row"
+          className="ta-td sticky z-10 p-0 border-e-2 border-border font-normal shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]"
+          style={{
+            backgroundColor: isExpanded ? 'hsl(var(--muted))' : rowBg,
+            insetInlineStart: seqColMin,
+            minWidth: repColMin,
+          }}
+        >
+          <Button
+            variant="ghost"
+            type="button"
+            className="flex h-9 min-h-9 w-full flex-col justify-center overflow-hidden rounded-none px-1.5 text-start text-xs transition-[filter] enabled:cursor-pointer enabled:hover:brightness-[0.98] focus-visible:ring-inset dark:enabled:hover:brightness-110 disabled:cursor-default disabled:opacity-100"
+            onClick={() => toggleExpand(emp.id)}
+            disabled={activeApps.length === 0}
+            aria-expanded={activeApps.length > 0 ? isExpanded : undefined}
+            aria-label={t(isExpanded ? 'ordersCollapsePlatforms' : 'ordersExpandPlatforms', { name: emp.name })}
+          >
+            <div className="flex items-center gap-1.5 flex-nowrap w-full">
+              {activeApps.length > 0 && (
+                <span className="text-muted-foreground flex-shrink-0">
+                  {isExpanded ? <ChevronUp size={11} aria-hidden /> : <ChevronDown size={11} aria-hidden />}
+                </span>
+              )}
+              <span className="font-medium text-foreground truncate flex-shrink" title={emp.name}>{shortName(emp.name)}</span>
+              {activeApps.length > 0 && (
+                <div className="flex items-center gap-0.5 flex-nowrap flex-shrink-0 ms-auto">
+                  {activeApps.slice(0, 3).map(a => {
+                    const c = getAppColor(appColorsList, a.name);
+                    return (
+                      <ColorBadge key={a.id} label={a.name.slice(0, 4)} bg={c.solid} fg={c.solidText} className="text-xs px-1 py-0 rounded flex-shrink-0" />
+                    );
+                  })}
+                  {activeApps.length > 3 && <span className="text-xs text-muted-foreground flex-shrink-0">+{activeApps.length - 3}</span>}
+                </div>
+              )}
+            </div>
+          </Button>
+        </th>
+
+        {dayMeta.map(({ d, isWeekend, isThursday, isToday }) => {
+          const val = empDayTotal(emp.id, d);
+          const isOpen = openDay === d;
+          const dayApps = visibleApps.filter(a => getVal(emp.id, a.id, d) > 0);
+
+          return (
+            <td key={d}
+              className={`text-center p-0 border-e border-border/30 transition-colors
+                ${getDayCellBg(isToday, isWeekend, isThursday)}
+                ${isOpen ? 'ring-2 ring-inset ring-primary' : ''}`}
+              style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}
+            >
+              <Button
+                variant="ghost"
+                type="button"
+                data-emp-idx={idx}
+                data-day={d}
+                onKeyDown={e => handleCellKeyDown(e, idx, d)}
+                className="flex h-8 min-h-8 w-full min-w-8 flex-col items-center justify-center gap-0 rounded-none p-0 text-xs focus-visible:ring-inset enabled:cursor-pointer enabled:hover:bg-primary/10 transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:z-10 disabled:cursor-default disabled:opacity-100"
+                disabled={!canEditMonth}
+                onClick={e => handleCellClick(e, emp.id, d)}
+                aria-label={t('ordersCellLabel', { name: emp.name, day: d, value: val })}
+              >
+                {val > 0 ? (
+                  <>
+                    <span className="font-semibold text-foreground leading-none">{val}</span>
+                    {dayApps.length > 0 && (
+                      <div className="flex gap-0.5 mt-0.5">
+                        {dayApps.slice(0, 3).map(a => {
+                          const c = getAppColor(appColorsList, a.name);
+                          return <ColorDot key={a.id} color={c.solid} />;
+                        })}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-muted-foreground/60">·</span>
+                )}
+              </Button>
+            </td>
+          );
+        })}
+
+        <td
+          className="ta-td sticky end-0 z-10 font-bold text-primary border-s-2 border-border bg-muted"
+          style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}
+        >
+          {total > 0 ? total : <span className="text-muted-foreground/60">0</span>}
+        </td>
+      </tr>
+
+      {isExpanded && activeApps.map(app => {
+        const c = getAppColor(appColorsList, app.name);
+        const appTotal = empAppMonthTotal(emp.id, app.id);
+        const rowStyle = { '--rowbg': c.cellBg, '--cval': c.text } as React.CSSProperties;
+        return (
+          <tr
+            key={`${emp.id}-${app.id}`}
+            className="border-b border-border/20 bg-[var(--rowbg)]"
+            style={rowStyle}
+          >
+            <td className="sticky start-0 z-20 border-e border-border bg-[var(--rowbg)]" style={{ minWidth: seqColMin, width: seqColMin }} aria-hidden tabIndex={-1} />
+            <td className="ta-td sticky z-10 px-1.5 border-e-2 border-border bg-[var(--rowbg)] shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]" style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
+              <div className="flex items-center gap-1.5 ps-5 pe-2">
+                <span className="text-muted-foreground/40 font-mono text-xs select-none" aria-hidden>↳</span>
+                <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} className="text-xs" />
+              </div>
+            </td>
+            {dayMeta.map(({ d, isWeekend, isThursday, isToday }) => {
+              const val = getVal(emp.id, app.id, d);
+              return (
+                <td key={d} className={`text-center p-0 border-e border-border/20 ${getExpandedDayCellBg(isToday, isWeekend, isThursday)}`} style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}>
+                  <div className={`h-6 flex items-center justify-center font-medium text-xs ${val > 0 ? 'text-foreground' : ''}`}>
+                    {val > 0 ? val : <span className="text-muted-foreground/60">·</span>}
+                  </div>
+                </td>
+              );
+            })}
+            <td className="ta-td sticky end-0 z-10 font-bold border-s-2 border-border text-xs bg-muted text-foreground" style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}>
+              {appTotal > 0 ? appTotal : '—'}
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  );
+});
+
+OrdersGridRow.displayName = 'OrdersGridRow';
 
 type Props = {
   loading: boolean;
@@ -62,6 +269,8 @@ type Props = {
   handleCellClick: (event: React.MouseEvent, employeeId: string, day: number) => void;
   /** Whether a rider search is narrowing the rows, so the empty row can say why. */
   searchActive?: boolean;
+  /** Mount every row instead of the visible window (the print path clones the DOM). */
+  renderAllRows?: boolean;
 };
 
 export const OrdersGridTable = React.memo(({
@@ -89,8 +298,48 @@ export const OrdersGridTable = React.memo(({
   toggleExpand,
   handleCellClick,
   searchActive = false,
+  renderAllRows = false,
 }: Readonly<Props>) => {
   const { t } = useTranslation();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Weekday flags are per calendar day, not per rider: compute them once per month
+  // instead of once per cell (riders x days `new Date()` calls on every render).
+  const dayMeta = useMemo<DayMeta[]>(
+    () => dayArr.map((d) => {
+      const dow = new Date(year, month - 1, d).getDay();
+      return { d, isWeekend: dow === 5 || dow === 6, isThursday: dow === 4, isToday: d === today };
+    }),
+    [dayArr, year, month, today],
+  );
+
+  const rowVirtualizer = useVirtualizer({
+    count: filteredEmployees.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT_ESTIMATE,
+    getItemKey: (index) => filteredEmployees[index]?.id ?? index,
+    overscan: 5,
+  });
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const totalVirtualHeight = rowVirtualizer.getTotalSize();
+  const windowStart = virtualRows.length > 0 ? virtualRows[0].start : 0;
+  const windowEnd = virtualRows.length > 0 ? virtualRows[virtualRows.length - 1].end : 0;
+  // Until the scroll box has a measured size (first paint, or no layout at all) the
+  // virtualizer reports an empty window; show the first riders rather than nothing.
+  const windowedIndexes = useMemo(() => {
+    if (renderAllRows) return filteredEmployees.map((_, i) => i);
+    if (virtualRows.length > 0) return virtualRows.map((v) => v.index);
+    return filteredEmployees.slice(0, INITIAL_ROWS_BEFORE_MEASURE).map((_, i) => i);
+  }, [renderAllRows, filteredEmployees, virtualRows]);
+
+  const dayTotals = useMemo(
+    () => dayArr.map((d) => filteredEmployees.reduce((s, e) => s + empDayTotal(e.id, d), 0)),
+    [dayArr, filteredEmployees, empDayTotal],
+  );
+  const grandTotal = useMemo(
+    () => filteredEmployees.reduce((s, e) => s + empMonthTotal(e.id), 0),
+    [filteredEmployees, empMonthTotal],
+  );
 
   const handleCellKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLButtonElement>, empIdx: number, day: number) => {
@@ -116,14 +365,26 @@ export const OrdersGridTable = React.memo(({
       if (nextEmpIdx !== empIdx || nextDay !== day) {
         const targetSelector = `button[data-emp-idx="${nextEmpIdx}"][data-day="${nextDay}"]`;
         const nextButton = tableRef.current?.querySelector<HTMLButtonElement>(targetSelector);
-        nextButton?.focus();
+        if (nextButton) {
+          nextButton.focus();
+          return;
+        }
+        // The target rider is outside the mounted window: scroll it in, then focus.
+        rowVirtualizer.scrollToIndex(nextEmpIdx, { align: 'auto' });
+        requestAnimationFrame(() => {
+          tableRef.current?.querySelector<HTMLButtonElement>(targetSelector)?.focus();
+        });
       }
     },
-    [days, filteredEmployees.length, tableRef]
+    [days, filteredEmployees.length, rowVirtualizer, tableRef]
   );
 
   return (
-    <div className="bg-card shadow-card overflow-x-auto w-full rounded-2xl">
+    <div
+      ref={scrollRef}
+      className="orders-grid-scroll bg-card shadow-card overflow-auto w-full rounded-2xl"
+      style={{ maxHeight: 'calc(100dvh - 12rem)', minHeight: 'min(24rem, 60dvh)' }}
+    >
       {loading ? (
         <SkeletonPage label={t('loading')} variant="section" />
       ) : (
@@ -142,22 +403,16 @@ export const OrdersGridTable = React.memo(({
                 style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
                 {t('ordersRiderPlatformColumn')}
               </th>
-              {dayArr.map(d => {
-                const dow = new Date(year, month - 1, d).getDay();
-                const isWeekend = dow === 5 || dow === 6;
-                const isThursday = dow === 4;
-                const isToday = d === today;
-                return (
-                  <th key={d}
-                    scope="col"
-                    aria-current={isToday ? 'date' : undefined}
-                    className={`text-center px-0.5 py-1.5 font-medium border-e border-border/50
-                      ${getDayHeaderClass(isToday, isWeekend, isThursday)}`}
-                    style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}>
-                    {d}
-                  </th>
-                );
-              })}
+              {dayMeta.map(({ d, isWeekend, isThursday, isToday }) => (
+                <th key={d}
+                  scope="col"
+                  aria-current={isToday ? 'date' : undefined}
+                  className={`text-center px-0.5 py-1.5 font-medium border-e border-border/50
+                    ${getDayHeaderClass(isToday, isWeekend, isThursday)}`}
+                  style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}>
+                  {d}
+                </th>
+              ))}
               <th
                 scope="col"
                 className="ta-th sticky end-0 z-30 font-bold text-primary bg-muted border-s-2 border-border"
@@ -167,8 +422,8 @@ export const OrdersGridTable = React.memo(({
             </tr>
           </thead>
 
-          <tbody>
-            {filteredEmployees.length === 0 ? (
+          {filteredEmployees.length === 0 && (
+            <tbody>
               <tr>
                 <td colSpan={days + 3} className="ta-td h-auto whitespace-normal py-8 text-center text-muted-foreground">
                   <p className="text-sm font-medium text-foreground">
@@ -179,161 +434,50 @@ export const OrdersGridTable = React.memo(({
                   </p>
                 </td>
               </tr>
-            ) : filteredEmployees.map((emp, idx) => {
-              const activeApps = getActiveApps(emp.id);
-              const isExpanded = expandedEmp.has(emp.id);
-              const total = empMonthTotal(emp.id);
-              const rowBg = idx % 2 === 0 ? 'hsl(var(--card))' : 'hsl(var(--muted))';
+            </tbody>
+          )}
 
-              return (
-                <React.Fragment key={emp.id}>
-                  <tr className={`border-b border-border/40 select-none ${isExpanded ? 'border-b-0' : ''}`}>
-                    <td
-                      className="ta-td sticky start-0 z-20 px-0.5 border-e border-border tabular-nums text-muted-foreground font-medium"
-                      style={{
-                        backgroundColor: isExpanded ? 'hsl(var(--muted))' : rowBg,
-                        minWidth: seqColMin,
-                        width: seqColMin,
-                      }}
-                    >
-                      {idx + 1}
-                    </td>
-                    <th
-                      scope="row"
-                      className="ta-td sticky z-10 p-0 border-e-2 border-border font-normal shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]"
-                      style={{
-                        backgroundColor: isExpanded ? 'hsl(var(--muted))' : rowBg,
-                        insetInlineStart: seqColMin,
-                        minWidth: repColMin,
-                      }}
-                    >
-                      <Button
-                        variant="ghost"
-                        type="button"
-                        className="flex h-9 min-h-9 w-full flex-col justify-center overflow-hidden rounded-none px-1.5 text-start text-xs transition-[filter] enabled:cursor-pointer enabled:hover:brightness-[0.98] focus-visible:ring-inset dark:enabled:hover:brightness-110 disabled:cursor-default disabled:opacity-100"
-                        onClick={() => toggleExpand(emp.id)}
-                        disabled={activeApps.length === 0}
-                        aria-expanded={activeApps.length > 0 ? isExpanded : undefined}
-                        aria-label={t(isExpanded ? 'ordersCollapsePlatforms' : 'ordersExpandPlatforms', { name: emp.name })}
-                      >
-                        <div className="flex items-center gap-1.5 flex-nowrap w-full">
-                          {activeApps.length > 0 && (
-                            <span className="text-muted-foreground flex-shrink-0">
-                              {isExpanded ? <ChevronUp size={11} aria-hidden /> : <ChevronDown size={11} aria-hidden />}
-                            </span>
-                          )}
-                          <span className="font-medium text-foreground truncate flex-shrink" title={emp.name}>{shortName(emp.name)}</span>
-                          {activeApps.length > 0 && (
-                            <div className="flex items-center gap-0.5 flex-nowrap flex-shrink-0 ms-auto">
-                              {activeApps.slice(0, 3).map(a => {
-                                const c = getAppColor(appColorsList, a.name);
-                                return (
-                                  <ColorBadge key={a.id} label={a.name.slice(0, 4)} bg={c.solid} fg={c.solidText} className="text-xs px-1 py-0 rounded flex-shrink-0" />
-                                );
-                              })}
-                              {activeApps.length > 3 && <span className="text-xs text-muted-foreground flex-shrink-0">+{activeApps.length - 3}</span>}
-                            </div>
-                          )}
-                        </div>
-                      </Button>
-                    </th>
+          {/* Spacer rows stand in for the off-screen riders so the scrollbar and sticky cells stay correct. */}
+          {!renderAllRows && windowStart > 0 && (
+            <tbody aria-hidden="true">
+              <tr style={{ height: windowStart }}><td colSpan={days + 3} /></tr>
+            </tbody>
+          )}
+          {windowedIndexes.map((idx) => {
+            const emp = filteredEmployees[idx];
+            return (
+              <OrdersGridRow
+                key={emp.id}
+                emp={emp}
+                idx={idx}
+                isExpanded={expandedEmp.has(emp.id)}
+                openDay={cellPopover?.empId === emp.id ? cellPopover.day : null}
+                seqColMin={seqColMin}
+                repColMin={repColMin}
+                dayMeta={dayMeta}
+                visibleApps={visibleApps}
+                appColorsList={appColorsList}
+                canEditMonth={canEditMonth}
+                getVal={getVal}
+                getActiveApps={getActiveApps}
+                empDayTotal={empDayTotal}
+                empMonthTotal={empMonthTotal}
+                empAppMonthTotal={empAppMonthTotal}
+                shortName={shortName}
+                toggleExpand={toggleExpand}
+                handleCellClick={handleCellClick}
+                handleCellKeyDown={handleCellKeyDown}
+                measureRef={renderAllRows ? undefined : rowVirtualizer.measureElement}
+              />
+            );
+          })}
+          {!renderAllRows && virtualRows.length > 0 && totalVirtualHeight - windowEnd > 0 && (
+            <tbody aria-hidden="true">
+              <tr style={{ height: totalVirtualHeight - windowEnd }}><td colSpan={days + 3} /></tr>
+            </tbody>
+          )}
 
-                    {dayArr.map(d => {
-                      const val = empDayTotal(emp.id, d);
-                      const dow = new Date(year, month - 1, d).getDay();
-                      const isWeekend = dow === 5 || dow === 6;
-                      const isThursday = dow === 4;
-                      const isToday = d === today;
-                      const isOpen = cellPopover?.empId === emp.id && cellPopover?.day === d;
-                      const dayApps = visibleApps.filter(a => getVal(emp.id, a.id, d) > 0);
-
-                      return (
-                        <td key={d}
-                          className={`text-center p-0 border-e border-border/30 transition-colors
-                            ${getDayCellBg(isToday, isWeekend, isThursday)}
-                            ${isOpen ? 'ring-2 ring-inset ring-primary' : ''}`}
-                          style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}
-                        >
-                          <Button
-                            variant="ghost"
-                            type="button"
-                            data-emp-idx={idx}
-                            data-day={d}
-                            onKeyDown={e => handleCellKeyDown(e, idx, d)}
-                            className="flex h-8 min-h-8 w-full min-w-8 flex-col items-center justify-center gap-0 rounded-none p-0 text-xs focus-visible:ring-inset enabled:cursor-pointer enabled:hover:bg-primary/10 transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:z-10 disabled:cursor-default disabled:opacity-100"
-                            disabled={!canEditMonth}
-                            onClick={e => handleCellClick(e, emp.id, d)}
-                            aria-label={t('ordersCellLabel', { name: emp.name, day: d, value: val })}
-                          >
-                            {val > 0 ? (
-                              <>
-                                <span className="font-semibold text-foreground leading-none">{val}</span>
-                                {dayApps.length > 0 && (
-                                  <div className="flex gap-0.5 mt-0.5">
-                                    {dayApps.slice(0, 3).map(a => {
-                                      const c = getAppColor(appColorsList, a.name);
-                                      return <ColorDot key={a.id} color={c.solid} />;
-                                    })}
-                                  </div>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-muted-foreground/60">·</span>
-                            )}
-                          </Button>
-                        </td>
-                      );
-                    })}
-
-                    <td
-                      className="ta-td sticky end-0 z-10 font-bold text-primary border-s-2 border-border bg-muted"
-                      style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}
-                    >
-                      {total > 0 ? total : <span className="text-muted-foreground/60">0</span>}
-                    </td>
-                  </tr>
-
-                  {isExpanded && activeApps.map(app => {
-                    const c = getAppColor(appColorsList, app.name);
-                    const appTotal = empAppMonthTotal(emp.id, app.id);
-                    const rowStyle = { '--rowbg': c.cellBg, '--cval': c.text } as React.CSSProperties;
-                    return (
-                      <tr
-                        key={`${emp.id}-${app.id}`}
-                        className="border-b border-border/20 bg-[var(--rowbg)]"
-                        style={rowStyle}
-                      >
-                        <td className="sticky start-0 z-20 border-e border-border bg-[var(--rowbg)]" style={{ minWidth: seqColMin, width: seqColMin }} aria-hidden tabIndex={-1} />
-                        <td className="ta-td sticky z-10 px-1.5 border-e-2 border-border bg-[var(--rowbg)] shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]" style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
-                          <div className="flex items-center gap-1.5 ps-5 pe-2">
-                            <span className="text-muted-foreground/40 font-mono text-xs select-none" aria-hidden>↳</span>
-                            <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} className="text-xs" />
-                          </div>
-                        </td>
-                        {dayArr.map(d => {
-                          const val = getVal(emp.id, app.id, d);
-                          const dow = new Date(year, month - 1, d).getDay();
-                          const isWeekend = dow === 5 || dow === 6;
-                          const isThursday = dow === 4;
-                          const isToday = d === today;
-                          return (
-                            <td key={d} className={`text-center p-0 border-e border-border/20 ${getExpandedDayCellBg(isToday, isWeekend, isThursday)}`} style={{ minWidth: DAY_COLUMN_MIN_WIDTH }}>
-                              <div className={`h-6 flex items-center justify-center font-medium text-xs ${val > 0 ? 'text-foreground' : ''}`}>
-                                {val > 0 ? val : <span className="text-muted-foreground/60">·</span>}
-                              </div>
-                            </td>
-                          );
-                        })}
-                        <td className="ta-td sticky end-0 z-10 font-bold border-s-2 border-border text-xs bg-muted text-foreground" style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}>
-                          {appTotal > 0 ? appTotal : '—'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </React.Fragment>
-              );
-            })}
-
+          <tbody>
             <tr className="border-t-2 border-border font-semibold">
               <td className="ta-td sticky start-0 z-20 px-0.5 border-e border-border text-muted-foreground bg-muted"
                 style={{ minWidth: seqColMin, width: seqColMin }}
@@ -344,12 +488,8 @@ export const OrdersGridTable = React.memo(({
                 style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
                 {t('total')}
               </th>
-              {dayArr.map(d => {
-                const dayTotal = filteredEmployees.reduce((s, e) => s + empDayTotal(e.id, d), 0);
-                const isToday = d === today;
-                const dow = new Date(year, month - 1, d).getDay();
-                const isWeekend = dow === 5 || dow === 6;
-                const isThursday = dow === 4;
+              {dayMeta.map(({ d, isWeekend, isThursday, isToday }, i) => {
+                const dayTotal = dayTotals[i];
                 const hasShadow = isWeekend || isThursday;
                 return (
                   <td key={d} className={`text-center px-0.5 py-1.5 font-bold border-e border-border/40 ${isToday ? 'bg-primary/10 text-primary' : 'text-foreground'} ${hasShadow ? 'shadow-[inset_0_0_8px_rgba(15,23,42,0.05)] dark:shadow-[inset_0_0_8px_rgba(2,6,23,0.35)]' : ''}`}
@@ -360,7 +500,7 @@ export const OrdersGridTable = React.memo(({
               })}
               <td className="ta-td sticky end-0 z-10 px-1.5 font-bold text-primary border-s-2 border-border bg-muted"
                 style={{ minWidth: TOTAL_COLUMN_MIN_WIDTH }}>
-                {filteredEmployees.reduce((s, e) => s + empMonthTotal(e.id), 0)}
+                {grandTotal}
               </td>
             </tr>
           </tbody>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
+import { flushSync } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
 import { usePermissions } from '@shared/hooks/usePermissions';
@@ -42,6 +43,7 @@ export function useSpreadsheetGrid() {
   const [isDirty, setIsDirty] = useState(false);
   const [pendingMonthShift, setPendingMonthShift] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [printingAllRows, setPrintingAllRows] = useState(false);
   const [expandedEmp, setExpandedEmp] = useState<Set<string>>(new Set());
   const [cellPopover, setCellPopover] = useState<OrdersPopoverState | null>(null);
   const [platformFilter, setPlatformFilter] = useUrlParamState('platform', 'all');
@@ -361,13 +363,21 @@ export function useSpreadsheetGrid() {
     });
   };
 
-  const handlePrint = () =>
-    printSpreadsheetTable({
-      tableEl: tableRef.current,
-      year,
-      month,
-      filteredEmployeeCount: filteredEmployees.length,
-    });
+  // The grid only mounts the riders near the viewport; printing clones the live
+  // table, so mount every row for the duration of the clone.
+  const handlePrint = () => {
+    flushSync(() => setPrintingAllRows(true));
+    try {
+      printSpreadsheetTable({
+        tableEl: tableRef.current,
+        year,
+        month,
+        filteredEmployeeCount: filteredEmployees.length,
+      });
+    } finally {
+      setPrintingAllRows(false);
+    }
+  };
 
   const handleSave = () =>
     persistSpreadsheetData(data, {
@@ -458,6 +468,7 @@ export function useSpreadsheetGrid() {
     setSearch,
     tableRef,
     saving,
+    printingAllRows,
     expandedEmp,
     cellPopover,
     setCellPopover,

@@ -84,6 +84,7 @@ export const SpreadsheetGridTab = React.memo(({
         toggleExpand={g.toggleExpand}
         handleCellClick={g.handleCellClick}
         searchActive={g.search.trim().length > 0}
+        renderAllRows={g.printingAllRows}
       />
 
       {g.cellPopover && (
