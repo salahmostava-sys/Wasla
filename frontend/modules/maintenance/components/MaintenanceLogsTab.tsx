@@ -341,7 +341,7 @@ export function MaintenanceLogsTab() {
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleting ? tl('جاري الحذف...') : tl('نعم، احذف')}
+              {deleting ? tl('جاري الحذف…') : tl('نعم، احذف')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -241,7 +241,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
   }, [updatePreview, activeTab]);
 
   if (loading) {
-    return <SkeletonPage label={tl('جاري التحميل...')} variant="section" />;
+    return <SkeletonPage label={tl('جاري التحميل…')} variant="section" />;
   }
 
   return (

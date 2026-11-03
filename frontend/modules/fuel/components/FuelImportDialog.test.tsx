@@ -130,7 +130,7 @@ describe('FuelImportDialog', () => {
     // happening — otherwise a second click could fire a second upload while
     // the first is still running.
     await waitFor(() => expect(bulkUpsertDailyMileage).toHaveBeenCalled());
-    expect(screen.getByRole('button', { name: 'جاري المعالجة...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'جاري المعالجة…' })).toBeDisabled();
 
     resolveUpload({ saved: 1, failed: [] });
     await waitFor(() => expect(screen.getByRole('button', { name: 'اختيار ملف ورفعه' })).not.toBeDisabled());

@@ -99,7 +99,7 @@ describe('PendingAttendanceRequestsBanner', () => {
     renderBanner();
     fireEvent.click(screen.getByRole('button', { name: /طلبات الحضور والانصراف/ }));
 
-    expect(screen.getByRole('status', { name: 'جارٍ تحميل طلبات الحضور والانصراف...' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'جارٍ تحميل طلبات الحضور والانصراف…' })).toBeInTheDocument();
   });
 
   it('shows a retry action when attendance requests cannot be loaded', async () => {

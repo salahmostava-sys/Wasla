@@ -18,7 +18,7 @@ const PageGuard = ({ pageKey, children }: Readonly<PageGuardProps>) => {
   if (loading) {
     return (
       <div className="min-h-[40vh]">
-        <SkeletonPage label={isRtl ? 'جاري التحميل...' : 'Loading...'} />
+        <SkeletonPage label={isRtl ? 'جاري التحميل…' : 'Loading…'} />
       </div>
     );
   }

@@ -299,7 +299,7 @@ function SaveSettingsButton({ canSave, saving, onSave }: Readonly<{ canSave: boo
     <div className="pt-2">
       <Button onClick={onSave} disabled={!canSave || saving} className="w-full gap-2 font-bold h-9 text-xs">
         {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-        <span>{saving ? tl('جارٍ الحفظ...') : tl('حفظ التغييرات والقالب')}</span>
+        <span>{saving ? tl('جارٍ الحفظ…') : tl('حفظ التغييرات والقالب')}</span>
       </Button>
     </div>
   );
@@ -450,7 +450,7 @@ function RiderMenuCard({ botConfigured, canEdit }: BotActionCardProps) {
         {configuringMenu
           ? <Loader2 size={14} className="animate-spin" />
           : <ListChecks size={14} />}
-        <span>{configuringMenu ? tl('جارٍ التفعيل...') : tl('تفعيل أو تحديث قائمة المندوبين')}</span>
+        <span>{configuringMenu ? tl('جارٍ التفعيل…') : tl('تفعيل أو تحديث قائمة المندوبين')}</span>
       </Button>
     </SettingsCard>
   );

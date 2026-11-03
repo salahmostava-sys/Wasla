@@ -54,7 +54,7 @@ export function RentalAssignmentDialog({ open, onClose, onSaved, vehicles }: Rea
         <div><label id="rental-lessor-label" htmlFor="rental-lessor" className="mb-1 block text-sm font-medium">{tl('الشركة أو المؤجر')}</label><Input id="rental-lessor" value={lessorName} onChange={(e) => { setLessorName(e.target.value); setErrors((prev) => ({ ...prev, lessor: undefined })); }} {...fieldErrorProps('rental-lessor', errors.lessor)} /><FieldError id="rental-lessor" message={errors.lessor} /></div>
         <div><label id="rental-start-label" htmlFor="rental-start" className="mb-1 block text-sm font-medium">{tl('بداية الإيجار')}</label><Input id="rental-start" type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); setErrors((prev) => ({ ...prev, start: undefined })); }} {...fieldErrorProps('rental-start', errors.start)} /><FieldError id="rental-start" message={errors.start} /><p className="mt-1 text-xs text-muted-foreground">{tl('يبقى الإيجار جاريًا حتى تسجل إعادة الدباب.')}</p></div>
       </div>
-      <DialogFooter><Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button><Button onClick={save} disabled={saving}>{saving ? tl('جارٍ الحفظ...') : tl('تسجيل الإيجار')}</Button></DialogFooter>
+      <DialogFooter><Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button><Button onClick={save} disabled={saving}>{saving ? tl('جارٍ الحفظ…') : tl('تسجيل الإيجار')}</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }

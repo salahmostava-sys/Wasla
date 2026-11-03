@@ -20,7 +20,7 @@ const spinnerSizes = {
 };
 
 export const Spinner = React.forwardRef<HTMLDivElement, SpinnerProps>(
-  ({ size = "md", label = "Loading...", className, ...props }, ref) => {
+  ({ size = "md", label = "Loading…", className, ...props }, ref) => {
     return (
       <div
         ref={ref}

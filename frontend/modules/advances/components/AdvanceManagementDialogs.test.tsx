@@ -19,7 +19,7 @@ describe('advance management dialogs', () => {
     expect(onConfirm).toHaveBeenCalledOnce();
     rerender(<DeleteAllEmployeeAdvancesDialog open onOpenChange={vi.fn()} deleting onConfirm={onConfirm} />);
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Deleting...' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Deleting…' }));
     expect(onConfirm).toHaveBeenCalledOnce();
   });
   it('offers only employees who do not already have an advance', () => {

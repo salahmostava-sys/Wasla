@@ -368,7 +368,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>{tl('إلغاء')}</Button>
           <Button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5">
-            {saving ? tl('جاري الحفظ...') : <><Save size={14} aria-hidden />{' '}{tl('حفظ الصيانة')}</>}
+            {saving ? tl('جاري الحفظ…') : <><Save size={14} aria-hidden />{' '}{tl('حفظ الصيانة')}</>}
           </Button>
         </DialogFooter>
       </DialogContent>

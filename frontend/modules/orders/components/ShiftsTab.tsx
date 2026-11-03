@@ -304,7 +304,7 @@ export function ShiftsTab({
       {/* Grid */}
       <div className="bg-card shadow-card overflow-x-auto w-full rounded-2xl">
         {loading ? (
-          <SkeletonPage label={tl('جاري التحميل...')} variant="section" />
+          <SkeletonPage label={tl('جاري التحميل…')} variant="section" />
         ) : (
           <table ref={tableRef} className="dense-grid-table w-full leading-tight" style={{ minWidth: `${36 + 132 + days * 44 + 80}px` }}>
             <thead className="sticky top-0 z-20">

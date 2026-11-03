@@ -224,7 +224,7 @@ function RequestsTableBody({
   const tl = useTl();
   if (loading) {
     return (
-      <SkeletonPage label={tl('جارِ تحميل طلبات المندوبين...')} variant="section" />
+      <SkeletonPage label={tl('جارِ تحميل طلبات المندوبين…')} variant="section" />
     );
   }
   if (loadError) {
@@ -448,7 +448,7 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
           </DialogHeader>
           {previewLoading ? (
             <div role="status" aria-busy="true" className="py-2">
-              <span className="sr-only">{tl('جارِ تحميل المرفق...')}</span>
+              <span className="sr-only">{tl('جارِ تحميل المرفق…')}</span>
               <Skeleton className="h-64 w-full rounded-lg" />
             </div>
           ) : previewError ? (

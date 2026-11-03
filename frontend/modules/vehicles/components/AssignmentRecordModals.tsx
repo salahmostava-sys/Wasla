@@ -70,7 +70,7 @@ export const ReturnModal = ({
         </div>
         <DialogFooter className="mt-4 gap-2">
           <Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button>
-          <Button onClick={handleSave} disabled={saving}>{saving ? tl('جاري الحفظ...') : tl('تسجيل الإعادة')}</Button>
+          <Button onClick={handleSave} disabled={saving}>{saving ? tl('جاري الحفظ…') : tl('تسجيل الإعادة')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -136,7 +136,7 @@ export const EditStartDateModal = ({
         </div>
         <DialogFooter className="mt-4 gap-2">
           <Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button>
-          <Button onClick={handleSave} disabled={saving || !startAt}>{saving ? tl('جاري الحفظ...') : tl('حفظ')}</Button>
+          <Button onClick={handleSave} disabled={saving || !startAt}>{saving ? tl('جاري الحفظ…') : tl('حفظ')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -205,7 +205,7 @@ export const BulkStartDateModal = ({
         <DialogFooter className="mt-4 gap-2">
           <Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button>
           <Button onClick={handleSave} disabled={saving || !startAt || assignments.length === 0}>
-            {saving ? tl('جاري الحفظ...') : tl('تحديث {{assignmentsCount}} سجل', { assignmentsCount: assignments.length })}
+            {saving ? tl('جاري الحفظ…') : tl('تحديث {{assignmentsCount}} سجل', { assignmentsCount: assignments.length })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -257,7 +257,7 @@ export const DeleteAssignmentModal = ({
         </div>
         <DialogFooter className="mt-4 gap-2">
           <Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button>
-          <Button variant="destructive" onClick={handleDelete} disabled={saving}>{saving ? tl('جاري الحذف...') : tl('حذف نهائي')}</Button>
+          <Button variant="destructive" onClick={handleDelete} disabled={saving}>{saving ? tl('جاري الحذف…') : tl('حذف نهائي')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

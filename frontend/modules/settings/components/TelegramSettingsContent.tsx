@@ -174,7 +174,7 @@ export default function TelegramSettingsContent() {
 
   if (data.loading) {
     return (
-      <SkeletonPage label={tl('جارٍ تحميل داشبورد التليجرام...')} variant="section" />
+      <SkeletonPage label={tl('جارٍ تحميل داشبورد التليجرام…')} variant="section" />
     );
   }
 

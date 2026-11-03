@@ -64,7 +64,7 @@ describe('violationUtils utility', () => {
     });
 
     it('returns saved violations count string', () => {
-      expect(savedViolationsCountLabel(true, 5)).toBe('جارٍ التحميل...');
+      expect(savedViolationsCountLabel(true, 5)).toBe('جارٍ التحميل…');
       expect(savedViolationsCountLabel(false, 5)).toBe('5 سجل');
     });
 

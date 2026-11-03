@@ -149,7 +149,7 @@ function PurchaseModal({
 
   let saveButtonLabel: ReactNode;
   if (saving) {
-    saveButtonLabel = tl('جاري الحفظ...');
+    saveButtonLabel = tl('جاري الحفظ…');
   } else if (isEdit) {
     saveButtonLabel = <><Save size={14} aria-hidden />{' '}{tl('حفظ التعديلات')}</>;
   } else {
@@ -567,7 +567,7 @@ export function SparePartsTab() {
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleting ? tl('جاري الحذف...') : tl('نعم، احذف')}
+              {deleting ? tl('جاري الحذف…') : tl('نعم، احذف')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

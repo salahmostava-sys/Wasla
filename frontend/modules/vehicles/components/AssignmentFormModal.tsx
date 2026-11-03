@@ -146,7 +146,7 @@ export const AssignmentFormModal = ({
         <DialogFooter className="mt-4 gap-2">
           <Button variant="outline" onClick={onClose}>{tl('إلغاء')}</Button>
           <Button onClick={handleSave} disabled={saving || freeVehicles.length === 0}>
-            {saving ? tl('جاري الحفظ...') : tl('تسجيل التسليم')}
+            {saving ? tl('جاري الحفظ…') : tl('تسجيل التسليم')}
           </Button>
         </DialogFooter>
       </DialogContent>

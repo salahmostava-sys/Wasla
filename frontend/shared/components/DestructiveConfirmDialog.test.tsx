@@ -20,7 +20,7 @@ describe('DestructiveConfirmDialog', () => {
 
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'إلغاء' })).toBeDisabled();
-    const pendingButton = screen.getByRole('button', { name: 'جاري الحذف...' });
+    const pendingButton = screen.getByRole('button', { name: 'جاري الحذف…' });
     expect(pendingButton).toBeDisabled();
     fireEvent.click(pendingButton);
     expect(onConfirm).not.toHaveBeenCalled();

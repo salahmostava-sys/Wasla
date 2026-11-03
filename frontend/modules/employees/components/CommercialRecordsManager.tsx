@@ -318,7 +318,7 @@ export function CommercialRecordsManager({
             {isLoading && (
               <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
                 <Loader2 size={16} className="animate-spin" />
-                {tl('جاري تحميل السجلات التجارية...')}
+                {tl('جاري تحميل السجلات التجارية…')}
               </div>
             )}
             {!isLoading && managedRecords.length === 0 && (

@@ -57,7 +57,7 @@ export function deleteViolationButtonLabel(deletingId: string | null, violationI
 }
 
 export function savedViolationsCountLabel(loading: boolean, count: number, t?: (k: string, opts?: Record<string, unknown>) => string): string {
-  if (loading) return t ? t('loading') : tl('جارٍ التحميل...');
+  if (loading) return t ? t('loading') : tl('جارٍ التحميل…');
   return t ? t('recordsCount', { count }) : tl('{{count}} سجل', { count });
 }
 

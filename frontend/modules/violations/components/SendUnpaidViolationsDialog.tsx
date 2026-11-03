@@ -294,7 +294,7 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
               </label>
               <span className="text-muted-foreground">
                 {loadingEligibility
-                  ? tl('جارٍ قراءة حالة المناديب...')
+                  ? tl('جارٍ قراءة حالة المناديب…')
                   : tl('المحدد: {{size}} من {{unpaidByRiderCount}}', { size: selectedEmpIds.size, unpaidByRiderCount: unpaidByRider.length })}
               </span>
             </div>

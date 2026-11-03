@@ -16,7 +16,7 @@ import { translateLiteral } from "@app/i18n/literals";
  *
  * Three behaviours here depend on exactly that:
  *
- *  - the undo flow shows `جاري التراجع...` as a loading toast and then *replaces* it
+ *  - the undo flow shows `جاري التراجع…` as a loading toast and then *replaces* it
  *    in place with the success or failure result (`{ id }`);
  *  - the session-timeout warning is dismissed by id when another tab reports
  *    activity, so a stale countdown does not linger;

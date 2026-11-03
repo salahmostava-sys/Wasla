@@ -213,7 +213,7 @@ export default function ViolationSearchTab({
           <div className="flex items-center gap-1.5 h-10">
             <Button onClick={handleSearch} disabled={searching} className="flex-1 gap-1.5 h-10 text-sm font-semibold whitespace-nowrap">
               {searching
-                ? <><span className="animate-spin w-3.5 h-3.5 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full" />{tl('جاري البحث...')}</>
+                ? <><span className="animate-spin w-3.5 h-3.5 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full" />{tl('جاري البحث…')}</>
                 : <><Search size={15} />{tl('بحث عن المخالفات')}</>}
             </Button>
             <Button variant="outline" onClick={handleReset} className="h-10 px-3 shrink-0" title={tl('إعادة ضبط')} aria-label={tl('إعادة ضبط')}>

@@ -247,7 +247,7 @@ export function InvoiceUploadModal({
     <DialogFooter className="gap-2">
       <Button variant="outline" onClick={requestClose} disabled={saving}>{tl('إلغاء')}</Button>
       <Button onClick={handleSave} disabled={saving || rows.length === 0} className="flex items-center gap-1.5">
-        {saving ? tl('جاري الحفظ...') : <><Save size={14} aria-hidden />{' '}{tl('إضافة الأصناف للمخزون')}</>}
+        {saving ? tl('جاري الحفظ…') : <><Save size={14} aria-hidden />{' '}{tl('إضافة الأصناف للمخزون')}</>}
       </Button>
     </DialogFooter>
   );

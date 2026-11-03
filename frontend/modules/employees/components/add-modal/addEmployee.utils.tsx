@@ -248,7 +248,7 @@ export function buildEmployeeDefaultValues(editEmployee?: EmployeeData | null): 
 }
 
 export function getFooterActionContent(step: number, saving: boolean, isEdit: boolean): React.ReactNode {
-  if (saving) return tl('جاري الحفظ...');
+  if (saving) return tl('جاري الحفظ…');
   const isLastStep = step === STEPS.length - 1;
   if (isLastStep) {
     const submitLabel = isEdit ? tl('حفظ التعديلات') : tl('حفظ المندوب');

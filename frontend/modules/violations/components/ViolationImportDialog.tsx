@@ -232,7 +232,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
         {!parsed && (
           <div className="flex flex-col gap-3 py-2">
             <Button className="gap-2 justify-start" disabled={busy} onClick={() => fileInputRef.current?.click()}>
-              <UploadCloud size={16} /> {busy ? tl('جاري القراءة...') : tl('اختيار ملف Excel')}
+              <UploadCloud size={16} /> {busy ? tl('جاري القراءة…') : tl('اختيار ملف Excel')}
             </Button>
             <input
               ref={fileInputRef}
@@ -302,7 +302,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
           <Button variant="outline" onClick={() => { reset(); onOpenChange(false); }}>{tl('إغلاق')}</Button>
           {parsed && (
             <Button onClick={confirmImport} disabled={busy || parsed.rows.length === 0} className="font-bold">
-              {busy ? tl('جاري الحفظ...') : tl('استيراد {{value}} مخالفة', { value: parsed.rows.length.toLocaleString('en-US') })}
+              {busy ? tl('جاري الحفظ…') : tl('استيراد {{value}} مخالفة', { value: parsed.rows.length.toLocaleString('en-US') })}
             </Button>
           )}
         </DialogFooter>

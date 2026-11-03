@@ -62,7 +62,7 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
     if (!actionToUndo) return;
 
     setIsUndoing(true);
-    const toastId = toast.loading(tlNow('جاري التراجع...'));
+    const toastId = toast.loading(tlNow('جاري التراجع…'));
     try {
       await actionToUndo.undoCommand();
       toast.success(tlNow('تم التراجع: {{description}}', { description: actionToUndo.description }), { id: toastId });

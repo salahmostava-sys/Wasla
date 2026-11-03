@@ -261,7 +261,7 @@ export default function NotificationCenter() {
           <div className="max-h-[340px] overflow-y-auto divide-y divide-border/40">
             {loading && (
               <div role="status" aria-busy="true" className="space-y-3 px-4 py-3">
-                <span className="sr-only">{isRTL ? 'جاري التحميل...' : 'Loading...'}</span>
+                <span className="sr-only">{isRTL ? 'جاري التحميل…' : 'Loading…'}</span>
                 {NOTIFICATION_SKELETON_KEYS.map((key) => (
                   <div key={key} className="flex items-start gap-3" aria-hidden="true">
                     <Skeleton className="h-7 w-7 shrink-0 rounded-full" />

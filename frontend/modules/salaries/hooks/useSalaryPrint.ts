@@ -102,7 +102,7 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
     setBatchZip(zip);
     setBatchIndex(0);
     setBatchQueue([...filtered]);
-    toast.success(tlNow('جارٍ تجهيز {{filteredCount}} كشف راتب...', { filteredCount: filtered.length }), {
+    toast.success(tlNow('جارٍ تجهيز {{filteredCount}} كشف راتب…', { filteredCount: filtered.length }), {
       description: tlNow('يرجى الانتظار حتى يكتمل التحميل'),
     });
   }, [filtered, selectedMonth, toast, setBatchMonth, setBatchZip, setBatchIndex, setBatchQueue]);

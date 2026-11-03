@@ -398,7 +398,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
             onClick={() => setConfirmOpen(true)}
           >
             <Send />
-            {sending ? tl('جارٍ الإرسال...') : tl('مراجعة الإرسال إلى {{value}}', { value: recipientRows.length.toLocaleString('en-US') })}
+            {sending ? tl('جارٍ الإرسال…') : tl('مراجعة الإرسال إلى {{value}}', { value: recipientRows.length.toLocaleString('en-US') })}
           </Button>
           {!canSend && (
             <p className="text-xs font-semibold text-foreground">

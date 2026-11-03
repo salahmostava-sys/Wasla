@@ -395,7 +395,7 @@ export default function ProjectSettings() {
           <div className="flex min-h-20 items-center gap-4">
           {logoPreview ? (
             <div className="relative">
-              <img src={logoPreview} alt="logo" className="h-16 w-16 rounded-xl border border-border object-contain p-1" />
+              <img src={logoPreview} alt="logo" width={64} height={64} className="h-16 w-16 rounded-xl border border-border object-contain p-1" />
               <Button variant="ghost" type="button"
                 onClick={() => {
                   clearLogoObjectUrl();
@@ -512,7 +512,7 @@ export default function ProjectSettings() {
                 className="min-h-10 gap-2"
               >
                 {backupLoading ? (
-                  <><Loader2 size={14} className="animate-spin" /> {t(isRTL, 'جاري التصدير...', 'Exporting...')}</>
+                  <><Loader2 size={14} className="animate-spin" /> {t(isRTL, 'جاري التصدير…', 'Exporting…')}</>
                 ) : (
                   <><Download size={14} /> {t(isRTL, 'تحميل نسخة احتياطية', 'Download Backup')}</>
                 )}
@@ -532,7 +532,7 @@ export default function ProjectSettings() {
                 className="min-h-10 gap-2"
               >
                 {restoreLoading ? (
-                  <><Loader2 size={14} className="animate-spin" /> {t(isRTL, 'جاري الاسترجاع...', 'Restoring...')}</>
+                  <><Loader2 size={14} className="animate-spin" /> {t(isRTL, 'جاري الاسترجاع…', 'Restoring…')}</>
                 ) : (
                   <><Upload size={14} /> {t(isRTL, 'رفع نسخة احتياطية', 'Upload Backup')}</>
                 )}
@@ -554,7 +554,7 @@ export default function ProjectSettings() {
         title={translate('confirmRestoreTitle')}
         description={t(isRTL, 'سيتم استرجاع البيانات من ملف النسخة الاحتياطية. السجلات المطابقة سيتم تحديثها والسجلات الجديدة ستُضاف، ولن يتم حذف أي بيانات حالية. هل تريد المتابعة؟', 'Data will be restored from the backup file. Matching records will be updated and new ones added; no existing data will be deleted. Continue?')}
         confirmLabel={translate('confirmRestoreAction')}
-        pendingLabel={t(isRTL, 'جاري الاسترجاع...', 'Restoring...')}
+        pendingLabel={t(isRTL, 'جاري الاسترجاع…', 'Restoring…')}
         pending={restoreLoading}
         onOpenChange={(open) => { if (!open && !restoreLoading) setRestoreFile(null); }}
         onConfirm={() => void confirmRestore()}

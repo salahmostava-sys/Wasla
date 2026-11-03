@@ -151,7 +151,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
     if (loading) {
       return (
         <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
-          <Loader2 size={16} className="animate-spin" />{' '}{tl('جاري التحميل...')}
+          <Loader2 size={16} className="animate-spin" />{' '}{tl('جاري التحميل…')}
         </div>
       );
     }
@@ -257,7 +257,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
               <div className="flex justify-end">
                 <Button size="sm" className="gap-1.5" onClick={handleUpload} disabled={uploading || !file}>
                   {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                  {uploading ? tl('جاري الرفع...') : tl('رفع المستند')}
+                  {uploading ? tl('جاري الرفع…') : tl('رفع المستند')}
                 </Button>
               </div>
             </div>
@@ -286,7 +286,7 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
           <AlertDialogFooter>
             <AlertDialogCancel>{tl('إلغاء')}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {deleting ? tl('جاري الحذف...') : tl('حذف')}
+              {deleting ? tl('جاري الحذف…') : tl('حذف')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

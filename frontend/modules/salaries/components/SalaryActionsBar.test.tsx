@@ -93,7 +93,7 @@ describe('SalaryActionsBar', () => {
   it('shows a real pending state while bulk approval is in flight', () => {
     render(<SalaryActionsBar {...defaultProps} approveAllPending />);
 
-    expect(screen.getByRole('button', { name: 'جارٍ الاعتماد...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'جارٍ الاعتماد…' })).toBeDisabled();
   });
 
   it('does not offer a merged PDF export', () => {

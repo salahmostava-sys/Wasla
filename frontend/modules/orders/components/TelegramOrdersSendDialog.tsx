@@ -495,7 +495,7 @@ export function TelegramOrdersSendDialog({
               className="gap-2"
             >
               {loadingPreview ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-              {loadingPreview ? tl('جاري تحميل المعاينة...') : tl('معاينة {{recipientIdsCount}} مستلم', { recipientIdsCount: recipientIds.length })}
+              {loadingPreview ? tl('جاري تحميل المعاينة…') : tl('معاينة {{recipientIdsCount}} مستلم', { recipientIdsCount: recipientIds.length })}
             </Button>
           )}
           {preview && (
@@ -507,7 +507,7 @@ export function TelegramOrdersSendDialog({
                 className="gap-2"
               >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                {sending ? tl('جاري الإرسال...') : tl('تأكيد الإرسال ({{ready}} جديد)', { ready: preview.ready })}
+                {sending ? tl('جاري الإرسال…') : tl('تأكيد الإرسال ({{ready}} جديد)', { ready: preview.ready })}
               </Button>
             </>
           )}

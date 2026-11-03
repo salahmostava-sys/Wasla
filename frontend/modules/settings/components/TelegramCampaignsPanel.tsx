@@ -359,7 +359,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                   options={employeeOptions}
                   value={selectedEmployeeIds}
                   onChange={setSelectedEmployeeIds}
-                  placeholder={employeesLoading ? tl('جارِ تحميل الموظفين...') : tl('اختر موظفًا واحدًا أو أكثر')}
+                  placeholder={employeesLoading ? tl('جارِ تحميل الموظفين…') : tl('اختر موظفًا واحدًا أو أكثر')}
                   searchPlaceholder={tl('ابحث باسم الموظف')}
                   emptyText={tl('لا توجد نتائج')}
                   disabled={employeesLoading}
@@ -385,7 +385,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
               onClick={() => void handleCreate()}
             >
               {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              {creating ? tl('جارٍ الإنشاء...') : tl('إنشاء الحملة')}
+              {creating ? tl('جارٍ الإنشاء…') : tl('إنشاء الحملة')}
             </Button>
           </CardContent>
         </Card>
@@ -405,7 +405,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
         </CardHeader>
         <CardContent>
           {loading ? (
-            <SkeletonPage label={tl('جارِ تحميل الحملات...')} variant="section" />
+            <SkeletonPage label={tl('جارِ تحميل الحملات…')} variant="section" />
           ) : campaigns.length === 0 ? (
             <div className="py-12 text-center text-muted-foreground border-2 border-dashed rounded-xl bg-muted/50">
               <Megaphone className="h-10 w-10 mx-auto mb-2 opacity-60" />
@@ -471,7 +471,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                         <tr>
                           <td colSpan={5} className="bg-muted/25 px-4 py-4">
                             {progressLoading ? (
-                              <SkeletonPage label={tl('جارِ تحميل التقدّم...')} variant="section" className="p-0" />
+                              <SkeletonPage label={tl('جارِ تحميل التقدّم…')} variant="section" className="p-0" />
                             ) : progressError ? (
                               <p role="alert" className="text-sm font-semibold text-destructive">{progressError}</p>
                             ) : progress ? (

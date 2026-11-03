@@ -90,7 +90,7 @@ export default function ViolationTable({
     setColumnFilters((current) => ({ ...current, [key]: value }));
 
   if (violationsLoading) {
-    return <div className="p-10 text-center text-muted-foreground text-sm">{tl('جارٍ التحميل...')}</div>;
+    return <div className="p-10 text-center text-muted-foreground text-sm">{tl('جارٍ التحميل…')}</div>;
   }
   if (filteredSortedViolations.length === 0) {
     return (
