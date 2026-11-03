@@ -357,3 +357,34 @@
 | 140 | P3 | تغييرات جداول الرواتب والموظفين في T4.7 اتأكدت بالتحليل بس (مفيش دخول بحساب). محتاجة نظرة بالعين | `components.css` (`.salary-table`, `.employees-table`) |
 | 141 | P3 | الحلقة الجديدة على عناصر القوائم اتأكدت بالكلاسات وسمات React Aria، مش بالعين. و`bg-slate-400 → bg-muted-foreground` أغمق في الفاتح، و`bg-card` في الوضع الداكن أغمق من الحاوية | `autocomplete.tsx`، `select.tsx`، `dropdown-menu.tsx`، `EmployeeKPIs.tsx`، `TelegramBotInspectorModal.tsx` |
 | 142 | P3 | `import` في نص `salaryDomain.test.ts` بعد الاختبارات (تنسيق فقط). وصفوف الترحيل القديمة (من غير notes) اللي اتكتبت من واجهة إنجليزي قبل الـ RPC مش هتتطابق بالـ label | `salaryDomain.test.ts:1246`، `20261011000000_finance_carry_over_atomic.sql` |
+
+### حالة المرحلة 6 (الأداء)
+
+اتنفذت T6.1 لـ T6.8 بـ subagent-driven في 5 دفعات (A: T6.1+T6.2، B: T6.3+T6.4، C: T6.5+T6.8، D: T6.6، E: T6.7)، كل دفعة بمراجع مستقل، وجولتين تصحيح (دفعة A)، ومراجعة شاملة على أقوى موديل. الكوميتات من `10ff99ef` لـ `87838b7e`.
+
+| المشكلة | الحالة | المهمة |
+|---|---|---|
+| #10 مدخلات جدول الطلبات بتتحسب من جديد كل رسمة | ✅ `visibleApps` و`dayArr` و`toggleExpand` ثابتين | T6.1 |
+| #11 جدول الطلبات بيرسم كل المناديب | ✅ `OrdersGridRow` محفوظ، والصفوف بـ `useVirtualizer` (overscan 5)، وكل مندوب `<tbody>` لوحده. الطباعة بترسم كل الصفوف (`renderAllRows`). تخطيط الصفوف المتبادل اتصلّح بكلاس `grid-row-even` | T6.2 |
+| #12 كاش الـ assets | ✅ `/assets/*` بقى `immutable` لسنة، والـ HTML `no-cache` | T6.3 |
+| #25 الخطوط جاية من `@import` | ✅ `<link>` في `index.html`، وزن 300 اتشال، ورابط الطباعة اتطابق معاه (واختبار بيقارنهم) | T6.4 |
+| #26 صفوف الحضور | ✅ `MonthlyRecordRow` محفوظ، والبحث `useDeferredValue`، و`gridData` بتعدّي على `replaceEqualDeep` | T6.5 |
+| #27 / #33 رسوم المخالفات بحد 1000 و`select('*')` | ✅ الترقيم بـ `fetchAllPages` (كان بيقطع عند 1000)، وأعمدة صريحة في الموظفين (القائمة)، والسلف، والرواتب، والإجازات. `getById` في الموظفين والسلف فضلوا `select('*')` (صف واحد) | T6.6 |
+| #32 حجم الـ bundle | ✅ جزئياً: باني تصدير Excel للرواتب بقى lazy عند الضغط، وميزانية `totalJavaScriptGzipBytes` نزلت 1665 → 1582 KB. **المكسب صغير**: الـ initial فضل 461.6 KB والإجمالي 1572 KB، لأن كل المكتبات الثقيلة كانت lazy أصلاً | T6.7 |
+| #61 / #62 Sentry replay وصفوف الرواتب | ✅ الـ replay بيتحمّل في `requestIdleCallback`، وصف الرواتب بياخد `editingPlatform` بدل `editingCell` كله. (`approveAllPending` boolean فمفيش wrapper) | T6.8 |
+
+**الأرقام بعد المرحلة 6:** اختبارات الواجهة 4042 ✔ في 431 ملف، السيرفر 833 ✔، `typecheck` و`lint` نضاف.
+
+**تغييرات سلوك:** (1) جدول الطلبات بيرسم نافذة من المناديب بس (Ctrl+F مش هيلاقي اللي برا النافذة)، وفيه scroll داخلي بارتفاع `calc(100dvh - 12rem)`، والعنوان بقى ثابت. (2) رسوم المخالفات كانت بتتقطع عند 1000 صف وبقت بتتجاب كلها. (3) أخطاء أول ~5 ثواني من تحميل الصفحة مالهاش replay.
+
+### مشاكل ومتابعات جديدة من تنفيذ المرحلة 6
+
+| # | الخطورة | المشكلة | المكان |
+|---|---|---|---|
+| 143 | P2 | **فحص قبل النشر:** `curl -I <preview>/assets/does-not-exist.js`. لو الـ 404 شايل `immutable` يتحدد الهيدر على الملفات الموجودة بس. (`chunkLoadRecovery` بيخفف) | `vercel.json` |
+| 144 | P2 | تخطيط جدول الطلبات (ارتفاع `12rem` تخمين، شريطين scroll، RTL، موبايل، التخطيط المتبادل) والخطوط ماتفحصوش في متصفح. لازم نظرة بالعين على `/orders` | `OrdersGridTable.tsx`، `components.css` |
+| 145 | P3 | قرار: Sentry replay بيتحمّل بعد idle لحد 5 ثواني، فأخطاء الإقلاع المبكرة مالهاش replay. نقلل المهلة لـ 2000ms؟ | `frontend/app/main.tsx` |
+| 146 | P3 | تنقل الكيبورد في الجدول: `scrollToIndex` ثم `requestAnimationFrame` واحد ممكن يفقد التركيز في القفزات الطويلة، ومفيش `scrollMargin` للـ thead، والتركيز بيضيع لو الصف خرج من النافذة. ومفيش اختبار لـ `handlePrint` ولا للـ 30 صف الاحتياطي | `OrdersGridTable.tsx`، `useSpreadsheetGrid.ts` |
+| 147 | P3 | `previousGridRef` بيتكتب جوه `useMemo` وقت الرسم (غير نقي لكن آمن). الأنضف `select` في الاستعلام أو helper. ومفيش اختبار للتأجيل، واختبار الحضور مرتبط بـ `title` الزرار | `MonthlyRecord.tsx` |
+| 148 | P3 | اختبار الترقيم مش بيتحقق من `.range()` ولا `.order('id')` ولا من لف `toServiceError`. و`salaryService` عنده حلقة `PAGE_SIZE` خاصة (~570) مش `fetchAllPages`، و`advanceService.getAll` بيجيب `advance_installments(*)`، و`getByEmployee` مفيش من بيناديها (يتحذف). وأعمدة جداول الإجازات اتطابقت مع الـ migrations مش مع قاعدة حية | `violationService.ts`، `salaryService.ts`، `advanceService.ts`، `leaveService.ts` |
+| 149 | P3 | تفاصيل: اختبار الكاش القديم اتبدّل (ما فيش حارس لحالة chunk قديم)، اختبار "retired faces" بيمسح الـ CSS بس مش `index.html`، وregex منع `@import` بيطابق `url(` بس. وكمان مفيش اختبار لفشل تحميل chunk تصدير Excel، وعنوان كوميت T6.7 ممكن يوحي إن خفض الميزانية جه من التأجيل (هو تشديد سقف واسع). وقاعدة `@media print` العامة (`components.css` ~621) لسه `nth-child(even)` بس | `vercelRouting.test.js`، `typographyContract.test.ts`، `useSalaryIO.ts`، `components.css` |
