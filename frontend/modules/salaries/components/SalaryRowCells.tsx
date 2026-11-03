@@ -73,7 +73,7 @@ export const SalaryRowCells = memo(function SalaryRowCells({
   appCustomColumns: _appCustomColumns,
   allCustomCols,
   empPlatformScheme,
-  editingCell,
+  editingPlatform,
   setEditingCell,
   updateRow,
   updatePlatformOrders,
@@ -101,7 +101,9 @@ export const SalaryRowCells = memo(function SalaryRowCells({
   appCustomColumns: SalaryTableProps['appCustomColumns'];
   allCustomCols: SalaryCustomColumn[];
   empPlatformScheme: SalaryTableProps['empPlatformScheme'];
-  editingCell: SalaryTableProps['editingCell'];
+  /** The platform being edited in this row, or null. Passing this instead of the
+   *  table-wide `editingCell` lets the memo skip rows the edit does not touch. */
+  editingPlatform: string | null;
   setEditingCell: SalaryTableProps['setEditingCell'];
   updateRow: SalaryTableProps['updateRow'];
   updatePlatformOrders: SalaryTableProps['updatePlatformOrders'];
@@ -205,7 +207,7 @@ export const SalaryRowCells = memo(function SalaryRowCells({
             metric={r.platformMetrics[p]}
             salary={salary}
             scheme={scheme}
-            editingCell={editingCell}
+            editingCell={editingPlatform === null ? null : { rowId: r.id, platform: editingPlatform }}
             setEditingCell={setEditingCell}
             updatePlatformOrders={updatePlatformOrders}
             rowIdx={rowIdx}

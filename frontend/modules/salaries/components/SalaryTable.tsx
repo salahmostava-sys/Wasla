@@ -479,7 +479,7 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
                     appCustomColumns={appCustomColumns}
                     allCustomCols={visibleCustomCols}
                     empPlatformScheme={empPlatformScheme}
-                    editingCell={editingCell}
+                    editingPlatform={editingCell?.rowId === r.id ? editingCell.platform : null}
                     setEditingCell={stableSetEditingCell}
                     updateRow={stableUpdateRow}
                     updatePlatformOrders={stableUpdatePlatformOrders}

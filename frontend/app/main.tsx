@@ -48,18 +48,26 @@ if (import.meta.env.VITE_SENTRY_DSN) {
   });
 
   // Replay is substantially larger than error/performance monitoring. Loading it
-  // after init keeps startup below the production budget while preserving replay.
-  void Sentry.lazyLoadIntegration('replayIntegration')
-    .then((createReplay) => {
-      Sentry.addIntegration(createReplay({
-        maskAllText: true,
-        maskAllInputs: true,
-        blockAllMedia: true,
-      }));
-    })
-    .catch((error: unknown) => {
-      logError('Failed to load Sentry Replay', error, { level: 'warn' });
-    });
+  // after init keeps startup below the production budget while preserving replay;
+  // waiting for an idle moment keeps the download off the first-render path.
+  const loadReplay = () => {
+    void Sentry.lazyLoadIntegration('replayIntegration')
+      .then((createReplay) => {
+        Sentry.addIntegration(createReplay({
+          maskAllText: true,
+          maskAllInputs: true,
+          blockAllMedia: true,
+        }));
+      })
+      .catch((error: unknown) => {
+        logError('Failed to load Sentry Replay', error, { level: 'warn' });
+      });
+  };
+  if (typeof globalThis.requestIdleCallback === 'function') {
+    globalThis.requestIdleCallback(loadReplay, { timeout: 5000 });
+  } else {
+    globalThis.setTimeout(loadReplay, 2000);
+  }
 }
 
 const SentryFallback = () => (
