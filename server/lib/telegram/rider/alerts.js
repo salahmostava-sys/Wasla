@@ -3,35 +3,13 @@
 import { telegramT } from '../core/i18n.js';
 import { resolveTelegramLocale } from '../core/locale.js';
 import { riyadhToday as riyadhDate } from '../core/time.js';
+import { deliverOnce } from '../outbound/notificationLog.js';
 import { addDays, daysUntil, expiryLine, formatDate, formatNumber, throwIfError } from './common.js';
 
 function dueSoon(isoDate, today) {
   if (!isoDate) return false;
   const remaining = daysUntil(isoDate, today);
   return remaining >= -30 && remaining <= 30;
-}
-
-async function reserveAlert(context, employee, messageType, text) {
-  const reservationResponse = await context.adminClient.from('telegram_notification_logs').insert({
-    employee_id: employee.id,
-    chat_id: String(employee.telegram_chat_id),
-    message_type: messageType,
-    message_text: text,
-    status: 'pending',
-    channel: 'telegram',
-    notification_date: context.today,
-  }).select('id').maybeSingle();
-  if (reservationResponse.error?.code === '23505') return null;
-  return throwIfError(reservationResponse)?.id ?? null;
-}
-
-async function finishAlert(adminClient, logId, status, errorMessage = null) {
-  if (!logId) return;
-  const completionResponse = await adminClient.from('telegram_notification_logs').update({
-    status,
-    error_message: errorMessage,
-  }).eq('id', logId);
-  throwIfError(completionResponse);
 }
 
 function employeeDocumentLines(employee, vehicle, today, locale) {
@@ -69,23 +47,25 @@ function proactiveViolationMessage(violations, locale) {
 }
 
 async function sendReservedAlert(context, employee, messageType, message) {
-  let logId;
   try {
-    logId = await reserveAlert(context, employee, messageType, message.text);
+    const { outcome } = await deliverOnce(context.adminClient, {
+      claimKey: {
+        employeeId: employee.id,
+        chatId: employee.telegram_chat_id,
+        messageType,
+        text: message.text,
+        notificationDate: context.today,
+      },
+      send: () => context.sendMessage(employee.telegram_chat_id, message.text, { replyMarkup: message.replyMarkup }),
+    });
+    // An ambiguous send keeps its claim in the ledger (no resend); the summary
+    // counts it as failed because delivery was not confirmed.
+    return outcome === 'ambiguous' ? 'failed' : outcome;
   } catch {
-    // A reservation failure (other than the expected duplicate, which
-    // returns null above) must not reject this worker's promise — that
-    // would abort the whole Promise.all batch in deliverRiderAlerts and
-    // discard the outcomes of every other in-flight job.
-    return 'failed';
-  }
-  if (!logId) return 'skipped';
-  try {
-    await context.sendMessage(employee.telegram_chat_id, message.text, { replyMarkup: message.replyMarkup });
-    await finishAlert(context.adminClient, logId, 'sent');
-    return 'sent';
-  } catch (error) {
-    await finishAlert(context.adminClient, logId, 'failed', error instanceof Error ? error.message.slice(0, 500) : 'Unknown error');
+    // A ledger failure (anything other than the expected already-claimed case,
+    // which deliverOnce reports as 'skipped') must not reject this worker's
+    // promise — that would abort the whole Promise.all batch in
+    // deliverRiderAlerts and discard the outcomes of every other in-flight job.
     return 'failed';
   }
 }

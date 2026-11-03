@@ -15,13 +15,13 @@ import { writeTelegramAdminAudit } from '../telegram/audit.js';
 import { isAmbiguousTelegramError } from '../telegram/core/client.js';
 import {
   BATCH_SEND_CONCURRENCY,
-  TelegramRequestError,
   isTelegramAudienceEligible,
   mapWithConcurrency,
-  postTelegramMessage,
   readTelegramAudienceRows,
   uniqueEmployeeIds,
-} from './telegram.js';
+} from '../telegram/outbound/audience.js';
+import { postTelegramMessage } from '../telegram/outbound/notificationLog.js';
+import { TelegramRequestError } from '../telegram/outbound/requestError.js';
 
 const require = createRequire(import.meta.url);
 const { logError } = require('../../../api/_lib.js');

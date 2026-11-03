@@ -28,12 +28,12 @@ import {
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
 import {
   BATCH_SEND_CONCURRENCY,
-  TelegramRequestError,
   isTelegramAudienceEligible,
   mapWithConcurrency,
   readTelegramAudienceRows,
   uniqueEmployeeIds,
-} from './telegram.js';
+} from '../telegram/outbound/audience.js';
+import { TelegramRequestError } from '../telegram/outbound/requestError.js';
 
 const require = createRequire(import.meta.url);
 const { logError, getErrorMessage } = require('../../../api/_lib.js');
