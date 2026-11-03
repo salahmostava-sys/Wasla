@@ -120,11 +120,14 @@ export function roleMayReachCapability(role, capability) {
  * command argument), the comparison against this scope is what stops it from being
  * honoured.
  *
- * Account state is checked here, and ONLY here: this is the one eligibility rule for
- * a rider. An inactive or ended employee, one whose sponsorship is absconded or
- * terminated, or one with Telegram switched off, has no scope at all. The rider
- * conversation and the fuel-import roster both ask this function, so the two cannot
- * drift apart.
+ * Account state is checked here: this is the rider-facing eligibility rule. An
+ * inactive or ended employee, one whose sponsorship is absconded or terminated, or
+ * one with Telegram switched off, has no scope at all. The rider conversation and
+ * the fuel-import roster both ask this function, so those two cannot drift apart.
+ * Known gap (tracked follow-up): the outbound audience
+ * (outbound/audience.js isTelegramAudienceEligible) and the salary-slip recipients
+ * (domains/telegramSalarySlips.js isSalarySlipRiderEligible) still admit terminated
+ * riders.
  *
  * `requireTelegramEnabled: false` leaves the Telegram opt-out out of the check, for
  * office-side rosters (the fuel import) where a rider who muted the bot is still a

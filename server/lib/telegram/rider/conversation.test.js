@@ -264,3 +264,40 @@ test('the handset language outranks the recorded language', async () => {
   );
   assert.equal(transport.sent[0].options.locale, 'en');
 });
+
+// ── Successful violation acknowledgement ─────────────────────────────────────
+
+async function acknowledge(preferredLanguage) {
+  const inserts = [];
+  const row = { ...employee, preferred_language: preferredLanguage };
+  const adminClient = createAdminClient({ employees: [row] });
+  const baseFrom = adminClient.from.bind(adminClient);
+  adminClient.from = (table) => {
+    if (table === 'external_deductions') return createQuery({ data: { id: VIOLATION_ID }, error: null });
+    if (table === 'telegram_violation_acknowledgements') {
+      return { insert: async (payload) => { inserts.push(payload); return { error: null }; } };
+    }
+    return baseFrom(table);
+  };
+  const transport = createTransport();
+  const result = await handleRiderUpdate({ adminClient, settings, update: ackUpdate(), transport });
+  return { inserts, transport, result };
+}
+
+test('an eligible English rider acknowledging their violation gets the English confirmation', async () => {
+  const { inserts, transport, result } = await acknowledge('en');
+  assert.deepEqual(result, { handled: true });
+  assert.equal(inserts.length, 1);
+  assert.equal(inserts[0].violation_id, VIOLATION_ID);
+  assert.equal(inserts[0].employee_id, employee.id);
+  assert.equal(transport.botCalls.length, 1);
+  assert.equal(transport.botCalls[0].method, 'answerCallbackQuery');
+  assert.equal(transport.botCalls[0].payload.text, 'Your acknowledgement has been recorded.');
+  assert.doesNotMatch(transport.botCalls[0].payload.text, ARABIC);
+});
+
+test('an eligible Arabic rider gets the unchanged Arabic confirmation', async () => {
+  const { inserts, transport } = await acknowledge('ar');
+  assert.equal(inserts.length, 1);
+  assert.equal(transport.botCalls[0].payload.text, 'تم تسجيل اطلاعك على المخالفة.');
+});

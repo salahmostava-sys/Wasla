@@ -137,6 +137,8 @@ export async function handleAdminImportCommand({ adminClient, botToken, chatId, 
 
 // Mirrors frontend/shared/lib/employeeVisibility.ts's `isEmployeeExcluded` —
 // riders hidden from the browser's fuel importer stay hidden from the bot's.
+// Note: the frontend mirror named above now mirrors a rule that this file delegates
+// to authorizeRiderScope; keep the two in step when either changes.
 // Account state is the rider rule in authorizeRiderScope (the one eligibility seam);
 // only the inventory job title is specific to this roster.
 const ROSTER_BOT = Object.freeze({ role: TELEGRAM_BOT_ROLE_RIDER });
