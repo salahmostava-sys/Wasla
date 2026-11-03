@@ -22,6 +22,7 @@ const queries = vi.hoisted(() => ({
   qk: { spreadsheetMonthLock: () => ['lock'] },
 }));
 queries.apps = APPS;
+const urlState = vi.hoisted(() => ({ platform: undefined as string | undefined }));
 
 vi.mock('@tanstack/react-query', () => ({
   useQuery: () => ({ data: undefined }),
@@ -38,7 +39,7 @@ vi.mock('@shared/hooks/useAuthQueryGate', () => ({
   authQueryUserId: (id: string) => id,
 }));
 vi.mock('@shared/hooks/useUrlParamState', () => ({
-  useUrlParamState: (_key: string, initial = '') => [initial, vi.fn()],
+  useUrlParamState: (key: string, initial = '') => [key === 'platform' ? urlState.platform ?? initial : initial, vi.fn()],
 }));
 vi.mock('@app/providers/TemporalContext', () => ({
   useTemporalContext: () => ({ selectedMonth: '2026-03', setSelectedMonth: vi.fn() }),
@@ -64,5 +65,20 @@ describe('useSpreadsheetGrid reference stability', () => {
     expect(result.current.toggleExpand).toBe(first.toggleExpand);
     expect(first.dayArr).toHaveLength(31);
     expect(first.visibleApps).toEqual(APPS);
+  });
+
+  it('keeps visibleApps identical across re-renders when a platform filter is active', () => {
+    urlState.platform = 'app-1';
+    try {
+      const { result, rerender } = renderHook(() => useSpreadsheetGrid());
+      const first = result.current.visibleApps;
+
+      rerender();
+
+      expect(first).toEqual([APPS[0]]);
+      expect(result.current.visibleApps).toBe(first);
+    } finally {
+      urlState.platform = undefined;
+    }
   });
 });

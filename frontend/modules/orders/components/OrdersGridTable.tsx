@@ -36,8 +36,8 @@ type PopoverState = { empId: string; day: number; x: number; y: number };
 
 const DAY_COLUMN_MIN_WIDTH = 32;
 const TOTAL_COLUMN_MIN_WIDTH = 56;
-/** Collapsed rider row height (h-8 cell button + border); expanded rows are measured. */
-const ROW_HEIGHT_ESTIMATE = 33;
+/** Collapsed rider row height (h-9 rider button + border); expanded rows are measured. */
+const ROW_HEIGHT_ESTIMATE = 37;
 /** Riders mounted before the scroll box has been measured. */
 const INITIAL_ROWS_BEFORE_MEASURE = 30;
 
@@ -383,7 +383,7 @@ export const OrdersGridTable = React.memo(({
     <div
       ref={scrollRef}
       className="orders-grid-scroll bg-card shadow-card overflow-auto w-full rounded-2xl"
-      style={{ maxHeight: 'calc(100dvh - 12rem)', minHeight: 'min(24rem, 60dvh)' }}
+      style={{ maxHeight: 'calc(100dvh - 12rem)' }}
     >
       {loading ? (
         <SkeletonPage label={t('loading')} variant="section" />

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OrdersGridTable } from './OrdersGridTable';
 
 vi.mock('@shared/hooks/useAppColors', () => ({
@@ -11,6 +11,9 @@ const ROW_HEIGHT = 36;
 
 // jsdom has no layout, so the virtualizer sees a 0px scroll box and 0px rows.
 // Give the scroll container a real viewport and every other element a row height.
+const originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+const originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
     configurable: true,
@@ -22,6 +25,11 @@ beforeAll(() => {
     configurable: true,
     get: () => 1200,
   });
+});
+
+afterAll(() => {
+  if (originalOffsetHeight) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', originalOffsetHeight);
+  if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', originalOffsetWidth);
 });
 
 afterEach(() => {
