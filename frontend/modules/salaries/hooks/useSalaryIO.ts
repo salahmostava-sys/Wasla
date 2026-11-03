@@ -6,7 +6,6 @@ import {
   SALARY_IMPORT_TEMPLATE_HEADERS,
   parseSalaryImportWorkbook,
 } from '@modules/salaries/lib/salaryExcelImport';
-import { exportSalaryTableToExcel } from '@modules/salaries/lib/salaryExcelExport';
 import { auditService } from '@services/auditService';
 import { salaryDataService } from '@services/salaryDataService';
 import { downloadAoaWorkbook } from '@shared/lib/xlsx';
@@ -68,6 +67,8 @@ export function useSalaryIO(params: UseSalaryIOParams) {
       toast.error(tlNow('لا توجد بيانات للتصدير'));
       return;
     }
+    // Loaded on click: the export builder is only needed when the user exports.
+    const { exportSalaryTableToExcel } = await import('@modules/salaries/lib/salaryExcelExport');
     await exportSalaryTableToExcel({
       rows: filtered,
       computeRow,

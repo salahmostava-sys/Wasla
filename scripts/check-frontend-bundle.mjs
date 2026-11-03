@@ -26,7 +26,9 @@ const budgets = {
   // Vercel, so the 1655 KB cap failed every production deploy. The new cap keeps
   // only ~6 KB of headroom so real growth is still caught; lower it again once
   // the total is trimmed.
-  totalJavaScriptGzipBytes: 1665 * 1024,
+  // Lowered 1665 KB → 1582 KB: the instrumented build now measures ~1572 KB, so the
+  // cap keeps ~10 KB of headroom and real growth is caught again.
+  totalJavaScriptGzipBytes: 1582 * 1024,
 };
 
 const formatKilobytes = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;

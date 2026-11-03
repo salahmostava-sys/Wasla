@@ -52,6 +52,9 @@ function resolveVendorChunk(id: string): string | undefined {
   if (salarySlipModules.some((modulePath) => normalizedId.includes(modulePath))) {
     return 'salary-slip';
   }
+  // Loaded on demand by the salary table's Excel export. Without an explicit chunk
+  // the min-chunk-size merge folds it back into the salaries page chunk.
+  if (normalizedId.includes('/modules/salaries/lib/salaryExcelExport')) return 'salary-excel-export';
   if (!id.includes('node_modules')) return undefined;
   return vendorChunkRules.find(({ patterns }) =>
     patterns.some((pattern) => normalizedId.includes(pattern)),
