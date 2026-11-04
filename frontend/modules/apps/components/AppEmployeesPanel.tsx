@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import type { AppData, AppEmployee } from '@modules/apps/types';
+import { parseMonthKey } from '@shared/lib/businessMonth';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { Button } from '@shared/components/ui/button';
@@ -24,6 +25,12 @@ const STATUS_CLASSES: Record<string, string> = {
   inactive: 'badge-warning',
 };
 const getStatusClass = (status: string) => STATUS_CLASSES[status] ?? 'badge-urgent';
+
+/** First day of `YYYY-MM` as a local date; `new Date('YYYY-MM-01')` is read as UTC and slips a month back west of UTC. */
+const monthStartDate = (monthYear: string) => {
+  const { year, month } = parseMonthKey(monthYear);
+  return new Date(year, month - 1, 1);
+};
 
 export const AppEmployeesPanel = ({
   app,
@@ -52,7 +59,7 @@ export const AppEmployeesPanel = ({
             </h3>
             <p className="text-xs text-muted-foreground">
               {t('forMonth', {
-                month: format(new Date(`${monthYear}-01`), 'MMMM yyyy', { locale }),
+                month: format(monthStartDate(monthYear), 'MMMM yyyy', { locale }),
               })}
             </p>
           </div>

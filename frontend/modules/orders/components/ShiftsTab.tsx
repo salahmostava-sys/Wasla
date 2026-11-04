@@ -14,7 +14,7 @@ import { getErrorMessage } from '@services/serviceError';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { tl, useTl } from '@app/i18n/literals';
-import { getDaysInMonth } from '@modules/orders/lib/dateMonth';
+import { getDaysInMonth, todayDayInMonth } from '@modules/orders/lib/dateMonth';
 import { getShiftDayHeaderClass, ShiftRow, ShiftGrid, processImportRows, getSelectValue, getShiftCellDisplay, getShiftCellClassName, buildGridFromShifts, gridToShiftRows } from '@modules/orders/lib/shiftsGrid';
 
 /** Human label for a grid value */
@@ -236,8 +236,7 @@ export function ShiftsTab({
     });
   };
 
-  const now = new Date();
-  const today = now.getFullYear() === year && now.getMonth() + 1 === month ? now.getDate() : -1;
+  const today = todayDayInMonth(year, month);
 
   const grandTotal = useMemo(
     () => filteredEmployees.reduce((s, e) => s + empPresentTotal(e.id), 0),

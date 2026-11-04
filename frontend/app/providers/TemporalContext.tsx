@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode, useEffect, useMemo } from 'react';
-import { format } from 'date-fns';
+import { riyadhToday } from '@shared/lib/businessMonth';
 
 interface TemporalContextType {
   selectedMonth: string; // YYYY-MM
@@ -14,8 +14,8 @@ const isValidMonthString = (value: unknown): value is string => {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 };
 
-/** Returns current month as YYYY-MM fallback. */
-const currentMonth = (): string => format(new Date(), 'yyyy-MM');
+/** Returns the current Riyadh business month as YYYY-MM. */
+const currentMonth = (): string => riyadhToday().monthKey;
 
 export const TemporalProvider = ({ children }: { children: ReactNode }) => {
   // Always start with current month on fresh page load.

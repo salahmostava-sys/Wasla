@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withDeviceTimeZone } from '@shared/test/withDeviceTimeZone';
 
 import { ALL_APPS_REPORT_ID, buildDailyAppReportRows } from './dailyAppReportModel';
 
@@ -88,6 +89,29 @@ describe('buildDailyAppReportRows', () => {
       projectedTotal: 720,
       expectedToReachTarget: true,
     });
+  });
+
+  it('counts elapsed days on the Riyadh calendar, not the device calendar', () => {
+    // 22:30 UTC on 30 Jun is already 1 Jul in Riyadh, but still 30 Jun on a US device.
+    const rows = withDeviceTimeZone('America/Los_Angeles', () =>
+      buildDailyAppReportRows({
+        employees: [
+          { id: 'emp-1', name: 'مزمل', salary_type: 'monthly', status: 'active', sponsorship_status: null },
+        ],
+        apps: [{ id: 'keeta', name: 'كيتا', name_en: 'Keeta' }],
+        selectedAppId: 'keeta',
+        data: { 'emp-1::keeta::1': 24 },
+        targets: [{ app_id: 'keeta', target_orders: 500, employee_target_orders: 30 }],
+        employeeAppIdsByApp: { keeta: new Set(['emp-1']) },
+        year: 2026,
+        month: 7,
+        startDay: 1,
+        endDay: 30,
+        today: new Date('2026-06-30T22:30:00Z'),
+      }),
+    );
+
+    expect(rows[0]?.projectedTotal).toBe(720);
   });
 });
 

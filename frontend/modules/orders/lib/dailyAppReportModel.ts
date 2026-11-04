@@ -1,5 +1,7 @@
 import type { App, DailyData, Employee } from '@modules/orders/types';
 import { tl } from '@app/i18n/literals';
+import { monthYear } from '@modules/orders/lib/dateMonth';
+import { riyadhToday } from '@shared/lib/businessMonth';
 
 export const ALL_APPS_REPORT_ID = 'all';
 
@@ -101,11 +103,11 @@ const getEmployeeTarget = (targets: DailyAppReportTarget[], appId: string | null
 // Change one and the message stops matching the screen — change both.
 
 const getElapsedDaysInRange = ({ year, month, startDay, endDay, today }: ReportPeriod) => {
-  const reportMonth = year * 12 + month;
-  const currentMonth = today.getFullYear() * 12 + today.getMonth() + 1;
-  if (reportMonth < currentMonth) return endDay - startDay + 1;
-  if (reportMonth > currentMonth) return 0;
-  return Math.max(0, Math.min(endDay, today.getDate()) - startDay + 1);
+  const reportMonth = monthYear(year, month);
+  const current = riyadhToday(today);
+  if (reportMonth < current.monthKey) return endDay - startDay + 1;
+  if (reportMonth > current.monthKey) return 0;
+  return Math.max(0, Math.min(endDay, current.day) - startDay + 1);
 };
 
 const getProjectedTotal = (
