@@ -197,4 +197,29 @@ describe('OrdersGridTable keyboard navigation across the virtual window', () => 
       scroll.restore();
     }
   });
+
+  it('drops a pending far move when a later key press focuses a mounted cell directly', async () => {
+    const scroll = stubScrollTo(120);
+    try {
+      const { container } = render(<OrdersGridTable {...baseProps} filteredEmployees={riders(300)} />);
+      giveScrollRange(container);
+      const last = lastMountedIndex(container);
+      const from = container.querySelector<HTMLButtonElement>(`button[data-emp-idx="${last}"][data-day="1"]`)!;
+      from.focus();
+
+      fireEvent.keyDown(from, { key: 'ArrowDown' }); // target not mounted yet: scroll + wait
+      fireEvent.keyDown(from, { key: 'ArrowUp' }); // mounted: focuses directly
+      const direct = container.querySelector(`button[data-emp-idx="${last - 1}"][data-day="1"]`);
+      expect(document.activeElement).toBe(direct);
+
+      await waitFor(() => expect(scroll.requested.length).toBeGreaterThan(1));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      });
+
+      expect(document.activeElement).toBe(direct);
+    } finally {
+      scroll.restore();
+    }
+  });
 });

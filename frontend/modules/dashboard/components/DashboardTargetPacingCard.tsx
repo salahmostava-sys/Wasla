@@ -213,7 +213,7 @@ export function DashboardTargetPacingCard({
           <span className="text-xs text-muted-foreground block mt-1 font-mono">
             {requiredDailyRunRate > 0
               ? t('dashPacingRemainingOverDays', { orders: remainingOrders.toLocaleString('en-US'), days: remainingDays })
-              : t('dashPacingTargetMetOrMonthEnded')}
+              : t(elapsedDays === 0 ? 'dashPacingNotStarted' : 'dashPacingTargetMetOrMonthEnded')}
           </span>
         </div>
 

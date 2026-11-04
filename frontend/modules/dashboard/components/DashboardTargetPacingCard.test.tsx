@@ -26,8 +26,10 @@ describe('DashboardTargetPacingCard month state', () => {
   it('reads a future month as not started rather than ended', () => {
     renderCard('2026-12');
 
-    expect(screen.getByText(/لم يبدأ الشهر بعد/)).toBeInTheDocument();
+    expect(screen.getAllByText(/لم يبدأ الشهر بعد/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/انتهت الفترة الزمنية للشهر/)).not.toBeInTheDocument();
+    // The required-rate tile must not claim the target was met or the month ended either.
+    expect(screen.queryByText(/تم تحقيق الهدف أو انتهى الشهر/)).not.toBeInTheDocument();
   });
 
   it('still reads a finished past month as ended', () => {

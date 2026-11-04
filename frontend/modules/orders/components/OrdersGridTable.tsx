@@ -393,6 +393,8 @@ export const OrdersGridTable = React.memo(({
 
   const handleCellKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLButtonElement>, empIdx: number, day: number) => {
+      // A newer key press supersedes any move still waiting for its row to mount.
+      pendingFocusRef.current = null;
       let nextEmpIdx = empIdx;
       let nextDay = day;
 
