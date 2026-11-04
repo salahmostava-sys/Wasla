@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { ColorDot } from '@shared/components/ui/ColorDot';
 import { Button } from '@shared/components/ui/button';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
+import { computeGridMaxHeight, findVerticalScroller } from '@modules/orders/lib/gridViewport';
 
 function getDayHeaderClass(isToday: boolean, isWeekend: boolean, isThursday: boolean): string {
   const base = 'text-xs font-bold text-foreground';
@@ -302,6 +303,28 @@ export const OrdersGridTable = React.memo(({
 }: Readonly<Props>) => {
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Grid height = space left below its header in the page shell, so the shell itself
+  // does not scroll as well. null until measured (and in jsdom): use the viewport fallback.
+  const [maxHeightPx, setMaxHeightPx] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return undefined;
+    const measure = () => setMaxHeightPx(computeGridMaxHeight(el));
+    measure();
+    window.addEventListener('resize', measure);
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(measure);
+      const scroller = findVerticalScroller(el);
+      if (scroller) observer.observe(scroller);
+      if (el.parentElement) observer.observe(el.parentElement);
+    }
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [loading]);
 
   // Weekday flags are per calendar day, not per rider: compute them once per month
   // instead of once per cell (riders x days `new Date()` calls on every render).
@@ -383,7 +406,7 @@ export const OrdersGridTable = React.memo(({
     <div
       ref={scrollRef}
       className="orders-grid-scroll bg-card shadow-card overflow-auto w-full rounded-2xl"
-      style={{ maxHeight: 'calc(100dvh - 12rem)' }}
+      style={renderAllRows ? undefined : { maxHeight: maxHeightPx === null ? 'calc(100dvh - 12rem)' : `${maxHeightPx}px` }}
     >
       {loading ? (
         <SkeletonPage label={t('loading')} variant="section" />
