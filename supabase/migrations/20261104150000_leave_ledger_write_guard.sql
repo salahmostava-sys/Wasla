@@ -18,6 +18,11 @@
 -- SELECT ... FOR UPDATE on employees because the function is SECURITY INVOKER and
 -- an approver need not hold UPDATE rights on employees.
 --
+-- The same per-employee advisory lock is taken by approve, cancel and
+-- add_leave_adjustment before they write, so a settlement cannot interleave with them.
+-- Openings: an employee's opening balance must be the first ledger entry.
+-- Not changed (needs a product decision): deducted_days is still supplied by the client.
+--
 -- approve_leave_request / cancel_leave_request are copied from their definitions
 -- in 20261104130000 and settle_leave_balance from 20260810140000, with only the
 -- flag lines (and, for settle, the lock) added.
@@ -33,7 +38,9 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF NEW.source = 'opening' AND abs(NEW.days) <= 365 THEN
+  -- An opening balance is the first entry of an employee's ledger, nothing more.
+  IF NEW.source = 'opening' AND abs(NEW.days) <= 365
+     AND NOT EXISTS (SELECT 1 FROM public.leave_ledger l WHERE l.employee_id = NEW.employee_id) THEN
     RETURN NEW;
   END IF;
 
@@ -68,6 +75,7 @@ BEGIN
     RAISE EXCEPTION 'سبب التصحيح مطلوب';
   END IF;
 
+  PERFORM pg_advisory_xact_lock(hashtext('leave_ledger:' || p_employee_id::text));
   PERFORM set_config('wasla.leave_ledger_write', 'on', true);
   INSERT INTO public.leave_ledger
     (employee_id, entry_date, days, source, note, created_by)
@@ -118,6 +126,7 @@ BEGIN
   PERFORM set_config('wasla.leave_transition', 'off', true);
 
   IF COALESCE(v_affects, false) AND v_req.deducted_days > 0 THEN
+    PERFORM pg_advisory_xact_lock(hashtext('leave_ledger:' || v_req.employee_id::text));
     PERFORM set_config('wasla.leave_ledger_write', 'on', true);
     INSERT INTO public.leave_ledger
       (employee_id, entry_date, days, source, ref_id, note, created_by)
@@ -174,6 +183,7 @@ BEGIN
   WHERE ref_id = p_request_id AND source = 'request';
 
   IF v_deducted IS NOT NULL AND v_deducted <> 0 THEN
+    PERFORM pg_advisory_xact_lock(hashtext('leave_ledger:' || v_req.employee_id::text));
     PERFORM set_config('wasla.leave_ledger_write', 'on', true);
     INSERT INTO public.leave_ledger
       (employee_id, entry_date, days, source, ref_id, note, created_by)

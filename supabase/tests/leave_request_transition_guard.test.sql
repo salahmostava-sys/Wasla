@@ -86,7 +86,7 @@ select throws_ok(
   '42501', null, 'even an approver cannot rewrite status outside the RPCs');
 
 select throws_ok(
-  $update public.leave_requests set start_date = '2030-03-10', end_date = '2030-03-12' where id = 'b2000000-0000-4000-8000-0000000000c1'$,
+  $$update public.leave_requests set start_date = '2030-03-10', end_date = '2030-03-12' where id = 'b2000000-0000-4000-8000-0000000000c1'$$,
   '42501', null, 'dates of an approved request cannot be edited directly');
 
 reset role;
@@ -97,7 +97,7 @@ select is(
 
 set local role authenticated;
 select lives_ok(
-  $select public.cancel_leave_request('b2000000-0000-4000-8000-0000000000c1')$,
+  $$select public.cancel_leave_request('b2000000-0000-4000-8000-0000000000c1')$$,
   'cancel still works through the RPC');
 reset role;
 select is(

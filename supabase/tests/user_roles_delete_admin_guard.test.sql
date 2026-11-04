@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(5);
+select plan(6);
 
 insert into auth.users (id, email) values
   ('b3000000-0000-4000-8000-000000000001', 'del-admin@example.test'),
@@ -39,6 +39,9 @@ select is((select count(*)::integer from gone), 0, 'an admin cannot delete a Sup
 
 with gone as (delete from public.user_roles where user_id = 'b3000000-0000-4000-8000-000000000003' returning 1)
 select is((select count(*)::integer from gone), 1, 'an admin still deletes an ordinary role row');
+
+with gone as (delete from public.user_roles where user_id = 'b3000000-0000-4000-8000-000000000001' returning 1)
+select is((select count(*)::integer from gone), 0, 'an admin cannot delete their own admin role row');
 
 reset role;
 select set_config('request.jwt.claims', '{"sub":"b3000000-0000-4000-8000-000000000004","role":"authenticated"}', true);

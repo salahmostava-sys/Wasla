@@ -67,7 +67,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS trg_leave_requests_guard_transition ON public.leave_requests;
 CREATE TRIGGER trg_leave_requests_guard_transition

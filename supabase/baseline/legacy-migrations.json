@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T11:34:21.910Z",
+  "generatedAt": "2026-11-04T11:38:23.917Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -1987,7 +1987,7 @@
       "version": "20261104130000",
       "filename": "20261104130000_leave_request_transition_guard.sql",
       "relativePath": "supabase/migrations/20261104130000_leave_request_transition_guard.sql",
-      "sha256": "14267c607771b7ed2b35a7c1c6b82325a86dd5399d4858c542a41f414d5e3230"
+      "sha256": "db5f6db088fe48bece4a3fe534842888e830839456834e3a702394755aa42593"
     },
     {
       "version": "20261104140000",
@@ -1999,7 +1999,7 @@
       "version": "20261104150000",
       "filename": "20261104150000_leave_ledger_write_guard.sql",
       "relativePath": "supabase/migrations/20261104150000_leave_ledger_write_guard.sql",
-      "sha256": "1409afec9c6df1cce150f27bbd150b7229522e6a8d57e540c9dd7fa230cc3f27"
+      "sha256": "9584f7a267c5d7da89410cdf92c7a508822f3a441e67eca02aa591e8002beebc"
     },
     {
       "version": "20261104160000",
