@@ -149,7 +149,7 @@ export const PaginationLink = React.forwardRef<HTMLButtonElement, PaginationLink
       className={cn(
         // < sm already gets 44px below; TOUCH_TARGET also covers touch tablets at sm+.
         TOUCH_TARGET,
-        "inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed select-none",
+        "inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed select-none",
         isActive
           ? "bg-primary text-primary-foreground font-bold shadow-sm"
           : "hover:bg-accent hover:text-accent-foreground text-foreground border border-input bg-background",

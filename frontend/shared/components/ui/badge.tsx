@@ -13,7 +13,7 @@ import { cn } from "@shared/lib/utils";
  * delegate).
  */
 const badgeVariants = cva(
-  "inline-flex h-auto items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold transition-colors focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex h-auto items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
   {
     variants: {
       variant: {

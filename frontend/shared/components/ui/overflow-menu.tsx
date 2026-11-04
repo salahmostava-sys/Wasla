@@ -59,7 +59,7 @@ export function OverflowMenu({
         aria-controls={isOpen ? menuId : undefined}
         aria-label={label}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={cn(TOUCH_TARGET, "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary shadow-xs")}
+        className={cn(TOUCH_TARGET, "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary shadow-xs")}
       >
         <IconComponent className="h-4 w-4" />
       </button>
@@ -86,9 +86,9 @@ export function OverflowMenu({
               }}
               className={cn(
                 TOUCH_TARGET_HEIGHT,
-                "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors select-none text-start focus:outline-hidden focus:bg-accent",
+                "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors select-none text-start focus-visible:outline-hidden focus-visible:bg-accent",
                 item.destructive
-                  ? "text-destructive hover:bg-destructive/10 focus:bg-destructive/10"
+                  ? "text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10"
                   : "hover:bg-accent hover:text-accent-foreground text-foreground",
                 item.disabled && "opacity-40 cursor-not-allowed"
               )}
@@ -122,7 +122,7 @@ export const HamburgerButton = React.forwardRef<HTMLButtonElement, HamburgerButt
       onClick={onToggle}
       className={cn(
         TOUCH_TARGET,
-        "flex h-9 w-9 items-center justify-center rounded-xl border border-input bg-background text-foreground hover:bg-accent transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary shadow-xs",
+        "flex h-9 w-9 items-center justify-center rounded-xl border border-input bg-background text-foreground hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary shadow-xs",
         className
       )}
       {...props}
@@ -151,7 +151,7 @@ export const CommandButton = React.forwardRef<HTMLButtonElement, CommandButtonPr
         type="button"
         className={cn(
           TOUCH_TARGET,
-          "inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors",
+          "inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors",
           className
         )}
         {...props}
