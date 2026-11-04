@@ -80,6 +80,11 @@ function periodLabel({ year, month, day }) {
   return day ? `${year}-${pad2(month)}-${pad2(day)}` : `${year}-${pad2(month)}`;
 }
 
+/** True for a spreadsheet document, the only kind the admin upload handler acts on. */
+export function isFuelImportDocument(document) {
+  return /\.(xlsx|xls)$/iu.test(document?.file_name ?? '');
+}
+
 /**
  * Handles `/import_km` / `/import_fuel`: stores what the upcoming file upload
  * should be treated as, since each webhook call is a stateless HTTP request
@@ -334,7 +339,7 @@ function buildFuelImportReport({ metric, period, fileName, saved, failed, unmatc
 export async function handleAdminFuelDocumentUpload({ adminClient, botToken, chatId, fetchImpl }, message) {
   const document = message.document;
   const fileName = document.file_name ?? 'ملف بدون اسم';
-  if (!/\.(xlsx|xls)$/iu.test(fileName)) {
+  if (!isFuelImportDocument(document)) {
     return { handled: true };
   }
 

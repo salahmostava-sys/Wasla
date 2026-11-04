@@ -83,18 +83,6 @@ function consoleClient({
   };
 }
 
-/** Client whose every count query answers 4, for the stats commands. */
-function countingClient() {
-  return {
-    from() {
-      return {
-        select() { return this; },
-        eq() { return Promise.resolve({ count: 4, error: null }); },
-      };
-    },
-  };
-}
-
 async function runConsole({ text, client = consoleClient(), personal = true, from = { id: SENDER_ID } }) {
   const calls = [];
   const fetchImpl = async (url, opts) => {
@@ -206,9 +194,128 @@ test('a digits-only search cannot probe national ids or phones without the permi
   assert.ok(!client.tablesRead.includes('employees'));
 });
 
-test('commands other than rider search do not require an actor', async () => {
-  const { sent } = await runConsole({ text: '/stats', client: countingClient(), personal: false });
+/** A query of any shape; awaiting it yields no rows and a count of 4. */
+function dataQuery() {
+  const query = new Proxy({}, {
+    get(_target, property) {
+      if (property === 'then') {
+        return (resolve, reject) => Promise.resolve({ data: [], count: 4, error: null }).then(resolve, reject);
+      }
+      return () => query;
+    },
+  });
+  return query;
+}
+
+/** The count-answering stats client, with the sender's actor rows from consoleClient. */
+function statsClient(options) {
+  const actor = consoleClient(options);
+  return {
+    tablesRead: actor.tablesRead,
+    rpc: actor.rpc,
+    from(table) {
+      if (['telegram_actor_mappings', 'profiles', 'user_permissions', 'user_roles'].includes(table)) return actor.from(table);
+      return dataQuery();
+    },
+  };
+}
+
+const LIST_COMMANDS = [
+  ['/stats', 'ملخص عمليات وصلة'],
+  ['/pending', null],
+  ['/riders', null],
+  ['📊 ملخص اليوم', 'ملخص عمليات وصلة'],
+  ['⏳ الطلبات المعلقة', null],
+  ['🛵 المندوبين النشطين', null],
+];
+
+const DENIED_SENDERS = [
+  ['an unlinked chat', { mapping: null }],
+  ['an inactive profile', { profile: { id: SENDER_USER_ID, name: 'مدير', is_active: false } }],
+  ['an account without the riders capability', { permissions: { employees: { can_view: false, can_edit: false } } }],
+  ['an account with no permission row', { permissions: {} }],
+];
+
+for (const [command, expected] of LIST_COMMANDS) {
+  for (const [label, options] of DENIED_SENDERS) {
+    test(`${command} from ${label} is refused and reads no data`, async () => {
+      const client = statsClient(options);
+      const { sent } = await runConsole({ text: command, client, personal: true });
+      assert.equal(sent.length, 1);
+      assert.ok(sent[0].includes('غير مصرّح'));
+      assert.deepEqual(client.tablesRead.filter((t) => !['telegram_actor_mappings', 'profiles', 'user_permissions', 'user_roles'].includes(t)), []);
+    });
+  }
+
+  test(`${command} from a sender with the riders capability is answered`, async () => {
+    const client = statsClient();
+    const { sent } = await runConsole({ text: command, client, personal: true });
+    assert.equal(sent.length, 1);
+    assert.ok(!sent[0].includes('غير مصرّح'));
+    if (expected) assert.ok(sent[0].includes(expected));
+  });
+}
+
+test('/stats in the admin group needs the operations link', async () => {
+  const noOps = statsClient({ mapping: { ...MAPPING, operations_enabled: false } });
+  const refused = await runConsole({ text: '/stats', client: noOps, personal: false });
+  assert.ok(refused.sent[0].includes('غير مصرّح'));
+  const allowed = await runConsole({ text: '/stats', client: statsClient(), personal: false });
+  assert.ok(allowed.sent[0].includes('ملخص عمليات وصلة'));
+});
+
+test('/stats is answered for an active Super Admin with no explicit row', async () => {
+  const client = statsClient({
+    permissions: {},
+    profile: { id: SENDER_USER_ID, name: 'مدير', is_active: true, is_super_admin: true },
+  });
+  const { sent } = await runConsole({ text: '/stats', client });
   assert.ok(sent[0].includes('ملخص عمليات وصلة'));
+});
+
+test('/stats without a sender id is refused', async () => {
+  const { sent } = await runConsole({ text: '/stats', client: statsClient(), from: null });
+  assert.ok(sent[0].includes('غير مصرّح'));
+});
+
+const FUEL_COMMANDS = ['/import_km 2026-08', '/import_fuel 2026-08'];
+
+for (const command of FUEL_COMMANDS) {
+  test(`${command} is refused for an account holding only the riders capability`, async () => {
+    const client = statsClient({ permissions: { employees: { can_view: true, can_edit: true } } });
+    const { sent } = await runConsole({ text: command, client });
+    assert.equal(sent.length, 1);
+    assert.ok(sent[0].includes('غير مصرّح'));
+  });
+
+  test(`${command} is refused for an unlinked chat`, async () => {
+    const { sent } = await runConsole({ text: command, client: statsClient({ mapping: null }) });
+    assert.ok(sent[0].includes('غير مصرّح'));
+  });
+}
+
+test('a workbook upload from an account without fuel.can_edit is refused before any import work', async () => {
+  const client = statsClient({ permissions: { fuel: { can_view: true, can_edit: false } } });
+  const calls = [];
+  const outcome = await handleAdminConsole({
+    adminClient: client,
+    botToken: 'TEST_BOT_TOKEN',
+    chatId: -100123456,
+    fetchImpl: async (url, opts) => {
+      calls.push(url);
+      return { ok: true, json: async () => ({ ok: true, result: {} }), body: opts.body };
+    },
+    locale: 'ar',
+    isAdminGroup: true,
+    isAdminPersonal: false,
+    message: {
+      message_id: 1, chat: { id: -100123456 }, from: { id: SENDER_ID }, document: { file_id: 'f', file_name: 'fuel.xlsx' },
+    },
+  });
+  assert.equal(outcome.handled, true);
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].includes('sendMessage'));
+  assert.ok(!client.tablesRead.includes('telegram_pending_fuel_imports'));
 });
 
 const STATS = { date: '2026-08-15', dailyOrders: 12, activeRiders: 5, pendingRequests: 3 };
@@ -234,8 +341,8 @@ test('renderDailyStats keeps the detailed variant byte-identical', () => {
 });
 
 test('/stats and the summary button produce the same text', async () => {
-  const viaCommand = await runConsole({ text: '/stats', client: countingClient() });
-  const viaButton = await runConsole({ text: '📊 ملخص اليوم', client: countingClient() });
+  const viaCommand = await runConsole({ text: '/stats', client: statsClient() });
+  const viaButton = await runConsole({ text: '📊 ملخص اليوم', client: statsClient() });
   assert.equal(viaCommand.sent[0], viaButton.sent[0]);
 });
 

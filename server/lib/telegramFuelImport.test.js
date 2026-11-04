@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { describe } from 'node:test';
 import { createRequire } from 'node:module';
 import { buildFuelIoHeaders } from '../../shared/fuelImportCore.js';
 import { processTelegramUpdate } from './telegramWebhook.js';
@@ -10,10 +10,34 @@ const { Workbook } = require('exceljs');
 const ADMIN_GROUP_ID = -100123456;
 const settings = { bot_token: 'TEST_BOT_TOKEN', enabled: true, admin_group_id: ADMIN_GROUP_ID };
 
+const SENDER_ID = 700123;
+const SENDER_USER_ID = '77777777-7777-4777-8777-777777777777';
+
+/** The linked, active operations account that holds fuel.can_edit, unless a test overrides a table. */
+function actorTables(overrides = {}) {
+  return {
+    telegram_actor_mappings: [{
+      id: 'mapping-1',
+      user_id: SENDER_USER_ID,
+      telegram_user_id: String(SENDER_ID),
+      operations_enabled: true,
+      executive_enabled: false,
+      executive_domains: [],
+      is_active: true,
+      verified_at: '2026-08-01T00:00:00.000Z',
+    }],
+    profiles: [{ id: SENDER_USER_ID, name: 'مدير', is_active: true, is_super_admin: false }],
+    user_permissions: [{ user_id: SENDER_USER_ID, permission_key: 'fuel', can_view: true, can_edit: true }],
+    user_roles: [],
+    ...overrides,
+  };
+}
+
 function adminMessage(overrides = {}) {
   return {
     message_id: 1,
     chat: { id: ADMIN_GROUP_ID, type: 'supergroup' },
+    from: { id: SENDER_ID },
     ...overrides,
   };
 }
@@ -51,7 +75,7 @@ function createTelegramFetch({ fileBuffer } = {}) {
 
 /** A tiny in-memory table engine — enough to exercise the real filter chains this feature issues. */
 function createFakeAdminClient(initialTables = {}) {
-  const state = Object.fromEntries(Object.entries(initialTables).map(([table, rows]) => [table, [...rows]]));
+  const state = Object.fromEntries(Object.entries({ ...actorTables(), ...initialTables }).map(([table, rows]) => [table, [...rows]]));
   const upsertCalls = [];
 
   function applyFilter(row, filter) {
@@ -422,4 +446,98 @@ test('unmatched names and unresolved plate-days are excluded from import and lis
   assert.match(sendMsg.body.text, /أسماء غير معروفة/u);
   assert.match(sendMsg.body.text, /شخص غير معروف/u);
   assert.match(sendMsg.body.text, /أيام لوحات غير محلولة/u);
+});
+
+describe('fuel import authorization', () => {
+  const deniedCases = [
+    ['an unlinked sender', actorTables({ telegram_actor_mappings: [] })],
+    ['a sender whose profile is inactive', actorTables({
+      profiles: [{ id: SENDER_USER_ID, name: 'مدير', is_active: false, is_super_admin: false }],
+    })],
+    ['an account without fuel.can_edit', actorTables({
+      user_permissions: [{ user_id: SENDER_USER_ID, permission_key: 'fuel', can_view: true, can_edit: false }],
+    })],
+    ['an account with no fuel row and no role template grant', actorTables({ user_permissions: [] })],
+    ['a link without the operations role', actorTables({
+      telegram_actor_mappings: [{ ...actorTables().telegram_actor_mappings[0], operations_enabled: false }],
+    })],
+  ];
+
+  for (const [label, tables] of deniedCases) {
+    test(`/import_km from ${label} is refused and stores nothing`, async () => {
+      const adminClient = createFakeAdminClient({ telegram_pending_fuel_imports: [], ...tables });
+      const telegram = createTelegramFetch();
+      const now = new Date();
+      const period = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+
+      const outcome = await processTelegramUpdate({
+        adminClient, settings, update: adminUpdate({ text: `/import_km ${period}` }), fetchImpl: telegram.fetchImpl,
+      });
+
+      assert.equal(outcome.handled, true);
+      assert.equal(adminClient.state.telegram_pending_fuel_imports.length, 0);
+      const sent = telegram.calls.filter((c) => c.url.includes('sendMessage'));
+      assert.equal(sent.length, 1);
+      assert.match(sent[0].body.text, /غير مصرّح/u);
+    });
+
+    test(`a fuel workbook from ${label} is refused, downloads nothing and keeps the pending row`, async () => {
+      const pending = {
+        telegram_chat_id: ADMIN_GROUP_ID, metric: 'km', year: 2026, month: 7, day: null,
+        expires_at: new Date(Date.now() + 600_000).toISOString(),
+      };
+      const adminClient = createFakeAdminClient({ telegram_pending_fuel_imports: [pending], ...tables });
+      const telegram = createTelegramFetch();
+
+      await processTelegramUpdate({
+        adminClient,
+        settings,
+        update: adminUpdate({ document: { file_id: 'f1', file_name: 'fuel.xlsx' } }),
+        fetchImpl: telegram.fetchImpl,
+      });
+
+      assert.equal(adminClient.state.telegram_pending_fuel_imports.length, 1);
+      assert.equal(telegram.calls.some((c) => c.kind === 'download' || c.url.endsWith('/getFile')), false);
+      assert.match(telegram.calls.find((c) => c.url.includes('sendMessage')).body.text, /غير مصرّح/u);
+    });
+  }
+
+  test('/import_fuel from a message with no sender is refused', async () => {
+    const adminClient = createFakeAdminClient({ telegram_pending_fuel_imports: [] });
+    const telegram = createTelegramFetch();
+    await processTelegramUpdate({
+      adminClient, settings, update: adminUpdate({ text: '/import_fuel', from: undefined }), fetchImpl: telegram.fetchImpl,
+    });
+    assert.equal(adminClient.state.telegram_pending_fuel_imports.length, 0);
+    assert.match(telegram.calls.find((c) => c.url.includes('sendMessage')).body.text, /غير مصرّح/u);
+  });
+
+  test('a Super Admin without an explicit fuel row may start an import', async () => {
+    const adminClient = createFakeAdminClient({
+      telegram_pending_fuel_imports: [],
+      ...actorTables({
+        user_permissions: [],
+        profiles: [{ id: SENDER_USER_ID, name: 'مدير', is_active: true, is_super_admin: true }],
+      }),
+    });
+    const telegram = createTelegramFetch();
+    const now = new Date();
+    const period = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+    await processTelegramUpdate({
+      adminClient, settings, update: adminUpdate({ text: `/import_fuel ${period}` }), fetchImpl: telegram.fetchImpl,
+    });
+    assert.equal(adminClient.state.telegram_pending_fuel_imports.length, 1);
+  });
+
+  test('a non-workbook document from an unauthorised sender is still ignored silently', async () => {
+    const adminClient = createFakeAdminClient({ telegram_pending_fuel_imports: [], ...actorTables({ telegram_actor_mappings: [] }) });
+    const telegram = createTelegramFetch();
+    await processTelegramUpdate({
+      adminClient,
+      settings,
+      update: adminUpdate({ document: { file_id: 'f1', file_name: 'invoice.pdf' } }),
+      fetchImpl: telegram.fetchImpl,
+    });
+    assert.equal(telegram.calls.length, 0);
+  });
 });

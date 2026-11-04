@@ -9,7 +9,11 @@
  * gate. It now needs a resolved actor holding `operations.riders.search` (the same
  * capability the operations bot asks for), judged by the effective permission rule,
  * and the national id and phone are shown only to an actor who also holds the
- * sensitive-data permission. Every other console reply is unchanged.
+ * sensitive-data permission. The rider and request lists (/pending, /riders), the
+ * daily stats and their quick buttons need the same capability, and the fuel and
+ * km imports (/import_km, /import_fuel and the workbook upload) need fuel.can_edit,
+ * each judged by the same effective rule for a linked, active account. Every other
+ * console reply is unchanged.
  */
 
 import {
@@ -29,7 +33,11 @@ import {
   getRidersStatusPage,
   searchRiderForAdmin,
 } from './readModels.js';
-import { handleAdminFuelDocumentUpload, handleAdminImportCommand } from '../../telegramFuelImport.js';
+import {
+  handleAdminFuelDocumentUpload,
+  handleAdminImportCommand,
+  isFuelImportDocument,
+} from '../../telegramFuelImport.js';
 
 const RIDER_SEARCH_CAPABILITY = 'operations.riders.search';
 
@@ -40,6 +48,9 @@ const RIDER_SEARCH_CAPABILITY = 'operations.riders.search';
  * employees.can_edit. Changing the rule is a change to this one constant.
  */
 const SENSITIVE_RIDER_DATA_PERMISSION = Object.freeze({ key: 'employees', field: 'can_edit' });
+
+/** The permission the fuel and km imports (commands and workbook upload) need. */
+const FUEL_IMPORT_PERMISSION = Object.freeze({ key: 'fuel', field: 'can_edit' });
 
 const SUPER_ADMIN_KEYBOARD = {
   keyboard: [
@@ -127,17 +138,30 @@ export function renderRiderSearch(result, locale, { showSensitive = false, searc
  */
 async function authorizeRiderSearch(adminClient, { senderTelegramUserId, requireOperationsLink }) {
   const denied = { allowed: false, showSensitive: false };
-  if (senderTelegramUserId === undefined || senderTelegramUserId === null) return denied;
+  const actor = await resolveConsoleActor(adminClient, { senderTelegramUserId, requireOperationsLink });
+  if (!actor) return denied;
+  const searchPermission = permissionForTelegramCapability(RIDER_SEARCH_CAPABILITY);
+  if (!await hasEffectiveWaslaPermission(adminClient, actor.userId, searchPermission)) return denied;
+  const showSensitive = await hasEffectiveWaslaPermission(adminClient, actor.userId, SENSITIVE_RIDER_DATA_PERMISSION);
+  return { allowed: true, showSensitive };
+}
+
+/** The linked, active Wasla account behind a console sender, or null (deny by default). */
+async function resolveConsoleActor(adminClient, { senderTelegramUserId, requireOperationsLink }) {
+  if (senderTelegramUserId === undefined || senderTelegramUserId === null) return null;
   const actor = await resolveTelegramActor(
     adminClient,
     senderTelegramUserId,
     requireOperationsLink ? { role: 'operations' } : {},
   );
-  if (!actor?.isActive) return denied;
-  const searchPermission = permissionForTelegramCapability(RIDER_SEARCH_CAPABILITY);
-  if (!await hasEffectiveWaslaPermission(adminClient, actor.userId, searchPermission)) return denied;
-  const showSensitive = await hasEffectiveWaslaPermission(adminClient, actor.userId, SENSITIVE_RIDER_DATA_PERMISSION);
-  return { allowed: true, showSensitive };
+  return actor?.isActive ? actor : null;
+}
+
+/** True when the sender's account holds `permission` ({ key, field }) by the effective rule. */
+async function senderHasPermission(adminClient, sender, permission) {
+  const actor = await resolveConsoleActor(adminClient, sender);
+  if (!actor) return false;
+  return hasEffectiveWaslaPermission(adminClient, actor.userId, permission);
 }
 
 /**
@@ -189,16 +213,43 @@ async function replyToRiderSearch(context, query, { searchHint = false } = {}) {
 export async function handleAdminConsole({
   adminClient, botToken, chatId, fetchImpl, locale, isAdminGroup, isAdminPersonal, message,
 }) {
+  const sender = { senderTelegramUserId: message.from?.id, requireOperationsLink: isAdminGroup };
+  const refuse = () => sendTelegramMessage(botToken, chatId, telegramT(locale, 'auth.not_authorized'), {
+    replyMarkup: isAdminPersonal ? SUPER_ADMIN_KEYBOARD : undefined,
+    fetchImpl,
+  });
+
   if (isAdminGroup && message.document) {
+    // Other documents are ignored silently by the upload handler, so only a
+    // workbook that would start an import is refused out loud.
+    if (isFuelImportDocument(message.document)
+      && !await senderHasPermission(adminClient, sender, FUEL_IMPORT_PERMISSION)) {
+      await refuse();
+      return { handled: true };
+    }
     return handleAdminFuelDocumentUpload({ adminClient, botToken, chatId, fetchImpl }, message);
   }
 
   const replyMarkup = isAdminPersonal ? SUPER_ADMIN_KEYBOARD : undefined;
   const send = (text) => sendTelegramMessage(botToken, chatId, text, { replyMarkup, fetchImpl });
+  const canSearchRiders = () => senderHasPermission(
+    adminClient, sender, permissionForTelegramCapability(RIDER_SEARCH_CAPABILITY),
+  );
+  /** Runs `reply` for a sender who may search riders; anyone else gets the refusal. */
+  const whenRidersAllowed = async (reply) => {
+    if (await canSearchRiders()) await reply();
+    else await refuse();
+  };
   const searchContext = { adminClient, botToken, chatId, fetchImpl, locale, isAdminGroup, message, replyMarkup };
-  const sendPendingList = async () => send(formatPendingRequestsList(await getPendingRequestsPage(adminClient)));
-  const sendRidersList = async () => send(formatRidersStatusList(await getRidersStatusPage(adminClient)));
-  const sendStats = async (variant) => send(renderDailyStats(await getOperationsDailyStats(adminClient), locale, { variant }));
+  const sendPendingList = () => whenRidersAllowed(
+    async () => send(formatPendingRequestsList(await getPendingRequestsPage(adminClient))),
+  );
+  const sendRidersList = () => whenRidersAllowed(
+    async () => send(formatRidersStatusList(await getRidersStatusPage(adminClient))),
+  );
+  const sendStats = (variant) => whenRidersAllowed(
+    async () => send(renderDailyStats(await getOperationsDailyStats(adminClient), locale, { variant })),
+  );
 
   // Plain text quick actions in private chat for Super Admin
   if (isAdminPersonal && message.text) {
@@ -242,6 +293,10 @@ export async function handleAdminConsole({
     const commandArg = commandParts.slice(1).join(' ').trim();
 
     if (command === '/import_km' || command === '/import_fuel') {
+      if (!await senderHasPermission(adminClient, sender, FUEL_IMPORT_PERMISSION)) {
+        await refuse();
+        return { handled: true };
+      }
       return handleAdminImportCommand({ adminClient, botToken, chatId, fetchImpl }, message.text);
     }
 
