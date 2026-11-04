@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T11:32:02.985Z",
+  "generatedAt": "2026-11-04T11:34:21.910Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261028090100",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 46,
-  "totalMigrationCount": 330,
+  "forwardAfterCutoffCount": 47,
+  "totalMigrationCount": 331,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261104150000",
+  "latestVersion": "20261104160000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2000,6 +2000,12 @@
       "filename": "20261104150000_leave_ledger_write_guard.sql",
       "relativePath": "supabase/migrations/20261104150000_leave_ledger_write_guard.sql",
       "sha256": "1409afec9c6df1cce150f27bbd150b7229522e6a8d57e540c9dd7fa230cc3f27"
+    },
+    {
+      "version": "20261104160000",
+      "filename": "20261104160000_leave_ledger_cascade_and_finance_checks.sql",
+      "relativePath": "supabase/migrations/20261104160000_leave_ledger_cascade_and_finance_checks.sql",
+      "sha256": "112d86562beeb5ce5d4e1432f025dc08310de7cf1c21b81ab0d56ec67e88660c"
     }
   ]
 }
