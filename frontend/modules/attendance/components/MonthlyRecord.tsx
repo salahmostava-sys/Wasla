@@ -1,7 +1,7 @@
 import { BaseInput } from '@shared/components/ui/base-input';
 import type React from 'react';
-import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { useQuery, useMutation, useQueryClient, replaceEqualDeep } from "@tanstack/react-query";
+import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, FileText, Search } from "lucide-react";
 import { Skeleton } from "@shared/components/ui/skeleton";
 import { useLanguage } from "@app/providers/LanguageContext";
@@ -248,6 +248,7 @@ const MonthlyRecordRow = memo(function MonthlyRecordRow({ row, daysArray, canEdi
   );
 });
 
+const EMPTY_GRID: EmployeeGridRow[] = [];
 const MONTHLY_RECORD_SKELETON_ROW_KEYS = ['sk-row-1', 'sk-row-2', 'sk-row-3', 'sk-row-4', 'sk-row-5', 'sk-row-6'] as const;
 
 const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }: Readonly<MonthlyRecordProps>) => {
@@ -272,11 +273,17 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
     staleTime: 5 * 60_000,
     queryFn: async () => {
       const result = await attendanceService.getMonthlyEmployeesAndAttendance(startDate, endDate);
+      const employees = (result.employees || []) as Employee[];
+      const attendanceRows = (result.attendanceRows || []) as CellData[];
       return {
-        employees: result.employees || [],
-        attendanceRows: result.attendanceRows || [],
+        employees,
+        attendanceRows,
         apps: result.apps || [],
         employeeApps: result.employeeApps || [],
+        // Built here, not at render: a refetch rebuilds every row object, and React Query's
+        // structural sharing keeps the previous ones where the content is equal, so memoised
+        // rows re-render only for employees whose records changed.
+        gridData: buildAttendanceGridData(employees, attendanceRows),
       };
     },
   });
@@ -356,17 +363,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
     }
   });
 
-  const previousGridRef = useRef<EmployeeGridRow[]>([]);
-  const gridData = useMemo(() => {
-    const employees = (data?.employees ?? []) as Employee[];
-    const attendanceRows = (data?.attendanceRows ?? []) as CellData[];
-    const next = buildAttendanceGridData(employees, attendanceRows);
-    // A refetch rebuilds every row object; reuse the previous ones where the content is
-    // equal so memoised rows re-render only for employees whose records changed.
-    const stable = replaceEqualDeep(previousGridRef.current, next);
-    previousGridRef.current = stable;
-    return stable;
-  }, [data]);
+  const gridData = data?.gridData ?? EMPTY_GRID;
 
   const filteredGridData = useMemo(() => {
     return filterEmployeesBySearchAndApp(gridData, deferredSearch, selectedAppId, data?.employeeApps ?? []);
