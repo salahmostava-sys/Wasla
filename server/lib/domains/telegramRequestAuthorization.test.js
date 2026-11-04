@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getRiderRequests, getRiderRequestPhoto } from './telegram.js';
+import { assertTelegramPermission, getRiderRequests, getRiderRequestPhoto } from './telegram.js';
+import { REQUEST_TYPES_BY_MODULE } from '../telegram/requests/catalog.js';
 import { validateTelegramRequest } from '../requestValidation.js';
 
 /**
@@ -207,3 +208,58 @@ test('B: an authorized attendance photo is returned as image data, using the STO
     globalThis.fetch = originalFetch;
   }
 });
+
+// ─── C. queue access uses the effective permission rule ──────────────────────
+
+const ALL_REQUEST_TYPES = REQUEST_TYPES_BY_MODULE.settings;
+
+/** Admin client answering profiles / user_permissions / user_roles like the effective rule reads them. */
+function permissionClient({ profile = { is_active: true, is_super_admin: false }, permissions = {}, roles = [] } = {}) {
+  return {
+    from(table) {
+      const filters = {};
+      const builder = {
+        select: () => builder,
+        eq: (column, value) => { filters[column] = value; return builder; },
+        maybeSingle: async () => {
+          if (table === 'profiles') return { data: profile, error: null };
+          if (table === 'user_permissions') return { data: permissions[filters.permission_key] ?? null, error: null };
+          return { data: null, error: null };
+        },
+        then: (resolve) => resolve({ data: table === 'user_roles' ? roles.map((role) => ({ role })) : [], error: null }),
+      };
+      return builder;
+    },
+  };
+}
+
+for (const action of ['get_rider_requests', 'get_request_photo']) {
+  test(`C: ${action} opens for a Super Admin with no explicit permission rows`, async () => {
+    const admin = permissionClient({ profile: { is_active: true, is_super_admin: true } });
+    const { allowedTypes } = await assertTelegramPermission(null, 'u1', action, admin);
+    assert.deepEqual([...allowedTypes].sort(), [...ALL_REQUEST_TYPES].sort());
+  });
+
+  test(`C: ${action} stays scoped to the explicit attendance grant`, async () => {
+    const admin = permissionClient({ permissions: { attendance: { can_view: true, can_edit: false } } });
+    const { allowedTypes } = await assertTelegramPermission(null, 'u1', action, admin);
+    assert.deepEqual([...allowedTypes].sort(), [...ATTENDANCE_TYPES].sort());
+  });
+
+  test(`C: ${action} refuses an inactive Super Admin`, async () => {
+    const admin = permissionClient({ profile: { is_active: false, is_super_admin: true } });
+    await assert.rejects(() => assertTelegramPermission(null, 'u1', action, admin), { status: 403 });
+  });
+
+  test(`C: ${action} lets an explicit deny win over the admin role template`, async () => {
+    const admin = permissionClient({
+      roles: ['admin'],
+      permissions: { settings: { can_view: false, can_edit: false }, attendance: { can_view: false, can_edit: false } },
+    });
+    await assert.rejects(() => assertTelegramPermission(null, 'u1', action, admin), { status: 403 });
+  });
+
+  test(`C: ${action} refuses a caller with no grant at all`, async () => {
+    await assert.rejects(() => assertTelegramPermission(null, 'u1', action, permissionClient()), { status: 403 });
+  });
+}

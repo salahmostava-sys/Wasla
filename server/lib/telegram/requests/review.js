@@ -156,13 +156,16 @@ export async function resolveRiderRequest(adminClient, {
   };
 }
 
-/** The request types `userId` may resolve: the union of the modules they can edit (effective permission). */
-async function readReviewableTypes(adminClient, userId) {
+/**
+ * The request types `userId` holds `field` (can_view to open the queue, can_edit to
+ * resolve) on: the union of the owning modules, by the effective permission rule.
+ */
+export async function readRequestTypesByPermission(adminClient, userId, field = 'can_edit') {
   const allowed = new Set();
   for (const [module, types] of Object.entries(REQUEST_TYPES_BY_MODULE)) {
     // settings owns every type, so a settings editor needs no further lookups.
     if (allowed.size === RIDER_REQUEST_TYPES.length) break;
-    if (await hasEffectiveWaslaPermission(adminClient, userId, { key: module, field: 'can_edit' })) {
+    if (await hasEffectiveWaslaPermission(adminClient, userId, { key: module, field })) {
       for (const type of types) allowed.add(type);
     }
   }
@@ -239,7 +242,7 @@ export async function reviewRiderRequest(adminClient, {
   resolve = resolveRiderRequest,
 }) {
   const userId = await resolveReviewerUserId(adminClient, reviewer, requireOperationsLink);
-  const allowedTypes = userId ? await readReviewableTypes(adminClient, userId) : [];
+  const allowedTypes = userId ? await readRequestTypesByPermission(adminClient, userId, 'can_edit') : [];
   if (allowedTypes.length === 0) return { status: 'forbidden', reason: 'no_permission' };
 
   const { data: stored, error: readError } = await adminClient

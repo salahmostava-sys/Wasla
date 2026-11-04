@@ -34,7 +34,7 @@ import {
   stripTelegramMarkdown,
 } from '../telegram/outbound/notificationLog.js';
 import { TelegramRequestError } from '../telegram/outbound/requestError.js';
-import { REQUEST_TYPES_BY_MODULE } from '../telegram/requests/catalog.js';
+import { readRequestTypesByPermission } from '../telegram/requests/review.js';
 import { findTelegramAction } from '../telegram/admin/actions.js';
 
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
@@ -59,25 +59,11 @@ const {
 
 // ─── Telegram ────────────────────────────────────────────────────────────────
 
-/** Request types the caller may view/resolve, as the union of their modules. */
-async function readAuthorizedRequestTypes(callerClient, userId, permissionField) {
-  const modules = Object.keys(REQUEST_TYPES_BY_MODULE);
-  const { data: permissions, error } = await callerClient
-    .from('user_permissions')
-    .select('permission_key, can_view, can_edit')
-    .eq('user_id', userId)
-    .in('permission_key', modules);
-  if (error) throw new Error(error.message);
-
-  const allowed = new Set();
-  for (const row of permissions ?? []) {
-    if (!row?.[permissionField]) continue;
-    for (const type of REQUEST_TYPES_BY_MODULE[row.permission_key] ?? []) allowed.add(type);
-  }
-  return [...allowed];
-}
-
-async function assertTelegramPermission(callerClient, userId, action) {
+/**
+ * `adminClient` judges requestScoped actions by the effective rule (Super Admin,
+ * explicit row, role template); it defaults to the shared service client, only for requestScoped actions.
+ */
+export async function assertTelegramPermission(callerClient, userId, action, adminClient = null) {
   const permission = findTelegramAction(action)?.permission;
   if (!permission) {
     throw new TelegramRequestError('Unknown or unpermitted Telegram action', 403);
@@ -88,7 +74,7 @@ async function assertTelegramPermission(callerClient, userId, action) {
     // Passing this gate only proves the caller may reach the action at all. WHICH
     // requests they may see or resolve is decided per row, against the stored
     // request_type, by the handlers.
-    const allowedTypes = await readAuthorizedRequestTypes(callerClient, userId, permission.requestScoped);
+    const allowedTypes = await readRequestTypesByPermission(adminClient ?? getAdminClient(), userId, permission.requestScoped);
     if (allowedTypes.length === 0) {
       throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
     }
