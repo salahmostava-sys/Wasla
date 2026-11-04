@@ -84,6 +84,7 @@ async function withHarness(isSuperAdmin, run) {
   }
 }
 
+// create_user carries no user_id, so the refusal must not depend on it.
 test('a settings admin who is not Super Admin cannot create an admin', async () => {
   await withHarness(false, async (invoke, mutations) => {
     const res = await invoke({ action: 'create_user', email: 'a@example.test', password: 'long-password-1', name: 'A', role: 'admin' });
@@ -132,13 +133,14 @@ test('a settings admin still manages non-admin accounts', async () => {
 });
 
 test('an admin edits their own account but not their own role or active flag', async () => {
-  await withHarness(false, async (invoke) => {
+  await withHarness(false, async (invoke, mutations) => {
     // The edit form always re-sends the current role and is_active.
     const same = await invoke({ action: 'update_user', user_id: actor, name: 'Me', email: 'me@example.test', role: 'admin', is_active: true });
     assert.equal(same.code, 200);
     assert.equal((await invoke({ action: 'update_password', user_id: actor, password: 'my-new-password-1' })).code, 200);
     assert.equal((await invoke({ action: 'revoke_session', user_id: actor })).code, 200);
 
+    const before = mutations.length;
     for (const body of [
       { action: 'update_user', user_id: actor, role: 'viewer' },
       { action: 'update_user', user_id: actor, is_active: false },
@@ -147,6 +149,7 @@ test('an admin edits their own account but not their own role or active flag', a
       assert.equal(res.code, 403);
       assert.match(res.body.error, /^Only Super Admin can /u);
     }
+    assert.equal(mutations.length, before, 'refused self changes write nothing');
   });
 });
 
