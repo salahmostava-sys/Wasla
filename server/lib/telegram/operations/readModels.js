@@ -72,15 +72,20 @@ export function formatPendingRequestsList({ items, total }) {
   return lines.join('\n');
 }
 
-/** Admin-chat text for the linked active riders list. */
-export function formatRidersStatusList({ items, total }) {
+/**
+ * Admin-chat text for the linked active riders list. The Telegram chat id is shown
+ * only with `showSensitive: true`; the default hides it (deny by default).
+ */
+export function formatRidersStatusList({ items, total }, { showSensitive = false } = {}) {
   if (!items.length) return 'لا يوجد مندوبين نشطين مرتبطين بتليجرام حالياً.';
   const heading = total > items.length
     ? `🛵 قائمة المندوبين النشطين المرتبطين بالتليجرام (${total}) — أول ${items.length}:`
     : `🛵 قائمة المندوبين النشطين المرتبطين بالتليجرام (${total}):`;
   const lines = [heading, ''];
   items.forEach((r, idx) => {
-    lines.push(`${idx + 1}. ${r.name} (Chat ID: ${r.telegram_chat_id})`);
+    lines.push(showSensitive
+      ? `${idx + 1}. ${r.name} (Chat ID: ${r.telegram_chat_id})`
+      : `${idx + 1}. ${r.name}`);
   });
   return lines.join('\n');
 }

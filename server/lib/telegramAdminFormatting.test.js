@@ -22,7 +22,7 @@ test('pending list reports the real total when it exceeds the shown page', () =>
 });
 
 test('riders list reports the real total when it exceeds the shown page', () => {
-  const text = formatRidersStatusList({ items: [{ name: 'سعد', telegram_chat_id: '1' }], total: 120 });
+  const text = formatRidersStatusList({ items: [{ name: 'سعد', telegram_chat_id: '1' }], total: 120 }, { showSensitive: true });
   assert.match(text, /\(120\) — أول 1:/u);
   assert.doesNotMatch(text, MARKDOWN_MARKERS);
 });
@@ -163,5 +163,14 @@ test('rider card of an unlinked rider is unchanged for both viewers', () => {
   const employee = { name: 'أحمد', status: 'active', telegram_chat_id: null };
   for (const showSensitive of [true, false]) {
     assert.ok(formatAdminRiderCard({ ...CARD_BASE, employee }, { showSensitive }).includes('❌ غير مربوط'));
+  }
+});
+
+test('riders list shows the chat id only with the sensitive-data permission', () => {
+  const page = { items: [{ name: 'سعد', telegram_chat_id: '6325368626' }], total: 1 };
+  assert.ok(formatRidersStatusList(page, { showSensitive: true }).includes('Chat ID: 6325368626'));
+  for (const text of [formatRidersStatusList(page), formatRidersStatusList(page, { showSensitive: false })]) {
+    assert.ok(!text.includes('6325368626'));
+    assert.ok(text.includes('1. سعد'));
   }
 });

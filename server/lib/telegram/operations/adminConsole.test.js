@@ -195,11 +195,11 @@ test('a digits-only search cannot probe national ids or phones without the permi
 });
 
 /** A query of any shape; awaiting it yields no rows and a count of 4. */
-function dataQuery() {
+function dataQuery(rows = []) {
   const query = new Proxy({}, {
     get(_target, property) {
       if (property === 'then') {
-        return (resolve, reject) => Promise.resolve({ data: [], count: 4, error: null }).then(resolve, reject);
+        return (resolve, reject) => Promise.resolve({ data: rows, count: 4, error: null }).then(resolve, reject);
       }
       return () => query;
     },
@@ -208,14 +208,14 @@ function dataQuery() {
 }
 
 /** The count-answering stats client, with the sender's actor rows from consoleClient. */
-function statsClient(options) {
+function statsClient(options, { riderRows = [] } = {}) {
   const actor = consoleClient(options);
   return {
     tablesRead: actor.tablesRead,
     rpc: actor.rpc,
     from(table) {
       if (['telegram_actor_mappings', 'profiles', 'user_permissions', 'user_roles'].includes(table)) return actor.from(table);
-      return dataQuery();
+      return dataQuery(table === 'employees' ? riderRows : []);
     },
   };
 }
@@ -365,3 +365,20 @@ test('renderRiderSearch defaults to hiding identifiers', () => {
   assert.ok(shown.includes(NATIONAL_ID));
   assert.ok(shown.includes(PHONE));
 });
+
+const LINKED_RIDER = { id: 'r1', name: 'سالم', telegram_chat_id: '6325368626', status: 'active' };
+
+for (const command of ['/riders', '🛵 المندوبين النشطين']) {
+  test(`${command} hides chat ids from an account without the sensitive-data permission`, async () => {
+    const client = statsClient({ permissions: { employees: { can_view: true, can_edit: false } } }, { riderRows: [LINKED_RIDER] });
+    const { sent } = await runConsole({ text: command, client });
+    assert.ok(sent[0].includes('سالم'));
+    assert.ok(!sent[0].includes('6325368626'));
+  });
+
+  test(`${command} shows chat ids to an account with the sensitive-data permission`, async () => {
+    const client = statsClient({}, { riderRows: [LINKED_RIDER] });
+    const { sent } = await runConsole({ text: command, client });
+    assert.ok(sent[0].includes('Chat ID: 6325368626'));
+  });
+}

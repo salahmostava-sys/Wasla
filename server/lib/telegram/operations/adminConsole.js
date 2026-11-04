@@ -245,7 +245,10 @@ export async function handleAdminConsole({
     async () => send(formatPendingRequestsList(await getPendingRequestsPage(adminClient))),
   );
   const sendRidersList = () => whenRidersAllowed(
-    async () => send(formatRidersStatusList(await getRidersStatusPage(adminClient))),
+    async () => {
+      const showSensitive = await senderHasPermission(adminClient, sender, SENSITIVE_RIDER_DATA_PERMISSION);
+      await send(formatRidersStatusList(await getRidersStatusPage(adminClient), { showSensitive }));
+    },
   );
   const sendStats = (variant) => whenRidersAllowed(
     async () => send(renderDailyStats(await getOperationsDailyStats(adminClient), locale, { variant })),
