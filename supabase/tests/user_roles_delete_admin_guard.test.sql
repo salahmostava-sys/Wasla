@@ -23,8 +23,7 @@ insert into public.user_roles (user_id, role) values
   ('b3000000-0000-4000-8000-000000000004', 'operations');
 
 insert into public.user_permissions (user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay) values
-  ('b3000000-0000-4000-8000-000000000001', 'roles',    true, true, true, false, false),
-  ('b3000000-0000-4000-8000-000000000001', 'settings', true, true, false, false, false);
+  ('b3000000-0000-4000-8000-000000000001', 'settings', true, true, true, false, false);
 
 select set_config('request.jwt.claims', '{"sub":"b3000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'b3000000-0000-4000-8000-000000000001', true);
@@ -47,7 +46,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"b3000000-0000-4000-8000-000000000004","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'b3000000-0000-4000-8000-000000000004', true);
 insert into public.user_permissions (user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay)
-values ('b3000000-0000-4000-8000-000000000004', 'roles', true, true, true, false, false);
+values ('b3000000-0000-4000-8000-000000000004', 'settings', true, true, true, false, false);
 set local role authenticated;
 
 with gone as (delete from public.user_roles where user_id = 'b3000000-0000-4000-8000-000000000002' returning 1)

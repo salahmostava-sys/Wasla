@@ -7,6 +7,13 @@ set search_path = public, extensions;
 
 select plan(14);
 
+-- Production lets authenticated execute the two attendance helpers (drift from the
+-- migrations, which only revoke PUBLIC; reconciliation_baseline asserts the intended
+-- state). The approval RPCs call them as the signed-in user, so grant them here, in
+-- this rolled-back transaction only.
+grant execute on function public.apply_leave_to_attendance(uuid) to authenticated;
+grant execute on function public.revoke_leave_from_attendance(uuid) to authenticated;
+
 insert into auth.users (id, email)
 values
   ('b2000000-0000-4000-8000-000000000001', 'leave-writer@example.test'),
@@ -24,7 +31,9 @@ values
 insert into public.user_permissions (user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay)
 values
   ('b2000000-0000-4000-8000-000000000001', 'leaves', true, true, false, false, false),
-  ('b2000000-0000-4000-8000-000000000002', 'leaves', true, true, false, true, false);
+  ('b2000000-0000-4000-8000-000000000002', 'leaves', true, true, false, true, false),
+  -- approving writes the leave days into attendance as the signed-in approver
+  ('b2000000-0000-4000-8000-000000000002', 'attendance', true, true, false, false, false);
 
 insert into public.employees (id, name, status, join_date)
 values

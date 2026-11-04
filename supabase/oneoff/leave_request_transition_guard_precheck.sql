@@ -1,4 +1,5 @@
--- READ-ONLY precheck for 20261104130000_leave_request_transition_guard.sql.
+-- READ-ONLY precheck for 20261104130000_leave_request_transition_guard.sql
+-- (leave request transition guard + leave ledger write guard + settlement lock).
 -- Run in the Supabase SQL editor BEFORE applying the migration. It changes nothing.
 begin read only;
 
@@ -45,5 +46,24 @@ from public.leave_requests r
 join public.leave_types t on t.id = r.leave_type_id
 where r.status = 'approved' and t.affects_balance and r.deducted_days > 0
   and not exists (select 1 from public.leave_ledger l where l.ref_id = r.id and l.source = 'request');
+
+-- 6) (merged from the former ledger precheck) the ledger guard must not exist yet. Expect 0 rows.
+select tgname from pg_trigger
+where tgrelid = 'public.leave_ledger'::regclass and tgname = 'trg_leave_ledger_guard_insert';
+
+-- 7) Direct-insert history: manual adjustment / opening rows that look like minted balance. Review only.
+select employee_id, source, days, entry_date, created_by, note
+from public.leave_ledger
+where (source = 'adjustment' and ref_id is null and abs(days) >= 30)
+   or (source = 'opening' and abs(days) > 365)
+order by entry_date desc;
+
+-- 8) Past encashments. Information only.
+select employee_id, days, entry_date, created_by from public.leave_ledger
+where source = 'encashment' order by entry_date desc;
+
+-- 9) Accrual jobs must be SECURITY DEFINER (they keep working as non end-user roles).
+select proname, prosecdef from pg_proc
+where pronamespace = 'public'::regnamespace and proname in ('accrue_monthly_leave', 'backfill_leave_accrual');
 
 rollback;
