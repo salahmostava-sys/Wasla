@@ -4,36 +4,16 @@ import i18n from "@app/i18n";
 import { translateLiteral } from "@app/i18n/literals";
 
 /**
- * The app's toast surface — and the one UI concern still backed by something other
- * than HeroUI.
+ * The app's single toast surface. All call sites import from this file, and
+ * `eslint.config.js` refuses `react-hot-toast` anywhere outside `shared/components/ui`.
  *
- * ── Why not HeroUI ───────────────────────────────────────────────────────────
- * HeroUI ships a toast, but `@heroui/react` exposes only three things for it:
- * `ToastProvider`, `addToast` and `closeAll`. `addToast` returns `void` — it drops
- * the queue key its own internals generate — and there is no `close(key)`. So from
- * the import surface this app is allowed to use, a toast cannot be addressed once
- * shown.
- *
- * Three behaviours here depend on exactly that:
- *
- *  - the undo flow shows `جاري التراجع…` as a loading toast and then *replaces* it
- *    in place with the success or failure result (`{ id }`);
- *  - the session-timeout warning is dismissed by id when another tab reports
- *    activity, so a stale countdown does not linger;
+ * It is backed by react-hot-toast because three flows need to address a toast by id,
+ * which a fire-and-forget toast API cannot do:
+ *  - the undo flow shows a loading toast and replaces it in place with the result (`{ id }`);
+ *  - the session-timeout warning is dismissed by id when another tab reports activity;
  *  - the undo toast's own button dismisses the toast it sits in.
  *
- * `closeAll()` is the only dismissal HeroUI offers and it is far too blunt — it would
- * clear unrelated toasts. Reaching `getToastQueue()` out of `@heroui/toast` would
- * work, but it is not re-exported from `@heroui/react` and it means depending on
- * react-stately queue internals, which is the kind of thing that breaks silently on
- * upgrade. Trading three working behaviours for nominal single-library purity is a
- * bad deal, so react-hot-toast stays as the *implementation*.
- *
- * ── What does hold ───────────────────────────────────────────────────────────
- * What matters is that there is exactly one *surface*: everything the app needs is
- * here, all 36 call sites import from this file, and `eslint.config.js` refuses
- * `react-hot-toast` anywhere outside `shared/components/ui` — the same rule shape
- * that keeps HeroUI itself behind this layer. See docs/UI_STANDARDS.md §3.
+ * See docs/UI_STANDARDS.md §3.
  */
 
 export type ToastId = string;
