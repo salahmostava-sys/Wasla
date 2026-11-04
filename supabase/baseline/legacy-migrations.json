@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T11:25:11.185Z",
+  "generatedAt": "2026-11-04T11:27:01.148Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261028090100",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 44,
-  "totalMigrationCount": 328,
+  "forwardAfterCutoffCount": 45,
+  "totalMigrationCount": 329,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261104130000",
+  "latestVersion": "20261104140000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1988,6 +1988,12 @@
       "filename": "20261104130000_leave_request_transition_guard.sql",
       "relativePath": "supabase/migrations/20261104130000_leave_request_transition_guard.sql",
       "sha256": "1cead8762f7124d08a110cfe722222cf9628ce005d76910b0d473202c2fe5b42"
+    },
+    {
+      "version": "20261104140000",
+      "filename": "20261104140000_user_roles_delete_admin_guard.sql",
+      "relativePath": "supabase/migrations/20261104140000_user_roles_delete_admin_guard.sql",
+      "sha256": "59bdeda5b89337100a117c07b4b4df8a7cf64ce447abd903882677be652c51a8"
     }
   ]
 }
