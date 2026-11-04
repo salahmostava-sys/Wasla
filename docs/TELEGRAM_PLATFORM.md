@@ -62,10 +62,11 @@ Authorization is permission-module scoped (`server/lib/telegram/requests/catalog
 `REQUEST_TYPES_BY_MODULE`): the `settings` module can resolve all 12 types, the `attendance`
 module only `check_in`/`check_out`/`attendance_correction`. Both the Telegram callback and the
 dashboard go through `reviewRiderRequest` (`requests/review.js`), which uses the *effective*
-permission rule (`hasEffectiveWaslaPermission` in `telegram/actors.js`: inactive denies, Super
-Admin allows, an explicit `user_permissions` row wins including a deny, otherwise the role
-template; the JS template mirror covers only `settings.admin`, so it is stricter than the
-database for `attendance` on admin/hr, which is fail-closed). The allowed types are passed into
+permission rule (`hasEffectiveWaslaPermission` in `telegram/actors.js`, the same precedence as
+`private.has_permission`: inactive denies, Super Admin allows, an explicit `user_permissions` row
+decides including a deny, and a missing row denies. Role templates are not consulted anywhere since
+migration `20261104120000_remove_role_template_permission_fallback.sql`; the Users & Permissions screen writes each user's rows,
+prefilled from the role defaults). The allowed types are passed into
 the RPC as an argument and re-checked there — never trusted from the frontend.
 
 ## Data-update campaigns

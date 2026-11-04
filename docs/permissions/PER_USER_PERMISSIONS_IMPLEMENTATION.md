@@ -14,7 +14,7 @@
 | `public.user_roles` | Base role (`admin`, `hr`, `finance`, `operations`, `viewer`) |
 | `public.user_permissions` | Source of truth: `(user_id, permission_key)` → `can_view`, `can_edit`, `can_delete`, `can_approve` |
 | `public.has_permission(user_id, resource, action)` | Runtime authorization (RLS, RPC) |
-| Role templates | Seed defaults on user create / role change / restore — **not** read at runtime |
+| Role templates | Prefill explicit rows on user create / role change / restore — **not** read at runtime (`private.has_permission` stopped consulting `private.role_permission_templates` in `20261104120000`) |
 
 **Schema (`user_permissions`):**
 
@@ -47,7 +47,7 @@ Example: HR role default allows `salaries:view`. Admin sets `user_permissions.ca
 1. **Inactive user** (`profiles.is_active = false`) → always **DENY**
 2. **Super Admin** (`profiles.is_super_admin`) → **ALLOW** (bypasses explicit DENY) — see [SUPER_ADMIN_AUTHORIZATION.md](./SUPER_ADMIN_AUTHORIZATION.md)
 3. **Explicit `user_permissions` row** for `(user_id, permission_key)` → authoritative **TRUE or FALSE**
-4. **No row** → fall back to **role template** (`private.role_permission_templates` / `DEFAULT_PERMISSIONS` in frontend)
+4. **No row** → **DENY**. Since `20261104120000` neither the database (`private.has_permission`), the server (`hasEffectiveWaslaPermission`, user-management API) nor the frontend (`mergeEffectivePermissions`) falls back to a role template. That migration first backfilled every active user's template-only grants as explicit rows, so nobody lost access; `supabase/oneoff/role_template_fallback_precheck.sql` lists them.
 5. **RLS** — policies use `has_permission()`; role-based bypasses removed on hardened tables
 
 **Example (finance user, custom salaries:view = false):**
@@ -95,9 +95,9 @@ Grouped in UI as HR / Operations / Finance / Administration.
 
 ## 7. Role Default Strategy
 
-- **Authoritative template:** `DEFAULT_PERMISSIONS` in `usePermissions.ts` (matches backfill migration semantics)
+- **Prefill source:** `DEFAULT_PERMISSIONS` in `shared/constants/permissionDefaults.ts` — used only to prefill explicit rows; it never grants at runtime
 - **Restore Role Defaults:** writes role template into `user_permissions` via `getDefaultPermissionUpserts` / `permissionService.resetUserPermissionsToRoleDefaults`
-- **Not hard-coded in page components** — single source reused by merge, restore, and override comparison
+- **Not hard-coded in page components** — single source reused by restore, the editor prefill and override comparison
 
 ---
 
@@ -140,6 +140,10 @@ Existing modules use `usePermissions(pageKey)` for edit/delete/approve buttons. 
 - `supabase/migrations/20260813140000_effective_permission_precedence.sql` — role templates, `has_permission()` precedence, RLS hardening
 - `supabase/migrations/20260813150000_profiles_super_admin.sql` — explicit Super Admin flag
 
+Pending (written, applied only by the operator: precheck → apply → verify, see the migration header):
+
+- `supabase/migrations/20261104120000_remove_role_template_permission_fallback.sql` — backfills template-only grants of active users as explicit rows, then removes the role-template fallback from `private.has_permission`
+
 These migrations are applied in Production. New database work must follow `DATABASE_CHANGE_POLICY.md` (forward-only after `immutableThrough` in `supabase/migration-policy.json`).
 
 ---
@@ -168,7 +172,7 @@ All targeted tests pass after grouped-matrix updates.
 
 1. **`user_permissions` has no `updated_at`** — “last permission update” not shown in user list
 2. **Some legacy unified RLS policies** on low-traffic tables may still contain `has_role` OR branches until a follow-up sweep migration
-3. **`DEFAULT_PERMISSIONS` (frontend) and `role_permission_templates` (DB)** must stay aligned when role templates change
+3. **`DEFAULT_PERMISSIONS` (frontend) and `role_permission_templates` (DB)** are prefill/reference data only; changing them changes no existing user's access. Users created outside the screen (scripts, direct SQL) hold no rows and are denied until an admin sets their permissions
 
 ---
 

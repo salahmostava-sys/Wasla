@@ -62,7 +62,7 @@ Authorization precedence:
 1. Inactive user → **DENY**
 2. Super Admin (`profiles.is_super_admin`) → **ALLOW**
 3. Explicit per-user row in `user_permissions` → **ALLOW** or **DENY**
-4. No row → role-template fallback
+4. No row → **DENY** (no role-template fallback since `20261104120000`; the Users & Permissions screen prefills explicit rows from role defaults)
 
 ## Current documentation index
 

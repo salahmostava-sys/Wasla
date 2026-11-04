@@ -12,9 +12,9 @@ Authoritative design for Super Admin. Replaces the interim approach that inferre
 | Concept | Definition |
 |---------|------------|
 | **Super Admin** | Explicit flag on `profiles` — unrestricted access, bypasses per-user DENY |
-| **`admin` role** | Operational role template only — **not** Super Admin unless also flagged |
+| **`admin` role** | Operational role (its defaults only prefill explicit rows) — **not** Super Admin unless also flagged |
 | **Settings delegate** | `settings.can_edit` via `user_permissions` — manages non–Super Admin users only (existing) |
-| **Everyone else** | Role template + authoritative per-user overrides |
+| **Everyone else** | Authoritative explicit `user_permissions` rows only; no row denies |
 
 ---
 
@@ -67,7 +67,7 @@ Existing architecture **does not** intentionally define `admin` as Super Admin f
 inactive user                          → DENY
 private.is_super_admin(auth.uid())     → ALLOW (all resources/actions)
 explicit user_permissions row exists   → row value (TRUE/FALSE) — authoritative
-no row                                 → role template default
+no row                                 → DENY (no role-template fallback since 20261104120000)
 ```
 
 Super Admin is checked **before** reading `user_permissions`, so explicit DENY rows do not restrict Super Admin (by design).
@@ -77,7 +77,7 @@ Non–Super Admin users never receive role-based RLS bypass.
 ### Frontend alignment (no frontend-only flag)
 
 - UI reads `profiles.is_super_admin` (or an API field derived from it) for display/badge only.
-- **Effective checks** use the same merged permission map produced from DB rows + role templates via `mergeEffectivePermissions()`.
+- **Effective checks** use the permission map produced from the explicit DB rows only via `mergeEffectivePermissions()` (a page without a row is denied).
 - Super Admin bypass in the UI must mirror `private.is_super_admin()` — when the profile flag is true, treat all actions as allowed (or fetch unrestricted effective map from backend RPC).
 - **Never** store Super Admin in `localStorage`, React state alone, or a client-only boolean.
 
