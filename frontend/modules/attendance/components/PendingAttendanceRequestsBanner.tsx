@@ -224,13 +224,17 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
 
   // Identified by request id, not Telegram file id: the server authorizes the
   // request and returns the image itself, so no bot token reaches the browser.
+  const photoRequestRef = useRef(0);
   const handleOpenPhoto = async (requestId: string, riderName: string) => {
+    const photoRequest = ++photoRequestRef.current;
+    const isCurrent = () => photoRequestRef.current === photoRequest;
     setActiveRiderName(riderName);
     setPhotoModalOpen(true);
     setPhotoLoading(true);
     setActivePhotoUrl(null);
     try {
       const res = await getTelegramRequestPhoto(requestId);
+      if (!isCurrent()) return;
       if (res?.data_url) {
         setActivePhotoUrl(res.data_url);
       } else {
@@ -241,13 +245,14 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
         });
       }
     } catch (err) {
+      if (!isCurrent()) return;
       toast({
         title: t('attendancePhotoLoadError'),
         description: getErrorMessage(err),
         variant: 'destructive',
       });
     } finally {
-      setPhotoLoading(false);
+      if (isCurrent()) setPhotoLoading(false);
     }
   };
 

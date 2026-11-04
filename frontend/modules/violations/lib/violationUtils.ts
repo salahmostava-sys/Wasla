@@ -77,6 +77,8 @@ export function getViolationSortValue(
       return row.amount || 0;
     case 'incident_date':
       return row.incident_date ?? '';
+    case 'apply_month':
+      return row.apply_month ?? '';
     case 'status':
       return row.status ?? '';
     case 'violation_details':
