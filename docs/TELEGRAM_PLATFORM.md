@@ -64,9 +64,16 @@ module only `check_in`/`check_out`/`attendance_correction`. Both the Telegram ca
 dashboard go through `reviewRiderRequest` (`requests/review.js`), which uses the *effective*
 permission rule (`hasEffectiveWaslaPermission` in `telegram/actors.js`, the same precedence as
 `private.has_permission`: inactive denies, Super Admin allows, an explicit `user_permissions` row
-decides including a deny, and a missing row denies. Role templates are not consulted anywhere since
-migration `20261104120000_remove_role_template_permission_fallback.sql`; the Users & Permissions screen writes each user's rows,
-prefilled from the role defaults). The allowed types are passed into
+decides including a deny, and a missing row denies. Since migration
+`20261104120000_remove_role_template_permission_fallback.sql` no authorization decision consults
+a role template: `private.role_permission_templates` and the helpers that still read it
+(`private.role_default_permission`, `private.role_default_within_caller_authority`,
+`private.permission_row_removal_within_caller_authority`) are reference-only and used by no
+policy, routine gate or server check. The Users & Permissions screen writes each user's rows,
+prefilled from the role defaults). Because Telegram reads explicit rows only, that migration's
+backfill can widen a linked user's Telegram access; its precheck
+(`supabase/oneoff/role_template_fallback_precheck.sql`, sections 7 and 8) lists who gains what.
+The allowed types are passed into
 the RPC as an argument and re-checked there — never trusted from the frontend.
 
 ## Data-update campaigns

@@ -47,7 +47,11 @@ Example: HR role default allows `salaries:view`. Admin sets `user_permissions.ca
 1. **Inactive user** (`profiles.is_active = false`) → always **DENY**
 2. **Super Admin** (`profiles.is_super_admin`) → **ALLOW** (bypasses explicit DENY) — see [SUPER_ADMIN_AUTHORIZATION.md](./SUPER_ADMIN_AUTHORIZATION.md)
 3. **Explicit `user_permissions` row** for `(user_id, permission_key)` → authoritative **TRUE or FALSE**
-4. **No row** → **DENY**. Since `20261104120000` neither the database (`private.has_permission`), the server (`hasEffectiveWaslaPermission`, user-management API) nor the frontend (`mergeEffectivePermissions`) falls back to a role template. That migration first backfilled every active user's template-only grants as explicit rows, so nobody lost access; `supabase/oneoff/role_template_fallback_precheck.sql` lists them.
+4. **No row** → **DENY**. Since `20261104120000` neither the database (`private.has_permission`), the server (`hasEffectiveWaslaPermission`, user-management API) nor the frontend (`mergeEffectivePermissions`) falls back to a role template. That migration first backfills every active user's template-only grants as explicit rows, so no active user loses database access; `supabase/oneoff/role_template_fallback_precheck.sql` lists them. Two exceptions and one caveat:
+   - **Not backfilled:** the UI-only page keys `app_settings` and `vehicle_report` have no database template, so a user who saw those pages only through the old frontend fallback loses them from the menu (precheck section 3). An admin must grant them on the screen. A non-Super-Admin admin cannot re-grant them to **themselves**: the `user_permissions` write policies require `user_id <> auth.uid()`, so another admin or a Super Admin must do it.
+   - **Inactive users** are not backfilled; on reactivation they hold only their explicit rows.
+   - **Telegram widening:** the Telegram bots and the dashboard's Telegram management actions read explicit rows only (they never read templates), so a backfilled row can give a linked user a Telegram capability they did not have before, although their database access is unchanged. Review precheck sections 7 and 8 before applying.
+   - The templates and the helpers that still read them (`private.role_default_permission`, `private.role_default_within_caller_authority`, `private.permission_row_removal_within_caller_authority`) are reference-only and used by no decision.
 5. **RLS** — policies use `has_permission()`; role-based bypasses removed on hardened tables
 
 **Example (finance user, custom salaries:view = false):**
@@ -105,6 +109,7 @@ Grouped in UI as HR / Operations / Finance / Administration.
 
 - Admin edits matrix → **Save Changes** upserts full matrix to `user_permissions`
 - UI shows per-cell: Inherited / Custom allow / Custom deny (vs role default)
+- The editor shows the effective state: a page without a saved row is shown unchecked (denied), and is marked Custom deny where the role default would grant it. Role defaults are written only by create user, role change and **Restore Role Defaults**
 - User list shows **Custom permissions: Yes/No** via batch comparison of all permission rows
 
 ---
