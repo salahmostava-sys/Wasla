@@ -70,10 +70,10 @@ async function decryptRememberedEmail(b64: string): Promise<string | null> {
 
 function getRememberFlag(): boolean {
   try {
-    return localStorage.getItem(STORAGE_REMEMBER) !== '0';
+    return localStorage.getItem(STORAGE_REMEMBER) === '1';
   } catch (e) {
     logError('[loginRememberStorage] getRememberFlag failed', e);
-    return true;
+    return false;
   }
 }
 

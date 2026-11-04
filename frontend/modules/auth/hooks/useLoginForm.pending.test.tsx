@@ -21,6 +21,12 @@ describe('login failures while editing credentials', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
+  it('starts with remember-me unchecked so shared devices opt in explicitly', async () => {
+    const { result } = renderHook(useLoginForm, { wrapper });
+    await act(async () => { await Promise.resolve(); });
+    expect(result.current.rememberMe).toBe(false);
+  });
+
   it.each(['email', 'password'] as const)('ignores a pending failure after changing %s', async (field) => {
     let finish!: (value: { error: { message: string } }) => void;
     signIn.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));

@@ -13,10 +13,10 @@ describe('loginRememberStorage utility', () => {
     localStorage.clear();
   });
 
-  it('returns default null email and remember true when storage is empty', async () => {
+  it('returns default null email and remember false when storage is empty (opt-in, shared devices)', async () => {
     const result = await loadRememberedEmail();
     expect(result.email).toBeNull();
-    expect(result.remember).toBe(true);
+    expect(result.remember).toBe(false);
   });
 
   it('persists and loads remembered email with Web Crypto AES-GCM encryption', async () => {
