@@ -26,11 +26,14 @@ describe('typography contract', () => {
   });
 
   it('does not block CSS parsing with a font @import', () => {
-    expect(styles).not.toMatch(/@import\s+url\(['"]?https:\/\/fonts\.googleapis\.com/);
+    // Covers both `@import url("https://…")` and the bare `@import "https://…"` form.
+    expect(styles).not.toMatch(/@import\s+(?:url\(\s*)?['"]?\s*https?:\/\//);
+    expect(styles).not.toMatch(/@import[^;]*fonts\.googleapis\.com/);
   });
 
   it('retires the previous faces', () => {
     expect(styles).not.toMatch(/family=(Tajawal|Inter|IBM\+Plex\+Sans\+Arabic|Readex\+Pro)\b/);
+    expect(indexHtml).not.toMatch(/family=(Tajawal|Inter|IBM\+Plex\+Sans\+Arabic|Readex\+Pro)\b/);
     expect(tailwindConfig).not.toMatch(/'(Tajawal|Inter|IBM Plex Sans Arabic|Readex Pro)'/);
   });
 
