@@ -141,6 +141,26 @@ async function authorizeRiderSearch(adminClient, { senderTelegramUserId, require
 }
 
 /**
+ * The one rider search rule: without the sensitive-data permission a digits-only
+ * query would still match national ids and phones, and the answer would confirm
+ * which rider owns a number, so it is answered as not found.
+ */
+async function searchRiderForViewer(adminClient, query, showSensitive) {
+  const trimmed = String(query ?? '').trim();
+  if (!showSensitive && /^\d+$/u.test(trimmed)) return { kind: 'not_found', query: trimmed };
+  return searchRiderForAdmin(adminClient, query);
+}
+
+/**
+ * Rider search for the operations bot's already-authorized actor. Returns the
+ * result and whether identifiers may be shown, by the same rule as the console.
+ */
+export async function searchRiderForActor(adminClient, userId, query) {
+  const showSensitive = await hasEffectiveWaslaPermission(adminClient, userId, SENSITIVE_RIDER_DATA_PERMISSION);
+  return { result: await searchRiderForViewer(adminClient, query, showSensitive), showSensitive };
+}
+
+/**
  * Runs one rider search for the console and sends the reply.
  * A refused sender gets the standard unauthorized reply and nothing else.
  */
@@ -157,12 +177,7 @@ async function replyToRiderSearch(context, query, { searchHint = false } = {}) {
     return;
   }
 
-  // Without the sensitive-data permission a digits-only query would still match
-  // national ids and phones, and the answer would confirm which rider owns a number.
-  const probesIdentifiers = !access.showSensitive && /^\d+$/u.test(query.trim());
-  const result = probesIdentifiers
-    ? { kind: 'not_found', query: query.trim() }
-    : await searchRiderForAdmin(adminClient, query);
+  const result = await searchRiderForViewer(adminClient, query, access.showSensitive);
   const text = renderRiderSearch(result, locale, { showSensitive: access.showSensitive, searchHint });
   if (text) await send(text);
 }

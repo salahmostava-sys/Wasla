@@ -12,8 +12,8 @@ import {
   formatAdminRiderCard,
   formatMultipleRidersFound,
   getOperationsDailyStats,
-  searchRiderForAdmin,
 } from './operations/readModels.js';
+import { searchRiderForActor } from './operations/adminConsole.js';
 import { updateChatId, updateCommandText, updateSender } from './router.js';
 import {
   beginTelegramDeliveryAttempt,
@@ -64,7 +64,7 @@ async function count(adminClient, table, configure = (query) => query) {
   return result.count ?? 0;
 }
 
-async function readOperationsData(adminClient, intent) {
+export async function readOperationsData(adminClient, intent, { actor } = {}) {
   if (intent.action === 'help') {
     return {
       ar: 'الأوامر المتاحة: الموظف، الحضور، الطلبات، المركبات، الصيانة، المستندات، المخالفات، الطلبات المعلقة، الانتهاء، مراجعة IBAN.',
@@ -73,9 +73,9 @@ async function readOperationsData(adminClient, intent) {
   }
   if (intent.action === 'employee') {
     if (!intent.query) return { ar: 'استخدم /employee ثم اسم أو رقم الموظف.', en: 'Use /employee followed by an employee name or number.' };
-    const result = await searchRiderForAdmin(adminClient, intent.query);
-    const text = result.kind === 'single' ? formatAdminRiderCard(result)
-      : (result.kind === 'multiple' ? formatMultipleRidersFound(result.query, result.employees) : `No employee found: ${result.query}`);
+    const { result, showSensitive } = await searchRiderForActor(adminClient, actor?.userId, intent.query);
+    const text = result.kind === 'single' ? formatAdminRiderCard(result, { showSensitive })
+      : (result.kind === 'multiple' ? formatMultipleRidersFound(result.query, result.employees, { showSensitive }) : `No employee found: ${result.query}`);
     return { ar: text, en: text };
   }
   if (intent.action === 'orders') {
@@ -155,7 +155,7 @@ function operationsKeyboard() {
 export async function handleOperationsUpdate({
   bot, settings, update, adminClient, groupMode = settings?.group_language_mode ?? 'ar',
   resolveActor = (telegramUserId, capability) => resolveTelegramActor(adminClient, telegramUserId, { role: 'operations', capability }),
-  readData = (intent) => readOperationsData(adminClient, intent),
+  readData = (intent, context) => readOperationsData(adminClient, intent, context),
   deliver = (delivery) => deliverOperationsMessage({ adminClient, bot, update, ...delivery }),
 }) {
   const linkCode = telegramLinkCodeFromText(updateCommandText(update));
