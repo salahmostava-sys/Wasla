@@ -103,6 +103,19 @@ describe('AuthContext', () => {
     expect(fetchMock).toHaveBeenCalledWith('/wake-stale');
   });
 
+  it('keeps a valid session when the active check cannot reach the server', async () => {
+    const mockSession = { user: { id: 'user-123' }, access_token: 'token' };
+    vi.mocked(authService.getSession).mockResolvedValue(mockSession as never);
+    vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
+    vi.mocked(authService.fetchIsActive).mockRejectedValue(new Error('network down'));
+    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+
+    renderWithProviders(<TestConsumer />);
+
+    await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent('user-123'));
+    expect(authService.signOut).not.toHaveBeenCalled();
+  });
+
   it('provides null user and role when not authenticated', async () => {
     vi.mocked(authService.getSession).mockResolvedValue(null);
     vi.mocked(authService.refreshSession).mockResolvedValue({ session: null, user: null });

@@ -140,8 +140,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       return true;
     } catch (e) {
+      // Could not check (timeout / network): that is not proof the account is
+      // disabled. Keep the session; only an explicit inactive answer signs out,
+      // and the server's RLS still refuses an inactive account's requests.
       logError(`[Auth] verifyCurrentUserActive failed (${context})`, e);
-      return false;
+      return true;
     }
   }, [forceSignOut]);
 
