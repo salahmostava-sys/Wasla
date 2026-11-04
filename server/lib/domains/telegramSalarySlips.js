@@ -20,6 +20,7 @@ import { createRequire } from 'node:module';
 import { telegramT } from '../telegram/core/i18n.js';
 import { resolveTelegramLocale } from '../telegram/core/locale.js';
 import {
+  ambiguousTelegramServerError,
   fetchTelegram,
   isAmbiguousTelegramError,
   readTelegramResponse,
@@ -313,6 +314,10 @@ async function sendTelegramDocument(botToken, chatId, buffer, filename, caption)
     TELEGRAM_DOCUMENT_TIMEOUT_MS,
   );
   const payload = await readTelegramResponse(response);
+  // A 5xx may still have delivered the slip: ambiguous, never a confirmed failure
+  // that frees the claim for a duplicate send.
+  const ambiguous = ambiguousTelegramServerError(response, payload);
+  if (ambiguous) throw ambiguous;
   return { ok: response.ok && payload.ok === true, description: payload.description, messageId: payload.result?.message_id };
 }
 

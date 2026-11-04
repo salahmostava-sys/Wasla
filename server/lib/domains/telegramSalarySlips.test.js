@@ -611,3 +611,51 @@ test('salary_slip_delivery_log filters by employee and month', async () => {
   assert.equal(result.length, 1);
   assert.equal(result[0].employee_id, 'e1');
 });
+
+function slipFixture() {
+  const deliveries = makeTable([]);
+  const client = createAdminClient({
+    employees: [{ id: 'e1', name: 'Rider', telegram_chat_id: '111', status: 'active', sponsorship_status: 'not_sponsored', telegram_notifications_enabled: true }],
+    salaryRecords: [{ employee_id: 'e1', month_year: '2026-07' }],
+    deliveries,
+    storageFiles: { 'payroll-slips/e1/2026-07.pdf': VALID_PDF },
+  });
+  return { client, deliveries };
+}
+
+const SLIP_BATCH = { action: 'salary_slip_send_batch', month_year: '2026-07', employee_ids: ['e1'] };
+
+test('a 5xx ok:false sendDocument reply is ambiguous: the claim stays pending and nothing is resent', async () => {
+  const { client, deliveries } = slipFixture();
+  const originalFetch = global.fetch;
+  let telegramCalls = 0;
+  global.fetch = async () => {
+    telegramCalls += 1;
+    return { ok: false, status: 500, json: async () => ({ ok: false, description: 'Internal Server Error' }) };
+  };
+  try {
+    const first = await executeTelegramSalarySlipAction(client, { bot_token: 'T', enabled: true }, SLIP_BATCH, {});
+    assert.equal(first.results[0].error_code, 'delivery_state_unknown');
+    assert.equal(deliveries.state.rows[0].status, 'pending');
+    assert.equal(deliveries.state.rows[0].error_code, 'delivery_state_unknown');
+
+    const second = await executeTelegramSalarySlipAction(client, { bot_token: 'T', enabled: true }, SLIP_BATCH, {});
+    assert.equal(second.already_sent, 1);
+    assert.equal(telegramCalls, 1);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('a 4xx ok:false sendDocument reply is a confirmed rejection that settles failed', async () => {
+  const { client, deliveries } = slipFixture();
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({ ok: false, status: 403, json: async () => ({ ok: false, description: 'bot was blocked by the user' }) });
+  try {
+    const result = await executeTelegramSalarySlipAction(client, { bot_token: 'T', enabled: true }, SLIP_BATCH, {});
+    assert.equal(result.results[0].error_code, 'telegram_rejected');
+    assert.equal(deliveries.state.rows[0].status, 'failed');
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

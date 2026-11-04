@@ -123,3 +123,61 @@ test('ambiguous daily transport failure stays duplicate-blocking and cannot be s
     global.fetch = originalFetch;
   }
 });
+
+const SEND_SETTINGS = { bot_token: 'TEST', enabled: true };
+
+test('a 5xx ok:false daily reply keeps the claim pending, is not retried as plain text and is not resent', async () => {
+  const client = createDailySendClient();
+  const originalFetch = global.fetch;
+  let telegramCalls = 0;
+  global.fetch = async () => {
+    telegramCalls += 1;
+    return { ok: false, status: 502, json: async () => ({ ok: false, description: 'Bad Gateway' }) };
+  };
+  try {
+    await assert.rejects(sendTelegramDelivery(client, SEND_SETTINGS, DAILY_DELIVERY_REQUEST));
+    assert.equal(telegramCalls, 1, 'the unformatted fallback must not fire after an ambiguous reply');
+    assert.equal(client.logs[0].status, 'pending');
+    assert.equal(client.logs[0].error_message, 'delivery_state_unknown');
+
+    const duplicate = await sendTelegramDelivery(client, SEND_SETTINGS, DAILY_DELIVERY_REQUEST);
+    assert.deepEqual(duplicate, { success: true, alreadySent: true });
+    assert.equal(telegramCalls, 1);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+for (const status of [400, 403, 429]) {
+  test(`a ${status} ok:false daily reply is a confirmed failure that releases the claim`, async () => {
+    const client = createDailySendClient();
+    const originalFetch = global.fetch;
+    global.fetch = async () => ({ ok: false, status, json: async () => ({ ok: false, description: 'rejected by telegram' }) });
+    try {
+      await assert.rejects(sendTelegramDelivery(client, SEND_SETTINGS, DAILY_DELIVERY_REQUEST), /rejected by telegram/u);
+      assert.equal(client.logs[0].status, 'failed');
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+}
+
+test('a 5xx on the plain-text fallback is also ambiguous', async () => {
+  const client = createDailySendClient();
+  const originalFetch = global.fetch;
+  let telegramCalls = 0;
+  global.fetch = async () => {
+    telegramCalls += 1;
+    return telegramCalls === 1
+      ? { ok: false, status: 400, json: async () => ({ ok: false, description: "Bad Request: can't parse entities" }) }
+      : { ok: false, status: 503, json: async () => ({ ok: false, description: 'Service Unavailable' }) };
+  };
+  try {
+    await assert.rejects(sendTelegramDelivery(client, SEND_SETTINGS, DAILY_DELIVERY_REQUEST));
+    assert.equal(telegramCalls, 2);
+    assert.equal(client.logs[0].status, 'pending');
+    assert.equal(client.logs[0].error_message, 'delivery_state_unknown');
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

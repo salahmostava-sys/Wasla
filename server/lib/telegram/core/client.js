@@ -84,15 +84,26 @@ export async function callTelegramBotEnvelope(botToken, method, payload, fetchIm
   return (await postTelegramBot(botToken, method, payload, fetchImpl)).envelope;
 }
 
+/**
+ * The one rule for a reply that is not a success: an HTTP 5xx means Telegram failed
+ * while handling the call, so the message may still have gone out. That is not a
+ * confirmed rejection and must never be resent blindly. Returns the ambiguous error
+ * for such a reply and null otherwise; 4xx (including 429) stay confirmed failures,
+ * which the caller classifies itself.
+ */
+export function ambiguousTelegramServerError(response, envelope) {
+  if (response.ok && envelope?.ok === true) return null;
+  if (!(response.status >= 500)) return null;
+  return new TelegramWebhookError(envelope?.description || 'Telegram rejected the request', 502, {
+    deliveryOutcome: TELEGRAM_DELIVERY_OUTCOME.AMBIGUOUS,
+  });
+}
+
 export async function callTelegramBot(botToken, method, payload, fetchImpl = fetch) {
   const { response, envelope } = await postTelegramBot(botToken, method, payload, fetchImpl);
   if (envelope?.ok !== true) {
-    // A 5xx means Telegram failed while handling the call, so the message may still
-    // have gone out: not a confirmed rejection, and it must never be resent blindly.
-    const serverSide = response.status >= 500;
-    throw new TelegramWebhookError(envelope?.description || 'Telegram rejected the request', 502, serverSide
-      ? { deliveryOutcome: TELEGRAM_DELIVERY_OUTCOME.AMBIGUOUS }
-      : undefined);
+    throw ambiguousTelegramServerError(response, envelope)
+      ?? new TelegramWebhookError(envelope?.description || 'Telegram rejected the request', 502);
   }
   return envelope.result;
 }

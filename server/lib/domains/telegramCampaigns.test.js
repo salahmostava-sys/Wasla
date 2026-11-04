@@ -516,3 +516,61 @@ test('campaign_send: ambiguous transport loss remains claimed and cannot be sent
     global.fetch = originalFetch;
   }
 });
+
+function campaignFixture(id) {
+  const campaigns = mutatingTable([{ id, status: 'draft', requested_fields: ['name'], requested_documents: [], started_at: null }]);
+  const recipients = mutatingTable([{ id: 'r1', employee_id: 'e1', campaign_id: id, delivery_status: 'pending' }]);
+  const employees = mutatingTable([{
+    id: 'e1', name: 'Rider One', telegram_chat_id: '111', status: 'active',
+    sponsorship_status: 'not_sponsored', telegram_notifications_enabled: true, preferred_language: 'ar',
+  }]);
+  const client = createAdminClient({
+    telegram_data_campaigns: campaigns,
+    telegram_campaign_recipients: recipients,
+    employees,
+  });
+  return { client, recipients };
+}
+
+test('campaign_send: a 5xx ok:false reply is ambiguous, stays claimed and is never sent again', async () => {
+  const { client, recipients } = campaignFixture('camp-5xx');
+  const originalFetch = global.fetch;
+  let telegramCalls = 0;
+  global.fetch = async () => {
+    telegramCalls += 1;
+    return { ok: false, status: 502, json: async () => ({ ok: false, description: 'Bad Gateway' }) };
+  };
+  try {
+    const first = await executeTelegramCampaignAction(
+      client, { bot_token: 'T', enabled: true }, { action: 'campaign_send', campaign_id: 'camp-5xx' }, {},
+    );
+    assert.equal(first.failed, 1);
+    assert.equal(recipients.state.rows[0].delivery_status, 'sending');
+    assert.equal(recipients.state.rows[0].error_message, 'delivery_state_unknown');
+    assert.equal(telegramCalls, 1, 'no plain-text fallback after a 5xx on the formatted attempt');
+
+    await assert.rejects(
+      () => executeTelegramCampaignAction(
+        client, { bot_token: 'T', enabled: true }, { action: 'campaign_send', campaign_id: 'camp-5xx' }, {},
+      ),
+      (error) => error.status === 409,
+    );
+    assert.equal(telegramCalls, 1);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test('campaign_send: a 429 reply stays a confirmed failure', async () => {
+  const { client, recipients } = campaignFixture('camp-429');
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({ ok: false, status: 429, json: async () => ({ ok: false, description: 'Too Many Requests' }) });
+  try {
+    await executeTelegramCampaignAction(
+      client, { bot_token: 'T', enabled: true }, { action: 'campaign_send', campaign_id: 'camp-429' }, {},
+    );
+    assert.equal(recipients.state.rows[0].delivery_status, 'failed');
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

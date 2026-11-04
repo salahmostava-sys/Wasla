@@ -6,6 +6,7 @@
 
 import { createRequire } from 'node:module';
 import {
+  ambiguousTelegramServerError,
   fetchTelegram,
   isAmbiguousTelegramError,
   readTelegramResponse,
@@ -103,6 +104,10 @@ async function callSendMessage(botToken, delivery, parseMode) {
   });
 
   const payload = await readTelegramResponse(response);
+  // A 5xx reply is not a confirmed rejection: the message may have been delivered,
+  // so it is neither retried here (plain fallback) nor settled as failed by callers.
+  const ambiguous = ambiguousTelegramServerError(response, payload);
+  if (ambiguous) throw ambiguous;
   return {
     ok: response.ok && payload.ok === true,
     description: payload.description,
