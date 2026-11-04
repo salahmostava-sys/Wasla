@@ -26,8 +26,8 @@ The ten-read integration test still executes all ten data reads with the caller'
 Reproduce the browser measurement after building the selected checkout:
 
 ```powershell
-node scripts/profile-login.mjs before <baseline-dist-folder>
-node scripts/profile-login.mjs after frontend/dist
+node scripts/archive/profile-login.mjs before <baseline-dist-folder>
+node scripts/archive/profile-login.mjs after frontend/dist
 ```
 
 The script writes raw samples, medians and a screenshot under `.tmp/performance-speed/`. Chromium must be installed for the project's existing Playwright dependency. Compare on the same machine with other heavy work stopped. In this run, cold FCP samples were consistently lower after the change; a separate run while the frontend suite was running showed a smaller gain, so the final comparison was repeated with the suite complete.

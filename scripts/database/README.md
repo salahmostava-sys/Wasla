@@ -119,9 +119,7 @@ These Node scripts are **archived tooling** from earlier RLS and schema consolid
 
 | Script | Purpose (historical) |
 |--------|----------------------|
-| `generate_rls.js` / `generate_rls_v2.js` | Query linked Supabase policies and emit consolidation SQL |
-| `fix_all_rls.js` | Bulk RLS repair generator |
-| `fix_auth_role.js` / `fix_remaining_auth_uid.js` | Auth-role / `auth.uid()` migration helpers |
+| `../archive/` (`generate_rls*.js`, `fix_*.js`) | Retired RLS / auth migration helpers, moved to `scripts/archive/` |
 | `generate_fk_indexes.js` | Suggest FK indexes from schema introspection |
 
 ## Safety
