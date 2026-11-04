@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261104160000",
   "drift_count": 178,
@@ -1432,7 +1432,7 @@
     }
   ],
   "generated_at": "2026-11-04T16:25:52.318Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-11-04T16:28:18.188Z",
+  "approved_by": "human-user:Claude-Code-session-53165b17 (user-authorized: 'اعمل')",
+  "approval_reason": "Post-deploy rebinding after 20261104130000, 20261104140000 and 20261104160000 were applied to Production outside db:deploy:production at the operator's request. Diff against the 20261104 baseline is three added execute_acl entries on new routines (add_leave_adjustment, leave_ledger_guard_insert, leave_requests_guard_transition) plus a changed execute_acl fingerprint on leave_ledger_block_mutation: Supabase default function ACLs in Production versus the local replay. No other drift."
 }
