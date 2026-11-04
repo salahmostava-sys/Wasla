@@ -12,24 +12,26 @@ select plan(8);
 -- policy that fails here should wrap the call:
 --   (SELECT has_permission('x'::text, 'view'::text)).
 with sublink_read_relation as (
-  select distinct reference[1]::oid as relid
-  from pg_policy as policy,
-    regexp_matches(coalesce(policy.polqual::text, '') || coalesce(policy.polwithcheck::text, ''), ':relid (\d+)', 'g') as reference
+  select distinct relid_match.captures[1]::oid as relid
+  from pg_policy as pol
+  cross join lateral regexp_matches(
+    coalesce(pol.polqual::text, '') || coalesce(pol.polwithcheck::text, ''), ':relid (\d+)', 'g'
+  ) as relid_match(captures)
 )
 select is(
   (
-    select coalesce(array_agg(format('%I.%I %I', namespace.nspname, relation.relname, policy.polname) order by 1), '{}')
-    from pg_policy as policy
-    join pg_class as relation on relation.oid = policy.polrelid
-    join pg_namespace as namespace on namespace.oid = relation.relnamespace
-    where namespace.nspname in ('public', 'storage')
+    select coalesce(array_agg(format('%I.%I %I', nsp.nspname, rel.relname, pol.polname) order by 1), '{}')
+    from pg_policy as pol
+    join pg_class as rel on rel.oid = pol.polrelid
+    join pg_namespace as nsp on nsp.oid = rel.relnamespace
+    where nsp.nspname in ('public', 'storage')
       and not (
-        relation.oid in (select relid from sublink_read_relation)
-        and coalesce(policy.polqual::text, '') || coalesce(policy.polwithcheck::text, '') !~ '\{SUBLINK'
+        rel.oid in (select sublink_read_relation.relid from sublink_read_relation)
+        and coalesce(pol.polqual::text, '') || coalesce(pol.polwithcheck::text, '') !~ '\{SUBLINK'
       )
       and (
-        coalesce(pg_get_expr(policy.polqual, policy.polrelid), '') || ' '
-        || coalesce(pg_get_expr(policy.polwithcheck, policy.polrelid), '')
+        coalesce(pg_get_expr(pol.polqual, pol.polrelid), '') || ' '
+        || coalesce(pg_get_expr(pol.polwithcheck, pol.polrelid), '')
       ) ~ (
         '(?<![[:alnum:]_.])(?<!SELECT )('
         || '(?:private\.|public\.)?(?:is_active_user|is_super_admin)\(auth\.uid\(\)\)'
