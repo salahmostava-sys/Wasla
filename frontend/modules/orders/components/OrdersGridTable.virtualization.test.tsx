@@ -117,6 +117,25 @@ describe('OrdersGridTable virtualisation', () => {
   });
 });
 
+describe('OrdersGridTable header stacking', () => {
+  const zOf = (el: Element | null | undefined) => {
+    const match = /(?:^|\s)z-(\d+)(?:\s|$)/.exec(el?.className ?? '');
+    return match ? Number(match[1]) : 0;
+  };
+
+  it('keeps the sticky header above every sticky body cell', () => {
+    const { container } = render(<OrdersGridTable {...baseProps} filteredEmployees={riders(5)} />);
+
+    const thead = container.querySelector('thead');
+    const bodySeqCell = container.querySelector('tbody[data-index] td.sticky.start-0');
+    const bodyZ = Math.max(
+      ...[...container.querySelectorAll('tbody td.sticky, tbody th.sticky')].map((cell) => zOf(cell)),
+    );
+    expect(zOf(thead)).toBeGreaterThan(zOf(bodySeqCell));
+    expect(zOf(thead)).toBeGreaterThan(bodyZ);
+  });
+});
+
 describe('OrdersGridTable keyboard navigation across the virtual window', () => {
   const lastMountedIndex = (container: HTMLElement) =>
     Math.max(
