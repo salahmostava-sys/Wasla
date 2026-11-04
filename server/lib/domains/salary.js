@@ -83,18 +83,30 @@ export async function salaryEngineHandler(req, res) {
       return res.status(403).json({ error: 'Only admin/finance can run salary engine' });
     }
 
+    // The role is only the first gate: the engine writes with the service role, so
+    // the explicit salaries permission (preview = view, calculation = edit) has to be
+    // checked here, as the database policies do for direct access.
+    const validation = validateSalaryRequest(req.body);
+    if (!validation.ok) return res.status(400).json({ error: validation.error });
+    const payload = validation.value;
+
+    const { data: allowed, error: permError } = await callerClient.rpc('has_permission', {
+      p_resource: 'salaries',
+      p_action: payload.mode === 'month_preview' ? 'view' : 'edit',
+    });
+    if (permError) throw new Error(permError.message);
+    if (allowed !== true) {
+      return res.status(403).json({ error: 'Only admin/finance with the salaries permission can run salary engine' });
+    }
+
     const adminClient = getAdminClient();
-    
+
     const rl = await checkRateLimit(adminClient, {
       subject: user.id, action: 'salary_engine', limit: 30, windowSeconds: 60,
     });
     if (!rl.allowed) {
       return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
     }
-
-    const validation = validateSalaryRequest(req.body);
-    if (!validation.ok) return res.status(400).json({ error: validation.error });
-    const payload = validation.value;
 
     logInfo('Salary engine request accepted', { request_id: requestId, user_id: user.id, mode: payload.mode, month_year: payload.month_year });
 
