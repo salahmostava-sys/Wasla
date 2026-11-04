@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  callTelegramBot,
   callTelegramBotEnvelope,
   downloadTelegramFile,
   sendTelegramMessage,
@@ -183,3 +184,17 @@ test('sendTelegramMessage lives in core/client.js only; telegramWebhook.js no lo
   assert.equal(typeof sendTelegramMessage, 'function');
   assert.equal(webhook.sendTelegramMessage, undefined);
 });
+
+for (const [status, ambiguous] of [[400, false], [403, false], [429, false], [500, true], [502, true], [503, true]]) {
+  test(`callTelegramBot classifies an HTTP ${status} ok:false reply as ${ambiguous ? 'ambiguous' : 'a confirmed failure'}`, async () => {
+    const reply = async () => new Response(JSON.stringify({ ok: false, description: 'nope' }), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+    await assert.rejects(callTelegramBot('test-token', 'sendMessage', { chat_id: 1 }, reply), (error) => {
+      assert.equal(isAmbiguousTelegramError(error), ambiguous);
+      assert.equal(error.message, 'nope');
+      return true;
+    });
+  });
+}

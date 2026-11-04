@@ -70,20 +70,29 @@ export async function fetchTelegram(
   }
 }
 
-export async function callTelegramBotEnvelope(botToken, method, payload, fetchImpl = fetch) {
+async function postTelegramBot(botToken, method, payload, fetchImpl) {
   const response = await fetchTelegram(`${TELEGRAM_API_BASE}/bot${botToken}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   }, fetchImpl);
   const envelope = await readTelegramResponse(response);
-  return response.ok ? envelope : { ...envelope, ok: false };
+  return { response, envelope: response.ok ? envelope : { ...envelope, ok: false } };
+}
+
+export async function callTelegramBotEnvelope(botToken, method, payload, fetchImpl = fetch) {
+  return (await postTelegramBot(botToken, method, payload, fetchImpl)).envelope;
 }
 
 export async function callTelegramBot(botToken, method, payload, fetchImpl = fetch) {
-  const envelope = await callTelegramBotEnvelope(botToken, method, payload, fetchImpl);
+  const { response, envelope } = await postTelegramBot(botToken, method, payload, fetchImpl);
   if (envelope?.ok !== true) {
-    throw new TelegramWebhookError(envelope?.description || 'Telegram rejected the request', 502);
+    // A 5xx means Telegram failed while handling the call, so the message may still
+    // have gone out: not a confirmed rejection, and it must never be resent blindly.
+    const serverSide = response.status >= 500;
+    throw new TelegramWebhookError(envelope?.description || 'Telegram rejected the request', 502, serverSide
+      ? { deliveryOutcome: TELEGRAM_DELIVERY_OUTCOME.AMBIGUOUS }
+      : undefined);
   }
   return envelope.result;
 }

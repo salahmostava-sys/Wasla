@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   isAmbiguousTelegramError,
   TELEGRAM_DELIVERY_OUTCOME,
+  sendTelegramMessage,
   TelegramWebhookError,
 } from '../core/client.js';
 import { deliverOnce } from './notificationLog.js';
@@ -104,4 +105,35 @@ test('success settles as sent, returns the response and is not resent', async ()
   assert.equal(client.logs[0].chat_id, 12345, 'chat_id is a BIGINT column and is written as a number');
   assert.equal(second.outcome, 'skipped');
   assert.equal(sends, 1);
+});
+
+test('a Telegram 5xx ok:false reply keeps the claim unresolved and is not resent', async () => {
+  const client = createLedgerClient();
+  let sends = 0;
+  const send = async () => {
+    sends += 1;
+    return sendTelegramMessage('token', 12345, 'hello', {
+      fetchImpl: async () => new Response(JSON.stringify({ ok: false, description: 'Internal Server Error' }), { status: 500 }),
+    });
+  };
+
+  const first = await deliverOnce(client, { claimKey: CLAIM_KEY, send });
+  await deliverOnce(client, { claimKey: CLAIM_KEY, send });
+
+  assert.equal(first.outcome, 'ambiguous');
+  assert.equal(sends, 1);
+  assert.equal(client.logs[0].status, 'pending');
+  assert.equal(client.logs[0].error_message, 'delivery_state_unknown');
+});
+
+test('a Telegram 4xx ok:false reply is a confirmed failure that releases the claim', async () => {
+  const client = createLedgerClient();
+  const send = () => sendTelegramMessage('token', 12345, 'hello', {
+    fetchImpl: async () => new Response(JSON.stringify({ ok: false, description: 'chat not found' }), { status: 400 }),
+  });
+
+  const result = await deliverOnce(client, { claimKey: CLAIM_KEY, send });
+
+  assert.equal(result.outcome, 'failed');
+  assert.equal(client.logs[0].status, 'failed');
 });
