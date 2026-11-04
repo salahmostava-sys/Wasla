@@ -6,6 +6,7 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { Button } from '@shared/components/ui/button';
 import { tl, useTl } from '@app/i18n/literals';
+import { todayDayInMonth } from '@modules/orders/lib/dateMonth';
 
 /** Performance / Target Ability level */
 type TargetAbility = {
@@ -223,15 +224,9 @@ export const OrdersSummaryTable = ({
   }, [apps, data, dayArr, sortedEmployees]);
 
   const elapsedDays = useMemo(() => {
-    const now = new Date();
-    const isCurrent =
-      year !== undefined &&
-      month !== undefined &&
-      now.getFullYear() === year &&
-      now.getMonth() + 1 === month;
-
-    if (isCurrent) {
-      return Math.min(totalDays, Math.max(now.getDate(), maxRecordedDay));
+    const today = year !== undefined && month !== undefined ? todayDayInMonth(year, month) : -1;
+    if (today > 0) {
+      return Math.min(totalDays, Math.max(today, maxRecordedDay));
     }
     return maxRecordedDay;
   }, [maxRecordedDay, month, totalDays, year]);

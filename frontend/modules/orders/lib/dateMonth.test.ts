@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withDeviceTimeZone } from '@shared/test/withDeviceTimeZone';
 import {
   dateStr,
   getDaysInMonth,
@@ -6,6 +7,7 @@ import {
   monthLabel,
   monthYear,
   shiftYearMonth,
+  todayDayInMonth,
 } from './dateMonth';
 
 describe('dateMonth utility', () => {
@@ -36,5 +38,24 @@ describe('dateMonth utility', () => {
   it('checks if month is in the past relative to current date', () => {
     expect(isPastMonth(2020, 1)).toBe(true);
     expect(isPastMonth(2050, 1)).toBe(false);
+  });
+});
+
+describe('dateMonth on Riyadh time', () => {
+  // 22:30 UTC on 31 Oct is 01:30 on 1 Nov in Riyadh, but still 31 Oct on a US device.
+  const riyadhNov1 = new Date('2030-10-31T22:30:00Z');
+
+  it('isPastMonth follows the Riyadh month, not the device month', () => {
+    withDeviceTimeZone('America/Los_Angeles', () => {
+      expect(isPastMonth(2030, 10, riyadhNov1)).toBe(true);
+      expect(isPastMonth(2030, 11, riyadhNov1)).toBe(false);
+    });
+  });
+
+  it('todayDayInMonth returns the Riyadh day in the current month and -1 elsewhere', () => {
+    withDeviceTimeZone('America/Los_Angeles', () => {
+      expect(todayDayInMonth(2030, 11, riyadhNov1)).toBe(1);
+      expect(todayDayInMonth(2030, 10, riyadhNov1)).toBe(-1);
+    });
   });
 });

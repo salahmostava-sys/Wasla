@@ -1,4 +1,4 @@
-import { getDate, getDaysInMonth, format } from 'date-fns';
+import { daysInMonth as getDaysInMonthKey, elapsedDaysInMonth } from '@shared/lib/businessMonth';
 import type { AppUpsertPayload } from '@services/appService';
 import type { WorkType } from '@shared/types/shifts';
 import type {
@@ -108,11 +108,8 @@ export const buildAppsOverview = (
 };
 
 export const getMonthBounds = (monthYear: string, referenceDate = new Date()) => {
-  const monthDate = new Date(`${monthYear}-01`);
-  const daysInMonth = getDaysInMonth(monthDate);
-  const isCurrentMonth = monthYear === format(referenceDate, 'yyyy-MM');
-  const daysPassed = isCurrentMonth ? Math.max(1, getDate(referenceDate)) : daysInMonth;
-
+  const daysInMonth = getDaysInMonthKey(monthYear);
+  const daysPassed = Math.max(1, elapsedDaysInMonth(monthYear, referenceDate));
   return {
     startDate: `${monthYear}-01`,
     endDate: `${monthYear}-${String(daysInMonth).padStart(2, '0')}`,

@@ -17,7 +17,7 @@ import { useSpreadsheetQueries } from '@modules/orders/hooks/useSpreadsheetQueri
 import { calculatePlatformTotals, collectEmployeeIdsWithOrdersOnApp } from '@modules/orders/lib/gridHelpers';
 import { getErrorMessage } from '@services/serviceError';
 import { exportSpreadsheetExcel, runSpreadsheetImport, downloadSpreadsheetTemplate, printSpreadsheetTable, saveSpreadsheetMonth } from '@modules/orders/lib/spreadsheetFileOps';
-import { getDaysInMonth, monthYear, shiftYearMonth, isPastMonth } from '@modules/orders/lib/dateMonth';
+import { getDaysInMonth, monthYear, shiftYearMonth, isPastMonth, todayDayInMonth } from '@modules/orders/lib/dateMonth';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { payrollMonthChanged } from '@modules/salaries/lib/payrollFreshness';
@@ -160,10 +160,9 @@ export function useSpreadsheetGrid() {
     () => (platformFilter === 'all' ? sq.apps : sq.apps.filter((a) => a.id === platformFilter)),
     [sq.apps, platformFilter],
   );
-  const now = new Date();
   const days = getDaysInMonth(year, month);
   const dayArr = useMemo(() => Array.from({ length: days }, (_, i) => i + 1), [days]);
-  const today = now.getFullYear() === year && now.getMonth() + 1 === month ? now.getDate() : -1;
+  const today = todayDayInMonth(year, month);
 
   const getVal = useCallback(
     (empId: string, appId: string, day: number) => data[`${empId}::${appId}::${day}`] ?? 0,

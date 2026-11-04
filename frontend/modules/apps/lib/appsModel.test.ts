@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { withDeviceTimeZone } from '@shared/test/withDeviceTimeZone';
 import {
   normalizeCustomColumns,
   toAppFormValues,
@@ -140,6 +141,21 @@ describe('appsModel', () => {
       const refDate = new Date('2023-11-15');
       const bounds = getMonthBounds('2023-10', refDate);
       expect(bounds.daysPassed).toBe(31); // past month uses days in month
+    });
+
+    it('counts the Riyadh day, not the device day, for the current month', () => {
+      withDeviceTimeZone('America/Los_Angeles', () => {
+        // 22:30 UTC on 31 Oct is 1 Nov in Riyadh.
+        const bounds = getMonthBounds('2023-11', new Date('2023-10-31T22:30:00Z'));
+        expect(bounds.daysPassed).toBe(1);
+        expect(getMonthBounds('2023-10', new Date('2023-10-31T22:30:00Z')).daysPassed).toBe(31);
+      });
+    });
+
+    it('does not count the whole month as elapsed for a future month', () => {
+      const bounds = getMonthBounds('2023-12', new Date('2023-10-15T09:00:00Z'));
+      expect(bounds.daysInMonth).toBe(31);
+      expect(bounds.daysPassed).toBe(1);
     });
   });
 

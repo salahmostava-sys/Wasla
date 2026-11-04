@@ -1,5 +1,5 @@
 import type { AppLanguage } from '@app/i18n/language';
-import { daysInMonth, shiftMonth } from '@shared/lib/businessMonth';
+import { daysInMonth, riyadhToday, shiftMonth } from '@shared/lib/businessMonth';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
 
 export const getDaysInMonth = (y: number, m: number) => daysInMonth(monthYear(y, m));
@@ -32,9 +32,12 @@ export const shiftYearMonth = (y: number, m: number, delta: number) => {
   return { y: Number(key.slice(0, 4)), m: Number(key.slice(5, 7)) };
 };
 
-export const isPastMonth = (y: number, m: number) => {
-  const now = new Date();
-  const currentMonthIndex = now.getFullYear() * 12 + (now.getMonth() + 1);
-  const selectedMonthIndex = y * 12 + m;
-  return selectedMonthIndex < currentMonthIndex;
+/** True when `y`-`m` is before the current Riyadh business month. */
+export const isPastMonth = (y: number, m: number, now: Date = new Date()) =>
+  monthYear(y, m) < riyadhToday(now).monthKey;
+
+/** Riyadh day-of-month of `now` when `y`-`m` is the current Riyadh month, otherwise -1. */
+export const todayDayInMonth = (y: number, m: number, now: Date = new Date()) => {
+  const today = riyadhToday(now);
+  return today.monthKey === monthYear(y, m) ? today.day : -1;
 };
