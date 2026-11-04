@@ -375,7 +375,7 @@ export default function FuelPage() {
         monthDailyRows={monthDailyRows}
         assignmentHistory={assignmentHistory}
         bulkUpsertDailyMileage={bulkUpsertDailyMileage}
-        onImported={() => page.refetch()}
+        onImported={() => page.refreshAfterImport()}
       />
     </div>
   );

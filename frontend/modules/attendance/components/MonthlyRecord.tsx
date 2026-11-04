@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { BulkAttendanceDialog } from './BulkAttendanceDialog';
 import { dashboardQueryKeys } from '@modules/dashboard/lib/queryKeys';
+import { payrollMonthChanged } from '@modules/salaries/lib/payrollFreshness';
 import { daysInMonth as monthLength, monthBounds } from '@shared/lib/businessMonth';
 
 export type AttendanceStatus = 'present' | 'absent' | 'leave' | 'sick' | 'late' | 'none';
@@ -322,6 +323,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
       toast.success(t('attendanceSaved'), { style: { background: "var(--ds-surface-container)", color: "var(--ds-on-surface)" } });
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: dashboardQueryKey });
+      payrollMonthChanged(queryClient, uid, monthKey).catch(() => {});
       setIsBulkDialogOpen(false);
     },
     onError: () => {
@@ -356,6 +358,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
       toast.success(t('attendanceSaved'), { style: { background: "var(--ds-surface-container)", color: "var(--ds-on-surface)" } });
       queryClient.invalidateQueries({ queryKey });
       queryClient.invalidateQueries({ queryKey: dashboardQueryKey });
+      payrollMonthChanged(queryClient, uid, monthKey).catch(() => {});
       setEditingCell(null);
     },
     onError: () => {

@@ -13,6 +13,7 @@ import { PageHeader } from '@shared/components/layout/PageScaffold';
 import attendanceService from '@services/attendanceService';
 import { useToast } from '@shared/hooks/use-toast';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
+import { payrollChangedForAllMonths, payrollMonthChanged } from '@modules/salaries/lib/payrollFreshness';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { buildAttendanceMatrixSheetData, parseAttendanceImportMatrix } from '@modules/attendance/lib/attendanceDomain';
@@ -154,6 +155,7 @@ const Attendance = () => {
       const uniqueUnmatched = [...unmatchedNames];
 
       await queryClient.invalidateQueries({ queryKey: ['attendance', 'monthly', uid, selectedYear, selectedMonth] });
+      await payrollMonthChanged(queryClient, uid, globalMonth);
 
       const summary = t('attendanceImportSummary', { success: imported, failed });
       let description = summary;
@@ -241,6 +243,8 @@ const Attendance = () => {
                 canEdit={permissions.can_edit}
                 onAttendanceChanged={() => {
                   queryClient.invalidateQueries({ queryKey: ['attendance'] });
+                  // A request can be for any date, so every month's payroll is stale.
+                  payrollChangedForAllMonths(queryClient, uid).catch(() => {});
                 }}
               />
             )}

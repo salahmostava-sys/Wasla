@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { monthBounds } from '@shared/lib/businessMonth';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@shared/hooks/use-toast';
@@ -10,6 +10,7 @@ import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import { orderService } from '@services/orderService';
 import { useFuel } from '@modules/fuel/hooks/useFuel';
+import { payrollMonthChanged } from '@modules/salaries/lib/payrollFreshness';
 import { isAdministrativeJobTitle, isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
 import {
   calcMonthlyStats,
@@ -42,6 +43,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const { permissions } = usePermissions('fuel');
+  const queryClient = useQueryClient();
   const { selectedMonth: globalMonth } = useTemporalContext();
 
   // الشهر يُدار عالمياً من `TemporalContext` — الصفحة تقرأه ولا تملك اختياره.
@@ -276,6 +278,11 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   const refresh = () => {
     refetchMileage().catch(() => {});
   };
+  /** Fuel cost feeds the salary context, so a write here makes that month's payroll stale. */
+  const markPayrollStale = () => payrollMonthChanged(queryClient, uid, monthYear);
+  const refreshAfterImport = async () => {
+    await Promise.all([refetchMileage(), markPayrollStale()]);
+  };
   const loading = mileageLoading;
 
   const filteredMonthly = filterMonthlyRows(monthlyRows, search);
@@ -305,6 +312,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
         existing?.id
       );
       refresh();
+      markPayrollStale().catch(() => {});
     } catch (e) {
       logError('[Fuel] save metric cell failed', e);
       const message = getErrorMessage(e);
@@ -343,5 +351,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     mileageError,
     mileageFetching,
     refetch: async () => { await refetchMileage(); },
+    /** Refetch mileage and mark the month's payroll stale after a bulk import. */
+    refreshAfterImport,
   };
 }

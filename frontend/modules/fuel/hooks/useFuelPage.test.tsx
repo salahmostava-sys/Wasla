@@ -1,7 +1,7 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { PropsWithChildren } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
 
 vi.mock('@shared/hooks/use-toast', () => ({
@@ -21,9 +21,16 @@ vi.mock('@app/providers/TemporalContext', () => ({
   useTemporalContext: () => ({ selectedMonth: '2026-07' }),
 }));
 
+const { upsertDailyMileage, payrollMonthChanged } = vi.hoisted(() => ({
+  upsertDailyMileage: vi.fn().mockResolvedValue(undefined),
+  payrollMonthChanged: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@modules/salaries/lib/payrollFreshness', () => ({ payrollMonthChanged }));
+
 vi.mock('@modules/fuel/hooks/useFuel', () => ({
   useFuel: () => ({
-    upsertDailyMileage: vi.fn(),
+    upsertDailyMileage,
     bulkUpsertDailyMileage: vi.fn(),
     deleteDailyMileage: vi.fn(),
   }),
@@ -39,6 +46,24 @@ function fuelPageWrapper(initialEntry = '/fuel') {
 }
 
 describe('useFuelPage', () => {
+  it('marks the month payroll stale after a fuel cell is saved, not when the save fails', async () => {
+    const { result } = renderHook(() => useFuelPage(), { wrapper: fuelPageWrapper() });
+
+    upsertDailyMileage.mockRejectedValueOnce(new Error('save failed'));
+    await act(async () => { await result.current.saveMetricCell('emp-1', '2026-07-03', 'fuel', 12); });
+    expect(payrollMonthChanged).not.toHaveBeenCalled();
+
+    await act(async () => { await result.current.saveMetricCell('emp-1', '2026-07-03', 'fuel', 12); });
+    await waitFor(() => expect(payrollMonthChanged).toHaveBeenCalledWith(expect.anything(), '__unauthenticated__', '2026-07'));
+  });
+
+  it('marks the month payroll stale after a bulk import refresh', async () => {
+    const { result } = renderHook(() => useFuelPage(), { wrapper: fuelPageWrapper() });
+    payrollMonthChanged.mockClear();
+    await act(async () => { await result.current.refreshAfterImport(); });
+    expect(payrollMonthChanged).toHaveBeenCalledWith(expect.anything(), '__unauthenticated__', '2026-07');
+  });
+
   it('initializes empty derived rows before authenticated query data arrives', () => {
     const { result } = renderHook(() => useFuelPage(), {
       wrapper: fuelPageWrapper(),

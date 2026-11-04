@@ -40,6 +40,10 @@ const inlineUpdatePatch = (update: InlineEmployeeFieldUpdate): Record<string, un
   return { [update.field]: update.value };
 };
 
+/** City and platform links both feed the salary calculation. */
+const affectsPayroll = (update: InlineEmployeeFieldUpdate): boolean =>
+  update.field === 'city' || update.field === 'platform_apps';
+
 const normalizeInlineUpdate = (update: InlineEmployeeFieldUpdate): InlineEmployeeFieldUpdate => {
   if (update.field === 'platform_apps') return update;
   const normalizedValue = update.value === '' ? null : update.value;
@@ -91,6 +95,8 @@ export function useEmployeeActions(params: {
   refreshDependentQueries?: () => Promise<void>;
   /** Called after a sponsorship status change is saved: a status change alters payroll for any month. */
   onStatusChanged?: () => Promise<void>;
+  /** Called after an inline edit of a payroll input (city, platform links) is saved or undone. */
+  onPayrollInputChanged?: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   const {
@@ -98,7 +104,7 @@ export function useEmployeeActions(params: {
     toast, deleteEmployee, setDeleteEmployee, setDeleting,
     setActionLoading,
     statusDateDialog, statusDate, setStatusDateSaving, setStatusDateDialog,
-    tableRef, setColFilters, refreshDependentQueries, onStatusChanged,
+    tableRef, setColFilters, refreshDependentQueries, onStatusChanged, onPayrollInputChanged,
   } = params;
 
   const { registerAction } = useUndo();
@@ -132,6 +138,7 @@ export function useEmployeeActions(params: {
           applyPatch(id, revertPatch);
           await employeeService.updateInlineEmployeeField(id, revertUpdate);
           if (normalizedUpdate.field === 'platform_apps') await refreshDependentQueries?.();
+          if (affectsPayroll(normalizedUpdate)) await onPayrollInputChanged?.();
         };
         registerAction({
           description: t('employeeFieldUpdated', { name: prev.name, field: normalizedUpdate.field }),
@@ -140,13 +147,14 @@ export function useEmployeeActions(params: {
         });
       }
       if (normalizedUpdate.field === 'platform_apps') await refreshDependentQueries?.();
+      if (affectsPayroll(normalizedUpdate)) await onPayrollInputChanged?.();
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('saveEditFailed'));
       if (prev) applyPatch(id, inlineUpdatePatch(previousInlineUpdate(prev, normalizedUpdate.field)));
       toast({ title: t('saveError'), description: message, variant: 'destructive' });
       throw err;
     }
-  }, [toast, registerAction, applyPatch, t, refreshDependentQueries]);
+  }, [toast, registerAction, applyPatch, t, refreshDependentQueries, onPayrollInputChanged]);
 
 
   const handleSaveStatusWithDate = async () => {

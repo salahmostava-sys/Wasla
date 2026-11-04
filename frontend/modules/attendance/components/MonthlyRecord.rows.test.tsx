@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
 import MonthlyRecord from './MonthlyRecord';
+import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
 
 const mocks = vi.hoisted(() => ({
   getMonthlyEmployeesAndAttendance: vi.fn(),
@@ -118,5 +119,34 @@ describe('MonthlyRecord — memoised rows', () => {
     await waitFor(() => expect(screen.queryByText('Alpha Row')).not.toBeInTheDocument());
     expect(screen.getByText('Bravo Row')).toBeInTheDocument();
     expect(rowRenders('Bravo Row')).toBe(0);
+  });
+});
+
+describe('MonthlyRecord — payroll freshness', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+    vi.clearAllMocks();
+    mocks.getMonthlyEmployeesAndAttendance.mockResolvedValue({
+      employees: EMPLOYEES, attendanceRows: [], apps: [], employeeApps: [],
+    });
+    mocks.upsertDailyAttendance.mockResolvedValue(undefined);
+  });
+
+  it('marks that month payroll stale after a cell is saved', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    render(
+      <QueryClientProvider client={client}>
+        <MonthlyRecord selectedMonth={2} selectedYear={2026} canEdit />
+      </QueryClientProvider>,
+    );
+    await screen.findByText('Alpha Row');
+    const [firstCell] = screen.getAllByRole('button', { name: /Alpha Row/ });
+    fireEvent.click(firstCell);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: i18n.t('saveRecord') }));
+
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: salaryQueryKeys.context('user-1', '2026-03') }));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: salaryQueryKeys.preview('user-1', '2026-03') });
   });
 });

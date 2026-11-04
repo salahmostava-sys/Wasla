@@ -114,6 +114,25 @@ describe('useEmployeeActions destructive-operation guard', () => {
     });
     expect(refreshDependentQueries).toHaveBeenCalledTimes(2);
   });
+  it('refreshes payroll after a city or platform edit is saved, not after a plain text edit', async () => {
+    updateInlineEmployeeField.mockImplementation(() => Promise.resolve());
+    const onPayrollInputChanged = vi.fn(() => Promise.resolve());
+    const params = { ...buildParams(), onPayrollInputChanged };
+    const { result } = renderHook(() => useEmployeeActions(params));
+
+    await act(async () => { await result.current.saveField(employee.id, { field: 'nationality', value: 'SA' }); });
+    expect(onPayrollInputChanged).not.toHaveBeenCalled();
+
+    await act(async () => { await result.current.saveField(employee.id, { field: 'city', value: 'Riyadh', cities: ['Riyadh'] }); });
+    expect(onPayrollInputChanged).toHaveBeenCalledTimes(1);
+
+    updateInlineEmployeeField.mockRejectedValueOnce(new Error('save failed'));
+    await act(async () => {
+      await result.current.saveField(employee.id, { field: 'platform_apps', value: [] }).catch(() => {});
+    });
+    expect(onPayrollInputChanged).toHaveBeenCalledTimes(1);
+  });
+
   it('refreshes payroll only after a status change is saved', async () => {
     const onStatusChanged = vi.fn(() => Promise.resolve());
     const statusDateDialog = { emp: employee, newStatus: 'terminated', label: 'Terminated' };

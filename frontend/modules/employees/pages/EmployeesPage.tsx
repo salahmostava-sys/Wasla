@@ -222,6 +222,7 @@ const Employees = () => {
     tableRef, colFilters, setColFilters,
     refreshDependentQueries,
     onStatusChanged: refreshPayroll,
+    onPayrollInputChanged: refreshPayroll,
   });
 
   // Wrappers: reset page when sort/filter changes (avoids double re-render from useEffect)
@@ -271,7 +272,7 @@ const Employees = () => {
       open={showAddModal}
       editEmployee={editEmployee}
       onClose={() => { setShowAddModal(false); setEditEmployee(null); }}
-      onSuccess={() => { runSafe(refetchEmployees(), '[EmployeesPage] refetch after save failed'); setShowAddModal(false); setEditEmployee(null); }}
+      onSuccess={() => { runSafe(refetchEmployees(), '[EmployeesPage] refetch after save failed'); runSafe(refreshPayroll(), '[EmployeesPage] payroll refresh after save failed'); setShowAddModal(false); setEditEmployee(null); }}
     />
   );
 
