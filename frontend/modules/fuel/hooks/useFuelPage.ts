@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format, endOfMonth } from 'date-fns';
+import { monthBounds } from '@shared/lib/businessMonth';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@shared/hooks/use-toast';
 import { usePermissions } from '@shared/hooks/usePermissions';
@@ -34,7 +34,6 @@ import {
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 
-const ISO_DATE_FORMAT = 'yyyy-MM-dd';
 
 export function useFuelPage() { // NOSONAR: page data layer with many independent handlers
   const { toast } = useToast();
@@ -57,7 +56,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
 
   const monthYear = `${selectedYear}-${selectedMonth}`;
   const monthStart = `${monthYear}-01`;
-  const monthEnd = format(endOfMonth(new Date(`${monthYear}-01`)), ISO_DATE_FORMAT);
+  const monthEnd = monthBounds(monthYear).to;
 
   const employeeIdsOnPlatform = useMemo(() => {
     if (platformTab === 'all') return null;

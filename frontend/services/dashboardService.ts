@@ -1,6 +1,6 @@
 import { supabase } from '@services/supabase/client';
-import { format, endOfMonth } from 'date-fns';
 import { handleSupabaseError } from '@services/serviceError';
+import { monthBounds } from '@shared/lib/businessMonth';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
 
 export interface DashboardKPIs {
@@ -125,7 +125,7 @@ export const dashboardService = {
   /** Orders per month with employee+app detail (for platform breakdown) */
   getMonthOrders: async (monthYear: string) => {
     const start = `${monthYear}-01`;
-    const end   = format(endOfMonth(new Date(`${monthYear}-01`)), 'yyyy-MM-dd');
+    const end   = monthBounds(monthYear).to;
     const { data, error } = await supabase
       .from('daily_orders')
       .select('date, employee_id, app_id, orders_count, apps(id, name, brand_color, text_color), employees(name)')
@@ -175,7 +175,7 @@ export const dashboardService = {
   /** Simple orders count for a previous month (for trend comparison) */
   getMonthOrdersCount: async (monthYear: string) => {
     const start = `${monthYear}-01`;
-    const end   = format(endOfMonth(new Date(`${monthYear}-01`)), 'yyyy-MM-dd');
+    const end   = monthBounds(monthYear).to;
     const { data, error } = await supabase
       .from('daily_orders')
       .select('orders_count')
@@ -281,7 +281,7 @@ export const dashboardService = {
   /** Supervisor targets vs actual orders (based on rider assignments for month dates). */
   getSupervisorPerformance: async (monthYear: string): Promise<SupervisorPerformanceRow[]> => {
     const start = `${monthYear}-01`;
-    const end = format(endOfMonth(new Date(`${monthYear}-01`)), 'yyyy-MM-dd');
+    const end = monthBounds(monthYear).to;
 
     // New tables may not be in local generated TS types yet.
     const sb = supabase as unknown as {
@@ -366,7 +366,7 @@ export const dashboardService = {
    */
   getAdditionalMetrics: async (monthYear: string) => {
     const start = `${monthYear}-01`;
-    const end = format(endOfMonth(new Date(`${monthYear}-01`)), 'yyyy-MM-dd');
+    const end = monthBounds(monthYear).to;
 
     const [fuelRes, maintenanceRes, violationsRes, advancesRes, salariesRes] = await Promise.all([
       supabase.from('vehicle_mileage_daily').select('fuel_cost, km_total').gte('date', start).lte('date', end),

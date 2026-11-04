@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
+import { withDeviceTimeZone } from '@shared/test/withDeviceTimeZone';
 import { resetMockTableResults } from '@shared/test/mocks/serviceLayerTestUtils';
 
 const { tableResults, fromMock, rpcMock } = vi.hoisted(() => {
@@ -265,6 +266,22 @@ describe('dashboardService', () => {
       validKpiSetup();
       tableResults[tableName] = { data: null, error: new Error(errorMsg) };
       await expect(dashboardService.getKPIs('2026-04', '2026-04-05')).rejects.toThrow(errorMsg);
+    });
+  });
+
+  describe('month end bounds are independent of the device time zone', () => {
+    it.each<[string, () => Promise<unknown>]>([
+      ['getMonthOrders', () => dashboardService.getMonthOrders('2026-04')],
+      ['getMonthOrdersCount', () => dashboardService.getMonthOrdersCount('2026-04')],
+    ])('%s queries up to the last day of the month on a US device', async (_name, call) => {
+      const lteCalls: unknown[][] = [];
+      fromMock.mockImplementation((table: string) =>
+        createQueryBuilder(tableResults[table] ?? { data: [], error: null }, (method, args) => {
+          if (method === 'lte') lteCalls.push(args);
+        }),
+      );
+      await withDeviceTimeZone('America/Los_Angeles', call);
+      expect(lteCalls).toContainEqual(['date', '2026-04-30']);
     });
   });
 });
