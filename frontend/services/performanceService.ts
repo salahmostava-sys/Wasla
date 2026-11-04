@@ -267,7 +267,7 @@ const RpcAlertSchema = z.object({
   consistencyRatio: rpcNumber.nullable(),
 });
 
-export const PerformanceRpcSchema = z.object({
+const PerformanceRpcSchema = z.object({
   summary: z.object({
     totalRiders: rpcNumber,
     activeRiders: rpcNumber,

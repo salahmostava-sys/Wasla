@@ -17,6 +17,7 @@ vi.mock('@services/supabase/client', () => ({
 
 
 import { violationService } from './violationService';
+import { ServiceError } from '@services/serviceError';
 
 describe('violationService', () => {
   beforeEach(() => {
@@ -56,19 +57,35 @@ describe('violationService', () => {
     it('pages past the 1000-row API cap and returns every charge', async () => {
       const page1 = Array.from({ length: 1000 }, (_, i) => charge(i));
       const page2 = Array.from({ length: 500 }, (_, i) => charge(1000 + i));
+      const calls: Array<[string, unknown[]]> = [];
+      const record = (method: string, args: unknown[]) => calls.push([method, args]);
       fromMock
-        .mockImplementationOnce(() => createQueryBuilder({ data: page1, error: null }))
-        .mockImplementationOnce(() => createQueryBuilder({ data: page2, error: null }));
+        .mockImplementationOnce(() => createQueryBuilder({ data: page1, error: null }, record))
+        .mockImplementationOnce(() => createQueryBuilder({ data: page2, error: null }, record));
 
       const rows = await violationService.getRentalViolationCharges();
 
       expect(rows).toHaveLength(1500);
       expect(fromMock).toHaveBeenCalledTimes(2);
+      // Each page asks for the next 1000-row window, in order.
+      expect(calls.filter(([method]) => method === 'range').map(([, args]) => args)).toEqual([[0, 999], [1000, 1999]]);
+      // `id` is the deterministic tiebreaker after the date ordering on every page.
+      const orderCalls = calls.filter(([method]) => method === 'order').map(([, args]) => args);
+      expect(orderCalls).toEqual([
+        ['incident_date', { ascending: false }], ['id'],
+        ['incident_date', { ascending: false }], ['id'],
+      ]);
     });
 
-    it('surfaces a Supabase error', async () => {
-      tableResults.rental_violation_charges = { data: null, error: new Error('rls') };
-      await expect(violationService.getRentalViolationCharges()).rejects.toThrow('rls');
+    it('wraps a Supabase error in a ServiceError', async () => {
+      const failure = new Error('rls');
+      tableResults.rental_violation_charges = { data: null, error: failure };
+
+      const rejection = await violationService.getRentalViolationCharges().catch((e: unknown) => e);
+
+      expect(rejection).toBeInstanceOf(ServiceError);
+      expect((rejection as ServiceError).message).toContain('rls');
+      expect((rejection as ServiceError).cause).toBe(failure);
     });
   });
 

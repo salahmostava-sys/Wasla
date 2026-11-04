@@ -27,6 +27,7 @@ vi.mock('@services/serverFunction', () => ({
 
 import { salaryService, getTierSalaryExplanationLines } from './salaryService';
 import type { SalarySchemeTier } from './salaryService';
+import { ServiceError } from '@services/serviceError';
 
 describe('salaryService', () => {
   let tableMocks: Record<string, any>;
@@ -321,6 +322,30 @@ describe('salaryService', () => {
       // The column-detection probe discards its row and needs no order; only
       // the real paginated fetch (one page, since it returns no data) does.
       expect(orderCalls).toEqual([['id']]);
+    });
+
+    it('pages in 1000-row windows until a short page, and wraps a failure in a ServiceError', async () => {
+      const full = Array.from({ length: 1000 }, (_, i) => ({ id: `r${i}` }));
+      const ranges: unknown[][] = [];
+      const failure = new Error('rls denied');
+      const results = [
+        { data: [], error: null }, // column-detection probe
+        { data: full, error: null },
+        { data: null, error: failure },
+      ];
+      const builder: Record<string, ReturnType<typeof vi.fn>> = {
+        select: vi.fn(() => builder),
+        eq: vi.fn(() => builder),
+        order: vi.fn(() => builder),
+        range: vi.fn((...args: unknown[]) => { ranges.push(args); return Promise.resolve(results.shift()); }),
+      };
+      fromMock.mockImplementation(() => builder);
+
+      const rejection = await salaryService.getMonthRecordsForSalaryContext('2026-03').catch((e: unknown) => e);
+
+      expect(ranges).toEqual([[0, 0], [0, 999], [1000, 1999]]);
+      expect(rejection).toBeInstanceOf(ServiceError);
+      expect((rejection as ServiceError).cause).toBe(failure);
     });
   });
 

@@ -11,7 +11,8 @@ import { formatCurrency, monthEndISO } from '@shared/lib/formatters';
 import { supabase } from '@services/supabase/client';
 import { callServerFunction } from '@services/serverFunction';
 import { isEmployeeIdUuid, isValidSalaryMonthYear } from '@shared/lib/salaryValidation';
-import { handleSupabaseError } from '@services/serviceError';
+import { handleSupabaseError, toServiceError } from '@services/serviceError';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import { createPagedResult } from '@shared/types/pagination';
 import { logError } from '@shared/lib/logger';
@@ -515,7 +516,6 @@ export const salaryService = {
     // FIX: paginate to bypass Supabase's default 1000-row limit.
     // Companies with 1000+ employees had approved records silently dropped,
     // causing them to appear as "pending" on the salary page.
-    const PAGE_SIZE = 1000;
     type SalaryRecordContextRow = {
       id: string;
       version: number | null;
@@ -554,38 +554,25 @@ export const salaryService = {
     }
 
     const selectStr = useFallback ? fallbackSelect : primarySelect;
-    const allRows: SalaryRecordContextRow[] = [];
-    let offset = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const { data, error } = await supabase
-        .from('salary_records')
-        .select(selectStr)
-        .eq('month_year', monthYear)
-        // `id` is a unique tiebreaker so paging is deterministic — without it,
-        // Postgres gives no stable row order for OFFSET/LIMIT and an approved
-        // record can be skipped by both pages, reappearing as "pending".
-        .order('id')
-        .range(offset, offset + PAGE_SIZE - 1);
-      if (error) handleSupabaseError(error, 'salaryService.getMonthRecordsForSalaryContext');
-      const rows = useFallback
-        ? ((data ?? []) as unknown as Omit<SalaryRecordContextRow, 'sheet_snapshot'>[]).map((r) => ({ ...r, sheet_snapshot: null }))
-        : ((data ?? []) as unknown as SalaryRecordContextRow[]);
-      allRows.push(...rows);
-      hasMore = (data?.length ?? 0) === PAGE_SIZE;
-      offset += PAGE_SIZE;
+    try {
+      return await fetchAllPages<SalaryRecordContextRow>(async (offset, limit) => {
+        const { data, error } = await supabase
+          .from('salary_records')
+          .select(selectStr)
+          .eq('month_year', monthYear)
+          // `id` is a unique tiebreaker so paging is deterministic — without it,
+          // Postgres gives no stable row order for OFFSET/LIMIT and an approved
+          // record can be skipped by both pages, reappearing as "pending".
+          .order('id')
+          .range(offset, offset + limit - 1);
+        const rows = useFallback
+          ? ((data ?? []) as unknown as Omit<SalaryRecordContextRow, 'sheet_snapshot'>[]).map((r) => ({ ...r, sheet_snapshot: null }))
+          : ((data ?? []) as unknown as SalaryRecordContextRow[]);
+        return { data: rows, error };
+      });
+    } catch (error) {
+      throw toServiceError(error, 'salaryService.getMonthRecordsForSalaryContext');
     }
-    return allRows;
-  },
-
-  getByEmployee: async (employeeId: string) => {
-    const { data, error } = await supabase
-      .from('salary_records')
-      .select('id, employee_id, month_year, base_salary, allowances, attendance_deduction, advance_deduction, external_deduction, manual_deduction, manual_deduction_note, net_salary, payment_method, calc_source, calc_status, is_approved, approved_at, approved_by, paid_at, paid_by, sheet_snapshot, version, created_at, created_by, updated_at, updated_by')
-      .eq('employee_id', employeeId)
-      .order('month_year', { ascending: false });
-    if (error) handleSupabaseError(error, 'salaryService.getByEmployee');
-    return data ?? [];
   },
 
   upsert: async (payload: SalaryRecordPayload) => {
