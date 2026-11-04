@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(10);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('b4000000-0000-4000-8000-000000000001', 'ledger-writer@example.test'),
@@ -36,10 +36,10 @@ select throws_ok(
   $$insert into public.leave_ledger (employee_id, entry_date, days, source)
     values ('b4000000-0000-4000-8000-0000000000e1', current_date, 400, 'opening')$$,
   '42501', null, 'an opening balance above the cap is refused');
-select lives_ok(
+select throws_ok(
   $$insert into public.leave_ledger (employee_id, entry_date, days, source)
     values ('b4000000-0000-4000-8000-0000000000e2', current_date, 12, 'opening')$$,
-  'a bounded opening balance is still accepted');
+  '42501', null, 'a writer without leaves.approve cannot enter an opening balance');
 select throws_ok(
   $$select public.add_leave_adjustment('b4000000-0000-4000-8000-0000000000e1', 30, 'x')$$,
   '42501', null, 'adjustments require leaves.approve');
@@ -49,6 +49,10 @@ select set_config('request.jwt.claims', '{"sub":"b4000000-0000-4000-8000-0000000
 select set_config('request.jwt.claim.sub', 'b4000000-0000-4000-8000-000000000002', true);
 set local role authenticated;
 
+select lives_ok(
+  $$insert into public.leave_ledger (employee_id, entry_date, days, source)
+    values ('b4000000-0000-4000-8000-0000000000e2', current_date, 12, 'opening')$$,
+  'an approver enters a bounded opening balance');
 select lives_ok(
   $$select public.add_leave_adjustment('b4000000-0000-4000-8000-0000000000e1', 10, 'مراجعة')$$,
   'an approver adds an adjustment through the RPC');

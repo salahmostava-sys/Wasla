@@ -1656,4 +1656,8 @@ export const LITERAL_EN: Readonly<Record<string, string>> = {
   "غيّر الفلاتر لعرض مخالفات أخرى.": "Change the filters to see other violations.",
   "أضف أول موظف لتظهر هنا مؤشرات الإقامات والرخص والحالات.": "Add your first employee to see residency, licence and status indicators here.",
   "التباين بين اللونين ضعيف ({{ratio}}:1)، فسيُعرض النص بالأسود أو الأبيض بدلاً من اللون المختار.": "These colours have weak contrast ({{ratio}}:1), so the text will be shown in black or white instead of the chosen colour.",
+  "أدخل التارجت أرقاماً صحيحة فقط": "Enter the targets as whole numbers only.",
+  "تعذر البحث": "Search failed",
+  "تعذر التحقق من التحويل السابق": "Could not check for an earlier conversion",
+  "تعذر إكمال التحويل وتعذر التراجع عن السلفة {{value}} — احذفها يدوياً.": "The conversion failed and advance {{value}} could not be rolled back — delete it manually.",
 };

@@ -4,8 +4,8 @@
 -- or amount, so a writer could insert +365 days as 'adjustment' and an approver
 -- could then cash it out through settle_leave_balance. Now an end-user role
 -- (authenticated/anon) may insert directly only an 'opening' balance of at most
--- 365 days in either direction (one per employee, enforced by
--- leave_ledger_opening_unique); every other source is written by the RPCs, which
+-- 365 days in either direction, and only with leaves.approve (one per employee,
+-- enforced by leave_ledger_opening_unique); every other source is written by the RPCs, which
 -- raise the transaction-local flag 'wasla.leave_ledger_write' around their
 -- INSERT. Manual corrections go through add_leave_adjustment (leaves.approve).
 -- service_role, postgres, migrations and the SECURITY DEFINER accrual jobs are not
@@ -20,7 +20,7 @@
 --
 -- The same per-employee advisory lock is taken by approve, cancel and
 -- add_leave_adjustment before they write, so a settlement cannot interleave with them.
--- Openings: an employee's opening balance must be the first ledger entry.
+-- Openings need leaves.approve as well (a writer could otherwise mint up to 365 days once per employee).
 -- Not changed (needs a product decision): deducted_days is still supplied by the client.
 --
 -- approve_leave_request / cancel_leave_request are copied from their definitions
@@ -38,9 +38,10 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- An opening balance is the first entry of an employee's ledger, nothing more.
+  -- Opening balances (one per employee, leave_ledger_opening_unique) are an import
+  -- tool: bounded, and only for someone who may also approve leave.
   IF NEW.source = 'opening' AND abs(NEW.days) <= 365
-     AND NOT EXISTS (SELECT 1 FROM public.leave_ledger l WHERE l.employee_id = NEW.employee_id) THEN
+     AND public.has_permission('leaves', 'approve') THEN
     RETURN NEW;
   END IF;
 

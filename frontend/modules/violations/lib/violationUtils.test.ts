@@ -90,7 +90,7 @@ describe('violationUtils utility', () => {
     });
 
     it('sorts the month column by the deduction month, not by employee name', () => {
-      expect(getViolationSortValue({ ...mockRecord, apply_month: '2026-12' } as never, 'apply_month', () => false)).toBe('2026-12');
+      expect(getViolationSortValue({ ...(mockRecord as object), apply_month: '2026-12' } as never, 'apply_month', () => false)).toBe('2026-12');
     });
   });
 });

@@ -305,8 +305,10 @@ export const violationService = {
   },
 
   deleteAdvanceById: async (id: string) => {
-    const { error } = await supabase.from('advances').delete().eq('id', id);
+    const { data, error } = await supabase.from('advances').delete().eq('id', id).select('id');
     if (error) throw toServiceError(error, 'violationService.deleteAdvanceById');
+    // RLS can turn a refused delete into zero rows without an error.
+    if (!data?.length) throw new Error('Advance was not deleted');
   },
 
   createSingleInstallment: async (payload: Record<string, unknown>) => {

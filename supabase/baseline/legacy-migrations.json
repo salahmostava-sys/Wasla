@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T11:38:23.917Z",
+  "generatedAt": "2026-11-04T12:01:42.217Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -1999,7 +1999,7 @@
       "version": "20261104150000",
       "filename": "20261104150000_leave_ledger_write_guard.sql",
       "relativePath": "supabase/migrations/20261104150000_leave_ledger_write_guard.sql",
-      "sha256": "9584f7a267c5d7da89410cdf92c7a508822f3a441e67eca02aa591e8002beebc"
+      "sha256": "554fa66ec60ed3e161648dbcf5c958739ddc3e2cb79a0ebf96363962ff3e1d67"
     },
     {
       "version": "20261104160000",
