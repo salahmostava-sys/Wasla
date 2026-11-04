@@ -190,7 +190,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
             }}
             onKeyDown={handleKeyDown}
             className={cn(
-              "w-full rounded-xl border border-input bg-background ps-9 pe-8 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] shadow-xs focus:outline-hidden focus:ring-2 focus:ring-primary/30 focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed",
+              "w-full rounded-xl border border-input bg-background ps-9 pe-8 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:border-primary disabled:opacity-50 disabled:cursor-not-allowed",
               isOpen && "border-primary ring-2 ring-primary/20"
             )}
           />
@@ -201,7 +201,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
                 type="button"
                 aria-label="Clear selection"
                 onClick={handleClear}
-                className="rounded hover:bg-accent p-0.5 transition-colors focus:outline-hidden"
+                className="rounded hover:bg-accent p-0.5 transition-colors focus-visible:outline-hidden"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

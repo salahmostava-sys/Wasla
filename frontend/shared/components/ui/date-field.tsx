@@ -77,7 +77,7 @@ export interface DateFieldProps {
 }
 
 const NAV_BUTTON =
-  'inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-primary/40 pointer-coarse:size-11';
+  'inline-flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-primary pointer-coarse:size-11';
 
 export const DateField = ({
   value,
@@ -132,7 +132,7 @@ export const DateField = ({
       </AriaDateInput>
       <AriaButton
         data-ds-control="date-trigger"
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none"
+        className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none"
       >
         <CalendarDays aria-hidden className="size-4" />
       </AriaButton>
@@ -172,7 +172,7 @@ export const DateField = ({
               {(date) => (
                 <AriaCalendarCell
                   date={date}
-                  className="flex size-8 cursor-pointer items-center justify-center rounded-md font-mono text-sm tabular-nums outline-none transition-colors hover:bg-accent selected:bg-primary selected:text-primary-foreground outside-month:hidden disabled:cursor-not-allowed disabled:opacity-40 unavailable:line-through focus-visible:ring-2 focus-visible:ring-primary/40 pointer-coarse:size-11"
+                  className="flex size-8 cursor-pointer items-center justify-center rounded-md font-mono text-sm tabular-nums outline-none transition-colors hover:bg-accent selected:bg-primary selected:text-primary-foreground outside-month:hidden disabled:cursor-not-allowed disabled:opacity-40 unavailable:line-through focus-visible:ring-2 focus-visible:ring-primary pointer-coarse:size-11"
                 />
               )}
             </AriaCalendarGridBody>

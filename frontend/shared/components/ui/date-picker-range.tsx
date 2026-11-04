@@ -203,7 +203,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
       data-testid="date-range-calendar"
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
-        "w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-border bg-popover p-3 font-sans text-popover-foreground shadow-lg select-none focus:outline-hidden",
+        "w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-border bg-popover p-3 font-sans text-popover-foreground shadow-lg select-none focus-visible:outline-hidden",
         className
       )}
       tabIndex={0}
@@ -216,7 +216,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
           aria-label={isRTL ? 'الشهر السابق' : 'Previous month'}
           onClick={prevMonth}
           title={isRTL ? 'الشهر السابق' : 'Previous month'}
-          className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-background hover:bg-accent text-primary transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary"
+          className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-background hover:bg-accent text-primary transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
         >
           {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
@@ -228,7 +228,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
           aria-label={isRTL ? 'الشهر القادم' : 'Next month'}
           onClick={nextMonth}
           title={isRTL ? 'الشهر القادم' : 'Next month'}
-          className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-background hover:bg-accent text-primary transition-colors focus:outline-hidden focus:ring-2 focus:ring-primary"
+          className="h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg border border-primary/30 bg-background hover:bg-accent text-primary transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
         >
           {isRTL ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
@@ -377,7 +377,7 @@ function EditableDateBounds({ value, onChange, isAr }: Readonly<{
                   setErrors({});
                 }
               }}
-              className={cn("h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 text-xs tabular-nums text-foreground placeholder:text-muted-foreground focus:border-primary/40 focus:bg-background focus:outline-hidden focus:ring-2 focus:ring-primary/30 sm:h-9 sm:text-sm", isAr ? "text-right" : "text-left")}
+              className={cn("h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 text-xs tabular-nums text-foreground placeholder:text-muted-foreground focus-visible:border-primary/40 focus-visible:bg-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/30 sm:h-9 sm:text-sm", isAr ? "text-right" : "text-left")}
             />
           </div>
           {errors[bound] && <p id={`${id}-${bound}-error`} role="alert" className="mt-1 text-xs text-destructive">{errors[bound]}</p>}
