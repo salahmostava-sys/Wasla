@@ -1,6 +1,7 @@
 import { telegramT } from '../core/i18n.js';
 import { matchRiderMenuAction, riderMenuVisibleActions } from '../core/riderMenu.js';
 import { readRiderDailyRows } from '../../riderDailyRows.js';
+import { formatDate, formatNumber } from './common.js';
 import { isRealIsoDate } from './parse.js';
 
 
@@ -45,9 +46,6 @@ export function parseRiderAction(rawText) {
   if (command === '/target' || menuAction === 'orders_target') return { kind: 'target' };
   return { kind: 'menu' };
 }
-
-const formatNumber = (value) => Number(value ?? 0).toLocaleString('en-US');
-const formatDate = (isoDate) => isoDate.split('-').reverse().join('-');
 
 export function formatOrderReply(action, row, isoDate, locale) {
   // Every figure below is read straight off the row the RPC returned. The locale picks
