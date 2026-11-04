@@ -11,14 +11,14 @@ metadata for audit and baseline bootstrap seeding only.
 
 | Field | Value |
 |-------|-------|
-| **Total migrations** | 327 |
+| **Total migrations** | 330 |
 | **BASELINE HISTORY COVERAGE CUTOFF** | `20260812003000` |
 | **Cutoff file** | `20260812003000_maintenance_invoice_item_history.sql` |
 | **Covered historical count** | 284 |
-| **Forward after cutoff** | 43 |
+| **Forward after cutoff** | 46 |
 | **Earliest version** | `20260106000000` |
 | **Immutable through (Production)** | `20261104120000` |
-| **Generated** | 2026-11-04T12:16:46.410Z |
+| **Generated** | 2026-11-04T13:06:26.073Z |
 
 ---
 
@@ -77,6 +77,9 @@ security repairs. It is **not** a literal byte-for-byte Production snapshot at t
 - `20261028090000` — `20261028090000_leaves_role_templates.sql`
 - `20261028090100` — `20261028090100_admin_only_permission_management.sql`
 - `20261104120000` — `20261104120000_remove_role_template_permission_fallback.sql`
+- `20261104130000` — `20261104130000_leave_request_transition_guard.sql`
+- `20261104140000` — `20261104140000_user_roles_delete_admin_guard.sql`
+- `20261104160000` — `20261104160000_leave_ledger_cascade_and_finance_checks.sql`
 
 ---
 

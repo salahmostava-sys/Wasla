@@ -140,11 +140,12 @@ def _get_client_ip(request: Request) -> str:
         forwarded_for = request.headers.get("X-Forwarded-For")
         if forwarded_for:
             parts = [p.strip() for p in forwarded_for.split(",") if p.strip()]
-            if parts:
-                # FIX #13: The LEFTMOST entry is the real client IP.
-                # Each proxy appends to the RIGHT, so parts[-1] gives the last proxy's IP.
-                # RFC 7239 / de-facto standard: take parts[0] for the originating client.
-                return parts[0]
+            # Each proxy appends the address it saw to the RIGHT, so the leftmost
+            # entries are whatever the client chose to send. Walk from the right and
+            # stop at the first address that is not one of our own proxies.
+            for hop in reversed(parts):
+                if hop not in _TRUSTED_PROXIES:
+                    return hop
     return peer
 
 

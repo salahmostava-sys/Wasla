@@ -231,6 +231,7 @@ export function useViolationTable() {
     }
 
     setSearching(true); setResults(null); setNoVehicle(false); setAssigningEmployeeId(null);
+    try {
 
     // Find vehicle(s) - now we require selected_vehicle_id
     const vehicleIds = [vehicleId];
@@ -312,7 +313,11 @@ export function useViolationTable() {
     });
 
     setResults(rows);
-    setSearching(false);
+    } catch (e: unknown) {
+      toast({ title: tl('تعذر البحث'), description: getErrorMessage(e, tl('حدث خطأ')), variant: 'destructive' });
+    } finally {
+      setSearching(false);
+    }
   };
 
   // ── Assign violation ──────────────────────────────────────────────────────
@@ -504,7 +509,13 @@ export function useViolationTable() {
     // Guard against converting the same fine multiple times
     const amountMin = v.amount - 0.01;
     const amountMax = v.amount + 0.01;
-    const existingAdv = await violationService.findMatchingAdvanceForFine(v.employee_id, v.apply_month, amountMin, amountMax);
+    let existingAdv: Awaited<ReturnType<typeof violationService.findMatchingAdvanceForFine>>;
+    try {
+      existingAdv = await violationService.findMatchingAdvanceForFine(v.employee_id, v.apply_month, amountMin, amountMax);
+    } catch (e: unknown) {
+      toast({ title: tl('حدث خطأ'), description: getErrorMessage(e, tl('تعذر التحقق من التحويل السابق')), variant: 'destructive' });
+      return;
+    }
 
     if (existingAdv.length > 0) {
       toast({ title: tl('تم التحويل مسبقاً'), description: tl('يوجد سلفة نشطة مطابقة لهذه المخالفة.'), variant: 'info' });
@@ -546,8 +557,20 @@ export function useViolationTable() {
       });
     } catch (e: unknown) {
       setConvertingId(null);
+      // An advance without its installment is never deducted and blocks a retry
+      // (the duplicate guard above matches it), so take it back out.
+      let rolledBack = true;
+      try {
+        await violationService.deleteAdvanceById(advInserted.id);
+      } catch {
+        rolledBack = false;
+      }
       const message = getErrorMessage(e, tl('حدث خطأ'));
-      toast({ title: tl('حدث خطأ'), description: message, variant: 'destructive' });
+      toast({
+        title: tl('حدث خطأ'),
+        description: rolledBack ? message : tl('تعذر إكمال التحويل وتعذر التراجع عن السلفة {{value}} — احذفها يدوياً.', { value: advInserted.id.slice(0, 8) }),
+        variant: 'destructive',
+      });
       return;
     }
 

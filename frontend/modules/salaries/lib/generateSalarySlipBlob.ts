@@ -3,6 +3,9 @@ import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { CompanyBranding } from '@shared/lib/documentBranding';
 import type { SalarySlipTemplate } from '@services/salarySlipTemplateService';
 
+/** A slip frame that never fires `load` would otherwise stall a whole batch silently. */
+const SLIP_LOAD_TIMEOUT_MS = 15_000;
+
 /**
  * Renders one employee's salary-slip PDF as a Blob, to send rather than to print.
  *
@@ -33,11 +36,15 @@ export async function generateSalarySlipBlob(
   try {
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const blobUrl = URL.createObjectURL(blob);
-    await new Promise<void>((resolve) => {
-      iframe.onload = () => resolve();
-      iframe.src = blobUrl;
-    });
-    URL.revokeObjectURL(blobUrl);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Salary slip frame did not load in time')), SLIP_LOAD_TIMEOUT_MS);
+        iframe.onload = () => { clearTimeout(timer); resolve(); };
+        iframe.src = blobUrl;
+      });
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
     // Let webfonts/layout settle before rasterizing — matches the delay
     // useBatchPdfExport uses for the same reason.
     await new Promise((resolve) => setTimeout(resolve, 200));

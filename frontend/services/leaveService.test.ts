@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 import { resetMockTableResults } from '@shared/test/mocks/serviceLayerTestUtils';
 
-const { tableResults, queryCalls, fromMock } = vi.hoisted(() => {
+const { tableResults, queryCalls, fromMock, rpcMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
   const queryCallsLocal: Array<{ table: string; method: string; args: unknown[] }> = [];
   return {
+    rpcMock: vi.fn(async () => ({ data: null, error: null })),
     tableResults: tableResultsLocal,
     queryCalls: queryCallsLocal,
     fromMock: vi.fn((table: string) =>
@@ -18,7 +19,7 @@ const { tableResults, queryCalls, fromMock } = vi.hoisted(() => {
 });
 
 vi.mock('@services/supabase/client', () => ({
-  supabase: { from: fromMock, rpc: vi.fn() },
+  supabase: { from: fromMock, rpc: rpcMock },
 }));
 
 import { leaveService } from './leaveService';
@@ -193,6 +194,19 @@ describe('leaveService', () => {
 
       expect(saved).toBe(2);
       expect(fromMock).toHaveBeenCalledWith('leave_ledger');
+    });
+  });
+
+  describe('addAdjustment', () => {
+    it('يمر عبر دالة التصحيح المشروطة بصلاحية الاعتماد لا بإدخال مباشر في الدفتر', async () => {
+      await leaveService.addAdjustment('e1', 5, 'تصحيح');
+
+      expect(rpcMock).toHaveBeenCalledWith('add_leave_adjustment', {
+        p_employee_id: 'e1',
+        p_days: 5,
+        p_note: 'تصحيح',
+      });
+      expect(fromMock).not.toHaveBeenCalledWith('leave_ledger');
     });
   });
 

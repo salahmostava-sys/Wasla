@@ -88,5 +88,9 @@ describe('violationUtils utility', () => {
       expect(getViolationSortValue(mockRecord, 'incident_date', () => false)).toBe('2026-07-15');
       expect(getViolationSortValue(mockRecord, 'advance_status', () => true)).toBe(1);
     });
+
+    it('sorts the month column by the deduction month, not by employee name', () => {
+      expect(getViolationSortValue({ ...(mockRecord as object), apply_month: '2026-12' } as never, 'apply_month', () => false)).toBe('2026-12');
+    });
   });
 });

@@ -184,6 +184,30 @@ describe('PendingAttendanceRequestsBanner', () => {
     expect(await screen.findByRole('img', { name: 'إثبات حضور أحمد محمد' })).toBeInTheDocument();
   });
 
+  it('ignores a late photo response for a request that is no longer the one being previewed', async () => {
+    const second = attendanceRequest('request-2');
+    second.employees = { name: 'خالد علي', phone_number: null, telegram_username: null };
+    telegramMocks.getTelegramRiderRequests.mockResolvedValue([attendanceRequest('request-1'), second]);
+    let resolveFirst: (value: { data_url: string }) => void = () => {};
+    telegramMocks.getTelegramRequestPhoto.mockImplementation((id: string) => (
+      id === 'request-1'
+        ? new Promise((resolve) => { resolveFirst = resolve; })
+        : Promise.resolve({ data_url: 'data:image/png;base64,Ym9i' })
+    ));
+
+    renderBanner();
+    fireEvent.click(await screen.findByRole('button', { name: /2 بانتظار الاعتماد/ }));
+    const photoButtons = screen.getAllByRole('button', { name: 'عرض الصورة', hidden: true });
+    fireEvent.click(photoButtons[0]);
+    fireEvent.click(photoButtons[1]);
+    expect(await screen.findByRole('img', { name: 'إثبات حضور خالد علي' })).toHaveAttribute('src', 'data:image/png;base64,Ym9i');
+
+    resolveFirst({ data_url: 'data:image/png;base64,YWxpY2U=' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByRole('img', { name: 'إثبات حضور خالد علي' })).toHaveAttribute('src', 'data:image/png;base64,Ym9i');
+  });
+
   it('hides itself without retrying on focus when the Telegram server refuses (403)', async () => {
     telegramMocks.getTelegramRiderRequests.mockRejectedValue(
       new ServerFunctionError('You do not have permission to use this Telegram action', 403),

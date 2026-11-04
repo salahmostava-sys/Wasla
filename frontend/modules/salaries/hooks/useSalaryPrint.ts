@@ -3,6 +3,7 @@ import type JSZip from 'jszip';
 import { toast as sonnerToast } from '@shared/components/ui/sonner';
 import { buildSalaryTablePrintHtml } from '@modules/salaries/lib/salaryPrintTemplate';
 import { months } from '@modules/salaries/lib/salaryMonths';
+import { printInIframe } from '@shared/lib/printing';
 import { loadJsZip } from '@modules/salaries/lib/salaryPdfLoaders';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { computeSalaryRow } from '@modules/salaries/hooks/useSalaryTable';
@@ -76,16 +77,17 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
       computeRow: (r) => map.get(r.id) ?? computeRow(r),
     });
 
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const blobUrl = URL.createObjectURL(blob);
-    const win = globalThis.open(blobUrl, '_blank', 'width=1100,height=800');
-    if (win) {
-      win.onload = () => {
-        win.focus();
-        setTimeout(() => win.print(), 500);
-      };
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
-    }
+    // The template is a complete document with its own head and fonts, so it
+    // replaces the iframe's blank one. An iframe cannot be blocked like a popup.
+    printInIframe({
+      title: `${projectName} — ${monthLabel}`,
+      printDelayMs: 500,
+      render: (doc) => {
+        doc.open();
+        doc.write(html);
+        doc.close();
+      },
+    });
   }, [filtered, selectedMonth, platforms, platformColors, projectName, computeRow, toast, getComputedRowsMap]);
 
   // ── Batch ZIP export ──────────────────────────────────────────────────────

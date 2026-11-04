@@ -11,6 +11,7 @@ import { filterEmployeesForOrdersMonth } from '@shared/lib/employeeVisibility';
 import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
 import type { App, DailyData, Employee, OrdersEmployeeSortField } from '@modules/orders/types';
 import { buildDailyDataMap, filterDailyDataByAppIds, getOrdersEmployeeSortPair } from '@modules/orders/lib/gridHelpers';
+import { parseTargetInput } from '@modules/orders/lib/targetInput';
 import { getDaysInMonth, monthYear } from '@modules/orders/lib/dateMonth';
 import { ordersQueryKeys } from '@modules/orders/hooks/ordersQueryKeys';
 import { useTemporalContext } from '@app/providers/TemporalContext';
@@ -146,8 +147,14 @@ export function useMonthSummaryTab() {
 
   const saveTargets = async (appId: string, appTargetValue: string, employeeTargetValue: string) => {
     if (isMonthLocked) return;
-    const targetOrders = Number.parseInt(appTargetValue, 10) || 0;
-    const employeeTargetOrders = employeeTargetValue ? Number.parseInt(employeeTargetValue, 10) || null : null;
+    const parsedAppTarget = parseTargetInput(appTargetValue, 0);
+    const parsedEmployeeTarget = parseTargetInput(employeeTargetValue, null);
+    if (!parsedAppTarget.ok || !parsedEmployeeTarget.ok) {
+      toast.error(TOAST_ERROR_GENERIC, { description: tlNow('أدخل التارجت أرقاماً صحيحة فقط') });
+      return;
+    }
+    const targetOrders = parsedAppTarget.value ?? 0;
+    const employeeTargetOrders = parsedEmployeeTarget.value;
     const my = monthYear(year, month);
     setSavingTarget(appId);
     try {

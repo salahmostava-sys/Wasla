@@ -197,6 +197,39 @@ async function assertSuperAdminTargetProtected(supabaseAdmin, user_id) {
   }
 }
 
+async function targetHoldsAdminRole(supabaseAdmin, user_id) {
+  const { data, error } = await supabaseAdmin
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', user_id);
+  if (error) throw new Error(error.message);
+  return (data ?? []).some(row => row.role === 'admin');
+}
+
+// The admin role belongs to Super Admin: a non-Super-Admin caller may not hand
+// it out and may not touch an account that holds it. Their own account is the
+// exception for name / e-mail / password / sessions, but not for a role change
+// or self-deactivation. The edit form re-sends the current role and is_active
+// on every save, so an unchanged value passes.
+async function assertAdminRoleProtected(supabaseAdmin, { action, user_id, role, is_active }, callerId) {
+  if (role === 'admin' && user_id !== callerId) {
+    throw new Error('Only Super Admin can assign the admin role');
+  }
+  if (action === 'create_user') return;
+  if (!user_id) return;
+  await assertSuperAdminTargetProtected(supabaseAdmin, user_id);
+
+  if (user_id === callerId) {
+    if ((role !== undefined && role !== 'admin') || is_active === false) {
+      throw new Error('Only Super Admin can change their own role or deactivate themselves');
+    }
+    return;
+  }
+  if (await targetHoldsAdminRole(supabaseAdmin, user_id)) {
+    throw new Error('Only Super Admin can modify an admin account');
+  }
+}
+
 export async function adminUpdateUserHandler(req, res) {
   const requestId = beginRequest(res);
   try {
@@ -223,10 +256,7 @@ export async function adminUpdateUserHandler(req, res) {
     const { user_id, password, email, name, role, is_active, action: normalizedAction } = validation.value;
 
     if (!access.isSuperAdmin) {
-      const targetsExistingUser = ['update_user', 'update_password', 'delete_user', 'revoke_session'].includes(normalizedAction);
-      if (targetsExistingUser && user_id) {
-        await assertSuperAdminTargetProtected(supabaseAdmin, user_id);
-      }
+      await assertAdminRoleProtected(supabaseAdmin, { action: normalizedAction, user_id, role, is_active }, callerUser.id);
     }
 
     logInfo('Admin update user request', { request_id: requestId, admin_user_id: callerUser.id, action: normalizedAction });

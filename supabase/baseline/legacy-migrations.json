@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T12:16:46.410Z",
+  "generatedAt": "2026-11-04T13:06:26.073Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261104120000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 43,
-  "totalMigrationCount": 327,
+  "forwardAfterCutoffCount": 46,
+  "totalMigrationCount": 330,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261104120000",
+  "latestVersion": "20261104160000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1982,6 +1982,24 @@
       "filename": "20261104120000_remove_role_template_permission_fallback.sql",
       "relativePath": "supabase/migrations/20261104120000_remove_role_template_permission_fallback.sql",
       "sha256": "6b3ec12fd26b8dc997db3a39174ab1b017647b05e8dcd5090b86f759245218ef"
+    },
+    {
+      "version": "20261104130000",
+      "filename": "20261104130000_leave_request_transition_guard.sql",
+      "relativePath": "supabase/migrations/20261104130000_leave_request_transition_guard.sql",
+      "sha256": "15cd434ca93b17261d3bd87f7b791c3c6594882c6580b68f4ea36b012234d0c3"
+    },
+    {
+      "version": "20261104140000",
+      "filename": "20261104140000_user_roles_delete_admin_guard.sql",
+      "relativePath": "supabase/migrations/20261104140000_user_roles_delete_admin_guard.sql",
+      "sha256": "59bdeda5b89337100a117c07b4b4df8a7cf64ce447abd903882677be652c51a8"
+    },
+    {
+      "version": "20261104160000",
+      "filename": "20261104160000_leave_ledger_cascade_and_finance_checks.sql",
+      "relativePath": "supabase/migrations/20261104160000_leave_ledger_cascade_and_finance_checks.sql",
+      "sha256": "112d86562beeb5ce5d4e1432f025dc08310de7cf1c21b81ab0d56ec67e88660c"
     }
   ]
 }

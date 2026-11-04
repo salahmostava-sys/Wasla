@@ -118,11 +118,21 @@ class ClientIpTests(unittest.TestCase):
         with mock.patch.object(main, "_TRUSTED_PROXIES", set()):
             self.assertEqual(main._get_client_ip(request), "203.0.113.9")  # skipcq: PYL-W0212
 
-    def test_leftmost_forwarded_entry_is_used_from_a_trusted_peer(self):
-        # Each proxy appends on the right, so the originating client is parts[0].
-        request = _FakeRequest("10.0.0.1", {"X-Forwarded-For": "1.2.3.4, 10.0.0.2"})
+    def test_client_forged_leftmost_entries_are_ignored_behind_a_trusted_peer(self):
+        # The proxy appended the address it saw (1.2.3.4); the left entry is client-chosen.
+        request = _FakeRequest("10.0.0.1", {"X-Forwarded-For": "6.6.6.6, 1.2.3.4"})
         with mock.patch.object(main, "_TRUSTED_PROXIES", {"10.0.0.1"}):
             self.assertEqual(main._get_client_ip(request), "1.2.3.4")  # skipcq: PYL-W0212
+
+    def test_own_proxies_are_skipped_from_the_right(self):
+        request = _FakeRequest("10.0.0.1", {"X-Forwarded-For": "1.2.3.4, 10.0.0.2"})
+        with mock.patch.object(main, "_TRUSTED_PROXIES", {"10.0.0.1", "10.0.0.2"}):
+            self.assertEqual(main._get_client_ip(request), "1.2.3.4")  # skipcq: PYL-W0212
+
+    def test_peer_is_used_when_every_forwarded_hop_is_a_trusted_proxy(self):
+        request = _FakeRequest("10.0.0.1", {"X-Forwarded-For": "10.0.0.2"})
+        with mock.patch.object(main, "_TRUSTED_PROXIES", {"10.0.0.1", "10.0.0.2"}):
+            self.assertEqual(main._get_client_ip(request), "10.0.0.1")  # skipcq: PYL-W0212
 
     def test_peer_is_used_when_no_forwarded_header_is_present(self):
         request = _FakeRequest("10.0.0.1")
