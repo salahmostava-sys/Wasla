@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T22:31:59.959Z",
+  "generatedAt": "2026-11-04T22:55:08.590Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261104160000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 47,
-  "totalMigrationCount": 331,
+  "forwardAfterCutoffCount": 48,
+  "totalMigrationCount": 332,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261105090000",
+  "latestVersion": "20261105120000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2006,6 +2006,12 @@
       "filename": "20261105090000_leave_attendance_helpers_internal.sql",
       "relativePath": "supabase/migrations/20261105090000_leave_attendance_helpers_internal.sql",
       "sha256": "f76324293890ccb5d72273d5e5c36654e830e917e9374c00d30862ccf04081de"
+    },
+    {
+      "version": "20261105120000",
+      "filename": "20261105120000_rls_initplan_permission_checks.sql",
+      "relativePath": "supabase/migrations/20261105120000_rls_initplan_permission_checks.sql",
+      "sha256": "4f641f8b725a3c2a6332d943336ae49001a3e7337b1709d991e69d567676de01"
     }
   ]
 }
