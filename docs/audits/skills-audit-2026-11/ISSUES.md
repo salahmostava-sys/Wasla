@@ -388,3 +388,39 @@
 | 147 | P3 | `previousGridRef` بيتكتب جوه `useMemo` وقت الرسم (غير نقي لكن آمن). الأنضف `select` في الاستعلام أو helper. ومفيش اختبار للتأجيل، واختبار الحضور مرتبط بـ `title` الزرار | `MonthlyRecord.tsx` |
 | 148 | P3 | اختبار الترقيم مش بيتحقق من `.range()` ولا `.order('id')` ولا من لف `toServiceError`. و`salaryService` عنده حلقة `PAGE_SIZE` خاصة (~570) مش `fetchAllPages`، و`advanceService.getAll` بيجيب `advance_installments(*)`، و`getByEmployee` مفيش من بيناديها (يتحذف). وأعمدة جداول الإجازات اتطابقت مع الـ migrations مش مع قاعدة حية | `violationService.ts`، `salaryService.ts`، `advanceService.ts`، `leaveService.ts` |
 | 149 | P3 | تفاصيل: اختبار الكاش القديم اتبدّل (ما فيش حارس لحالة chunk قديم)، اختبار "retired faces" بيمسح الـ CSS بس مش `index.html`، وregex منع `@import` بيطابق `url(` بس. وكمان مفيش اختبار لفشل تحميل chunk تصدير Excel، وعنوان كوميت T6.7 ممكن يوحي إن خفض الميزانية جه من التأجيل (هو تشديد سقف واسع). وقاعدة `@media print` العامة (`components.css` ~621) لسه `nth-child(even)` بس | `vercelRouting.test.js`، `typographyContract.test.ts`، `useSalaryIO.ts`، `components.css` |
+
+### حالة المرحلة 7 (تنضيف المشاكل المفتوحة)
+
+اتنفذت بـ subagent-driven في 4 دفعات، كل دفعة بمراجع مستقل (opus للسيرفر والصلاحيات)، وجولة تصحيح في الدفعة 2. الكوميتات من `d37c1af3` لـ `f25b56d3`، ومعاها 3 كوميتات بعد المرحلة 6: `c3fe6a95` (ارتفاع جدول الطلبات)، `b39f15a5` (نموذج المندوب وجدول الموظفين)، `53f5cced` (z-index هيدر الجداول).
+
+| المشكلة | الحالة |
+|---|---|
+| D4 سكربتات قديمة | ✅ اتنقلت لـ `scripts/archive/` ومعاها README |
+| D5 / #53 "تذكرني" | ✅ غير معلّمة افتراضياً (بتتحكم في حفظ الإيميل بس، الجلسة دايماً في `sessionStorage`) |
+| #105 / #112 قواعد الـ lint على `shared` و`services` | ✅ القواعد بتشتغل هناك دلوقتي ومفيش مخالفات |
+| #106 / #107 حلقات التركيز | ✅ `date-field` صلبة، و`badge` و`overflow-menu` و`pagination` و`date-picker-range` و`combobox` على `focus-visible`، والاختبار التعاقدي اتشدد |
+| #108 / #109 / #142 | ✅ class ميت اتشال، تعليق `sonner` اتقصّر، imports الاختبار اتنقلت لفوق |
+| #113 | ✅ كانت اتحلت أصلاً (`daysInMonth` المشترك) |
+| #115 – #121 توقيت الرياض | ✅ "النهارده" وحدود الشهر في الطلبات والتطبيقات والـ pacing وتقرير التطبيقات اليومي و`TemporalContext`، و`tryParseMonthKey` واحد، و`shiftMonth` أعداد صحيحة، وكارت الـ pacing بيقول "لسه ما بدأش" للشهر المستقبلي |
+| #104 رواتب قديمة | ✅ جزئياً: الحضور والوقود وتعديل الموظف بيعلّموا الرواتب إنها قديمة. الخصومات الخارجية مالهاش مسار كتابة في الواجهة |
+| #128 / #130 / #131 / #135 | ✅ بوت العمليات يخفي الهوية والجوال بنفس قاعدة `/find`، والسوبر أدمن بيفتح طابور الطلبات، و5xx مع `ok:false` في `callTelegramBot` = غامض، وبحث `controlCenter` بـ `hasOwn` |
+| #134 | ✅ جزئياً: `formatNumber`/`formatDate` اتوحّدوا. نقل استيراد `configureTelegramRiderMenu` ما اتعملش (مش بسيط) |
+| #138 | ✅ جزئياً: `PerformanceRpcSchema` اتشال تصديره. اللوج المزدوج سيبناه (لحدثين مختلفين) |
+| #139 | ✅ باقي نصوص `...` اتحوّلت لـ `…`، ما عدا النسخة العربية من `optionalNotePlaceholder` |
+| #146 / #147 / #148 | ✅ تنقل الكيبورد يركّز بعد ما الصف يتحمّل ويراعي الهيدر، وبناء شبكة الحضور جوه الاستعلام، وترقيم الرواتب بـ `fetchAllPages` وحذف `getByEmployee` |
+| #149 | ✅ جزئياً: اختبار الخطوط بيمسح `index.html` وبيمسك `@import` من غير `url()`. حارس الـ chunk القديم مش ممكن ثابت |
+| #143 / #144 / #145 | ⏳ لسه: فحص `curl` على preview، ونظرة بالعين على `/orders` الحقيقية، وقرارك على مهلة Sentry replay. (ارتفاع الجدول وهيدره اتصلّحوا في `c3fe6a95` و`53f5cced`.) |
+
+**الأرقام بعد المرحلة 7:** اختبارات الواجهة 4094 ✔ في 436 ملف، السيرفر 859 ✔، `typecheck` و`lint` نضاف، `audit:ui` 0 error · 0 warning · 132 info.
+
+**تغييرات سلوك:** (1) شهر مستقبلي في الـ pacing بقى `daysPassed=1`، يعني الطلبات المدخلة مقدماً بتتوقّع ×عدد أيام الشهر. (2) `parseMonthKey` الصارم بيرمي على `YYYY-M` غير المتحشي (كان بيقرأ غلط في صمت). (3) بوت العمليات بيرد "مش موجود" على بحث بأرقام فقط لو ماعندكش الصلاحية الحساسة. (4) "تذكرني" مش معلّمة.
+
+### مشاكل ومتابعات جديدة من تنفيذ المرحلة 7
+
+| # | الخطورة | المشكلة | المكان |
+|---|---|---|---|
+| 150 | P2 | مسارات الإرسال التانية (`notificationLog.js` `callSendMessage`/`postTelegramMessage`، وإرسال المستندات، وحملات التحديث، و`callTelegramBotEnvelope`) لسه بتعتبر 5xx مع `ok:false` فشل مؤكد. في طلبات `daily_orders` ده بيحرّر الـ claim فممكن إرسال مكرر. يتوحّدوا على قاعدة "5xx = غامض" | `server/lib/telegram/outbound/notificationLog.js:105-141`، `telegramCampaigns.js:188` |
+| 151 | P3 | **قرار منك:** كرت المندوب (`/find` وبوت العمليات) بيعرض اسم تيليجرام أو الـ chat id حتى من غير الصلاحية الحساسة | `formatAdminRiderCard` |
+| 152 | P3 | قرار الإخفاء بيعتمد على اللي سأل، لكن الرد بيروح للجروب كله، فباقي الأعضاء بيشوفوا الأرقام | `/find`، بوت العمليات |
+| 153 | P3 | الصفوف الغامضة (`delivery_state_unknown`) لسه مالهاش عرض للمشغّل (#132). اقتراح: عدّاد في إحصائيات اللوحة وكارت | `telegram_notification_logs`، `domains/telegram.js:667` |
+| 154 | P3 | تفاصيل صغيرة: `optionalNotePlaceholder` العربي فيه `...`، و`deleteDailyMileage` مفيش من بيناديها، وتحويل `//` في strip التعليقات بتاع الاختبار التعاقدي ساذج، و`withDeviceTimeZone` بتنتظر `Promise` حقيقي بس، وعرض الصفوف برا نافذة الجدول لسه مش بيتلاقوا بـ Ctrl+F | `i18n/index.ts`، `fuelService`، `focusRing.contract.test.ts`، `shared/test/withDeviceTimeZone.ts` |
