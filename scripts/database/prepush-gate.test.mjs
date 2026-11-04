@@ -544,6 +544,25 @@ test('compareWaslaCatalogs classifies Supabase bucket protection triggers as pla
   assert.ok(result.external.every((entry) => entry.ownership === 'SUPABASE_MANAGED'));
 });
 
+test('compareWaslaCatalogs classifies Supabase bucket lifecycle and versioning triggers as platform managed', () => {
+  const result = compareWaslaCatalogs(
+    { triggers: [] },
+    {
+      triggers: [
+        'enforce_versioning_status_transition',
+        'protect_active_lifecycle_states',
+        'wake_lifecycle_on_policy_write',
+        'wake_lifecycle_on_versioning_enable',
+      ].map((trigger_name) => ({ schema_name: 'storage', relation_name: 'buckets', trigger_name })),
+    },
+    ownership,
+  );
+
+  assert.equal(result.external.length, 4);
+  assert.equal(result.unknown.length, 0);
+  assert.ok(result.external.every((entry) => entry.ownership === 'SUPABASE_MANAGED'));
+});
+
 test('compareWaslaCatalogs still rejects an unregistered trigger in a platform schema', () => {
   const result = compareWaslaCatalogs(
     { triggers: [] },
