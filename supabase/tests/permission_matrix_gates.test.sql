@@ -120,13 +120,23 @@ values
   ('a1000000-0000-0000-0000-000000000003', 'hr'),
   ('a1000000-0000-0000-0000-000000000004', 'operations');
 
--- The admin carries explicit denials; the other users rely on role templates.
+-- The admin carries explicit denials; every other page of every user holds
+-- the explicit row the Users & Permissions screen prefills from the role
+-- defaults (since 20261104120000 a missing row denies).
 insert into public.user_permissions (user_id, permission_key, can_view, can_edit, can_delete)
 values
   ('a1000000-0000-0000-0000-000000000001', 'finance', false, false, false),
   ('a1000000-0000-0000-0000-000000000001', 'treasury', false, false, false),
   ('a1000000-0000-0000-0000-000000000001', 'dashboard', false, false, false),
   ('a1000000-0000-0000-0000-000000000001', 'alerts', true, false, false);
+
+insert into public.user_permissions (user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay)
+select user_role.user_id, template.permission_key, template.can_view, template.can_edit,
+       template.can_delete, template.can_approve, template.can_pay
+from public.user_roles as user_role
+join private.role_permission_templates as template on template.role = user_role.role
+where user_role.user_id::text like 'a1000000-%'
+on conflict (user_id, permission_key) do nothing;
 
 insert into public.finance_transactions (id, type, category, amount, month_year)
 values ('a2000000-0000-0000-0000-000000000001', 'expense', 'matrix test', 10, '2099-01');
@@ -185,7 +195,7 @@ select throws_ok(
 
 reset role;
 
--- Finance role without explicit rows keeps its template access.
+-- Finance role with its prefilled role-default rows.
 select set_config('request.jwt.claims', '{"sub":"a1000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000002', true);
 set local role authenticated;
@@ -193,13 +203,13 @@ set local role authenticated;
 select results_eq(
   $$select count(*)::bigint from public.finance_transactions$$,
   array[1::bigint],
-  'the finance role template still reads finance transactions'
+  'the finance role defaults still read finance transactions'
 );
 
 select results_eq(
   $$select count(*)::bigint from public.treasury_accounts$$,
   array[1::bigint],
-  'the finance role template still reads treasury accounts'
+  'the finance role defaults still read treasury accounts'
 );
 
 select is(
@@ -210,14 +220,14 @@ select is(
 
 reset role;
 
--- HR role: dashboard by template, but no orders edit.
+-- HR role: dashboard by its prefilled rows, but no orders edit.
 select set_config('request.jwt.claims', '{"sub":"a1000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000003', true);
 set local role authenticated;
 
 select lives_ok(
   $$select public.performance_dashboard_rpc('2099-01')$$,
-  'the hr role template still opens the performance dashboard'
+  'the hr role defaults still open the performance dashboard'
 );
 
 select throws_ok(
@@ -229,12 +239,12 @@ select throws_ok(
 
 select lives_ok(
   $$insert into public.alerts (type) values ('matrix_test')$$,
-  'the hr role template still creates alerts'
+  'the hr role defaults still create alerts'
 );
 
 reset role;
 
--- Operations role: rider profile by template, salary figures withheld.
+-- Operations role: rider profile by its prefilled rows, salary figures withheld.
 select set_config('request.jwt.claims', '{"sub":"a1000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000004', true);
 set local role authenticated;

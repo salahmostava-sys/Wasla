@@ -24,6 +24,15 @@ INSERT INTO public.profiles(id, name, email, is_active)
 VALUES ('ac710000-0000-4000-8000-000000000001', 'Audit actor', 'activity-audit@example.test', true)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, is_active = true;
 INSERT INTO public.user_roles(user_id, role) VALUES ('ac710000-0000-4000-8000-000000000001', 'admin');
+-- Explicit rows as the Users & Permissions screen prefills them from the role
+-- defaults: since 20261104120000 a missing row denies.
+INSERT INTO public.user_permissions(user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay)
+SELECT user_role.user_id, template.permission_key, template.can_view, template.can_edit,
+       template.can_delete, template.can_approve, template.can_pay
+FROM public.user_roles AS user_role
+JOIN private.role_permission_templates AS template ON template.role = user_role.role
+WHERE user_role.user_id = 'ac710000-0000-4000-8000-000000000001'
+ON CONFLICT (user_id, permission_key) DO NOTHING;
 SELECT set_config('request.jwt.claims', '{"sub":"ac710000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 INSERT INTO public.employees(id, name)
 VALUES ('ac710000-0000-4000-8000-000000000101', 'Before name'), ('ac710000-0000-4000-8000-000000000102', 'Second employee');

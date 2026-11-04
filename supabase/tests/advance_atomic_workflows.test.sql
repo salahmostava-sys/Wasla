@@ -47,6 +47,15 @@ ON CONFLICT(id) DO UPDATE SET is_active = true;
 INSERT INTO public.user_roles(user_id, role) VALUES
   ('ad710000-0000-4000-8000-000000000001', 'admin'),
   ('ad710000-0000-4000-8000-000000000002', 'admin');
+-- Explicit rows as the Users & Permissions screen prefills them from the role
+-- defaults: since 20261104120000 a missing row denies.
+INSERT INTO public.user_permissions(user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay)
+SELECT user_role.user_id, template.permission_key, template.can_view, template.can_edit,
+       template.can_delete, template.can_approve, template.can_pay
+FROM public.user_roles AS user_role
+JOIN private.role_permission_templates AS template ON template.role = user_role.role
+WHERE user_role.user_id::text LIKE 'ad710000-%'
+ON CONFLICT (user_id, permission_key) DO NOTHING;
 INSERT INTO public.employees(id, name) VALUES
   ('ad710000-0000-4000-8000-000000000101', 'Atomic advance employee'),
   ('ad710000-0000-4000-8000-000000000102', 'Workbook advance employee');

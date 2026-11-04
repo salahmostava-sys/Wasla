@@ -15,6 +15,15 @@ INSERT INTO public.profiles(id, name, email, is_active) VALUES
  ('ca770000-0000-4000-8000-000000000002', 'Carry viewer', 'carry-viewer@example.test', true)
 ON CONFLICT(id) DO UPDATE SET is_active = true;
 INSERT INTO public.user_roles(user_id, role) VALUES ('ca770000-0000-4000-8000-000000000001', 'admin');
+-- Explicit rows as the Users & Permissions screen prefills them from the role
+-- defaults: since 20261104120000 a missing row denies.
+INSERT INTO public.user_permissions(user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay)
+SELECT user_role.user_id, template.permission_key, template.can_view, template.can_edit,
+       template.can_delete, template.can_approve, template.can_pay
+FROM public.user_roles AS user_role
+JOIN private.role_permission_templates AS template ON template.role = user_role.role
+WHERE user_role.user_id::text LIKE 'ca770000-%'
+ON CONFLICT (user_id, permission_key) DO NOTHING;
 INSERT INTO public.finance_transactions(id, type, category, description, amount, month_year, date, is_auto) VALUES
  ('ca770000-0000-4000-8000-000000000101', 'expense', 'Rent', 'Office rent', 10.25, '2030-12', '2030-12-02', false),
  ('ca770000-0000-4000-8000-000000000102', 'expense', 'Rent', 'Automatic', 3, '2030-12', '2030-12-02', true),

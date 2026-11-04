@@ -42,6 +42,19 @@ values
   ('b6000000-0000-0000-0000-000000000003', 'salaries', true, true, false, true, false),
   ('b6000000-0000-0000-0000-000000000004', 'salaries', true, true, false, false, true);
 
+-- The remaining pages as the Users & Permissions screen prefills them from the
+-- role defaults (the payroll actor reads advance installments through
+-- finance view): since 20261104120000 a missing row denies.
+insert into public.user_permissions (
+  user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay
+)
+select user_role.user_id, template.permission_key, template.can_view, template.can_edit,
+       template.can_delete, template.can_approve, template.can_pay
+from public.user_roles as user_role
+join private.role_permission_templates as template on template.role = user_role.role
+where user_role.user_id::text like 'b6000000-%'
+on conflict (user_id, permission_key) do nothing;
+
 insert into public.employees (id, name)
 values
   ('b6000000-0000-0000-0000-000000000101', 'B6 employee no advance'),
