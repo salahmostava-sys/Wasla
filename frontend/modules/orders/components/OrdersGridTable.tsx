@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -306,11 +306,20 @@ export const OrdersGridTable = React.memo(({
   // Grid height = space left below its header in the page shell, so the shell itself
   // does not scroll as well. null until measured (and in jsdom): use the viewport fallback.
   const [maxHeightPx, setMaxHeightPx] = useState<number | null>(null);
+  // The sticky header sits inside the scroll box, so it covers the top rows of the viewport:
+  // the virtualizer must count it as leading content or a scrolled-to row ends up under it.
+  const theadRef = useRef<HTMLTableSectionElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  // Cell to focus once the virtualizer has actually mounted its row (see the effect below).
+  const pendingFocusRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
-    const measure = () => setMaxHeightPx(computeGridMaxHeight(el));
+    const measure = () => {
+      setMaxHeightPx(computeGridMaxHeight(el));
+      setHeaderHeight(theadRef.current?.offsetHeight ?? 0);
+    };
     measure();
     window.addEventListener('resize', measure);
     let observer: ResizeObserver | undefined;
@@ -342,10 +351,12 @@ export const OrdersGridTable = React.memo(({
     estimateSize: () => ROW_HEIGHT_ESTIMATE,
     getItemKey: (index) => filteredEmployees[index]?.id ?? index,
     overscan: 5,
+    paddingStart: headerHeight,
+    scrollPaddingStart: headerHeight,
   });
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalVirtualHeight = rowVirtualizer.getTotalSize();
-  const windowStart = virtualRows.length > 0 ? virtualRows[0].start : 0;
+  const windowStart = virtualRows.length > 0 ? virtualRows[0].start - headerHeight : 0;
   const windowEnd = virtualRows.length > 0 ? virtualRows[virtualRows.length - 1].end : 0;
   // Until the scroll box has a measured size (first paint, or no layout at all) the
   // virtualizer reports an empty window; show the first riders rather than nothing.
@@ -363,6 +374,22 @@ export const OrdersGridTable = React.memo(({
     () => filteredEmployees.reduce((s, e) => s + empMonthTotal(e.id), 0),
     [filteredEmployees, empMonthTotal],
   );
+
+  // A pending move belongs to the roster it was made on.
+  useEffect(() => {
+    pendingFocusRef.current = null;
+  }, [filteredEmployees]);
+
+  // Focus the cell a keyboard move asked for as soon as its row is mounted. A long jump lands
+  // over several frames, so one requestAnimationFrame after scrollToIndex can fire too early.
+  useEffect(() => {
+    const selector = pendingFocusRef.current;
+    if (!selector) return;
+    const target = tableRef.current?.querySelector<HTMLButtonElement>(selector);
+    if (!target) return;
+    pendingFocusRef.current = null;
+    target.focus();
+  }, [windowedIndexes, tableRef]);
 
   const handleCellKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLButtonElement>, empIdx: number, day: number) => {
@@ -393,10 +420,8 @@ export const OrdersGridTable = React.memo(({
           return;
         }
         // The target rider is outside the mounted window: scroll it in, then focus.
+        pendingFocusRef.current = targetSelector;
         rowVirtualizer.scrollToIndex(nextEmpIdx, { align: 'auto' });
-        requestAnimationFrame(() => {
-          tableRef.current?.querySelector<HTMLButtonElement>(targetSelector)?.focus();
-        });
       }
     },
     [days, filteredEmployees.length, rowVirtualizer, tableRef]
@@ -412,7 +437,7 @@ export const OrdersGridTable = React.memo(({
         <SkeletonPage label={t('loading')} variant="section" />
       ) : (
         <table ref={tableRef} aria-label={t('ordersGridLabel')} className="dense-grid-table leading-tight" style={{ minWidth: `${seqColMin + repColMin + days * DAY_COLUMN_MIN_WIDTH + TOTAL_COLUMN_MIN_WIDTH}px`, width: '100%' }}>
-          <thead className="sticky top-0 z-20">
+          <thead ref={theadRef} className="sticky top-0 z-20">
             <tr className="bg-muted border-b-2 border-border">
               <th
                 scope="col"

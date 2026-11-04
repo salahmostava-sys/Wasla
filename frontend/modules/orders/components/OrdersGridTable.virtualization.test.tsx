@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { OrdersGridTable } from './OrdersGridTable';
 
@@ -114,5 +114,87 @@ describe('OrdersGridTable virtualisation', () => {
     expect(bodies[1].querySelector('tr')?.classList.contains('grid-row-even')).toBe(true);
     expect(bodies[2].querySelector('tr')?.classList.contains('grid-row-even')).toBe(false);
     expect(bodies[1].querySelectorAll('tr.grid-row-detail')).toHaveLength(1);
+  });
+});
+
+describe('OrdersGridTable keyboard navigation across the virtual window', () => {
+  const lastMountedIndex = (container: HTMLElement) =>
+    Math.max(
+      ...[...container.querySelectorAll<HTMLButtonElement>('button[data-emp-idx][data-day="1"]')].map((b) =>
+        Number(b.dataset.empIdx),
+      ),
+    );
+
+  // The virtualizer clamps scroll targets to scrollHeight - clientHeight, both 0 in jsdom.
+  const giveScrollRange = (container: HTMLElement) => {
+    const scroller = container.querySelector<HTMLElement>('.orders-grid-scroll')!;
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 300 * ROW_HEIGHT * 2 });
+    Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: VIEWPORT_HEIGHT });
+  };
+
+  // jsdom never scrolls: stand in for the browser by applying the requested offset and
+  // dispatching the scroll event after `delayMs`, the way a long jump lands over several frames.
+  const stubScrollTo = (delayMs: number) => {
+    const requested: number[] = [];
+    const original = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = function scrollTo(this: HTMLElement, arg?: ScrollToOptions | number) {
+      const top = typeof arg === 'object' ? (arg.top ?? 0) : 0;
+      requested.push(top);
+      setTimeout(() => {
+        this.scrollTop = top;
+        fireEvent.scroll(this);
+      }, delayMs);
+    } as typeof HTMLElement.prototype.scrollTo;
+    return {
+      requested,
+      restore: () => {
+        HTMLElement.prototype.scrollTo = original;
+      },
+    };
+  };
+
+  it('moves focus to a rider that mounts several frames after the scroll', async () => {
+    const scroll = stubScrollTo(120);
+    try {
+      const { container } = render(<OrdersGridTable {...baseProps} filteredEmployees={riders(300)} />);
+      giveScrollRange(container);
+      const last = lastMountedIndex(container);
+      const from = container.querySelector<HTMLButtonElement>(`button[data-emp-idx="${last}"][data-day="1"]`)!;
+      from.focus();
+
+      fireEvent.keyDown(from, { key: 'ArrowDown' });
+
+      await waitFor(() => {
+        expect(document.activeElement).toBe(
+          container.querySelector(`button[data-emp-idx="${last + 1}"][data-day="1"]`),
+        );
+      });
+    } finally {
+      scroll.restore();
+    }
+  });
+
+  it('scrolls far enough that the target row clears the sticky header', async () => {
+    const scroll = stubScrollTo(0);
+    try {
+      const { container } = render(<OrdersGridTable {...baseProps} filteredEmployees={riders(300)} />);
+      giveScrollRange(container);
+      const last = lastMountedIndex(container);
+      const from = container.querySelector<HTMLButtonElement>(`button[data-emp-idx="${last}"][data-day="1"]`)!;
+      from.focus();
+
+      await act(async () => {
+        fireEvent.keyDown(from, { key: 'ArrowDown' });
+      });
+
+      // Header (36) + the rows above and including the target, minus the viewport: the
+      // target's bottom edge lands on the viewport's bottom edge only when the header's
+      // own height is counted as part of the scrolled content.
+      const headerHeight = ROW_HEIGHT;
+      const targetBottom = headerHeight + (last + 2) * ROW_HEIGHT;
+      expect(scroll.requested.at(-1)).toBeGreaterThanOrEqual(targetBottom - VIEWPORT_HEIGHT);
+    } finally {
+      scroll.restore();
+    }
   });
 });
