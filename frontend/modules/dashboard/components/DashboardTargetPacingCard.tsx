@@ -67,6 +67,7 @@ function calculatePacingTimeline(
 interface PacingStateParams {
   totalTargetOrders: number;
   totalOrders: number;
+  elapsedDays: number;
   remainingDays: number;
   paceGap: number;
   dailyRunRate: number;
@@ -77,6 +78,7 @@ interface PacingStateParams {
 function determinePacingState({
   totalTargetOrders,
   totalOrders,
+  elapsedDays,
   remainingDays,
   paceGap,
   dailyRunRate,
@@ -97,6 +99,14 @@ function determinePacingState({
       variant: 'success',
       icon: CheckCircle2,
       detail: t('dashPacingTargetMetDetail', { pct: ((totalOrders / totalTargetOrders) * 100).toFixed(0) }),
+    };
+  }
+  if (elapsedDays === 0) {
+    return {
+      label: t('dashPacingNotStarted'),
+      variant: 'neutral',
+      icon: Clock,
+      detail: t('dashPacingNotStartedDetail', { target: totalTargetOrders.toLocaleString('en-US') }),
     };
   }
   if (remainingDays === 0) {
@@ -145,6 +155,7 @@ export function DashboardTargetPacingCard({
   const pacingState = determinePacingState({
     totalTargetOrders,
     totalOrders,
+    elapsedDays,
     remainingDays,
     paceGap: timeline.paceGap,
     dailyRunRate,

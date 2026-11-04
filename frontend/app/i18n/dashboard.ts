@@ -63,6 +63,8 @@ export const DASHBOARD_TRANSLATIONS: readonly (readonly [string, string, string]
   ['dashPacingTargetMetDetail', 'تجاوز الأسطول الهدف بنسبة {{pct}}%', 'The fleet reached {{pct}}% of the target'],
   ['dashPacingMonthEnded', 'انتهت الفترة الزمنية للشهر', 'The month has ended'],
   ['dashPacingMonthEndedDetail', 'تم إنجاز {{done}} من أصل {{target}} طلب', '{{done}} of {{target}} orders completed'],
+  ['dashPacingNotStarted', 'لم يبدأ الشهر بعد', 'This month has not started yet'],
+  ['dashPacingNotStartedDetail', 'المستهدف {{target}} طلب، وتُحتسب الوتيرة من أول يوم في الشهر', 'The target is {{target}} orders; pace is tracked from the first day of the month'],
   ['dashPacingAhead', 'متقدم على الجدول الزمني (+{{gap}} طلب)', 'Ahead of schedule (+{{gap}} orders)'],
   ['dashPacingAheadDetail', 'الوتيرة الحالية ({{current}} طلب/يوم) تسبق المطلوب ({{required}} طلب/يوم)', 'Current pace ({{current}} orders/day) is ahead of the required pace ({{required}} orders/day)'],
   ['dashPacingBehind', 'متأخر عن الجدول الزمني ({{gap}} طلب)', 'Behind schedule ({{gap}} orders)'],
