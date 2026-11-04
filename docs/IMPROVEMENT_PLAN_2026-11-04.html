@@ -1,0 +1,321 @@
+<title>خطة تحسين وصلة</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; a sticky priority filter; each task is a ruled entry with a meta strip, not a card grid. */
+:root {
+  --bg: #f6f7f5; --surface: #ffffff; --fg: #1b2420; --muted: #5d6a64; --rule: #dbe1dd;
+  --accent: #0f6b5c; --accent-soft: #e3f0ec;
+  --p0: #b42318; --p0-soft: #fbe9e7; --p1: #a15c07; --p1-soft: #fbf0dd; --p2: #3b5b8c; --p2-soft: #e7eef8;
+  --ok: #1f7a3f; --pending: #8a6d1d;
+  --font-display: "Reem Kufi", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --font-body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --surface: #1a211e; --fg: #e4ebe7; --muted: #9aa8a1; --rule: #2c3631;
+  --accent: #5cc4ae; --accent-soft: #1d3330;
+  --p0: #f2877b; --p0-soft: #3a1f1c; --p1: #e7b45a; --p1-soft: #382c17; --p2: #93b3e6; --p2-soft: #1e2a3d;
+  --ok: #6fcf8f; --pending: #e0c46a; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211e; --fg: #e4ebe7; --muted: #9aa8a1; --rule: #2c3631;
+  --accent: #5cc4ae; --accent-soft: #1d3330;
+  --p0: #f2877b; --p0-soft: #3a1f1c; --p1: #e7b45a; --p1-soft: #382c17; --p2: #93b3e6; --p2-soft: #1e2a3d;
+  --ok: #6fcf8f; --pending: #e0c46a; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.75; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.3; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 700; }
+h2 { font-size: 1.45rem; font-weight: 700; }
+h3 { font-size: 1.12rem; font-weight: 600; font-family: var(--font-body); }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; direction: ltr; unicode-bidi: isolate; }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+
+header.top { display: flex; flex-direction: column; gap: 12px; border-bottom: 2px solid var(--fg); padding-bottom: 24px; }
+.eyebrow { font-size: 0.8rem; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+.lede { color: var(--muted); font-size: 1.05rem; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 0.88rem; color: var(--muted); }
+.facts b { color: var(--fg); font-weight: 600; }
+
+section { display: flex; flex-direction: column; gap: 16px; }
+.rules { margin: 0; padding-inline-start: 1.2em; display: flex; flex-direction: column; gap: 6px; color: var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 0.88rem; color: var(--muted); }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.tscroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+th, td { text-align: start; padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: 0.8rem; color: var(--muted); font-weight: 600; letter-spacing: 0.02em; background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-ok { color: var(--ok); font-weight: 600; }
+.st-pending { color: var(--pending); font-weight: 600; }
+
+.findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.finding { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.finding .id { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+.finding p { font-size: 0.92rem; }
+
+.filter { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 10px; display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--rule); }
+.filter button { font: inherit; font-size: 0.9rem; border: 1px solid var(--rule); background: var(--surface); color: var(--fg); padding: 5px 14px; border-radius: 999px; cursor: pointer; }
+.filter button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.filter button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tier { display: flex; flex-direction: column; gap: 0; }
+.tier-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+.tier-head p { color: var(--muted); font-size: 0.92rem; }
+.task { border-bottom: 1px solid var(--rule); padding-block: 20px; display: flex; flex-direction: column; gap: 10px; border-inline-start: 4px solid var(--tier); padding-inline-start: 16px; }
+.task[data-p="P0"] { --tier: var(--p0); --tier-soft: var(--p0-soft); }
+.task[data-p="P1"] { --tier: var(--p1); --tier-soft: var(--p1-soft); }
+.task[data-p="P2"] { --tier: var(--p2); --tier-soft: var(--p2-soft); }
+.task-title { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.tag { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500; color: var(--tier); background: var(--tier-soft); padding: 2px 8px; border-radius: 4px; white-space: nowrap; direction: ltr; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 0.85rem; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+.files { display: flex; flex-wrap: wrap; gap: 6px; }
+.task ul, .task ol { margin: 0; padding-inline-start: 1.3em; display: flex; flex-direction: column; gap: 4px; max-width: 72ch; }
+.label { font-size: 0.8rem; font-weight: 600; color: var(--muted); letter-spacing: 0.02em; }
+.accept { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note { font-size: 0.88rem; color: var(--p1); }
+
+pre.mermaid { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; overflow-x: auto; direction: ltr; }
+.done ol { margin: 0; padding-inline-start: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--rule); padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+
+<header class="top">
+  <span class="eyebrow">مراجعة وتخطيط فقط · لا تنفيذ</span>
+  <h1>خطة تحسين وصلة</h1>
+  <p class="lede">خطوات صغيرة مرتّبة بالأولوية، كل خطوة منها PR واحد ومعها اختبار رجعي، علشان Codex يقدر ينفّذها واحدة واحدة.</p>
+  <div class="facts">
+    <span>التاريخ: <b>2026-11-04</b></span>
+    <span>المرجع: <b class="mono">main @ d8972d44</b></span>
+    <span>التقرير الكامل: <b class="mono">docs/PROJECT_REVIEW_2026-11-04.md</b></span>
+  </div>
+</header>
+
+<section>
+  <h2>الخلاصة</h2>
+  <p>المشروع ناضج: طبقة API محصّنة كويس، و733 اختبار server ناجحين، والـ typecheck والـ lint نظاف، والهجرات محمية ببوابات fail-closed. المشكلة الأساسية إن قواعد الصلاحيات مكتوبة في 3 أماكن (RLS، وNode بمفتاح <code>service_role</code>، وبوت Telegram)، والمسارات اللي بتستخدم <code>service_role</code> بتتخطى RLS ومش بتطبّق نفس القواعد.</p>
+  <div class="findings">
+    <div class="finding"><span class="id">F1 · عالية</span><h3>admin عادي يقدر يمنح دور admin</h3><p>وكمان يغيّر باسورد admin تاني أو يحذفه، عكس قاعدة الـ DB. <code>admin.js:222</code></p></div>
+    <div class="finding"><span class="id">F2 · عالية/متوسطة</span><h3>أوامر Telegram محمية بـ chat id بس</h3><p>أي عضو في جروب الإدارة يقدر يستورد ملفات ويبحث في بيانات المناديب. <code>telegramWebhook.js:504</code></p></div>
+    <div class="finding"><span class="id">F3 · متوسطة</span><h3>اعتماد إجازة من غير صلاحية approve</h3><p><code>PATCH status</code> مباشر بيتخطى RPC الاعتماد وخصم الرصيد.</p></div>
+    <div class="finding"><span class="id">F4 · متوسطة</span><h3>محرك الرواتب بيتحقق بالدور بس</h3><p>بيتجاهل المنع الصريح في صلاحية <code>salaries</code>. <code>salary.js:82</code></p></div>
+  </div>
+</section>
+
+<section>
+  <h2>نتايج الفحوص المحلية</h2>
+  <div class="tscroll"><table>
+    <thead><tr><th>الأمر</th><th>النتيجة</th></tr></thead>
+    <tbody>
+      <tr><td><code>npm run test:server</code></td><td class="num st-ok">733/733 نجحوا</td></tr>
+      <tr><td><code>npm run typecheck -w frontend</code></td><td class="num st-ok">exit 0</td></tr>
+      <tr><td><code>npx eslint .</code> (frontend)</td><td class="num st-ok">exit 0، صفر تحذيرات</td></tr>
+      <tr><td><code>npx vitest run</code></td><td class="num st-pending">3828/3828 اختبار نجحوا في 416 ملف، بس الأمر خرج بـ exit 1 بسبب 6 أخطاء من نوع «Failed to start forks worker / Timeout». غالباً ضغط على الجهاز، مش فشل في اختبار</td></tr>
+      <tr><td><code>npm run test:migrations</code></td><td class="num st-ok">26/26 نجحوا</td></tr>
+      <tr><td><code>npm run audit:migrations</code></td><td class="num st-ok">نجح، immutable لحد <code>20261028090100</code></td></tr>
+      <tr><td><code>npm audit --omit=dev</code></td><td class="num st-pending">8 ثغرات moderate، كلها غير مباشرة من minimatch عن طريق exceljs. الحل المقترح <code>--force</code> وده ممنوع</td></tr>
+      <tr><td><code>pytest</code> (ai-backend)</td><td class="num st-pending">ماتشغلش: pytest مش متثبت في <code>venv</code> المحلي</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>قواعد لكل المهام</h2>
+  <ul class="rules">
+    <li>ابدأ بـ <code>git worktree list</code> و<code>git -C &lt;worktree&gt; status --short</code>: في جلسات متوازية شغالة بتعديلات مش متعمل لها commit.</li>
+    <li>ممنوع <code>npm audit fix --force</code> لأنه بيكسر exceljs.</li>
+    <li>ممنوع تعديل ملفات <code>.tsx</code> فيها عربي بـ PowerShell <code>-replace</code> لأنه بيبوّظ الترميز.</li>
+    <li>أي هجرة: ملف جديد بس، وبعده <code>npm run manifest:legacy-migrations</code> و<code>npm run test:migrations</code> و<code>npm run db:baseline-reset</code> (Docker، مهمة واحدة في المرة).</li>
+    <li>النشر على الإنتاج مش من شغل Codex: محتاج موافقة صريحة من المالك عن طريق <code>npm run db:deploy:production</code>.</li>
+  </ul>
+  <div class="legend"><span>الجهد: <b>S</b> نص يوم أو أقل</span><span><b>M</b> يوم ليومين</span><span><b>L</b> 3 لـ 5 أيام</span></div>
+</section>
+
+<section>
+  <h2>المهام</h2>
+  <div class="filter" role="group" aria-label="تصفية حسب الأولوية">
+    <button type="button" id="f-all" data-f="all" aria-pressed="true">الكل</button>
+    <button type="button" id="f-p0" data-f="P0" aria-pressed="false">P0 أمان</button>
+    <button type="button" id="f-p1" data-f="P1" aria-pressed="false">P1 تحصين</button>
+    <button type="button" id="f-p2" data-f="P2" aria-pressed="false">P2 صيانة</button>
+  </div>
+
+  <div class="tier" data-tier="P0">
+    <div class="tier-head"><h2>P0: أمان وصلاحيات</h2><p>ابدأ هنا. الأربعة مستقلين عن بعض.</p></div>
+
+    <article class="task" data-p="P0">
+      <div class="task-title"><span class="tag">P0-1</span><h3>API إدارة المستخدمين يمشي على قاعدة «admin يمنحه Super Admin بس»</h3></div>
+      <div class="meta"><span>التأثير: <b>عالي</b></span><span>الجهد: <b>S</b></span><span>يعتمد على: <b>لا شيء</b></span><span>يعالج: <b>F1</b></span></div>
+      <div class="files"><code>server/lib/domains/admin.js</code><code>server/lib/api-tests/adminRoleAssignment.test.js</code></div>
+      <ol>
+        <li>لغير Super Admin: ارفض بـ 403 أي <code>role === 'admin'</code> في <code>create_user</code> و<code>update_user</code>، برسالة تبدأ بـ <code>Only Super Admin can </code> علشان تطابق <code>INTENDED_FORBIDDEN_PATTERN</code>.</li>
+        <li>لغير Super Admin: ارفض <code>update_user</code> و<code>update_password</code> و<code>delete_user</code> و<code>revoke_session</code> لو الهدف عنده دور <code>admin</code>.</li>
+        <li>قرار منتج محتاج المالك: admin يقدر يعدّل حسابه هو؟ الافتراض الآمن: يتمنع من <code>is_active:false</code> ومن تغيير دوره.</li>
+      </ol>
+      <div class="accept"><span class="label">معايير القبول</span>
+        <ul><li>admin عادي + <code>role:'admin'</code> ← 403. admin عادي + هدف admin ← 403 للأربع إجراءات.</li>
+        <li>Super Admin لنفس الحالات ← 200. admin عادي + هدف <code>hr</code> ← 200.</li>
+        <li><code>npm run test:server</code> أخضر، والقاعدة متوثقة في <code>docs/PERMISSIONS.md</code>.</li></ul>
+      </div>
+    </article>
+
+    <article class="task" data-p="P0">
+      <div class="task-title"><span class="tag">P0-2</span><h3>أوامر الإدارة في Telegram تتربط بهوية المرسل</h3></div>
+      <div class="meta"><span>التأثير: <b>عالي</b></span><span>الجهد: <b>M</b></span><span>يعتمد على: <b>لا شيء</b></span><span>يعالج: <b>F2</b></span></div>
+      <div class="files"><code>server/lib/telegramWebhook.js</code><code>server/lib/telegramWebhook.test.js</code></div>
+      <p>قبل أي فرع <code>isAdmin</code>، حوّل <code>from.id</code> لمستخدم وصلة نشط عنده الصلاحية المناسبة (استخدم <code>resolveRequestReviewer</code> أو حاجة زيها). المرسل اللي مش مربوط ياخد رد عام ثابت ومايتنفذش حاجة. أمر <code>/id</code> يفضل زي ما هو.</p>
+      <div class="accept"><span class="label">معايير القبول</span>
+        <ul><li>مرسل مش مربوط في جروب الإدارة يبعت ملف أو <code>/import_fuel</code> أو <code>/find</code> ← مفيش أي استدعاء لـ <code>adminClient</code>.</li>
+        <li>مرسل مربوط وعنده صلاحية ← السلوك الحالي زي ما هو.</li></ul>
+      </div>
+      <p class="note">تغيير تشغيلي: الأعضاء اللي مش مربوطين هيبطلوا يقدروا يستوردوا. لازم الفريق يعرف قبل النشر.</p>
+    </article>
+
+    <article class="task" data-p="P0">
+      <div class="task-title"><span class="tag">P0-3</span><h3>منع تغيير حالة طلب الإجازة برّه RPC الاعتماد</h3></div>
+      <div class="meta"><span>التأثير: <b>متوسط</b></span><span>الجهد: <b>S–M</b></span><span>يعتمد على: <b>لا شيء</b></span><span>يعالج: <b>F3</b></span><span>محتاج نشر DB: <b>نعم</b></span></div>
+      <div class="files"><code>supabase/migrations/&lt;ts&gt;_leave_requests_status_guard.sql</code><code>supabase/tests/leave_requests_status_guard.test.sql</code></div>
+      <p>trigger من نوع <code>BEFORE UPDATE</code> يرفض <code>NEW.status IS DISTINCT FROM OLD.status</code> إلا لو التغيير جاي من دوال الاعتماد أو الرفض أو الإلغاء (مثلاً عن طريق <code>set_config('wasla.leave_transition','on',true)</code> جوه الـ RPCs). راجع مسار إلغاء صاحب الطلب قبل ما تختار الطريقة.</p>
+      <div class="accept"><span class="label">معايير القبول</span>
+        <ul><li>pgTAP: مستخدم عنده <code>leaves.edit</code> ومعندوش <code>approve</code> يغيّر الحالة ← <code>42501</code>.</li>
+        <li>RPC الاعتماد لسه شغال وبيخصم الرصيد. <code>test:migrations</code> و<code>db:baseline-reset</code> خُضر.</li></ul>
+      </div>
+    </article>
+
+    <article class="task" data-p="P0">
+      <div class="task-title"><span class="tag">P0-4</span><h3>محرك الرواتب يحترم صلاحية <code>salaries</code></h3></div>
+      <div class="meta"><span>التأثير: <b>متوسط</b></span><span>الجهد: <b>S</b></span><span>يعتمد على: <b>لا شيء</b></span><span>يعالج: <b>F4</b></span></div>
+      <div class="files"><code>server/lib/domains/salary.js</code><code>server/lib/domains/payrollRole.js</code><code>api/_lib.js</code></div>
+      <p>بدّل فحص الدور بـ <code>has_permission('salaries', 'edit')</code> عن طريق <code>callerClient.rpc</code> (اتأكد من توقيع الدالة في الهجرات). علّم <code>requireRole</code> إنه deprecated أو احذفه لو محدش بيستخدمه.</p>
+      <div class="accept"><span class="label">معايير القبول</span>
+        <ul><li>finance مع <code>salaries.can_edit=false</code> ← 403. finance بالقالب ← 200.</li></ul>
+      </div>
+    </article>
+  </div>
+
+  <div class="tier" data-tier="P1">
+    <div class="tier-head"><h2>P1: تحصين وتوحيد</h2><p>بعد P0، وأغلبها مستقلة.</p></div>
+
+    <article class="task" data-p="P1">
+      <div class="task-title"><span class="tag">P1-1</span><h3>تضييق CSP</h3></div>
+      <div class="meta"><span>التأثير: <b>متوسط</b></span><span>الجهد: <b>S</b></span><span>يعالج: <b>F5</b></span></div>
+      <div class="files"><code>vercel.json</code></div>
+      <p>شيل <code>https://*.vercel.app</code> و<code>https://*.supabase.co</code> من <code>script-src</code>، وفي <code>connect-src</code> حط نطاق المشروع الفعلي بدل <code>*.supabase.co</code>. شيل <code>X-XSS-Protection</code>. لو مش متأكد ابدأ بـ <code>Report-Only</code> على Preview.</p>
+      <div class="accept"><span class="label">معايير القبول</span><ul><li>Playwright <code>public</code> و<code>chromium</code> خُضر، ومفيش أخطاء CSP في الـ console على Preview، وSentry وGA شغالين.</li></ul></div>
+    </article>
+
+    <article class="task" data-p="P1">
+      <div class="task-title"><span class="tag">P1-2</span><h3>حماية الأهداف في سياسة DELETE على <code>user_roles</code></h3></div>
+      <div class="meta"><span>التأثير: <b>متوسط</b></span><span>الجهد: <b>S</b></span><span>يعتمد على: <b>P0-1</b></span><span>يعالج: <b>F6</b></span><span>محتاج نشر DB: <b>نعم</b></span></div>
+      <p>هجرة جديدة تضيف لفرع admin: <code>role &lt;&gt; 'admin'</code>، واستثناء Super Admin، واستثناء <code>user_id = auth.uid()</code>، و<code>TO authenticated</code>.</p>
+      <div class="accept"><span class="label">معايير القبول</span><ul><li>pgTAP: admin عادي يحذف دور admin تاني أو Super Admin أو دوره هو ← 0 صفوف.</li></ul></div>
+    </article>
+
+    <article class="task" data-p="P1">
+      <div class="task-title"><span class="tag">P1-3</span><h3>إلغاء الجلسات لما الحساب يتعطّل</h3></div>
+      <div class="meta"><span>التأثير: <b>منخفض–متوسط</b></span><span>الجهد: <b>S</b></span><span>يعالج: <b>R1</b></span></div>
+      <div class="files"><code>server/lib/domains/admin.js</code><code>adminSessionRevocation.test.js</code></div>
+      <div class="accept"><span class="label">معايير القبول</span><ul><li><code>update_user</code> بـ <code>is_active:false</code> يستدعي <code>admin_revoke_user_sessions</code> مرة واحدة، ولو فشل يرجّع خطأ واضح.</li></ul></div>
+    </article>
+
+    <article class="task" data-p="P1">
+      <div class="task-title"><span class="tag">P1-4</span><h3>التحقق من R2 (حالة الحساب في <code>profiles</code>) وR3 (قناة presence)</h3></div>
+      <div class="meta"><span>الجهد: <b>S</b> لكل واحدة، وإصلاح لو اتأكدت</span></div>
+      <div class="accept"><span class="label">معايير القبول</span><ul><li>pgTAP لـ R2، واختبار Supabase محلي بمفتاح anon بس لـ R3. النتيجة تتسجل في التقرير.</li></ul></div>
+    </article>
+
+    <article class="task" data-p="P1">
+      <div class="task-title"><span class="tag">P1-5</span><h3>مصدر واحد للصلاحيات في Node</h3></div>
+      <div class="meta"><span>التأثير: <b>عالي على المدى المتوسط</b></span><span>الجهد: <b>M</b></span><span>يعتمد على: <b>P0-1 لـ P0-4</b></span></div>
+      <p>وحدة <code>server/lib/authz.js</code> فيها <code>assertPermission</code> و<code>assertNotProtectedTarget</code> وبتستدعي دوال الـ DB بدل ما تعيد كتابتها. انقل لها <code>resolveUserManagementAccess</code> و<code>assertTelegramPermission</code>.</p>
+      <div class="accept"><span class="label">معايير القبول</span><ul><li>اختبار grep-guard يتأكد إن مفيش <code>role ===</code> أو <code>roles.has(</code> للتفويض جوه <code>server/lib</code> برّه الوحدة دي.</li></ul></div>
+    </article>
+
+    <article class="task" data-p="P1">
+      <div class="task-title"><span class="tag">P1-6</span><h3>تشغيل pgTAP على أي PR بيلمس <code>supabase/</code></h3></div>
+      <div class="meta"><span>التأثير: <b>متوسط</b></span><span>الجهد: <b>M</b></span></div>
+      <div class="files"><code>.github/workflows/system-audit.yml</code></div>
+      <div class="accept"><span class="label">معايير القبول</span><ul><li>PR بيكسر سياسة RLS يفشل في CI، والـ job بيشتغل بس لما <code>run_supabase == 'true'</code>.</li></ul></div>
+    </article>
+  </div>
+
+  <div class="tier" data-tier="P2">
+    <div class="tier-head"><h2>P2: جودة وصيانة</h2><p>أي ترتيب.</p></div>
+    <article class="task" data-p="P2">
+      <div class="tscroll"><table>
+        <thead><tr><th>المهمة</th><th>التأثير</th><th>الجهد</th><th>القبول</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag">P2-1</span> توحيد Node في CI على 24 وشيل polyfill الـ WebSocket (<code>system-audit.yml:119</code>)</td><td>منخفض</td><td class="num">S</td><td>كل الـ workflows على 24، و<code>test:server</code> أخضر</td></tr>
+          <tr><td><span class="tag">P2-2</span> تمرير <code>SUPABASE_SERVICE_ROLE_KEY</code> على <code>cleanEnv</code> (<code>api/_lib.js:34</code>)</td><td>منخفض</td><td class="num">S</td><td>اختبار بقيمة متحطة بين علامات تنصيص</td></tr>
+          <tr><td><span class="tag">P2-3</span> تثبيت إصدارات ai-backend وتشغيل <code>pytest</code> كامل في CI</td><td>متوسط</td><td class="num">S</td><td><code>test_security.py</code> و<code>test_request_limits.py</code> بيتشغلوا في CI</td></tr>
+          <tr><td><span class="tag">P2-4</span> تقسيم <code>telegramWebhook.js</code> لـ router وhandlers وبوابة واحدة</td><td>متوسط</td><td class="num">L</td><td>نفس الاختبارات خُضر، ومفيش دالة أطول من ~150 سطر</td></tr>
+          <tr><td><span class="tag">P2-5</span> تقسيم <code>domains/telegram.js</code> (1657 سطر) حسب الـ action</td><td>متوسط</td><td class="num">L</td><td>كل اختبارات telegram خُضر</td></tr>
+          <tr><td><span class="tag">P2-6</span> شيل تعليقات <code>FIX #n</code> القديمة</td><td>منخفض</td><td class="num">S</td><td>مفيش تغيير في السلوك</td></tr>
+          <tr><td><span class="tag">P2-7</span> تحديث <code>graphify-out</code> (متأخر 224 commit)</td><td>منخفض</td><td class="num">S</td><td>الجراف متبني من HEAD</td></tr>
+          <tr><td><span class="tag">P2-8</span> فهرس توثيق واحد لحالة النظام والإطلاقات</td><td>منخفض</td><td class="num">S</td><td>روابط لكل سجل إطلاق وتدقيق</td></tr>
+          <tr><td><span class="tag">P2-9</span> اختبار E2E للصلاحيات بأكتر من دور</td><td>متوسط</td><td class="num">M</td><td>سيناريو واحد على الأقل لكل دور</td></tr>
+          <tr><td><span class="tag">P2-10</span> أخطاء تشغيل workers في vitest (6 timeouts، منهم <code>salaryDomain.test.ts</code>): جرّب <code>poolOptions.forks.maxForks</code> أو <code>teardownTimeout</code></td><td>متوسط</td><td class="num">S</td><td><code>vitest run</code> يخرج بـ exit 0 تلات مرات ورا بعض على Windows</td></tr>
+          <tr><td><span class="tag">P2-11</span> ثغرات minimatch اللي جاية من exceljs: <code>overrides</code> موجّهة لـ <code>archiver-utils</code>/<code>readdir-glob</code> أو بديل لـ exceljs. ممنوع <code>--force</code></td><td>منخفض</td><td class="num">S–M</td><td><code>npm audit --omit=dev</code> نضيف، وكل ميزات Excel شغالة</td></tr>
+          <tr><td><span class="tag">P2-12</span> إضافة <code>pytest</code> لـ requirements التطوير في ai-backend</td><td>منخفض</td><td class="num">S</td><td><code>python -m pytest</code> يشتغل من venv جديدة</td></tr>
+        </tbody>
+      </table></div>
+    </article>
+  </div>
+</section>
+
+<section>
+  <h2>ترتيب التنفيذ والاعتماديات</h2>
+<pre class="mermaid">
+flowchart LR
+  P01[P0-1 admin API] --> P12[P1-2 user_roles DELETE]
+  P01 --> P15[P1-5 authz module]
+  P02[P0-2 Telegram gate] --> P15
+  P03[P0-3 leave status guard] --> P15
+  P04[P0-4 salary permission] --> P15
+  P13[P1-3 revoke on disable] --> P15
+  P15 --> P24[P2-4 split webhook]
+  P15 --> P25[P2-5 split telegram.js]
+</pre>
+  <p>P0-1 لحد P0-4 ينفع يتعملوا بالتوازي في worktrees منفصلة. P0-3 وP1-2 فيهم هجرات، فماينفعش يتشغّل Docker ليهم في نفس الوقت، والاتنين محتاجين نشر إنتاج بموافقة المالك بعد الدمج.</p>
+</section>
+
+<section class="done">
+  <h2>تعريف «خلصت» لكل PR</h2>
+  <ol>
+    <li>اختبار رجعي جديد كان بيفشل قبل التغيير.</li>
+    <li><code>test:server</code> و<code>typecheck</code> و<code>lint:strict</code> و<code>vitest</code> (لو لمس الـ frontend) و<code>test:migrations</code> (لو لمس <code>supabase/</code>) كلهم خُضر.</li>
+    <li>التوثيق المعني اتحدّث (<code>docs/PERMISSIONS.md</code> و<code>docs/TELEGRAM_PLATFORM.md</code>).</li>
+    <li>مفيش أسرار في الـ diff ولا في السجلات.</li>
+  </ol>
+</section>
+
+<footer>المصدر: <span class="mono">docs/IMPROVEMENT_PLAN_2026-11-04.md</span> و<span class="mono">docs/PROJECT_REVIEW_2026-11-04.md</span>. اتحقّق من النتايج بقراءة الكود بس، ومن غير تشغيل أي استغلال.</footer>
+</div>
+
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.filter button');
+  function apply(f) {
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.f === f)); });
+    document.querySelectorAll('.tier').forEach(function (t) { t.hidden = f !== 'all' && t.dataset.tier !== f; });
+    try { localStorage.setItem('wasla-plan-filter', f); } catch (e) {}
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.f); }); });
+  var saved = 'all';
+  try { saved = localStorage.getItem('wasla-plan-filter') || 'all'; } catch (e) {}
+  apply(saved);
+})();
+</script>
