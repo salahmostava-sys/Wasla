@@ -145,7 +145,7 @@ export function InvoicesWorkspaceTab() {
           </div>
           <div className="relative w-full sm:w-80">
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
-            <Input aria-label={tl('بحث في الفواتير')} value={archiveSearch} onChange={(event) => setArchiveSearch(event.target.value)} placeholder={tl('رقم الفاتورة، المورد أو الصنف...')} className="ps-9" />
+            <Input aria-label={tl('بحث في الفواتير')} value={archiveSearch} onChange={(event) => setArchiveSearch(event.target.value)} placeholder={tl('رقم الفاتورة، المورد أو الصنف…')} className="ps-9" />
           </div>
         </div>
         {archiveRows.length === 0 ? (
@@ -240,7 +240,7 @@ export function InvoicesWorkspaceTab() {
           <p className="mt-1 text-xs text-muted-foreground">{tl('اكتب اسم القطعة ليظهر أرخص سعر مسجل وباقي عروض الموردين.')}</p>
           <div className="relative mt-4 max-w-xl">
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={17} />
-            <Input aria-label={tl('اسم الصنف المطلوب')} value={quoteSearch} onChange={(event) => setQuoteSearch(event.target.value)} placeholder={tl('مثال: بطارية 70 أمبير أو زيت...')} className="h-11 ps-10" />
+            <Input aria-label={tl('اسم الصنف المطلوب')} value={quoteSearch} onChange={(event) => setQuoteSearch(event.target.value)} placeholder={tl('مثال: بطارية 70 أمبير أو زيت…')} className="h-11 ps-10" />
           </div>
         </div>
         {!quoteSearch.trim() ? <EmptyState text={tl('ابدأ بكتابة اسم الصنف لعرض الأسعار.')} /> : offers.length === 0 ? <EmptyState text={tl('لا توجد أسعار مسجلة لهذا الصنف.')} /> : (

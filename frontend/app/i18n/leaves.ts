@@ -57,7 +57,7 @@ export const LEAVE_TRANSLATIONS: readonly (readonly [string, string, string])[] 
   ["leaveRequestFailed","تعذر تسجيل الطلب","Unable to record the request"],
   ["leaveNewRequest","طلب إجازة جديد","New leave request"],
   ["leaveRequestDescription","احتساب مدة الخدمة وفق نظام العمل السعودي (المادة 109) وتذاكر الطيران السنوية.","Length of service under Saudi Labor Law (Article 109) and annual flight tickets."],
-  ["leaveRepresentativePlaceholder","ابحث عن اسم المندوب...","Search for a representative…"],
+  ["leaveRepresentativePlaceholder","ابحث عن اسم المندوب…","Search for a representative…"],
   ["leaveContractEligibility","الملف التعاقدي وأهلية الإجازة","Contract details and leave eligibility"],
   ["leaveCompanyTenure","مدة الخدمة بالشركة:","Length of service:"],
   ["leaveStartDateCaption","(تاريخ المباشرة:","(Employment start:"],

@@ -31,10 +31,10 @@ export function TreasuryEditTransactionRow({
     <tr className="border-b-2 border-primary/20 bg-primary/5">
       <td className="ta-td text-center text-muted-foreground"><Edit size={11} className="inline" /></td>
       <td className="ta-td"><Input type="date" value={form.date} onChange={event => updateForm({ date: event.target.value })} className="h-8 text-xs px-1.5 w-28" /></td>
-      <td className="ta-td"><Input value={form.description} onChange={event => updateForm({ description: event.target.value })} placeholder={tl('وصف...')} className="h-8 text-xs px-1.5" /></td>
+      <td className="ta-td"><Input value={form.description} onChange={event => updateForm({ description: event.target.value })} placeholder={tl('وصف…')} className="h-8 text-xs px-1.5" /></td>
       <td className="ta-td">
         <TreasurySelect value={form.accountId} onValueChange={accountId => updateForm({ accountId })}
-          placeholder={tl('الحساب...')} emptyLabel={tl('الحساب...')}
+          placeholder={tl('الحساب…')} emptyLabel={tl('الحساب…')}
           options={accounts.map(account => ({ value: account.id, label: account.name }))} className="h-8 w-full text-xs" />
       </td>
       <td className="ta-td">
@@ -46,12 +46,12 @@ export function TreasuryEditTransactionRow({
       <td className="ta-td">
         {form.type === 'transfer' ? (
           <TreasurySelect value={form.transferToId} onValueChange={transferToId => updateForm({ transferToId })}
-            placeholder={tl('إلى حساب...')} emptyLabel={tl('إلى حساب...')}
+            placeholder={tl('إلى حساب…')} emptyLabel={tl('إلى حساب…')}
             options={accounts.map(account => ({ value: account.id, label: account.name }))} className="h-8 w-full text-xs" />
         ) : (
           <div className="space-y-1">
             <TreasurySelect value={form.categoryId} onValueChange={categoryId => updateForm({ categoryId })}
-              placeholder={tl('البند...')} emptyLabel={tl('البند...')}
+              placeholder={tl('البند…')} emptyLabel={tl('البند…')}
               options={categories.filter(category => category.type === categoryType).map(category => ({ value: category.id, label: category.name }))} className="h-8 w-full text-xs" />
             {form.type === 'income' ? (
               <TreasurySelect value={form.appId} onValueChange={appId => updateForm({ appId })}

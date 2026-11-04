@@ -82,20 +82,20 @@ export function TreasuryAddTransactionForm({
         </div>
         <div className="flex flex-col gap-1">
           <div className="text-xs font-semibold text-muted-foreground">{form.type === 'transfer' ? tl('من حساب') : tl('الحساب')}</div>
-          <TreasurySelect value={form.accountId} onValueChange={accountId => updateForm({ accountId })} placeholder={tl('اختر الحساب...')}
-            emptyLabel={tl('اختر الحساب...')} options={accounts.map(account => ({ value: account.id, label: account.name }))} />
+          <TreasurySelect value={form.accountId} onValueChange={accountId => updateForm({ accountId })} placeholder={tl('اختر الحساب…')}
+            emptyLabel={tl('اختر الحساب…')} options={accounts.map(account => ({ value: account.id, label: account.name }))} />
         </div>
         {form.type === 'transfer' ? (
           <div className="flex flex-col gap-1">
             <div className="text-xs font-semibold text-muted-foreground">{tl('إلى حساب')}</div>
-            <TreasurySelect value={form.transferToId} onValueChange={transferToId => updateForm({ transferToId })} placeholder={tl('اختر الحساب...')}
-              emptyLabel={tl('اختر الحساب...')} options={accounts.filter(account => account.id !== form.accountId).map(account => ({ value: account.id, label: account.name }))} />
+            <TreasurySelect value={form.transferToId} onValueChange={transferToId => updateForm({ transferToId })} placeholder={tl('اختر الحساب…')}
+              emptyLabel={tl('اختر الحساب…')} options={accounts.filter(account => account.id !== form.accountId).map(account => ({ value: account.id, label: account.name }))} />
           </div>
         ) : (
           <div className="flex flex-col gap-1">
             <div className="text-xs font-semibold text-muted-foreground">{tl('البند')}</div>
-            <TreasurySelect value={form.categoryId} onValueChange={categoryId => updateForm({ categoryId })} placeholder={tl('اختر البند...')}
-              emptyLabel={tl('اختر البند...')} options={categories.filter(category => category.type === categoryType).map(category => ({ value: category.id, label: category.name }))} />
+            <TreasurySelect value={form.categoryId} onValueChange={categoryId => updateForm({ categoryId })} placeholder={tl('اختر البند…')}
+              emptyLabel={tl('اختر البند…')} options={categories.filter(category => category.type === categoryType).map(category => ({ value: category.id, label: category.name }))} />
           </div>
         )}
         {form.type === 'income' ? (
@@ -111,13 +111,13 @@ export function TreasuryAddTransactionForm({
         </div>
         <div className="flex flex-col gap-1 md:col-span-2">
           <div className="text-xs font-semibold text-muted-foreground">{tl('البيان / الوصف')}</div>
-          <Input value={form.description} onChange={event => updateForm({ description: event.target.value })} placeholder={tl('وصف العملية...')} className="h-9 text-xs" />
+          <Input value={form.description} onChange={event => updateForm({ description: event.target.value })} placeholder={tl('وصف العملية…')} className="h-9 text-xs" />
         </div>
         <div className="flex flex-col gap-1">
           <div className="text-xs font-semibold text-muted-foreground">{tl('مرفق')}</div>
           <label className="flex items-center gap-2 h-9 px-3 border border-input rounded-lg cursor-pointer hover:bg-muted transition-colors text-xs text-muted-foreground">
             <Paperclip size={13} className={file ? 'text-primary' : ''} />
-            <span className="truncate">{file ? file.name : tl('إرفاق ملف...')}</span>
+            <span className="truncate">{file ? file.name : tl('إرفاق ملف…')}</span>
             <input type="file" className="hidden" onChange={event => onFileChange(event.target.files?.[0] || null)} accept="image/*,.pdf" />
           </label>
         </div>

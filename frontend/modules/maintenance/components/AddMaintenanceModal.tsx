@@ -201,7 +201,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                 options={vehicleOptions}
                 value={vehicleId}
                 onChange={setVehicleId}
-                placeholder={tl('ابحث عن المركبة...')}
+                placeholder={tl('ابحث عن المركبة…')}
               />
             </div>
             <div className="space-y-1.5">
@@ -292,7 +292,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                             onValueChange={value => handlePartChange(row.id, 'part_id', value)}
                           >
                             <SelectTrigger aria-label={tl('القطعة {{value}}', { value: index + 1 })} className="h-9 w-full text-sm">
-                              <SelectValue placeholder={tl('اختر القطعة...')} />
+                              <SelectValue placeholder={tl('اختر القطعة…')} />
                             </SelectTrigger>
                             <SelectContent dir="rtl">
                               {spareParts.map(part => (

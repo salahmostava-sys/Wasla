@@ -160,11 +160,11 @@ describe('vehicle report page localization', () => {
     const page = showPage('ar');
     await screen.findByRole('button', { name: /1234 ABC/ });
     expect(page.container.querySelector('[dir]')).toHaveAttribute('dir', 'rtl');
-    fireEvent.change(screen.getByPlaceholderText('بحث بالمركبة أو السائق...'), {
+    fireEvent.change(screen.getByPlaceholderText('بحث بالمركبة أو السائق…'), {
       target: { value: 'missing' },
     });
     expect(screen.getByText('لا توجد مركبات')).toBeInTheDocument();
-    fireEvent.change(screen.getByPlaceholderText('بحث بالمركبة أو السائق...'), {
+    fireEvent.change(screen.getByPlaceholderText('بحث بالمركبة أو السائق…'), {
       target: { value: '1234 ABC' },
     });
     expect(screen.getByRole('button', { name: /1234 ABC/ })).toHaveTextContent('نشط');
@@ -179,7 +179,7 @@ describe('vehicle report page localization', () => {
     }];
     showPage('ar');
     await screen.findByRole('button', { name: /9999 XYZ/ });
-    fireEvent.change(screen.getByPlaceholderText('بحث بالمركبة أو السائق...'), { target: { value: '9999' } });
+    fireEvent.change(screen.getByPlaceholderText('بحث بالمركبة أو السائق…'), { target: { value: '9999' } });
     fireEvent.click(screen.getByRole('button', { name: /طباعة \/ PDF/ }));
 
     expect(printHtmlDocument).toHaveBeenCalledTimes(1);

@@ -29,7 +29,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       options,
       value = "",
       onChange,
-      placeholder = "Type to search...",
+      placeholder = "Type to search…",
       label,
       disabled = false,
       allowCustomValue = false,

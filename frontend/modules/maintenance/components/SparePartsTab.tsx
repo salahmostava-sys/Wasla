@@ -173,7 +173,7 @@ function PurchaseModal({
             <Input
               id="spare-part-name"
               required
-              placeholder={tl('مثال: فلتر زيت، إطار خلفي، بطارية 70 أمبير...')}
+              placeholder={tl('مثال: فلتر زيت، إطار خلفي، بطارية 70 أمبير…')}
               value={form.name_ar}
               onChange={e => set('name_ar', e.target.value)}
             />
@@ -244,12 +244,12 @@ function PurchaseModal({
           </div>
 
           {/* Supplier */}
-          <BaseInput label={tl('المورد / مكان الشراء')} placeholder={tl('مثال: شركة الغانم، سوق قطع الغيار...')}
+          <BaseInput label={tl('المورد / مكان الشراء')} placeholder={tl('مثال: شركة الغانم، سوق قطع الغيار…')}
               value={form.supplier}
               onChange={e => set('supplier', e.target.value)} />
 
           {/* Notes */}
-          <BaseInput label={tl('ملاحظات')} placeholder={tl('أي ملاحظات إضافية...')}
+          <BaseInput label={tl('ملاحظات')} placeholder={tl('أي ملاحظات إضافية…')}
               value={form.notes}
               onChange={e => set('notes', e.target.value)} />
         </div>
@@ -397,7 +397,7 @@ export function SparePartsTab() {
           <div className="relative w-full sm:w-72">
             <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder={tl('بحث بالقطعة أو المورد أو رقم الفاتورة...')}
+              placeholder={tl('بحث بالقطعة أو المورد أو رقم الفاتورة…')}
               value={search}
               onChange={e => setSearch(e.target.value)}
             className="ps-8"

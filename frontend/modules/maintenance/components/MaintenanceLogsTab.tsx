@@ -256,7 +256,7 @@ export function MaintenanceLogsTab() {
           <div className="relative flex-1 min-w-[min(100%,16rem)]">
             <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder={tl('بحث باللوحة أو نوع الصيانة...')}
+              placeholder={tl('بحث باللوحة أو نوع الصيانة…')}
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="ps-8"

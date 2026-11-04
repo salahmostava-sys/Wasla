@@ -54,7 +54,7 @@ describe('VehicleReportsTab printing', () => {
 
   it('prints only the vehicles matching the search and disables printing when there are no matches', () => {
     renderReport();
-    const search = screen.getByPlaceholderText('بحث برقم اللوحة...');
+    const search = screen.getByPlaceholderText('بحث برقم اللوحة…');
     fireEvent.change(search, { target: { value: '9767' } });
     fireEvent.click(screen.getByRole('button', { name: 'طباعة التقارير' }));
     const printDocument = document.querySelector('iframe')?.contentDocument;

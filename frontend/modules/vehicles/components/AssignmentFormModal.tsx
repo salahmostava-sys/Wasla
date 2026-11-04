@@ -119,7 +119,7 @@ export const AssignmentFormModal = ({
               options={employeeOptions}
               value={form.employee_id}
               onChange={v => setForm(p => ({ ...p, employee_id: v }))}
-              placeholder={tl('ابحث عن اسم المندوب...')}
+              placeholder={tl('ابحث عن اسم المندوب…')}
             />
           </div>
 
@@ -130,7 +130,7 @@ export const AssignmentFormModal = ({
 
           <div>
             <label id="assign-reason-label" htmlFor="assign-reason" className="text-sm font-medium mb-1 block">{tl('سبب التسليم')}</label>
-            <Input id="assign-reason" value={form.reason} onChange={e => setForm(p => ({ ...p, reason: e.target.value }))} placeholder={tl('مثال: توصيل شيفت صباحي...')} />
+            <Input id="assign-reason" value={form.reason} onChange={e => setForm(p => ({ ...p, reason: e.target.value }))} placeholder={tl('مثال: توصيل شيفت صباحي…')} />
           </div>
 
           <ResizableTextarea
@@ -138,7 +138,7 @@ export const AssignmentFormModal = ({
             id="assign-notes"
             value={form.notes}
             onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-            placeholder={tl('أي ملاحظات إضافية...')}
+            placeholder={tl('أي ملاحظات إضافية…')}
             resizeMode="vertical"
             minHeight={70}
           />

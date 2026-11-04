@@ -36,7 +36,7 @@ describe('OrdersSpreadsheetToolbar', () => {
   it('renders search input and platform filter badges', () => {
     render(<OrdersSpreadsheetToolbar {...defaultProps} />);
 
-    expect(screen.getByPlaceholderText('بحث بالاسم...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('بحث بالاسم…')).toBeInTheDocument();
     expect(screen.getByText('جاهز')).toBeInTheDocument();
     expect(screen.getByText('هنقرستيشن')).toBeInTheDocument();
   });
@@ -45,7 +45,7 @@ describe('OrdersSpreadsheetToolbar', () => {
     const onSearchChange = vi.fn();
     render(<OrdersSpreadsheetToolbar {...defaultProps} onSearchChange={onSearchChange} />);
 
-    const searchInput = screen.getByPlaceholderText('بحث بالاسم...');
+    const searchInput = screen.getByPlaceholderText('بحث بالاسم…');
     fireEvent.change(searchInput, { target: { value: 'علي' } });
 
     expect(onSearchChange).toHaveBeenCalledWith('علي');

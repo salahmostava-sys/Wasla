@@ -528,7 +528,7 @@ export function VehicleReportsTab() {
         <div className="relative min-w-0 w-full">
           <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
           <Input
-            placeholder={tl('بحث برقم اللوحة...')}
+            placeholder={tl('بحث برقم اللوحة…')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="ps-9 h-10 rounded-xl bg-card border-border/60"

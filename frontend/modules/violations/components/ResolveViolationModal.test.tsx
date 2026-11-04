@@ -62,6 +62,6 @@ describe('ResolveViolationModal', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: '...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '…' })).toBeDisabled();
   });
 });

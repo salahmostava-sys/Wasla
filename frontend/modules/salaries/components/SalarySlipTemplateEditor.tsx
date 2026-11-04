@@ -383,7 +383,7 @@ export function SalarySlipTemplateEditor({ canEdit = true }: Readonly<{ canEdit?
                   id="template_name"
                   value={currentTemplate.name}
                   onChange={e => { setCurrentTemplate({ ...currentTemplate, name: e.target.value }); setNameError(null); }}
-                  placeholder={tl('مثال: قالب الشركات، قالب المناديب المقيمين...')}
+                  placeholder={tl('مثال: قالب الشركات، قالب المناديب المقيمين…')}
                   className="bg-primary/5 border-primary/10"
                   {...fieldErrorProps('template_name', nameError)}
                 />

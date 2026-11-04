@@ -158,7 +158,7 @@ describe('ResolveAlertDialog', () => {
     const onNoteChange = vi.fn();
     renderResolve({ onNoteChange });
 
-    fireEvent.change(screen.getByPlaceholderText('اكتب ملاحظة...'), { target: { value: 'تم التجديد' } });
+    fireEvent.change(screen.getByPlaceholderText('اكتب ملاحظة…'), { target: { value: 'تم التجديد' } });
 
     expect(onNoteChange).toHaveBeenCalledWith('تم التجديد');
   });

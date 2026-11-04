@@ -108,7 +108,7 @@ export const DASHBOARD_TRANSLATIONS: readonly (readonly [string, string, string]
   ['dashFilterAll', 'الكل', 'All'],
   ['dashDetailedTableTitle', 'جدول الأداء التفصيلي', 'Detailed performance table'],
   ['dashRidersOfTotal', '{{shown}} مندوب من أصل {{total}}', '{{shown}} of {{total}} riders'],
-  ['dashSearchByName', 'بحث بالاسم...', 'Search by name...'],
+  ['dashSearchByName', 'بحث بالاسم…', 'Search by name…'],
   ['dashClearFilters', 'مسح الفلاتر', 'Clear filters'],
   ['dashColRider', 'المندوب', 'Rider'],
   ['dashColOrders', 'الطلبات', 'Orders'],

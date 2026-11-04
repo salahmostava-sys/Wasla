@@ -93,7 +93,7 @@ describe('ActivityLogContent', () => {
     const warning = vi.spyOn(toast, 'warning');
     settingsHubServiceMock.getAuditLogsForExport.mockResolvedValue({ rows: [customAuditLog], truncated: true });
     renderActivityLog();
-    fireEvent.change(screen.getByPlaceholderText('بحث بالاسم أو رقم السجل...'), { target: { value: 'rider' } });
+    fireEvent.change(screen.getByPlaceholderText('بحث بالاسم أو رقم السجل…'), { target: { value: 'rider' } });
     await waitFor(() => expect(settingsHubServiceMock.getAuditLogs).toHaveBeenCalledWith(0, 24, 'all', 'all', 'rider', 'all'), { timeout: 3000 });
 
     press(screen.getByRole('button', { name: i18n.t('fileActionsLabel') }));

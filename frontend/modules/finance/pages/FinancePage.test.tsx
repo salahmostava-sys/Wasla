@@ -283,7 +283,7 @@ describe('monthly finance actions', () => {
     await i18n.changeLanguage('en');
     await renderFinance();
     fireEvent.change(screen.getAllByPlaceholderText('0')[0], { target: { value: '123.45' } });
-    fireEvent.change(screen.getByPlaceholderText('Revenue description...'), { target: { value: 'October adjustment' } });
+    fireEvent.change(screen.getByPlaceholderText('Revenue description…'), { target: { value: 'October adjustment' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add revenue' }));
     await waitFor(() => expect(financeService.create).toHaveBeenCalledWith(expect.objectContaining({
       type: 'revenue', category: 'إيرادات', amount: 123.45, description: 'October adjustment',

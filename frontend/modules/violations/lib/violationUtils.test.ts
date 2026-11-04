@@ -59,7 +59,7 @@ describe('violationUtils utility', () => {
     });
 
     it('returns delete button state label', () => {
-      expect(deleteViolationButtonLabel('v1', 'v1')).toBe('...');
+      expect(deleteViolationButtonLabel('v1', 'v1')).toBe('…');
       expect(deleteViolationButtonLabel(null, 'v1')).toBe('حذف');
     });
 

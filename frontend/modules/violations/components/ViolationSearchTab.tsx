@@ -204,7 +204,7 @@ export default function ViolationSearchTab({
               id="violation-details"
               value={form.note}
               onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
-              placeholder={tl('أدخل تفاصيل المخالفة...')}
+              placeholder={tl('أدخل تفاصيل المخالفة…')}
               className="h-10 text-sm"
             />
           </div>
@@ -309,7 +309,7 @@ export default function ViolationSearchTab({
                               onClick={() => setDeleteRow(row)}
                             >
                               <Trash2 size={12} className="text-destructive" />
-                              {deletingSearchDeductionId === row.external_deduction_id ? '...' : tl('حذف')}
+                              {deletingSearchDeductionId === row.external_deduction_id ? '…' : tl('حذف')}
                             </Button>
                             <Button
                               size="sm"

@@ -251,7 +251,7 @@ export function MultiSelect({
   options,
   value = [],
   onChange,
-  placeholder = "Select options...",
+  placeholder = "Select options…",
   label,
   searchable = true,
   disabled = false,
@@ -260,7 +260,7 @@ export function MultiSelect({
   summary,
   bulkActions,
   monoLabels = false,
-  searchPlaceholder = "Search options...",
+  searchPlaceholder = "Search options…",
   emptyText = "No matching options found",
 }: Readonly<MultiSelectProps>) {
   const [isOpen, setIsOpen] = React.useState(false);

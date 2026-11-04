@@ -109,7 +109,7 @@ function applyMatrixMappingAndNotify(params: {
 
   if (errors.length > 0) {
     toast.warning(tl('تم الاستيراد مع تحذيرات'), {
-      description: `نجح: ${imported} إدخال | تخطي: ${skipped} صف\n${errors.slice(0, 5).join('\n')}` + (errors.length > 5 ? `\n... و${errors.length - 5} أخطاء أخرى` : ''),
+      description: `نجح: ${imported} إدخال | تخطي: ${skipped} صف\n${errors.slice(0, 5).join('\n')}` + (errors.length > 5 ? `\n… و${errors.length - 5} أخطاء أخرى` : ''),
       duration: 10000,
     });
   } else if (isClearAll) {

@@ -195,7 +195,7 @@ export function PayslipModal({
               </Button>
             )}
             <Button onClick={handleExportPDF} disabled={exporting} className="gap-2">
-              <Download size={14} /> {exporting ? '...' : t.printPdf}
+              <Download size={14} /> {exporting ? '…' : t.printPdf}
             </Button>
           </div>
         </div>

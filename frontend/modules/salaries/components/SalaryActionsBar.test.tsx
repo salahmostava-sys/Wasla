@@ -42,7 +42,7 @@ describe('SalaryActionsBar', () => {
   it('renders search input and view mode buttons', () => {
     render(<SalaryActionsBar {...defaultProps} />);
 
-    expect(screen.getByPlaceholderText('بحث باسم المندوب أو الوظيفة...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('بحث باسم المندوب أو الوظيفة…')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'الأعمدة' })).toBeVisible();
   });
 
@@ -54,7 +54,7 @@ describe('SalaryActionsBar', () => {
       const onZoomChange = vi.fn();
       const { rerender } = render(<SalaryActionsBar {...defaultProps} isRTL={false}
         setSearch={setSearch} approveAll={approveAll} onZoomChange={onZoomChange} />);
-      fireEvent.change(screen.getByPlaceholderText('Search by rider name or job...'), { target: { value: 'محمد' } });
+      fireEvent.change(screen.getByPlaceholderText('Search by rider name or job…'), { target: { value: 'محمد' } });
       expect(setSearch).toHaveBeenCalledWith('محمد');
       expect(screen.getByRole('button', { name: /Filter salary status/ })).toHaveTextContent('All statuses');
       fireEvent.click(screen.getByRole('button', { name: 'Approve all (5)' }));
@@ -70,7 +70,7 @@ describe('SalaryActionsBar', () => {
     const setSearch = vi.fn();
     render(<SalaryActionsBar {...defaultProps} setSearch={setSearch} />);
 
-    const searchInput = screen.getByPlaceholderText('بحث باسم المندوب أو الوظيفة...');
+    const searchInput = screen.getByPlaceholderText('بحث باسم المندوب أو الوظيفة…');
     fireEvent.change(searchInput, { target: { value: 'محمد' } });
 
     expect(setSearch).toHaveBeenCalledWith('محمد');

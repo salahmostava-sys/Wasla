@@ -130,13 +130,13 @@ export function SalaryCardsView(props: Readonly<SalaryCardsViewProps>) {
                   <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />
                   {needsApproval && canApprove && (
                     <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-success border-success/30 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
-                      {pendingOperation === 'approving' ? '...' : <><CheckCircle size={11} />{' '}{tl('اعتماد')}</>}
+                      {pendingOperation === 'approving' ? '…' : <><CheckCircle size={11} />{' '}{tl('اعتماد')}</>}
                     </Button>
                   )}
                   {r.status === 'approved' && !r.isDirty && canPay && (
                     <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1 text-primary border-primary/30 hover:bg-primary/10"
                       onClick={() => markAsPaid(r)} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
-                      {pendingOperation === 'paying' ? '...' : <><BadgeCheck size={11} aria-hidden />{' '}{tl('تم الصرف')}</>}
+                      {pendingOperation === 'paying' ? '…' : <><BadgeCheck size={11} aria-hidden />{' '}{tl('تم الصرف')}</>}
                     </Button>
                   )}
                   <Button size="sm" variant="outline" className="flex-1 h-7 text-xs gap-1" onClick={() => setPayslipRow(r)}>

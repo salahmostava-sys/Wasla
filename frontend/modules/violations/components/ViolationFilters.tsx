@@ -46,7 +46,7 @@ export default function ViolationFilters({
           aria-label={tl('البحث في المخالفات')}
           value={savedSearch}
           onChange={(e) => setSavedSearch(e.target.value)}
-          placeholder={tl('بحث باسم الموظف أو تفاصيل المخالفة...')}
+          placeholder={tl('بحث باسم الموظف أو تفاصيل المخالفة…')}
           className="h-9 ps-8"
         />
       </TableToolbarPrimary>

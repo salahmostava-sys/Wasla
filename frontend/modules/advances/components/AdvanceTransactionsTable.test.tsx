@@ -53,10 +53,10 @@ describe('AdvanceTransactionsTable', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'تعديل ملاحظة العملية 1 (2026-09)' }));
-    fireEvent.change(screen.getByPlaceholderText('اكتب ملاحظة...'), { target: { value: 'ملاحظة محدثة' } });
+    fireEvent.change(screen.getByPlaceholderText('اكتب ملاحظة…'), { target: { value: 'ملاحظة محدثة' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
 
-    await waitFor(() => expect(screen.queryByPlaceholderText('اكتب ملاحظة...')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByPlaceholderText('اكتب ملاحظة…')).not.toBeInTheDocument());
     expect(onRefresh).toHaveBeenCalledOnce();
   });
 });

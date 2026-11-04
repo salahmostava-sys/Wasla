@@ -281,7 +281,7 @@ export function ShiftsTab({
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2">
             <Input
-              placeholder={tl('بحث عن موظف...')}
+              placeholder={tl('بحث عن موظف…')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-9 w-48 sm:w-56 text-xs rounded-lg border-border/80 bg-card shadow-2xs"

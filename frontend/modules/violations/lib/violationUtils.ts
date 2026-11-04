@@ -53,7 +53,7 @@ export function convertToAdvanceButtonLabel(convertingId: string | null, violati
 }
 
 export function deleteViolationButtonLabel(deletingId: string | null, violationId: string, t?: (k: string) => string): string {
-  return deletingId === violationId ? '...' : (t ? t('delete') : tl('حذف'));
+  return deletingId === violationId ? '…' : (t ? t('delete') : tl('حذف'));
 }
 
 export function savedViolationsCountLabel(loading: boolean, count: number, t?: (k: string, opts?: Record<string, unknown>) => string): string {

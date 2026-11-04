@@ -250,7 +250,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
               id="vehicle-brand"
               value={values.brand ?? ''}
               onChange={(event) => setValue('brand', event.target.value, { shouldDirty: true })}
-              placeholder="Honda, Yamaha..."
+              placeholder="Honda, Yamaha…"
             />
           </div>
           <div>
@@ -259,7 +259,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
               id="vehicle-model"
               value={values.model ?? ''}
               onChange={(event) => setValue('model', event.target.value, { shouldDirty: true })}
-              placeholder="CG125, R15..."
+              placeholder="CG125, R15…"
             />
           </div>
           <div>

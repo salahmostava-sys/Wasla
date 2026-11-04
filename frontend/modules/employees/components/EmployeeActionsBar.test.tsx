@@ -35,7 +35,7 @@ describe('EmployeeActionsBar', () => {
     );
 
     const toolbar = screen.getByRole('region', { name: 'Employees table toolbar' });
-    const search = within(toolbar).getByRole('searchbox', { name: 'Search employees...' });
+    const search = within(toolbar).getByRole('searchbox', { name: 'Search employees…' });
     const searchLayout = search.closest('.sm\\:min-w-56');
     expect(search).toBeVisible();
     expect(searchLayout).toHaveClass('w-full', 'sm:w-60', 'lg:w-72');

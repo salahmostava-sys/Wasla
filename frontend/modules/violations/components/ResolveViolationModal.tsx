@@ -89,7 +89,7 @@ export default function ResolveViolationModal({
             {tl('إلغاء')}
           </Button>
           <Button onClick={handleSaveEdit} disabled={editSaving || !perms.can_edit}>
-            {editSaving ? '...' : tl('حفظ')}
+            {editSaving ? '…' : tl('حفظ')}
           </Button>
         </DialogFooter>
       </DialogContent>
