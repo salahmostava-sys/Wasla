@@ -49,3 +49,38 @@ test('HTML entry points stay revalidated on every request', () => {
     assert.ok(values.every((value) => value.includes('no-cache') && !value.includes('immutable')), `${pathname}: ${values.join(', ')}`);
   }
 });
+
+const SUPABASE_REF = 'plxpehtkabmfkdlgjyin';
+
+function cspDirective(name) {
+  const csp = vercelConfig.headers
+    .filter((rule) => matchesSource(rule.source, '/'))
+    .flatMap((rule) => rule.headers)
+    .find((header) => header.key === 'Content-Security-Policy');
+  assert.ok(csp, 'expected a Content-Security-Policy header on /');
+  const directive = csp.value.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${name} `));
+  assert.ok(directive, `expected a ${name} directive`);
+  return directive.split(/\s+/).slice(1);
+}
+
+test('CSP allows only named script origins', () => {
+  const scriptSrc = cspDirective('script-src');
+  assert.ok(!scriptSrc.includes('https://*.vercel.app'), scriptSrc.join(' '));
+  assert.ok(!scriptSrc.includes('https://*.supabase.co'), scriptSrc.join(' '));
+  for (const origin of ["'self'", 'https://browser.sentry-cdn.com', 'https://www.googletagmanager.com']) {
+    assert.ok(scriptSrc.includes(origin), `script-src is missing ${origin}`);
+  }
+  assert.ok(!scriptSrc.includes("'unsafe-eval'"));
+});
+
+test('CSP connect-src and img-src name the Supabase project, not a wildcard', () => {
+  const connectSrc = cspDirective('connect-src');
+  assert.ok(connectSrc.every((origin) => !origin.includes('supabase.co') || origin.includes(SUPABASE_REF)), connectSrc.join(' '));
+  assert.ok(!connectSrc.includes('https://*.vercel.app'), connectSrc.join(' '));
+  assert.ok(connectSrc.includes(`https://${SUPABASE_REF}.supabase.co`));
+  assert.ok(connectSrc.includes(`wss://${SUPABASE_REF}.supabase.co`));
+  assert.ok(connectSrc.includes("'self'"));
+  const imgSrc = cspDirective('img-src');
+  assert.ok(!imgSrc.includes('https://*.supabase.co'), imgSrc.join(' '));
+  assert.ok(imgSrc.includes(`https://${SUPABASE_REF}.supabase.co`));
+});
