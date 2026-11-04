@@ -358,8 +358,11 @@
     white-space: nowrap;
     position: sticky;
     top: 0;
-    z-index: 5;
     box-shadow: 0 1px 0 var(--ds-table-header-rule);
+  }
+/* Zero specificity, so a table that pins header columns (z-30/z-40) keeps them above the scrolling day headers. */
+:where(.dense-grid-table thead th) {
+    z-index: 5;
   }
 .dense-grid-table tbody td {
     height: var(--table-row-height);
