@@ -443,3 +443,22 @@
 |---|---|---|---|
 | 155 | P2 | **قرار منك:** `controlCenter.sendTracked/retryDelivery` و`alerts.js` بيسجّلوا 5xx والـ timeout كـ`failed` فالمشغّل يقدر يعيد الإرسال يدوي ويتبعت مرتين. تصليح بدون migration: عند الرد الغامض نسيب المحاولة في `sending` (تمنع `isTelegramDeliveryRetrySafe` الإعادة)، وده محتاج `callTelegramBotEnvelope` يرجّع الـ HTTP status | `controlCenter.js`، `alerts.js`، `core/client.js` |
 | 156 | P3 | تقوية اختيارية: توسيع `ROLE_TEMPLATE_DEFAULTS` في `actors.js` ليغطي `fuel` (admin وfinance) و`employees.can_view` مع اختبار تطابق بالـ migration. وإرسال البث بيسجّل 5xx الغامض كـ`failed` عادي (ممكن `delivery_state_unknown`). و`sendRidersList` بيحل الـ actor مرتين | `actors.js`، `broadcast`، `adminConsole.js` |
+
+### قرارات اتنفذت بعد دفعة 5 (صلاحيات من الواجهة + CSP)
+
+| المشكلة | القرار / الحالة |
+|---|---|
+| #126 قوالب الأدوار | ✅ **قرارك:** الصلاحيات من واجهة البرنامج بس. القالب المخفي (في السيرفر JS وفي قاعدة البيانات) اتشال من قرارات الصلاحية: Super Admin + الصف الصريح، ومفيش صف = ممنوع. قالب التعبئة في الواجهة فضل كاقتراح بتعدّله. **migration جديد `20261104120000` مكتوب لكن مش مطبّق:** بيعمل backfill آمن الأول وبعدين يشيل الاعتماد على القالب. الفحص المسبق: `supabase/oneoff/role_template_fallback_precheck.sql` (قراءة بس). الكوميتات `f1a138a4` و`de06ce89` و`f59f105f` و`16193e73` و`880f4d62` و`8c72542c` |
+| #3 CSP (T1.7 / D1) | ✅ اتنفذت (`83b5dc91`): شلنا `*.vercel.app` و`*.supabase.co` من `script-src` و`connect-src`، وسمّينا مضيف المشروع `plxpehtkabmfkdlgjyin` (https وwss وimg-src). **قيمة D1:** الإنتاج `muhimat.vercel.app`، والمعاينة `muhimmataltawseel-<hash>-salahmostava-sys-projects.vercel.app`. الـ ref مأخود من `.env.local` المحلي ولازم يتأكد في Vercel |
+
+**الأرقام:** اختبارات السيرفر 937 ✔، الواجهة 4095 ✔، `test:migrations` 26/26.
+
+**قبل ما تطبّق الـ migration (خطواتك أنت، مش هطبّقها):** (1) الفحص المسبق على الإنتاج (قراءة بس) وراجع الأقسام 1 و3 و6 و7 و8. (2) backup. (3) `SET lock_timeout='5s'` و`npm run db:prepush` محلياً (أول تشغيل لاختبارات pgTAP، محتاج Docker). (4) `npm run db:deploy:production`. (5) **بعدها** انشر السيرفر والواجهة. (6) الفحص المسبق تاني: القسم 1 = 0 و`has_permission_uses_template = false`. (7) ارفع `immutableThrough` و`forwardMigrationsAfterCutoff` في `supabase/migration-policy.json`. (8) من الشاشة، ادّي `app_settings` و`vehicle_report` لمن تريد (أدمن عادي مايقدرش يديها لنفسه).
+
+**تغييرات سلوك:** (1) أي مستخدم من غير صف صريح بقى ممنوع (للمستخدمين الحاليين الـ backfill بيغطي). (2) شاشة الصلاحيات بتعرض الصفحة اللي ملهاش صف كمقفولة. (3) الـ backfill بيوسّع صلاحيات تيليجرام لحسابات كانت صلاحيتها قالب-فقط (قسم 7 و8 من الفحص بيعرضهم) — **قرار منك: تقبل التوسيع؟** (4) الواجهة بتخبّي/تظهر الصفحات بعد لحد 5 دقايق في متصفح المستخدم المعدّل لو على جهاز تاني (`staleTime`)، أما السيرفر وتيليجرام والقاعدة فبتطبّق فوراً.
+
+| # | الخطورة | المشكلة | المكان |
+|---|---|---|---|
+| 157 | P2 | **فحص على preview:** `generateSalarySlipBlob.ts:38` بيحط `iframe.src` على `blob:` والـ CSP فيه `frame-src 'none'`. ده ممكن يكسر إرسال قسيمة الراتب PDF على تيليجرام (موجود قبل T1.7، ما اتغيّرش بيها). لو اتأكد، `frame-src blob:` أو تغيير الطريقة لـ `srcdoc` | `frontend/modules/salaries/lib/generateSalarySlipBlob.ts`، `vercel.json` |
+| 158 | P3 | الـ CSP: شريط Vercel Live في المعاينة هيسجّل مخالفات (متوقع)، واختبار `CSP allows only named script origins` بيشترط `googletagmanager` رغم إن الكود مش بيستخدمه، و`VITE_MONITORING_ENDPOINT` (لو اتضبط) مش في `connect-src`، ومنطقة Sentry DSN مش متأكد منها | `vercel.json`، `vercelRouting.test.js` |
+| 159 | P3 | تفصيلات الصلاحيات: قسم 8 في الفحص بيبالغ شوية (بيعدّ `can_view` كمان)، وقسم 7 مفيهوش صف لطابور طلبات الحضور بـ `attendance.can_view`، وفكرة `lock_timeout` ما اتحطّتش في الـ migration نفسه، وإعادة تشغيل الـ backfill يدوياً ترجّع مفاتيح اتمسحت. وقالب JS مش مغطّي `fuel` و`employees.can_view` (مش مهم بعد الإزالة) | `supabase/oneoff/…precheck.sql`، الـ migration |
