@@ -28,7 +28,7 @@ function createQuery(result) {
   return query;
 }
 
-function createAdminClient({ employees = [employee], rateLimitAllowed = true } = {}) {
+function createAdminClient({ employees = [employee], rateLimitAllowed = true, activityIsNew = true } = {}) {
   const rpcCalls = [];
   return {
     rpcCalls,
@@ -40,7 +40,7 @@ function createAdminClient({ employees = [employee], rateLimitAllowed = true } =
     async rpc(name, args) {
       rpcCalls.push([name, args]);
       if (name === 'enforce_rate_limit') return { data: [{ allowed: rateLimitAllowed }], error: null };
-      if (name === 'record_telegram_bot_activity') return { data: true, error: null };
+      if (name === 'record_telegram_bot_activity') return { data: activityIsNew, error: null };
       if (name === 'rider_daily_notification_rows') {
         return {
           data: [{
@@ -300,4 +300,16 @@ test('an eligible Arabic rider gets the unchanged Arabic confirmation', async ()
   const { inserts, transport } = await acknowledge('ar');
   assert.equal(inserts.length, 1);
   assert.equal(transport.botCalls[0].payload.text, 'تم تسجيل اطلاعك على المخالفة.');
+});
+
+test('a redelivered update (already recorded) has no side effects', async () => {
+  const { adminClient, transport, result } = await run(privateUpdate('/orders'), { activityIsNew: false });
+  assert.deepEqual(result, { handled: true });
+  assert.equal(calledOrders(adminClient), false);
+  assert.deepEqual(transport.sent, []);
+});
+
+test('a redelivered violation acknowledgement is not applied twice', async () => {
+  const { transport } = await run(ackUpdate('ar'), { activityIsNew: false });
+  assert.deepEqual(transport.botCalls.filter((call) => call.method !== 'answerCallbackQuery'), []);
 });

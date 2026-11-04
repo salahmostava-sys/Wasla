@@ -70,9 +70,15 @@ async function findLinkedRider(adminClient, chatId) {
   return { kind: 'linked', employee: employees[0] };
 }
 
+/**
+ * Records the update and says whether it is new. Telegram redelivers an update it
+ * did not see acknowledged; `false` means this update_id was already handled, so
+ * the caller must not repeat its side effects. A failure to record is treated as new:
+ * serving the rider twice is better than not serving them.
+ */
 async function recordTelegramBotActivity(context, employee, action) {
   const { adminClient, chatId, updateId, telegramUsername } = context;
-  const { error } = await adminClient.rpc('record_telegram_bot_activity', {
+  const { data: isNew, error } = await adminClient.rpc('record_telegram_bot_activity', {
     p_employee_id: employee.id,
     p_update_id: updateId,
     p_telegram_chat_id: chatId,
@@ -86,7 +92,9 @@ async function recordTelegramBotActivity(context, employee, action) {
       update_id: updateId,
       error: error.message,
     });
+    return true;
   }
+  return isNew !== false;
 }
 
 /**
@@ -165,7 +173,10 @@ async function acknowledgeViolationCallback(context, bot, callbackQuery) {
     return { handled: true };
   }
   const locale = riderLocale(update, rider.employee);
-  await recordTelegramBotActivity(context, rider.employee, 'violation_acknowledgement');
+  if (!(await recordTelegramBotActivity(context, rider.employee, 'violation_acknowledgement'))) {
+    await answerCallback(transport, callbackQuery, '');
+    return { handled: true };
+  }
   if (eligibilityRefusal(bot, rider.employee)) {
     await answerCallback(transport, callbackQuery, telegramT(locale, 'rider.violations.account_inactive'));
     return { handled: true };
@@ -224,7 +235,7 @@ async function answerRateLimited(context, callbackQuery) {
 async function converse(context, bot, message, employee) {
   const { chatId, locale, transport } = context;
   const action = parseRiderSelfServiceAction(message) ?? parseRiderAction(message.text ?? message.caption ?? '');
-  await recordTelegramBotActivity(context, employee, action.kind);
+  if (!(await recordTelegramBotActivity(context, employee, action.kind))) return { handled: true };
   try {
     await replyToLinkedRider(context, bot, employee, action, message);
   } catch (error) {
