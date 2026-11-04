@@ -131,3 +131,37 @@ test('/id reply shows the chat id without literal Markdown markers', async () =>
   assert.match(calls[0].body.text, /777/u);
   assert.doesNotMatch(calls[0].body.text, MARKDOWN_MARKERS);
 });
+
+const CARD_BASE = {
+  vehicle: null, orderRow: null, latestDate: null, monthYear: '2026-10',
+};
+
+test('rider card hides the Telegram chat id without the sensitive-data permission', () => {
+  const card = formatAdminRiderCard({
+    ...CARD_BASE, employee: { name: 'أحمد', status: 'active', telegram_chat_id: '6325368626' },
+  }, { showSensitive: false });
+  assert.ok(!card.includes('6325368626'));
+  assert.match(card, /✅ مربوط/u);
+});
+
+test('rider card keeps the Telegram username without the sensitive-data permission', () => {
+  const card = formatAdminRiderCard({
+    ...CARD_BASE,
+    employee: { name: 'أحمد', status: 'active', telegram_chat_id: '6325368626', telegram_username: 'salem_rider' },
+  }, { showSensitive: false });
+  assert.ok(card.includes('@salem_rider'));
+  assert.ok(!card.includes('6325368626'));
+});
+
+test('rider card shows the chat id fallback with the sensitive-data permission', () => {
+  const employee = { name: 'أحمد', status: 'active', telegram_chat_id: '6325368626' };
+  assert.ok(formatAdminRiderCard({ ...CARD_BASE, employee }, { showSensitive: true }).includes('ID: 6325368626'));
+  assert.ok(formatAdminRiderCard({ ...CARD_BASE, employee }).includes('ID: 6325368626'));
+});
+
+test('rider card of an unlinked rider is unchanged for both viewers', () => {
+  const employee = { name: 'أحمد', status: 'active', telegram_chat_id: null };
+  for (const showSensitive of [true, false]) {
+    assert.ok(formatAdminRiderCard({ ...CARD_BASE, employee }, { showSensitive }).includes('❌ غير مربوط'));
+  }
+});

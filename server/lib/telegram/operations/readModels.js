@@ -182,13 +182,24 @@ export async function searchRiderForAdmin(adminClient, query) {
 }
 
 /**
- * `showSensitive: false` leaves the national id and phone lines out entirely;
+ * The Telegram link line of the rider card. The username is shown to every viewer;
+ * the chat id (the fallback when there is no username) only with the sensitive-data
+ * permission, so a viewer without it sees the link state and nothing else.
+ */
+function telegramLinkStatus(emp, showSensitive) {
+  if (!emp.telegram_chat_id) return '❌ غير مربوط';
+  if (emp.telegram_username) return `✅ مربوط (@${emp.telegram_username})`;
+  return showSensitive ? `✅ مربوط (ID: ${emp.telegram_chat_id})` : '✅ مربوط';
+}
+
+/**
+ * `showSensitive: false` leaves the national id, phone and Telegram chat id out;
  * the default keeps every existing caller's output unchanged.
  */
 export function formatAdminRiderCard(data, { showSensitive = true } = {}) {
   const { employee: emp, vehicle, orderRow, latestDate, monthYear } = data;
   const statusEmoji = emp.status === 'active' ? '🟢 نشط' : '🔴 غير نشط';
-  const tgStatus = emp.telegram_chat_id ? `✅ مربوط (${emp.telegram_username ? '@' + emp.telegram_username : 'ID: ' + emp.telegram_chat_id})` : '❌ غير مربوط';
+  const tgStatus = telegramLinkStatus(emp, showSensitive);
 
   const lines = [
     '🛵 بطاقة بيانات المندوب:',
