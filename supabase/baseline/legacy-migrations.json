@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T07:14:29.147Z",
+  "generatedAt": "2026-11-04T07:50:17.507Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -1981,7 +1981,7 @@
       "version": "20261104120000",
       "filename": "20261104120000_remove_role_template_permission_fallback.sql",
       "relativePath": "supabase/migrations/20261104120000_remove_role_template_permission_fallback.sql",
-      "sha256": "f21eb6bf169e96bb5211c5e989dd7ec020334f9fbd509dd21eadcddc5bd7e068"
+      "sha256": "6b3ec12fd26b8dc997db3a39174ab1b017647b05e8dcd5090b86f759245218ef"
     }
   ]
 }

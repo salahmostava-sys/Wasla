@@ -31,8 +31,15 @@
 --     before and after this migration; only its source moves from the hidden
 --     template into a row the screen shows and the admin can edit.
 --     Not backfilled: inactive profiles (denied either way today; on
---     reactivation they hold only their explicit rows), and template rows
---     with every flag false (a missing row already denies).
+--     reactivation they hold only their explicit rows), template rows with
+--     every flag false (a missing row already denies), and the UI-only page
+--     keys app_settings / vehicle_report, which have no template.
+--     TELEGRAM CAVEAT: the Telegram bots and the dashboard's Telegram
+--     management actions read explicit rows only and never read templates,
+--     so a backfilled row can WIDEN a user's Telegram access (for example an
+--     operations or executive capability, sensitive rider data or fuel
+--     import) although their database access is unchanged. Precheck sections
+--     7 and 8 list exactly who gains what; review them before applying.
 -- (b) private.has_permission() is redefined without the fallback. Signature,
 --     LANGUAGE, STABLE, SECURITY DEFINER and search_path are unchanged;
 --     CREATE OR REPLACE keeps the owner and the EXECUTE grants.
@@ -46,13 +53,18 @@
 --   1. Precheck (read-only): run supabase/oneoff/role_template_fallback_precheck.sql
 --      against Production and keep the output. Section 1 lists exactly the
 --      rows this backfill inserts; section 3 lists UI-only page grants
---      (app_settings, vehicle_report) that no database template covers and
---      that must be granted from the Users & Permissions screen if wanted.
---   2. Apply this migration through the supported deploy path
---      (npm run db:prepush, then npm run db:deploy:production; it contains
---      INSERT DML into public.user_permissions, so take the backup the deploy
---      gate requires).
---   3. Verify: run the precheck again. Section 1 must return zero rows and
+--      (app_settings, vehicle_report) that no database template covers;
+--      section 6 must show at least one active Super Admin; sections 7 and 8
+--      list the Telegram widening described above.
+--   2. Backup: this migration contains INSERT DML into public.user_permissions,
+--      so take the backup the deploy gate requires.
+--   3. Apply this migration FIRST through the supported deploy path
+--      (npm run db:prepush, then npm run db:deploy:production), suggested
+--      with SET lock_timeout = '5s' so the locks below fail fast (retry).
+--   4. THEN deploy the server/frontend change: the new server code requires
+--      an explicit settings row for user management, so deploying it before
+--      the backfill would 403 every admin without one.
+--   5. Verify: run the precheck again. Section 1 must return zero rows and
 --      section 4 must report has_permission_uses_template = false.
 BEGIN;
 
