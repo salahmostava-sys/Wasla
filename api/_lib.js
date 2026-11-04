@@ -176,23 +176,6 @@ async function enforceEarlyRequest(req, res) {
   return guardIngress(req, res);
 }
 
-// FIX #8: Role-based access control helper.
-// Use this in admin endpoints instead of relying on manual role checks in each handler.
-// Assumes a `user_roles` table with columns: user_id (uuid), role (text).
-async function requireRole(req, res, allowedRoles) {
-  const auth = await requireAuth(req, res);
-  if (!auth) return null; // requireAuth already sent the error response
-  const { data: roles, error } = await auth.callerClient
-    .from('user_roles')
-    .select('role')
-    .eq('user_id', auth.user.id);
-  if (error || !roles?.some((r) => allowedRoles.includes(r.role))) {
-    res.status(403).json({ error: 'Forbidden: insufficient role' });
-    return null;
-  }
-  return auth;
-}
-
 // The origin rule itself lives in _originPolicy.js, shared with the Express dev
 // server so the two cannot drift apart again. This file only enforces it.
 const ALLOWED_ORIGINS = buildAllowedOrigins(process.env);
@@ -249,15 +232,12 @@ function getErrorMessage(err) {
   return err instanceof Error ? err.message : String(err);
 }
 
-const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
-const isValidMonth = (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
-const VALID_ROLES = new Set(['admin', 'hr', 'finance', 'operations', 'viewer']);
 const logInfo = (msg, meta = {}) => console.log(JSON.stringify({ level: 'info', message: msg, ...meta, ts: new Date().toISOString() }));
 
 module.exports = {
-  getCallerClient, getAdminClient, requireAuth, requireRole, setCors,
+  getCallerClient, getAdminClient, requireAuth, setCors,
   ensurePostRequest, getErrorMessage,
-  isUuid, isValidMonth, VALID_ROLES, logError, logInfo, isAuthServiceUnavailable,
+  logError, logInfo, isAuthServiceUnavailable,
   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
   enforceEarlyRequest, getDataGatewayHeaders, ensureDataGatewayReady,
   GROQ_API_KEY: process.env.GROQ_API_KEY,
