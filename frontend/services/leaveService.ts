@@ -279,12 +279,10 @@ export const leaveService = {
     days: number,
     note: string,
   ): Promise<void> => {
-    const { error } = await sb.from('leave_ledger').insert({
-      employee_id: employeeId,
-      entry_date: todayISO(),
-      days,
-      source: 'adjustment',
-      note,
+    const { error } = await rpc('add_leave_adjustment', {
+      p_employee_id: employeeId,
+      p_days: days,
+      p_note: note,
     });
     if (error) handleSupabaseError(error, 'leaveService.addAdjustment');
   },

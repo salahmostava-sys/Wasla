@@ -13,8 +13,8 @@
 -- The flag cannot be set from PostgREST: set_config is not exposed, and the
 -- RPCs reset it right after their UPDATE.
 --
--- Callers without an end-user JWT (auth.uid() IS NULL: service_role, the
--- postgres role, migrations, pg_cron) are not restricted, so server jobs and
+-- Only the end-user database roles (authenticated, anon) are restricted;
+-- service_role, the postgres role, migrations and pg_cron are not, so server jobs and
 -- maintenance keep working. The three RPCs below are copied from their latest
 -- definitions (approve/cancel: 20260810140000, reject: 20260810130000) with
 -- only the two set_config lines around the status UPDATE added.
@@ -25,7 +25,7 @@ LANGUAGE plpgsql
 SET search_path = public
 AS $$
 BEGIN
-  IF auth.uid() IS NULL
+  IF current_user NOT IN ('authenticated', 'anon')
      OR COALESCE(current_setting('wasla.leave_transition', true), '') = 'on' THEN
     RETURN NEW;
   END IF;
@@ -33,6 +33,10 @@ BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.status <> 'pending' THEN
       RAISE EXCEPTION 'طلب الإجازة الجديد يبدأ معلّقاً فقط؛ الاعتماد عبر approve_leave_request'
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF NEW.reviewer_id IS NOT NULL OR NEW.reviewed_at IS NOT NULL OR NEW.review_note IS NOT NULL THEN
+      RAISE EXCEPTION 'بيانات المراجعة تُكتب عبر دوال الاعتماد والرفض فقط'
         USING ERRCODE = 'insufficient_privilege';
     END IF;
     RETURN NEW;
@@ -45,9 +49,25 @@ BEGIN
       USING ERRCODE = 'insufficient_privilege';
   END IF;
 
+  -- Once reviewed, the dates/type/days must keep agreeing with the ledger and
+  -- the attendance rows the approval wrote; only descriptive fields stay editable.
+  IF OLD.status <> 'pending' AND (
+       NEW.start_date             IS DISTINCT FROM OLD.start_date
+    OR NEW.end_date               IS DISTINCT FROM OLD.end_date
+    OR NEW.leave_type_id          IS DISTINCT FROM OLD.leave_type_id
+    OR NEW.calendar_days          IS DISTINCT FROM OLD.calendar_days
+    OR NEW.holiday_extension_days IS DISTINCT FROM OLD.holiday_extension_days
+    OR NEW.reviewer_id            IS DISTINCT FROM OLD.reviewer_id
+    OR NEW.reviewed_at            IS DISTINCT FROM OLD.reviewed_at
+    OR NEW.review_note            IS DISTINCT FROM OLD.review_note
+  ) THEN
+    RAISE EXCEPTION 'لا يُعدَّل طلب إجازة بعد مراجعته إلا في السبب وبيانات تذكرة الطيران'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
   RETURN NEW;
 END;
-$$;
+$;
 
 DROP TRIGGER IF EXISTS trg_leave_requests_guard_transition ON public.leave_requests;
 CREATE TRIGGER trg_leave_requests_guard_transition

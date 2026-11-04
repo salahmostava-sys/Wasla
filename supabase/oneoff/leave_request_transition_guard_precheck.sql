@@ -19,8 +19,8 @@ select tgname from pg_trigger
 where tgrelid = 'public.leave_requests'::regclass and tgname = 'trg_leave_requests_guard_transition';
 
 -- 3) The RPC bodies in production must match the repo (approve/cancel from
---    20260810140000, reject from 20260810130000): expect `calls_attendance` true
---    for approve and cancel. If false, production drifted: stop and tell the developer.
+--    20260810140000, reject from 20260810130000): expect calls_apply_attendance true for approve
+--    and calls_revoke_attendance true for cancel (both false for reject). If false, production drifted: stop and tell the developer.
 select proname,
        prosrc like '%apply_leave_to_attendance%'   as calls_apply_attendance,
        prosrc like '%revoke_leave_from_attendance%' as calls_revoke_attendance
@@ -28,7 +28,8 @@ from pg_proc
 where pronamespace = 'public'::regnamespace
   and proname in ('approve_leave_request', 'cancel_leave_request', 'reject_leave_request');
 
--- 4) Anything else writing leave_requests under a user JWT would be refused
+-- 4) (apply_leave_to_attendance / revoke_leave_from_attendance only read the table: ignore them.)
+--    Anything else writing leave_requests under a user JWT would be refused
 --    after the migration. Any other function body touching the table: review rows.
 select p.oid::regprocedure as function_name
 from pg_proc p

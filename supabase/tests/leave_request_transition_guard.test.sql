@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(11);
+select plan(14);
 
 insert into auth.users (id, email)
 values
@@ -85,10 +85,24 @@ select throws_ok(
   $$update public.leave_requests set status = 'pending' where id = 'b2000000-0000-4000-8000-0000000000c1'$$,
   '42501', null, 'even an approver cannot rewrite status outside the RPCs');
 
+select throws_ok(
+  $update public.leave_requests set start_date = '2030-03-10', end_date = '2030-03-12' where id = 'b2000000-0000-4000-8000-0000000000c1'$,
+  '42501', null, 'dates of an approved request cannot be edited directly');
+
 reset role;
 select is(
   (select count(*)::integer from public.leave_ledger
    where ref_id = 'b2000000-0000-4000-8000-0000000000c1' and source = 'request' and days = -3),
   1, 'approval still posts the ledger deduction');
+
+set local role authenticated;
+select lives_ok(
+  $select public.cancel_leave_request('b2000000-0000-4000-8000-0000000000c1')$,
+  'cancel still works through the RPC');
+reset role;
+select is(
+  (select count(*)::integer from public.leave_ledger
+   where ref_id = 'b2000000-0000-4000-8000-0000000000c1' and source = 'adjustment' and days = 3),
+  1, 'cancel still refunds the days');
 
 rollback;
