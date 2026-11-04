@@ -251,7 +251,12 @@ for (const action of ['get_rider_requests', 'get_request_photo']) {
     await assert.rejects(() => assertTelegramPermission(null, 'u1', action, admin), { status: 403 });
   });
 
-  test(`C: ${action} lets an explicit deny win over the admin role template`, async () => {
+  test(`C: ${action} refuses the admin role without explicit rows (no role-template fallback)`, async () => {
+    const admin = permissionClient({ roles: ['admin'] });
+    await assert.rejects(() => assertTelegramPermission(null, 'u1', action, admin), { status: 403 });
+  });
+
+  test(`C: ${action} lets an explicit deny win over the admin role`, async () => {
     const admin = permissionClient({
       roles: ['admin'],
       permissions: { settings: { can_view: false, can_edit: false }, attendance: { can_view: false, can_edit: false } },

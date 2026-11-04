@@ -17,8 +17,8 @@ function query(result) {
 }
 
 // An admin manages users only while their effective settings edit permission
-// holds: an explicit row is authoritative, and without one the admin role
-// template grants it.
+// holds: an explicit row is authoritative, and a missing row denies (no role
+// template fallback since 20261104120000).
 test('admin user management follows the effective settings edit permission', async () => {
   const originalAuth = api.requireAuth;
   const originalAdmin = api.getAdminClient;
@@ -59,7 +59,7 @@ test('admin user management follows the effective settings edit permission', asy
     assert.equal((await invoke()).code, 403, 'an explicit settings edit denial removes user management from an admin');
 
     settingsRow = null;
-    assert.equal((await invoke()).code, 200, 'the admin role template grants settings edit when no row exists');
+    assert.equal((await invoke()).code, 403, 'without a settings row the admin role alone manages nobody');
 
     settingsRow = { can_edit: true };
     assert.equal((await invoke()).code, 200, 'an explicit settings edit grant keeps admin user management');
@@ -67,7 +67,7 @@ test('admin user management follows the effective settings edit permission', asy
     callerRole = 'hr';
     assert.equal((await invoke()).code, 403, 'settings edit without the admin role manages nobody');
 
-    assert.deepEqual(changes, [{ role: 'operations' }, { role: 'operations' }]);
+    assert.deepEqual(changes, [{ role: 'operations' }]);
   } finally {
     api.requireAuth = originalAuth;
     api.getAdminClient = originalAdmin;

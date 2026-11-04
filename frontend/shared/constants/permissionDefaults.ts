@@ -5,8 +5,11 @@ export type AppRole = 'admin' | 'hr' | 'finance' | 'operations' | 'viewer';
 export type { PagePermission };
 
 /**
- * DEFAULT_PERMISSIONS — role templates for seeding user_permissions and UI fallback
- * when a per-user row is missing. Effective checks always prefer explicit user rows.
+ * DEFAULT_PERMISSIONS — role defaults used only to PREFILL a user's explicit
+ * user_permissions rows (user create, role change, "reset to role defaults") and
+ * to mark cells that differ from the role on the Users & Permissions screen.
+ * They never grant at decision time: a page without an explicit row is denied
+ * (frontend mergeEffectivePermissions and database private.has_permission alike).
  *
  * Database enforcement: private.has_permission() + RLS (no finance/hr/operations bypass).
  */

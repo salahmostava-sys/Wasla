@@ -77,7 +77,7 @@ test('dashboard: an out-of-scope request type answers {success:false, reason:for
 });
 
 test('dashboard: an unknown request id answers {success:false, reason:not_found}', async () => {
-  const { client } = world({ roles: ['admin'], requestType: null });
+  const { client } = world({ permissions: { settings: allow }, requestType: null });
   assert.deepEqual(
     await executeTelegramAction(client, null, dashboardRequest, context),
     { success: false, reason: 'not_found' },

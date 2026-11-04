@@ -258,7 +258,10 @@ for (const [label, reviewer] of [
   ['is mapped without the operations role', { mapping: { user_id: REVIEWER_USER_ID, telegram_user_id: String(REVIEWER_TELEGRAM_ID), operations_enabled: false, is_active: true, verified_at: '2026-08-01T00:00:00.000Z' } }],
   ['maps to an inactive Wasla user', { profile: { id: REVIEWER_USER_ID, name: 'x', is_active: false } }],
   ['lacks the request review permission', { permission: { can_view: true, can_edit: false } }],
-  ['has no explicit grant and a role template without settings.can_edit', { permission: null, roles: [{ role: 'operations' }] }],
+  ['has no explicit grant and a role without settings.can_edit', { permission: null, roles: [{ role: 'operations' }] }],
+  ['holds the admin role but no explicit settings row (no role-template fallback)', {
+    permission: null, roles: [{ role: 'operations' }, { role: 'admin' }],
+  }],
   ['is flagged Super Admin but whose Wasla account is inactive', {
     profile: { id: REVIEWER_USER_ID, name: 'x', is_active: false, is_super_admin: true }, permission: null,
   }],
@@ -320,12 +323,6 @@ async function pressApprove(reviewer, { settings = groupSettings, chat } = {}) {
   const outcome = await processTelegramUpdate({ adminClient, settings, update, fetchImpl: fakeFetch });
   return { outcome, rpcCalls };
 }
-
-test('settings.can_edit granted by the role template (no explicit row) authorizes the reviewer', async () => {
-  const { rpcCalls } = await pressApprove({ permission: null, roles: [{ role: 'operations' }, { role: 'admin' }] });
-  assert.equal(rpcCalls.length, 1);
-  assert.equal(rpcCalls[0].args.p_resolved_by, REVIEWER_USER_ID);
-});
 
 test('an active Super Admin without an explicit settings row is authorized', async () => {
   const { rpcCalls } = await pressApprove({

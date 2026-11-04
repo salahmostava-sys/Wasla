@@ -216,7 +216,7 @@ async function clearNoticeButtons(transport, notice) {
  * `{ kind: 'telegram', telegramUserId }` (mapped through the verified actor link) or
  * `{ kind: 'dashboard', userId }`. The user must hold the EFFECTIVE can_edit
  * permission (inactive profile denies; Super Admin allows; an explicit
- * user_permissions row is authoritative, deny included; else the role template)
+ * user_permissions row is authoritative, deny included; a missing row denies)
  * on a module that owns the request's TYPE (REQUEST_TYPES_BY_MODULE), and the type
  * must be in RIDER_REQUEST_TYPES. Forbidden reasons: 'no_permission' (no module)
  * and 'forbidden_request_type' (not owned by the reviewer's modules).

@@ -1,12 +1,14 @@
 /**
- * Effective permission resolution aligned with database precedence:
+ * Effective permission resolution aligned with database precedence
+ * (private.has_permission, 20261104120000):
  * 1. inactive user -> deny (enforced in auth / PageGuard)
  * 2. isSuperAdmin -> allow all (must come from profiles.is_super_admin via backend — never client-only)
  * 3. explicit user_permissions row -> authoritative TRUE/FALSE
- * 4. missing row -> role template default
+ * 4. missing row -> deny. Role defaults (DEFAULT_PERMISSIONS) only prefill the
+ *    rows the Users & Permissions screen writes; they never grant here.
  */
 import { PERMISSION_PAGE_ENTRIES, pageHasApproval, pageHasPayment } from '@shared/constants/permissionPages';
-import { DEFAULT_PERMISSIONS, type AppRole, type PagePermission } from '@shared/constants/permissionDefaults';
+import type { PagePermission } from '@shared/constants/permissionDefaults';
 import type { PermissionMap } from '@services/permissionsService';
 
 const EMPTY: PagePermission = {
@@ -35,18 +37,13 @@ function normalizePagePermission(source: PagePermission, pageKey: string): PageP
   };
 }
 
-/** Merge DB rows onto role templates. Super Admin is unrestricted when flagged by backend. */
+/** Effective map from the user's explicit rows only. Super Admin is unrestricted when flagged by backend. */
 export function mergeEffectivePermissions(
-  role: AppRole,
   dbMap: PermissionMap,
   isSuperAdmin = false,
 ): PermissionMap {
-  const roleDefaults = DEFAULT_PERMISSIONS[role] ?? DEFAULT_PERMISSIONS.viewer;
   return Object.fromEntries(PERMISSION_PAGE_ENTRIES.map(({ key }) => [
     key,
-    normalizePagePermission(
-      isSuperAdmin ? FULL : dbMap[key] ?? roleDefaults[key] ?? EMPTY,
-      key,
-    ),
+    normalizePagePermission(isSuperAdmin ? FULL : dbMap[key] ?? EMPTY, key),
   ]));
 }

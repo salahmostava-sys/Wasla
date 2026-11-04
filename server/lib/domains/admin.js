@@ -171,8 +171,8 @@ async function resolveUserManagementAccess(callerClient, callerUserId) {
     return { allowed: false, isSuperAdmin: false, isAdmin: false };
   }
 
-  // Effective settings edit: an explicit row wins; without one the admin role
-  // template grants it.
+  // Effective settings edit, as private.has_settings_management_access decides it:
+  // only an explicit row grants it; a missing row denies (no role template).
   const { data: settingsPerm, error: settingsPermError } = await callerClient
     .from('user_permissions')
     .select('can_edit')
@@ -180,7 +180,7 @@ async function resolveUserManagementAccess(callerClient, callerUserId) {
     .eq('permission_key', 'settings')
     .maybeSingle();
   if (settingsPermError) throw new Error(settingsPermError.message);
-  const canManageSettings = settingsPerm ? settingsPerm.can_edit === true : true;
+  const canManageSettings = settingsPerm?.can_edit === true;
   return { allowed: canManageSettings, isSuperAdmin: false, isAdmin: canManageSettings };
 }
 

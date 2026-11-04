@@ -3,28 +3,37 @@ import { mergeEffectivePermissions } from '@shared/lib/effectivePermissions';
 import type { PermissionMap } from '@services/permissionsService';
 
 describe('mergeEffectivePermissions', () => {
-  it('uses role default when no user row exists for a resource', () => {
-    const effective = mergeEffectivePermissions('finance', {
+  it('denies every flag of a page without an explicit row (no role-template fallback)', () => {
+    const effective = mergeEffectivePermissions({
       employees: { can_view: true, can_edit: false, can_delete: false },
     });
-    expect(effective.salaries.can_view).toBe(true);
-    expect(effective.salaries.can_edit).toBe(true);
+    expect(effective.salaries).toEqual({
+      can_view: false, can_edit: false, can_delete: false, can_approve: false, can_pay: false,
+    });
+    expect(effective.settings.can_edit).toBe(false);
   });
 
-  it('honours explicit custom DENY over finance role default (salaries:view)', () => {
+  it('denies everything for a user without any row', () => {
+    const effective = mergeEffectivePermissions({});
+    for (const permission of Object.values(effective)) {
+      expect(Object.values(permission).some(Boolean)).toBe(false);
+    }
+  });
+
+  it('honours an explicit DENY row', () => {
     const dbMap: PermissionMap = {
       salaries: { can_view: false, can_edit: false, can_delete: false, can_approve: false },
     };
-    const effective = mergeEffectivePermissions('finance', dbMap);
+    const effective = mergeEffectivePermissions(dbMap);
     expect(effective.salaries.can_view).toBe(false);
     expect(effective.salaries.can_edit).toBe(false);
   });
 
-  it('honours explicit custom ALLOW over operations role default', () => {
+  it('honours an explicit ALLOW row, flag by flag', () => {
     const dbMap: PermissionMap = {
       salaries: { can_view: true, can_edit: false, can_delete: false, can_approve: false },
     };
-    const effective = mergeEffectivePermissions('operations', dbMap);
+    const effective = mergeEffectivePermissions(dbMap);
     expect(effective.salaries.can_view).toBe(true);
     expect(effective.salaries.can_edit).toBe(false);
   });
@@ -33,7 +42,7 @@ describe('mergeEffectivePermissions', () => {
     const dbMap: PermissionMap = {
       salaries: { can_view: false, can_edit: false, can_delete: false, can_approve: false },
     };
-    const effective = mergeEffectivePermissions('viewer', dbMap, true);
+    const effective = mergeEffectivePermissions(dbMap, true);
     expect(effective.salaries.can_view).toBe(true);
     expect(effective.settings.can_edit).toBe(true);
   });
@@ -42,7 +51,7 @@ describe('mergeEffectivePermissions', () => {
     const dbMap: PermissionMap = {
       leaves: { can_view: true, can_edit: true, can_delete: false, can_approve: true, can_pay: true },
     };
-    const effective = mergeEffectivePermissions('viewer', dbMap);
+    const effective = mergeEffectivePermissions(dbMap);
     expect(effective.leaves.can_approve).toBe(true);
     expect(effective.leaves.can_pay).toBe(false);
   });
@@ -51,7 +60,7 @@ describe('mergeEffectivePermissions', () => {
     const dbMap: PermissionMap = {
       orders: { can_view: true, can_edit: true, can_delete: true, can_approve: true, can_pay: true },
     };
-    const effective = mergeEffectivePermissions('admin', dbMap);
+    const effective = mergeEffectivePermissions(dbMap);
     expect(effective.orders.can_approve).toBe(false);
     expect(effective.orders.can_pay).toBe(false);
   });

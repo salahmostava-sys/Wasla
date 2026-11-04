@@ -68,6 +68,8 @@ function harness(world, { resolveResult, editFails = false } = {}) {
 }
 
 const dash = { kind: 'dashboard', userId: USER_ID };
+/** A reviewer whose explicit settings row grants request review. */
+const SETTINGS_EDITOR = { permissions: { settings: { can_view: true, can_edit: true } } };
 const tg = { kind: 'telegram', telegramUserId: TG_ID };
 
 function review(h, extra = {}) {
@@ -83,12 +85,15 @@ test('a dashboard reviewer who is a Super Admin can approve', async () => {
   assert.deepEqual(h.resolveCalls[0].allowedTypes, REQUEST_TYPES_BY_MODULE.settings);
 });
 
-test('a dashboard reviewer whose admin role template grants settings can approve (no explicit row)', async () => {
+test('the admin role alone, without an explicit settings row, is forbidden (no role-template fallback)', async () => {
   const h = harness({ roles: ['admin'] });
-  assert.equal((await review(h)).status, 'approved');
+  const res = await review(h);
+  assert.equal(res.status, 'forbidden');
+  assert.equal(res.reason, 'no_permission');
+  assert.equal(h.resolveCalls.length, 0);
 });
 
-test('an explicit user_permissions DENY row still forbids even for the role template', async () => {
+test('an explicit user_permissions DENY row forbids an admin-role reviewer', async () => {
   const h = harness({ roles: ['admin'], permissions: { settings: { can_view: true, can_edit: false } } });
   const res = await review(h);
   assert.equal(res.status, 'forbidden');
@@ -160,7 +165,7 @@ test('telegram: an unlinked user, an unverified link and a missing operations li
 
 test('telegram: requireOperationsLink false accepts a verified link without the operations role', async () => {
   const mapping = { id: 'm1', user_id: USER_ID, telegram_user_id: String(TG_ID), operations_enabled: false, is_active: true, verified_at: '2026-08-01T00:00:00Z' };
-  const h = harness({ mapping, roles: ['admin'] });
+  const h = harness({ mapping, ...SETTINGS_EDITOR });
   assert.equal((await review(h, { reviewer: tg, requireOperationsLink: false })).status, 'approved');
 });
 
@@ -173,27 +178,27 @@ test('telegram: an attendance-only reviewer may resolve attendance types only', 
 });
 
 test('a notice removes the group buttons (empty inline_keyboard) after approval', async () => {
-  const h = harness({ roles: ['admin'] });
+  const h = harness(SETTINGS_EDITOR);
   await review(h, { notice: { chatId: -100123, messageId: 51 } });
   assert.equal(h.edits.length, 1);
   assert.deepEqual(h.edits[0], { chat_id: -100123, message_id: 51, reply_markup: { inline_keyboard: [] } });
 });
 
 test('without a notice no group edit is attempted (dashboard keeps #68 open)', async () => {
-  const h = harness({ roles: ['admin'] });
+  const h = harness(SETTINGS_EDITOR);
   assert.equal((await review(h)).status, 'approved');
   assert.equal(h.edits.length, 0);
 });
 
 test('a failing group-message edit does not undo or fail the decision', async () => {
-  const h = harness({ roles: ['admin'] }, { editFails: true, resolveResult: { success: true, status: 'rejected' } });
+  const h = harness(SETTINGS_EDITOR, { editFails: true, resolveResult: { success: true, status: 'rejected' } });
   const res = await review(h, { notice: { chatId: -1, messageId: 2 }, decision: 'reject' });
   assert.equal(res.status, 'rejected');
   assert.equal(h.edits.length, 1);
 });
 
 test('already resolved request returns already_resolved, and edits nothing', async () => {
-  const h = harness({ roles: ['admin'] }, { resolveResult: { success: false, reason: 'already_resolved', status: 'resolved' } });
+  const h = harness(SETTINGS_EDITOR, { resolveResult: { success: false, reason: 'already_resolved', status: 'resolved' } });
   const res = await review(h, { notice: { chatId: -1, messageId: 2 } });
   assert.equal(res.status, 'already_resolved');
   assert.equal(res.currentStatus, 'resolved');
@@ -201,14 +206,14 @@ test('already resolved request returns already_resolved, and edits nothing', asy
 });
 
 test('unknown request id returns not_found', async () => {
-  const h = harness({ roles: ['admin'], requestType: null });
+  const h = harness({ ...SETTINGS_EDITOR, requestType: null });
   const res = await review(h);
   assert.equal(res.status, 'not_found');
   assert.equal(h.resolveCalls.length, 0);
 });
 
 test('the RPC refusing the type surfaces as forbidden', async () => {
-  const h = harness({ roles: ['admin'] }, { resolveResult: { success: false, reason: 'forbidden_request_type' } });
+  const h = harness(SETTINGS_EDITOR, { resolveResult: { success: false, reason: 'forbidden_request_type' } });
   const res = await review(h);
   assert.equal(res.status, 'forbidden');
   assert.equal(res.reason, 'forbidden_request_type');

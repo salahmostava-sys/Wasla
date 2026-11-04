@@ -457,7 +457,10 @@ describe('fuel import authorization', () => {
     ['an account without fuel.can_edit', actorTables({
       user_permissions: [{ user_id: SENDER_USER_ID, permission_key: 'fuel', can_view: true, can_edit: false }],
     })],
-    ['an account with no fuel row and no role template grant', actorTables({ user_permissions: [] })],
+    ['an account with no fuel row', actorTables({ user_permissions: [] })],
+    ['an admin-role account with no fuel row', actorTables({
+      user_permissions: [], user_roles: [{ user_id: SENDER_USER_ID, role: 'admin' }],
+    })],
     ['a link without the operations role', actorTables({
       telegram_actor_mappings: [{ ...actorTables().telegram_actor_mappings[0], operations_enabled: false }],
     })],

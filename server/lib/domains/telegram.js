@@ -61,7 +61,7 @@ const {
 
 /**
  * `adminClient` judges requestScoped actions by the effective rule (Super Admin,
- * explicit row, role template); it defaults to the shared service client, only for requestScoped actions.
+ * explicit row; a missing row denies); it defaults to the shared service client, only for requestScoped actions.
  */
 export async function assertTelegramPermission(callerClient, userId, action, adminClient = null) {
   const permission = findTelegramAction(action)?.permission;

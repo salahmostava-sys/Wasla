@@ -217,30 +217,14 @@ export function telegramLinkCodeFromText(text) {
   return match?.[1]?.replaceAll('-', '').toUpperCase() ?? null;
 }
 
-/**
- * Role-template defaults mirrored from private.role_permission_templates
- * (supabase/migrations/20260813140000_effective_permission_precedence.sql).
- * Only `settings` (admin) is mirrored here, although hasEffectiveWaslaPermission is
- * also asked about `attendance` (rider-request review). The database templates
- * additionally grant attendance.can_edit to admin and hr, so for a user whose only
- * grant is such a template this mirror is stricter than the dashboard database:
- * any module or field not listed falls back to deny, so a missing entry can never
- * grant (fail-closed). Explicit user_permissions rows and Super Admin do apply.
- */
-const ROLE_TEMPLATE_DEFAULTS = Object.freeze({
-  settings: Object.freeze({
-    admin: Object.freeze({ can_view: true, can_edit: true }),
-  }),
-});
-
-/** private.role_default_permission takes the highest-ranked role, viewer when none. */
-const ROLE_PRECEDENCE = Object.freeze(['admin', 'finance', 'hr', 'operations', 'viewer']);
 const EFFECTIVE_PERMISSION_FIELDS = new Set(['can_view', 'can_edit']);
 
 /**
  * Effective Wasla permission for `userId`, in the precedence private.has_permission
- * applies: inactive profile → deny; Super Admin → allow; an explicit
- * user_permissions row is authoritative; otherwise the role template.
+ * applies (supabase/migrations/20261104120000_remove_role_template_permission_fallback.sql):
+ * inactive profile → deny; Super Admin → allow; an explicit user_permissions row
+ * is authoritative; no row → deny. Role templates are never consulted; the
+ * Users & Permissions screen writes a user's rows (prefilled from role defaults).
  *
  * has_permission itself cannot be called here: it evaluates auth.uid(), and a
  * Telegram webhook runs with the service role and no end-user JWT.
@@ -264,13 +248,7 @@ export async function hasEffectiveWaslaPermission(adminClient, userId, { key, fi
     .eq('permission_key', key)
     .maybeSingle();
   if (explicit.error) throw new Error(explicit.error.message);
-  if (explicit.data) return explicit.data[field] === true;
-
-  const roles = await adminClient.from('user_roles').select('role').eq('user_id', userId);
-  if (roles.error) throw new Error(roles.error.message);
-  const held = new Set((roles.data ?? []).map((row) => row?.role));
-  const role = ROLE_PRECEDENCE.find((candidate) => held.has(candidate)) ?? 'viewer';
-  return ROLE_TEMPLATE_DEFAULTS[key]?.[role]?.[field] === true;
+  return explicit.data?.[field] === true;
 }
 
 export async function resolveTelegramActor(adminClient, telegramUserId, { role, capability } = {}) {

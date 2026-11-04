@@ -22,7 +22,7 @@ export const usePermissionMap = () => {
     queryFn: async (): Promise<PermissionMap> => {
       if (!user?.id) return {};
       const dbMap = await permissionsService.getUserPermissions(user.id);
-      return mergeEffectivePermissions(role ?? 'viewer', dbMap, isSuperAdmin);
+      return mergeEffectivePermissions(dbMap, isSuperAdmin);
     },
   });
 

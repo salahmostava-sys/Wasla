@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   createTelegramLinkChallenge,
   EXECUTIVE_DOMAINS,
+  hasEffectiveWaslaPermission,
   hashTelegramLinkCode,
   permissionForTelegramCapability,
   validateExecutiveDomains,
@@ -32,6 +33,74 @@ test('capabilities map to canonical Wasla permission modules', () => {
   assert.deepEqual(permissionForTelegramCapability('operations.orders.summary'), { key: 'orders', field: 'can_view' });
   assert.deepEqual(permissionForTelegramCapability('executive.finance.payroll'), { key: 'salaries', field: 'can_view' });
   assert.equal(permissionForTelegramCapability('executive.unknown'), null);
+});
+
+/**
+ * Admin client for hasEffectiveWaslaPermission: one profile, explicit rows by key,
+ * and the roles the user holds. Records every table read.
+ */
+function permissionClient({ profile = { is_active: true, is_super_admin: false }, rows = {}, roles = [] } = {}) {
+  const tablesRead = [];
+  return {
+    tablesRead,
+    from(table) {
+      tablesRead.push(table);
+      const filters = {};
+      const query = {
+        select() { return query; },
+        eq(column, value) { filters[column] = value; return query; },
+        maybeSingle() {
+          if (table === 'profiles') return Promise.resolve({ data: profile, error: null });
+          if (table === 'user_permissions') return Promise.resolve({ data: rows[filters.permission_key] ?? null, error: null });
+          return Promise.resolve({ data: null, error: null });
+        },
+        then(resolve, reject) {
+          const data = table === 'user_roles' ? roles.map((role) => ({ role })) : [];
+          return Promise.resolve({ data, error: null }).then(resolve, reject);
+        },
+      };
+      return query;
+    },
+  };
+}
+
+const SETTINGS_EDIT = { key: 'settings', field: 'can_edit' };
+
+test('effective permission: an explicit row decides, allow and deny alike', async () => {
+  assert.equal(await hasEffectiveWaslaPermission(
+    permissionClient({ rows: { settings: { can_view: true, can_edit: true } } }), 'u1', SETTINGS_EDIT,
+  ), true);
+  assert.equal(await hasEffectiveWaslaPermission(
+    permissionClient({ rows: { settings: { can_view: true, can_edit: false } }, roles: ['admin'] }), 'u1', SETTINGS_EDIT,
+  ), false, 'an explicit deny wins over the admin role');
+});
+
+test('effective permission: a missing row denies whatever the role, and roles are never read', async () => {
+  for (const roles of [['admin'], ['hr'], ['operations', 'admin'], []]) {
+    const client = permissionClient({ roles });
+    assert.equal(await hasEffectiveWaslaPermission(client, 'u1', SETTINGS_EDIT), false, roles.join(','));
+    assert.equal(await hasEffectiveWaslaPermission(client, 'u1', { key: 'attendance', field: 'can_edit' }), false);
+    assert.ok(!client.tablesRead.includes('user_roles'), 'no role-template lookup');
+  }
+});
+
+test('effective permission: Super Admin allows without a row; an inactive profile denies despite one', async () => {
+  assert.equal(await hasEffectiveWaslaPermission(
+    permissionClient({ profile: { is_active: true, is_super_admin: true } }), 'u1', SETTINGS_EDIT,
+  ), true);
+  for (const profile of [{ is_active: false, is_super_admin: true }, { is_active: false, is_super_admin: false }, null]) {
+    assert.equal(await hasEffectiveWaslaPermission(
+      permissionClient({ profile, rows: { settings: { can_view: true, can_edit: true } } }), 'u1', SETTINGS_EDIT,
+    ), false);
+  }
+});
+
+test('effective permission: no user, no key or an unsupported field denies without a lookup', async () => {
+  const client = permissionClient({ profile: { is_active: true, is_super_admin: true } });
+  assert.equal(await hasEffectiveWaslaPermission(client, null, SETTINGS_EDIT), false);
+  assert.equal(await hasEffectiveWaslaPermission(client, 'u1', { field: 'can_edit' }), false);
+  assert.equal(await hasEffectiveWaslaPermission(client, 'u1', { key: 'settings', field: 'can_delete' }), false);
+  assert.deepEqual(client.tablesRead, []);
 });
 
 test('actor verification atomically claims the one-time link code before mapping', async () => {

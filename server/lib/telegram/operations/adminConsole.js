@@ -133,8 +133,8 @@ export function renderRiderSearch(result, locale, { showSensitive = false, searc
  * The sender is mapped to a Wasla user the way the operations bot does it
  * (resolveTelegramActor); the shared group additionally needs the operations link,
  * the personal chat accepts any verified link, as the request-review callback does.
- * Both permissions are judged by the effective rule (Super Admin, explicit row,
- * role template), so an explicit deny wins.
+ * Both permissions are judged by the effective rule (Super Admin, explicit row;
+ * a missing row denies), so an explicit deny wins.
  */
 async function authorizeRiderSearch(adminClient, { senderTelegramUserId, requireOperationsLink }) {
   const denied = { allowed: false, showSensitive: false };
