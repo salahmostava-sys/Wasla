@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T13:52:26.956Z",
+  "generatedAt": "2026-11-04T22:31:59.959Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261104160000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 46,
-  "totalMigrationCount": 330,
+  "forwardAfterCutoffCount": 47,
+  "totalMigrationCount": 331,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261104160000",
+  "latestVersion": "20261105090000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2000,6 +2000,12 @@
       "filename": "20261104160000_leave_ledger_cascade_and_finance_checks.sql",
       "relativePath": "supabase/migrations/20261104160000_leave_ledger_cascade_and_finance_checks.sql",
       "sha256": "112d86562beeb5ce5d4e1432f025dc08310de7cf1c21b81ab0d56ec67e88660c"
+    },
+    {
+      "version": "20261105090000",
+      "filename": "20261105090000_leave_attendance_helpers_internal.sql",
+      "relativePath": "supabase/migrations/20261105090000_leave_attendance_helpers_internal.sql",
+      "sha256": "f76324293890ccb5d72273d5e5c36654e830e917e9374c00d30862ccf04081de"
     }
   ]
 }
