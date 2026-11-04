@@ -75,6 +75,12 @@ test('the frontend action list matches the table', () => {
   for (const name of frontend) assert.ok(TELEGRAM_ACTIONS[name], `frontend uses ${name}, missing from the table`);
 });
 
+test('every table action is named by the frontend service', () => {
+  const source = readFileSync(new URL('../../../../frontend/services/telegramService.ts', import.meta.url), 'utf8');
+  const frontend = new Set([...source.matchAll(/action: '([a-z_]+)'/gu)].map((match) => match[1]));
+  for (const name of Object.keys(TELEGRAM_ACTIONS)) assert.ok(frontend.has(name), `${name} is in the table but the frontend never calls it`);
+});
+
 // The permission semantics as they were before the table existed, pinned so a
 // refactor can neither widen nor narrow any action.
 const EXPECTED_PERMISSIONS = {

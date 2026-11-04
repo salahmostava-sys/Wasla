@@ -285,6 +285,6 @@ export const CONTROL_CENTER_RUNNERS = {
 };
 
 export async function executeControlCenterAction(adminClient, request, context) {
-  const runner = CONTROL_CENTER_RUNNERS[request.action];
+  const runner = Object.hasOwn(CONTROL_CENTER_RUNNERS, request.action) ? CONTROL_CENTER_RUNNERS[request.action] : null;
   return runner ? runner(adminClient, request, context) : null;
 }

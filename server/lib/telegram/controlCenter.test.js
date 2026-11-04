@@ -248,3 +248,9 @@ test('executeControlCenterAction rejects rider_simulator with undefined employee
     },
   );
 });
+
+test('executeControlCenterAction ignores prototype keys instead of treating them as runners', async () => {
+  for (const action of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    assert.equal(await executeControlCenterAction({}, { action }, {}), null, action);
+  }
+});

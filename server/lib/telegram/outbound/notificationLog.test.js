@@ -67,7 +67,7 @@ test('an ambiguous send keeps the claim and is not resent', async () => {
 
   assert.equal(first.outcome, 'ambiguous');
   assert.equal(sends, 1, 'the second call must not reach Telegram');
-  assert.notEqual(second.outcome, 'sent');
+  assert.equal(second.outcome, 'skipped');
   assert.equal(client.logs.length, 1);
   assert.equal(client.logs[0].status, 'pending');
   assert.equal(client.logs[0].error_message, 'delivery_state_unknown');
