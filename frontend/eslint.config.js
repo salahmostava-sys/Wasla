@@ -68,9 +68,10 @@ const TOAST_OUTSIDE_ADAPTER_MESSAGE =
  * Both bans are expressed as `no-restricted-syntax` on the module SOURCE rather
  * than as `no-restricted-imports` patterns, for two reasons:
  *
- *  - `no-restricted-imports` is already switched off for `shared/**` and
- *    `services/**` (they use the type-aware variant for the layering rule), so a
- *    pattern added there would silently not apply to more than half the UI code.
+ *  - `no-restricted-imports` is switched off for `shared/**` and `services/**`
+ *    (they use the type-aware variant for the layering rule, which restates
+ *    `baseRestrictedImportPatterns`), so a pattern added only to the base rule
+ *    would silently not apply to more than half the UI code.
  *  - Matching the source covers `import`, `export … from`, `export *`, dynamic
  *    `import()` and `require()` in one place. Since the whole package is refused,
  *    there is no specifier list and nothing to launder through an alias.
@@ -289,6 +290,8 @@ export default tseslint.config(
         "error",
         {
           patterns: [
+            ...baseRestrictedImportPatterns,
+            payrollKeysPattern,
             {
               // `allowTypeImports` keeps the runtime graph acyclic while still letting
               // shared code name a domain shape. Type imports are erased at build time.
@@ -313,6 +316,8 @@ export default tseslint.config(
         "error",
         {
           patterns: [
+            ...baseRestrictedImportPatterns,
+            payrollKeysPattern,
             {
               group: ["@modules/*"],
               message: "services/ sits below modules/: move the type to services/types.",
