@@ -49,7 +49,8 @@ if (import.meta.env.VITE_SENTRY_DSN) {
 
   // Replay is substantially larger than error/performance monitoring. Loading it
   // after init keeps startup below the production budget while preserving replay;
-  // waiting for an idle moment keeps the download off the first-render path.
+  // waiting for an idle moment (at most 2s) keeps the download off the first-render path
+  // while still covering early boot errors.
   const loadReplay = () => {
     void Sentry.lazyLoadIntegration('replayIntegration')
       .then((createReplay) => {
@@ -64,7 +65,7 @@ if (import.meta.env.VITE_SENTRY_DSN) {
       });
   };
   if (typeof globalThis.requestIdleCallback === 'function') {
-    globalThis.requestIdleCallback(loadReplay, { timeout: 5000 });
+    globalThis.requestIdleCallback(loadReplay, { timeout: 2000 });
   } else {
     globalThis.setTimeout(loadReplay, 2000);
   }
