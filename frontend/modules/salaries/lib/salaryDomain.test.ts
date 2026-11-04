@@ -5,11 +5,23 @@ import {
   buildSalaryRows,
   getSalaryApprovalBlockReason,
   shouldIncludeEmployeeInSalaryMonth,
+  buildAttendanceDaysMap,
+  buildFuelCostMap,
+  buildKilometersMap,
+  buildPreviewMap,
+  buildSalaryDraftPatch,
+  buildSalaryRowSnapshot,
+  buildSavedMap,
+  fetchPricingRulesMap,
+  getManualDeductionTotal,
+  getTotalDeductions,
+  prepareSalaryState,
+  remainingAfterTransfer,
 } from './salaryDomain';
 import { salaryDataService } from '@services/salaryDataService';
 import type { AppWithSchemeRow, SalaryRow } from '@modules/salaries/types/salary.types';
 import { getDisplayedBaseSalary } from './salaryUtils';
-import type { PricingRule } from '@services/salaryService';
+import { salaryService, type PricingRule } from '@services/salaryService';
 
 const buildRow = (registeredApps: string[]): SalaryRow => ({
   id: `row-${registeredApps.join('-') || 'none'}`,
@@ -823,14 +835,6 @@ describe('buildSalaryRows', () => {
   });
 });
 
-import {
-  buildSalaryDraftPatch,
-  buildSalaryRowSnapshot,
-  buildSavedMap,
-  buildPreviewMap,
-  buildAttendanceDaysMap,
-} from './salaryDomain';
-
 describe('salaryDomain mappings', () => {
   it('buildSalaryDraftPatch maps correctly', () => {
     const row = buildRow(['Keeta']);
@@ -892,9 +896,6 @@ describe('salaryDomain mappings', () => {
   });
 });
 
-import { getManualDeductionTotal, getTotalDeductions, fetchPricingRulesMap } from './salaryDomain';
-import { salaryService } from '@services/salaryService';
-
 vi.mock('@services/salaryService', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@services/salaryService')>();
   return {
@@ -935,8 +936,6 @@ describe('salaryDomain deductions & pricing', () => {
     expect(emptyResult).toEqual({});
   });
 });
-
-import { prepareSalaryState } from './salaryDomain';
 
 vi.mock('@services/salaryDraftService', () => ({
   salaryDraftService: {
@@ -1058,8 +1057,6 @@ describe('salaryDomain prepareSalaryState', () => {
 });
 
 // ─── FIX REGRESSION TESTS ────────────────────────────────────────────────────
-
-import { buildFuelCostMap, buildKilometersMap } from './salaryDomain';
 
 describe('buildFuelCostMap — FIX #2: NaN guard', () => {
   it('treats null fuel_cost as 0 and does not produce NaN', () => {
@@ -1242,8 +1239,6 @@ describe('buildSalaryRows — FIX #4: platformSalaries stores raw float', () => 
   });
 });
 
-
-import { remainingAfterTransfer } from './salaryDomain';
 
 describe('remainingAfterTransfer', () => {
   it('remainingAfterTransfer subtracts the transfer', () => {

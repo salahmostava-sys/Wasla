@@ -162,7 +162,7 @@ export function SalaryActionsBar({
             aria-label={t('formUiSalarySearch')}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('formUiSalarySearch')}
-            className="ps-9 h-9 text-xs bg-muted/30 focus-within:bg-background border-border/60"
+            className="ps-9 h-9 text-xs bg-muted/30 border-border/60"
           />
         </div>
 
