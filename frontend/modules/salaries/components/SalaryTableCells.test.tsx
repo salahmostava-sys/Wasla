@@ -85,3 +85,34 @@ describe('payroll platform cell keyboard access (UX-04)', () => {
     await waitFor(() => expect(screen.queryByText(scheme.name)).not.toBeInTheDocument());
   });
 });
+
+describe('PlatformOrderCell stale value (F-15)', () => {
+  it('blurring an untouched editor commits the latest server value, not the one from mount', async () => {
+    const update = vi.fn();
+    const renderCell = (orders: number, editing: boolean) => (
+      <table><tbody><tr>
+        <PlatformOrderCell
+          rowId="rider-1"
+          platformName="منصة التوصيل"
+          tdClass=""
+          metric={{ appName: 'منصة التوصيل', workType: 'orders', ordersCount: orders, shiftDays: 0, salary: orders * 5 }}
+          salary={orders * 5}
+          scheme={scheme}
+          editingCell={editing ? { rowId: 'rider-1', platform: 'منصة التوصيل' } : null}
+          setEditingCell={vi.fn()}
+          updatePlatformOrders={update}
+          rowIdx={0}
+          colIdx={0}
+        />
+      </tr></tbody></table>
+    );
+    const { rerender } = render(renderCell(40, false));
+    rerender(renderCell(45, false));
+    rerender(renderCell(45, true));
+
+    const editor = await screen.findByRole('spinbutton');
+    fireEvent.blur(editor);
+
+    expect(update).toHaveBeenCalledWith('rider-1', 'منصة التوصيل', 45);
+  });
+});

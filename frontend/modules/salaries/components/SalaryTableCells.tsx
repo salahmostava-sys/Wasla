@@ -251,6 +251,7 @@ export const PlatformOrderCell = ({
           defaultValue={ordersForScheme}
           className="h-7 w-20 box-border text-center border rounded px-1 text-xs font-medium bg-transparent"
           style={{ borderColor: pc?.focusBorder }}
+          onFocus={() => { inputValueRef.current = ordersForScheme; }}
           onChange={e => { inputValueRef.current = Number(e.target.value); }}
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
