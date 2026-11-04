@@ -449,7 +449,7 @@ test('processTelegramUpdate handles admin command /pending in admin group', asyn
     return { ok: true, json: async () => ({ ok: true, result: {} }) };
   };
 
-  const adminClient = {
+  const dataRows = {
     from() {
       return {
         select() { return this; },
@@ -466,12 +466,15 @@ test('processTelegramUpdate handles admin command /pending in admin group', asyn
       };
     },
   };
+  // The console resolves the sender as a Wasla actor allowed to search riders.
+  const adminClient = { from: (table) => reviewerTable(table) ?? dataRows.from(table) };
 
   const update = {
     update_id: 101,
     message: {
       message_id: 60,
       chat: { id: -100123456, type: 'supergroup' },
+      from: { id: REVIEWER_TELEGRAM_ID },
       text: '/pending',
     },
   };
@@ -503,7 +506,7 @@ test('processTelegramUpdate handles admin command /stats in admin group', async 
     return { ok: true, json: async () => ({ ok: true, result: {} }) };
   };
 
-  const adminClient = {
+  const dataRows = {
     from() {
       return {
         select() {
@@ -516,12 +519,14 @@ test('processTelegramUpdate handles admin command /stats in admin group', async 
       };
     },
   };
+  const adminClient = { from: (table) => reviewerTable(table) ?? dataRows.from(table) };
 
   const update = {
     update_id: 102,
     message: {
       message_id: 61,
       chat: { id: -100123456, type: 'supergroup' },
+      from: { id: REVIEWER_TELEGRAM_ID },
       text: '/stats',
     },
   };
