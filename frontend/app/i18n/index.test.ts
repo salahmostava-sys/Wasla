@@ -52,6 +52,7 @@ const EMPLOYEE_FORM_KEYS = [
   'telegramChatIdPlaceholder',
   'telegramChatIdHint',
   'selectNationality',
+  'chooseFromList',
   'commercialRecordPlaceholder',
   'bankAccountIban',
   'ibanValid',

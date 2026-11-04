@@ -31,7 +31,7 @@ describe('employee form steps', () => {
     await i18n.changeLanguage('ar');
   });
 
-  it('normalizes core identity fields and keeps common choices keyboard-addressable', () => {
+  it('normalizes core identity fields and keeps common choices keyboard-addressable', async () => {
     render(
       <FormHarness>
         <EmployeeBasicInfoStep />
@@ -42,7 +42,8 @@ describe('employee form steps', () => {
     const nationalId = screen.getByLabelText(required('nationalId'));
     fireEvent.change(phone, { target: { value: '٠٥٥ ١٢٣ ٤٥٦٧' } });
     fireEvent.change(nationalId, { target: { value: '١٢٣٤٥٦٧٨٩٠١٢' } });
-    fireEvent.click(screen.getByRole('button', { name: 'محاسب' }));
+    fireEvent.click(screen.getByRole('button', { name: `${i18n.t('jobTitle')}: ${i18n.t('chooseFromList')}` }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'محاسب' }));
     fireEvent.click(screen.getByRole('button', { name: /EN English/ }));
 
     expect(phone).toHaveValue('0551234567');

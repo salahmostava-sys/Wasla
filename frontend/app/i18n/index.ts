@@ -1421,6 +1421,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['telegramChatIdPlaceholder', 'مثال: 6325368626', 'e.g. 6325368626'],
   ['telegramChatIdHint', 'يُستخدم لإرسال الإشعارات والتقارير اليومية للمندوب عبر التليجرام. يمكن الحصول عليه بالرسالة إلى @userinfobot', 'Used to send the rider daily notifications and reports over Telegram. Get it by messaging @userinfobot.'],
   ['selectNationality', 'اختر الجنسية', 'Select a nationality'],
+  ['chooseFromList', 'اختيار من القائمة', 'Choose from list'],
   ['commercialRecordPlaceholder', 'أدخل أو اختر السجل التجاري', 'Enter or pick a commercial record'],
   ['bankAccountIban', 'رقم الحساب البنكي (IBAN)', 'Bank Account (IBAN)'],
   ['ibanValid', 'رقم آيبان صحيح', 'Valid IBAN'],

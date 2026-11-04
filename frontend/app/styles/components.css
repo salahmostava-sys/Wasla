@@ -261,6 +261,10 @@
     direction: ltr;
     unicode-bidi: plaintext;
   }
+.employees-table .employee-ltr-value-centered {
+    justify-content: center;
+    text-align: center;
+  }
 .employees-table .ta-td a,
   .employees-table .ta-td button,
   .employees-table .ta-td span {

@@ -20,20 +20,26 @@ export const F = ({
   htmlFor,
   required,
   error,
+  labelAddon,
   children,
 }: {
   label: string;
   htmlFor?: string;
   required?: boolean;
   error?: string;
+  /** Sits beside the label, e.g. an info icon that explains the field. */
+  labelAddon?: React.ReactNode;
   children: React.ReactNode;
 }) => {
   const tl = useTl();
   return (
   <div className="space-y-1.5">
-    <Label htmlFor={htmlFor} className="text-xs font-semibold block text-foreground/85">
-      {label} {required && <span className="text-destructive font-bold">*</span>}
-    </Label>
+    <div className="flex items-center gap-1.5">
+      <Label htmlFor={htmlFor} className="text-xs font-semibold block text-foreground/85">
+        {label} {required && <span className="text-destructive font-bold">*</span>}
+      </Label>
+      {labelAddon}
+    </div>
     {children}
     {error && <p id={htmlFor ? `${htmlFor}-error` : undefined} className="text-xs text-destructive font-medium mt-1">{tl(error)}</p>}
   </div>

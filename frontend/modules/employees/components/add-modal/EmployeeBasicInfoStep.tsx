@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react';
-import { CircleCheck, CircleX, Info, Languages, X } from 'lucide-react';
+import { ChevronDown, CircleCheck, CircleX, Info, Languages, X } from 'lucide-react';
 import { useFormContext, useWatch, type FieldPath, type FieldPathValue } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@shared/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { useCommercialRecords } from '@shared/hooks/useCommercialRecords';
 import { normalizeArabicDigits } from '@shared/lib/formatters';
 import { normalizeEmployeeBankAccount, normalizeEmployeeEmail } from '@shared/lib/employeeContactFormatting';
@@ -33,9 +35,6 @@ const NATIONALITIES = [
 ];
 
 const FIELD_CLASS = 'h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary';
-const CHIP_CLASS = 'min-h-11 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] sm:min-h-7';
-const CHIP_SELECTED = 'border-primary bg-primary/10 text-primary font-semibold shadow-2xs';
-const CHIP_IDLE = 'border-border/70 bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-foreground';
 
 type Translate = ReturnType<typeof useTl>;
 type QiwaField = 'qiwa_basic_salary' | 'qiwa_housing_allowance' | 'qiwa_transport_allowance' | 'qiwa_other_cash_allowances' | 'qiwa_contract_value';
@@ -134,25 +133,43 @@ function EnglishNameField() {
   );
 }
 
-function ChoiceChips({ options, selected, onSelect, className }: Readonly<{
+/** A text field that also opens a short list of ready-made values, so the options take no room until asked for. */
+function InputWithOptions({ label, options, selected, onSelect, children }: Readonly<{
+  label: string;
   options: readonly { value: string; label: string }[];
   selected?: string;
   onSelect: (value: string) => void;
-  className: string;
+  children: React.ReactNode;
 }>) {
+  const { t } = useTranslation();
   return (
-    <div className={className}>
-      {options.map((option) => (
-        <Button
-          variant="ghost"
-          key={option.value}
-          type="button"
-          onClick={() => onSelect(option.value)}
-          className={`${CHIP_CLASS} ${selected === option.value ? CHIP_SELECTED : CHIP_IDLE}`}
-        >
-          {option.label}
-        </Button>
-      ))}
+    <div className="relative">
+      {children}
+      {options.length > 0 && (
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label={`${label}: ${t('chooseFromList')}`}
+              className="absolute end-1 top-1/2 h-8 w-8 -translate-y-1/2 rounded-lg p-0 text-muted-foreground"
+            >
+              <ChevronDown size={16} aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="max-h-64 min-w-40 overflow-y-auto">
+            {options.map((option) => (
+              <DropdownMenuItem
+                key={option.value}
+                onClick={() => onSelect(option.value)}
+                className={selected === option.value ? 'font-semibold text-primary' : undefined}
+              >
+                {option.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
 }
@@ -163,20 +180,21 @@ function JobTitleField() {
   const { form, setField } = useEmployeeFormField();
   return (
     <F label={t('jobTitle')} htmlFor="employee-job-title">
-      <Input
-        {...employeeFieldAccessibility('employee-job-title', t('jobTitle'))}
-        id="employee-job-title"
-        value={jobTitleDisplay(form.job_title, tl)}
-        onChange={(event) => setField('job_title', canonicalJobTitle(event.target.value, tl))}
-        placeholder={t('jobTitlePlaceholder')}
-        className={FIELD_CLASS}
-      />
-      <ChoiceChips
-        className="mt-2 flex flex-wrap gap-1.5"
+      <InputWithOptions
+        label={t('jobTitle')}
         options={JOB_TITLES.map((jobTitle) => ({ value: jobTitle, label: tl(jobTitle) }))}
         selected={form.job_title}
         onSelect={(jobTitle) => setField('job_title', jobTitle)}
-      />
+      >
+        <Input
+          {...employeeFieldAccessibility('employee-job-title', t('jobTitle'))}
+          id="employee-job-title"
+          value={jobTitleDisplay(form.job_title, tl)}
+          onChange={(event) => setField('job_title', canonicalJobTitle(event.target.value, tl))}
+          placeholder={t('jobTitlePlaceholder')}
+          className={`${FIELD_CLASS} pe-10`}
+        />
+      </InputWithOptions>
     </F>
   );
 }
@@ -246,8 +264,23 @@ function NationalIdField() {
 function TelegramIdField() {
   const { t } = useTranslation();
   const { form, setField } = useEmployeeFormField();
+  const hint = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          type="button"
+          aria-label={t('telegramChatIdHint')}
+          className="h-5 min-h-0 w-5 min-w-0 rounded-full p-0 text-muted-foreground hover:text-foreground"
+        >
+          <Info size={14} aria-hidden />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-64 text-xs">{t('telegramChatIdHint')}</TooltipContent>
+    </Tooltip>
+  );
   return (
-    <F label={t('telegramChatId')} htmlFor="employee-telegram-id">
+    <F label={t('telegramChatId')} htmlFor="employee-telegram-id" labelAddon={hint}>
       <Input
         {...employeeFieldAccessibility('employee-telegram-id', t('telegramChatId'))}
         id="employee-telegram-id"
@@ -258,10 +291,6 @@ function TelegramIdField() {
         placeholder={t('telegramChatIdPlaceholder')}
         className={FIELD_CLASS}
       />
-      <span className="mt-1 flex items-start gap-1 text-xs text-muted-foreground">
-        <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
-        <span>{t('telegramChatIdHint')}</span>
-      </span>
     </F>
   );
 }
@@ -292,28 +321,21 @@ function CommercialRecordField() {
   const { recordNames } = useCommercialRecords();
   return (
     <F label={t('commercialRegistration')} htmlFor="employee-commercial-record">
-      <div className="space-y-2">
+      <InputWithOptions
+        label={t('commercialRegistration')}
+        options={recordNames.map((name) => ({ value: name, label: name }))}
+        selected={form.commercial_record}
+        onSelect={(name) => setField('commercial_record', name)}
+      >
         <Input
           {...employeeFieldAccessibility('employee-commercial-record', t('commercialRegistration'))}
           id="employee-commercial-record"
-          list="employee-commercial-records"
           value={text(form.commercial_record)}
           onChange={(event) => setField('commercial_record', event.target.value)}
           placeholder={t('commercialRecordPlaceholder')}
-          className={FIELD_CLASS}
+          className={`${FIELD_CLASS} pe-10`}
         />
-        <datalist id="employee-commercial-records">
-          {recordNames.map((name) => <option key={name} value={name} />)}
-        </datalist>
-        {recordNames.length > 0 && (
-          <ChoiceChips
-            className="flex flex-wrap gap-1.5"
-            options={recordNames.slice(0, 8).map((name) => ({ value: name, label: name }))}
-            selected={form.commercial_record}
-            onSelect={(name) => setField('commercial_record', name)}
-          />
-        )}
-      </div>
+      </InputWithOptions>
     </F>
   );
 }

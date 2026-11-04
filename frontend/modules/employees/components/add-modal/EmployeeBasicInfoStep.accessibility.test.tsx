@@ -30,7 +30,8 @@ describe('employee field accessibility', () => {
     await i18n.changeLanguage('en');
     try {
       renderEmployeeForm();
-      fireEvent.click(screen.getByRole('button', { name: 'Driver' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Job Title: Choose from list' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Driver' }));
       expect(screen.getByLabelText('Stored job title')).toHaveTextContent('سائق');
       fireEvent.click(screen.getByRole('button', { name: /Nationality/u }));
       expect(await screen.findByRole('option', { name: 'Egyptian' })).toBeInTheDocument();
