@@ -4,7 +4,9 @@ import {
   elapsedDaysInMonth,
   monthBounds,
   parseMonthKey,
+  riyadhToday,
   shiftMonth,
+  tryParseMonthKey,
 } from './businessMonth';
 
 const NOV_15 = new Date('2026-11-15T10:00:00+03:00');
@@ -90,5 +92,38 @@ describe('elapsedDaysInMonth', () => {
   });
   it('rejects an invalid key', () => {
     expect(() => elapsedDaysInMonth('2026-1', NOV_15)).toThrow(RangeError);
+  });
+});
+
+describe('shiftMonth delta validation', () => {
+  it.each([0.5, NaN, Infinity])('rejects non-integer delta %j', (delta) => {
+    expect(() => shiftMonth('2026-05', delta)).toThrow(RangeError);
+  });
+});
+
+describe('tryParseMonthKey', () => {
+  it.each([
+    ['2026-11', '2026-11'],
+    ['2026-1', '2026-01'],
+    ['2026-01', '2026-01'],
+  ])('normalises %j to %j', (text, key) => {
+    expect(tryParseMonthKey(text)).toBe(key);
+  });
+
+  it.each(['2026-13', '2026-0', '', 'bad', '2026-01-01', ' 2026-01', null, undefined])(
+    'returns null for %j',
+    (text) => {
+      expect(tryParseMonthKey(text)).toBeNull();
+    },
+  );
+});
+
+describe('riyadhToday', () => {
+  it('uses the Riyadh calendar day, not the UTC day', () => {
+    // 22:30 UTC on 31 Oct is already 01:30 on 1 Nov in Riyadh (UTC+3).
+    expect(riyadhToday(new Date('2026-10-31T22:30:00Z'))).toEqual({ monthKey: '2026-11', day: 1 });
+  });
+  it('stays on the same day before Riyadh midnight', () => {
+    expect(riyadhToday(new Date('2026-10-31T20:59:00Z'))).toEqual({ monthKey: '2026-10', day: 31 });
   });
 });

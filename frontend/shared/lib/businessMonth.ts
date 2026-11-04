@@ -20,6 +20,17 @@ export function parseMonthKey(key: string): { year: number; month: number } {
   return { year: Number(key.slice(0, 4)), month: Number(key.slice(5, 7)) };
 }
 
+/**
+ * Tolerant counterpart of `parseMonthKey`: accepts 'YYYY-M' as well as 'YYYY-MM' and returns the
+ * canonical key, or null when the text is not a real month.
+ */
+export function tryParseMonthKey(text: string | null | undefined): MonthKey | null {
+  const match = /^(\d{4})-(\d{1,2})$/.exec(text ?? '');
+  if (!match) return null;
+  const month = Number(match[2]);
+  return month >= 1 && month <= 12 ? formatMonthKey(Number(match[1]), month) : null;
+}
+
 function formatMonthKey(year: number, month: number): MonthKey {
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
 }
@@ -34,6 +45,9 @@ export function daysInMonth(key: MonthKey): number {
 }
 
 export function shiftMonth(key: MonthKey, delta: number): MonthKey {
+  if (!Number.isInteger(delta)) {
+    throw new RangeError(`Invalid month delta "${delta}", expected an integer`);
+  }
   const { year, month } = parseMonthKey(key);
   const index = year * 12 + (month - 1) + delta;
   return formatMonthKey(Math.floor(index / 12), (((index % 12) + 12) % 12) + 1);
@@ -44,6 +58,11 @@ function riyadhCalendarDay(instant: Date): { monthKey: MonthKey; day: number } {
   const parts = riyadhDateParts.formatToParts(instant);
   const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   return { monthKey: `${pick('year')}-${pick('month')}`, day: Number(pick('day')) };
+}
+
+/** The Riyadh business month and day-of-month of `instant` (default: now), independent of the machine time zone. */
+export function riyadhToday(instant: Date = new Date()): { monthKey: MonthKey; day: number } {
+  return riyadhCalendarDay(instant);
 }
 
 /** Days of `key` already elapsed as of `today` (Riyadh day): 0 before the month, its full length after it. */

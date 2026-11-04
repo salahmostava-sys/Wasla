@@ -20,7 +20,9 @@ import { tl } from '@app/i18n/literals';
 import {
   daysInMonth,
   elapsedDaysInMonth,
+  riyadhToday,
   shiftMonth,
+  tryParseMonthKey,
   type MonthKey,
 } from '@shared/lib/businessMonth';
 
@@ -336,19 +338,11 @@ export function buildRiderProfiles(
   });
 }
 
-/** Normalises 'YYYY-M' / 'YYYY-MM' to a month key, or null when the text is not a real month. */
-function normalizeMonthKey(monthYear: string | null | undefined): MonthKey | null {
-  const match = /^(\d{4})-(\d{1,2})$/.exec(monthYear ?? '');
-  if (!match) return null;
-  const month = Number(match[2]);
-  return month >= 1 && month <= 12 ? `${match[1]}-${String(month).padStart(2, '0')}` : null;
-}
-
 /** The month being paced: `monthYear` when it is a real month, otherwise the month of `now`. */
 export function pacingMonthKey(monthYear: string | null | undefined, now: Date): MonthKey {
   return (
-    normalizeMonthKey(monthYear) ??
-    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    tryParseMonthKey(monthYear) ??
+    riyadhToday(now).monthKey
   );
 }
 
@@ -366,7 +360,7 @@ function calculateTargetProjections(dashboard: PerformanceDashboardResponse): { 
     return { projectedOrders, targetHitProjected, dailyRunRate, previousDailyRunRate };
   }
 
-  const monthKey = normalizeMonthKey(dashboard.monthYear);
+  const monthKey = tryParseMonthKey(dashboard.monthYear);
   if (!monthKey) {
     return { projectedOrders, targetHitProjected, dailyRunRate, previousDailyRunRate };
   }

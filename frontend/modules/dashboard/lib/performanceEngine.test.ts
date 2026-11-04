@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { withDeviceTimeZone } from '@shared/test/withDeviceTimeZone';
 import type { PerformanceDashboardResponse } from '@services/performanceService';
 import {
   buildFleetSummary,
@@ -145,5 +146,13 @@ describe('performanceEngine — pacing', () => {
     expect(pacingMonthKey('', now)).toBe('2026-05');
     expect(pacingMonthKey('2026-13', now)).toBe('2026-05');
     expect(pacingMonthKey('2026-02-01', now)).toBe('2026-05');
+  });
+
+  it('pacingMonthKey falls back to the Riyadh month, not the device month', () => {
+    // 22:30 UTC on 31 Oct is already 1 Nov in Riyadh.
+    withDeviceTimeZone('America/Los_Angeles', () => {
+      expect(pacingMonthKey('', new Date('2026-10-31T22:30:00Z'))).toBe('2026-11');
+      expect(pacingMonthKey(null, new Date('2026-10-31T20:30:00Z'))).toBe('2026-10');
+    });
   });
 });
