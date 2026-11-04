@@ -173,14 +173,14 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
     [rows, searchQuery, roleFilter, activeFilter],
   );
 
-  const loadMatrix = useCallback(async (userId: string, role: AppRole, force = false) => {
+  const loadMatrix = useCallback(async (userId: string, force = false) => {
     if (!canView) return;
     const request = ++matrixRequestRef.current;
     setMatrixLoading(true);
     try {
       const data = await userPermissionService.getUserPermissions(userId);
       if (request !== matrixRequestRef.current || selectedMatrixUserRef.current !== userId || (matrixDirtyRef.current && !force)) return;
-      const merged = mergeMatrix(role, data || []);
+      const merged = mergeMatrix(data || []);
       setMatrix(merged);
       setSavedMatrix(cloneMatrix(merged));
     } catch (err: unknown) {
@@ -246,7 +246,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
   const selectedRole = selectedUser?.role;
   useEffect(() => {
     if (!permUserId || !selectedRole || !canView || matrixDirtyRef.current) return;
-    void loadMatrix(permUserId, selectedRole);
+    void loadMatrix(permUserId);
   }, [permUserId, selectedRole, canView, loadMatrix]);
 
   // Applies a role change AND writes the role's default permissions into
@@ -271,7 +271,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       toast({ title: t('roleUpdated') });
       await queryClient.invalidateQueries({ queryKey: ['permissions', userId] });
       if (userId === permUserId) {
-        await loadMatrix(userId, role, true);
+        await loadMatrix(userId, true);
       }
     } catch (err: unknown) {
       const denied = err instanceof ServiceError && (err.message === 'Role change not permitted' ||
@@ -308,7 +308,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       toast({ title: t('roleDefaultsApplied') });
       await queryClient.invalidateQueries({ queryKey: ['permissions', selectedUser.id] });
       await refetchAllPermissions();
-      await loadMatrix(selectedUser.id, selectedUser.role, true);
+      await loadMatrix(selectedUser.id, true);
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('permissionsSaveFailed'));
       toast({ title: t('errorSaving'), description: message, variant: 'destructive' });
@@ -357,7 +357,7 @@ const UsersAndPermissions = ({ embedded = false }: Readonly<UsersAndPermissionsP
       toast({ title: t('permissionsSaved') });
       await queryClient.invalidateQueries({ queryKey: ['permissions', selectedUser.id] });
       await refetchAllPermissions();
-      await loadMatrix(selectedUser.id, selectedUser.role, true);
+      await loadMatrix(selectedUser.id, true);
     } catch (err: unknown) {
       const message = getErrorMessage(err, t('permissionsSaveFailed'));
       toast({ title: t('errorSaving'), description: message, variant: 'destructive' });

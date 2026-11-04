@@ -260,13 +260,13 @@ export function buildApplyDefaultsMessage(t: TFunction, user: UserRow | null): s
 }
 
 /**
- * Merges saved permission rows onto the role's defaults, so a page the admin
- * never explicitly saved still renders with its role-appropriate checkboxes
- * instead of all-false. Approval and payment are forced off on pages that do
- * not expose them, even if a stale row carries either field.
+ * The editor matrix as it is in effect: a page's saved row, or all-false when
+ * the page has no row (since 20261104120000 a missing row denies; role
+ * defaults only prefill rows through create user, role change and "reset to
+ * role defaults"). Approval and payment are forced off on pages that do not
+ * expose them, even if a stale row carries either field.
  */
 export function mergeMatrix(
-  role: AppRole,
   dbRows: {
     permission_key: string;
     can_view: boolean;
@@ -276,31 +276,17 @@ export function mergeMatrix(
     can_pay: boolean;
   }[]
 ): Record<string, PagePermission> {
-  const defaults = DEFAULT_PERMISSIONS[role] || DEFAULT_PERMISSIONS.viewer;
   const dbMap = Object.fromEntries(dbRows.map((r) => [r.permission_key, r]));
   const out: Record<string, PagePermission> = {};
   for (const { key } of PERMISSION_PAGE_ENTRIES) {
     const row = dbMap[key];
-    const def = defaults[key] ?? {
-      can_view: false,
-      can_edit: false,
-      can_delete: false,
-      can_approve: false,
-      can_pay: false,
+    out[key] = {
+      can_view: Boolean(row?.can_view),
+      can_edit: Boolean(row?.can_edit),
+      can_delete: Boolean(row?.can_delete),
+      can_approve: pageHasApproval(key) && Boolean(row?.can_approve),
+      can_pay: pageHasPayment(key) && Boolean(row?.can_pay),
     };
-    out[key] = row
-      ? {
-          can_view: row.can_view,
-          can_edit: row.can_edit,
-          can_delete: row.can_delete,
-          can_approve: pageHasApproval(key) && row.can_approve,
-          can_pay: pageHasPayment(key) && row.can_pay,
-        }
-      : {
-          ...def,
-          can_approve: pageHasApproval(key) && Boolean(def.can_approve),
-          can_pay: pageHasPayment(key) && Boolean(def.can_pay),
-        };
   }
   return out;
 }

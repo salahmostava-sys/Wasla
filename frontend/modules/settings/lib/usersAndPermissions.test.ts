@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
-import type { AppRole } from '@shared/hooks/usePermissions';
 import {
   buildApplyDefaultsMessage,
   buildRoleChangeMessage,
@@ -277,7 +276,7 @@ describe('filterUserRows', () => {
 
 describe('matricesEqual and cloneMatrix', () => {
   it('detects dirty matrices and clones safely', () => {
-    const base = mergeMatrix('viewer', []);
+    const base = mergeMatrix([]);
     const copy = cloneMatrix(base);
     expect(matricesEqual(base, copy)).toBe(true);
     copy.employees.can_view = true;
@@ -285,23 +284,38 @@ describe('matricesEqual and cloneMatrix', () => {
   });
 });
 
+const EMPTY_PAGE = { can_view: false, can_edit: false, can_delete: false, can_approve: false, can_pay: false };
+
 describe('mergeMatrix', () => {
-  it('falls back to the role defaults for a page with no saved row', () => {
-    const matrix = mergeMatrix('viewer', []);
+  it('shows a page without a saved row as denied, not as the role default', () => {
+    const matrix = mergeMatrix([]);
     for (const { key } of PERMISSION_PAGE_ENTRIES) {
-      expect(matrix[key]).toBeDefined();
+      expect(matrix[key]).toEqual(EMPTY_PAGE);
     }
   });
 
-  it('uses the saved row over the role default when one exists', () => {
-    const matrix = mergeMatrix('viewer', [
+  it('marks a missing row on a role-granted page as differing from the role default', () => {
+    const matrix = mergeMatrix([]);
+    expect(getCellOverrideState('admin', matrix.settings.can_edit, 'settings', 'can_edit')).toBe('custom_deny');
+    expect(getCellOverrideState('hr', Boolean(matrix.leaves.can_approve), 'leaves', 'can_approve')).toBe('custom_deny');
+    expect(getCellOverrideState('viewer', matrix.salaries.can_view, 'salaries', 'can_view')).toBe('inherited');
+  });
+
+  it('an untouched matrix of a user without rows grants nothing when saved', () => {
+    const matrix = mergeMatrix([]);
+    expect(Object.values(matrix).some((page) => Object.values(page).some(Boolean))).toBe(false);
+  });
+
+  it('uses the saved row when one exists', () => {
+    const matrix = mergeMatrix([
       { permission_key: 'orders', can_view: true, can_edit: true, can_delete: true, can_approve: false, can_pay: false },
     ]);
     expect(matrix.orders).toEqual({ can_view: true, can_edit: true, can_delete: true, can_approve: false, can_pay: false });
+    expect(matrix.employees).toEqual(EMPTY_PAGE);
   });
 
   it('forces can_approve to false outside salaries even if a stale saved row carries it', () => {
-    const matrix = mergeMatrix('admin', [
+    const matrix = mergeMatrix([
       { permission_key: 'orders', can_view: true, can_edit: true, can_delete: true, can_approve: true, can_pay: true },
     ]);
     expect(matrix.orders.can_approve).toBe(false);
@@ -309,7 +323,7 @@ describe('mergeMatrix', () => {
   });
 
   it('keeps can_approve true on salaries when the saved row grants it', () => {
-    const matrix = mergeMatrix('admin', [
+    const matrix = mergeMatrix([
       { permission_key: 'salaries', can_view: true, can_edit: true, can_delete: true, can_approve: true, can_pay: true },
     ]);
     expect(matrix.salaries.can_approve).toBe(true);
@@ -317,24 +331,10 @@ describe('mergeMatrix', () => {
   });
 
   it('keeps leave approval from the saved row but never leave payment', () => {
-    const matrix = mergeMatrix('viewer', [
+    const matrix = mergeMatrix([
       { permission_key: 'leaves', can_view: true, can_edit: true, can_delete: false, can_approve: true, can_pay: true },
     ]);
     expect(matrix.leaves.can_approve).toBe(true);
     expect(matrix.leaves.can_pay).toBe(false);
-  });
-
-  it('defaults leave approval on for admin and hr only', () => {
-    expect(mergeMatrix('admin', []).leaves.can_approve).toBe(true);
-    expect(mergeMatrix('hr', []).leaves.can_approve).toBe(true);
-    for (const role of ['finance', 'operations', 'viewer'] as const) {
-      expect(mergeMatrix(role, []).leaves.can_approve).toBe(false);
-    }
-  });
-
-  it('falls back to viewer defaults for an unrecognised role', () => {
-    const matrix = mergeMatrix('made-up-role' as AppRole, []);
-    const viewerMatrix = mergeMatrix('viewer', []);
-    expect(matrix).toEqual(viewerMatrix);
   });
 });
