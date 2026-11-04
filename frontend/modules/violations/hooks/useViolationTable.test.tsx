@@ -13,6 +13,12 @@ const mocks = vi.hoisted(() => {
   return {
     deleteViolation: vi.fn(),
     deleteViolations: vi.fn(),
+    getAssignmentsByVehicleIds: vi.fn(),
+    findMatchingAdvanceForFine: vi.fn(),
+    createAdvanceFromFine: vi.fn(),
+    createSingleInstallment: vi.fn(),
+    deleteAdvanceById: vi.fn(),
+    updateViolation: vi.fn(),
     toast,
     refetch,
     toastApi: { toast },
@@ -30,6 +36,12 @@ vi.mock('@services/violationService', () => ({
   violationService: {
     deleteViolation: mocks.deleteViolation,
     deleteViolations: mocks.deleteViolations,
+    getAssignmentsByVehicleIds: mocks.getAssignmentsByVehicleIds,
+    findMatchingAdvanceForFine: mocks.findMatchingAdvanceForFine,
+    createAdvanceFromFine: mocks.createAdvanceFromFine,
+    createSingleInstallment: mocks.createSingleInstallment,
+    deleteAdvanceById: mocks.deleteAdvanceById,
+    updateViolation: mocks.updateViolation,
   },
 }));
 vi.mock('@shared/hooks/use-toast', () => ({ useToast: () => mocks.toastApi }));
@@ -81,5 +93,55 @@ describe('useViolationTable deletes (confirmation lives in the dialogs)', () => 
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(mocks.deleteViolation).toHaveBeenCalledTimes(1);
     expect(mocks.deleteViolation).toHaveBeenCalledWith('ded-1');
+  });
+});
+
+describe('useViolationTable search and advance conversion failures', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.refetch.mockResolvedValue(undefined);
+  });
+
+  it('a failing assignment lookup re-enables the search and reports the error', async () => {
+    mocks.getAssignmentsByVehicleIds.mockRejectedValue(new Error('network down'));
+    const { result } = renderHook(() => useViolationTable());
+    act(() => result.current.setForm((f) => ({
+      ...f, plate_number: 'ABC123', selected_vehicle_id: 'veh-1', use_time: false,
+      violation_date_only: '2026-05-01', amount: '100',
+    })));
+
+    await act(async () => result.current.handleSearch());
+
+    expect(result.current.searching).toBe(false);
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
+  });
+
+  const violation = {
+    id: 'vio-1', employee_id: 'emp-1', employee_name: 'سالم', national_id: null,
+    violation_details: 'x', incident_date: '2026-05-01', amount: 500, apply_month: '2026-06',
+    status: 'approved', linked_advance_id: null,
+  };
+
+  it('removes the new advance when its installment cannot be created', async () => {
+    mocks.findMatchingAdvanceForFine.mockResolvedValue([]);
+    mocks.createAdvanceFromFine.mockResolvedValue({ id: 'adv-1' });
+    mocks.createSingleInstallment.mockRejectedValue(new Error('rls'));
+    mocks.deleteAdvanceById.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useViolationTable());
+
+    await act(async () => result.current.handleConvertToAdvance(violation as never));
+
+    expect(mocks.deleteAdvanceById).toHaveBeenCalledWith('adv-1');
+    expect(result.current.convertingId).toBeNull();
+  });
+
+  it('a failing duplicate check shows an error instead of failing silently', async () => {
+    mocks.findMatchingAdvanceForFine.mockRejectedValue(new Error('timeout'));
+    const { result } = renderHook(() => useViolationTable());
+
+    await act(async () => result.current.handleConvertToAdvance(violation as never));
+
+    expect(mocks.createAdvanceFromFine).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
   });
 });

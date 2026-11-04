@@ -304,6 +304,11 @@ export const violationService = {
     return data;
   },
 
+  deleteAdvanceById: async (id: string) => {
+    const { error } = await supabase.from('advances').delete().eq('id', id);
+    if (error) throw toServiceError(error, 'violationService.deleteAdvanceById');
+  },
+
   createSingleInstallment: async (payload: Record<string, unknown>) => {
     const { error } = await supabase.from('advance_installments').insert(payload as unknown as TablesInsert<'advance_installments'>);
     if (error) throw toServiceError(error, 'violationService.createSingleInstallment');
