@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-04T07:50:17.507Z",
+  "generatedAt": "2026-11-04T11:25:11.185Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261028090100",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 43,
-  "totalMigrationCount": 327,
+  "forwardAfterCutoffCount": 44,
+  "totalMigrationCount": 328,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261104120000",
+  "latestVersion": "20261104130000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -1982,6 +1982,12 @@
       "filename": "20261104120000_remove_role_template_permission_fallback.sql",
       "relativePath": "supabase/migrations/20261104120000_remove_role_template_permission_fallback.sql",
       "sha256": "6b3ec12fd26b8dc997db3a39174ab1b017647b05e8dcd5090b86f759245218ef"
+    },
+    {
+      "version": "20261104130000",
+      "filename": "20261104130000_leave_request_transition_guard.sql",
+      "relativePath": "supabase/migrations/20261104130000_leave_request_transition_guard.sql",
+      "sha256": "1cead8762f7124d08a110cfe722222cf9628ce005d76910b0d473202c2fe5b42"
     }
   ]
 }
