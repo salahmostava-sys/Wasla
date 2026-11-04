@@ -439,7 +439,7 @@ export const OrdersGridTable = React.memo(({
         <SkeletonPage label={t('loading')} variant="section" />
       ) : (
         <table ref={tableRef} aria-label={t('ordersGridLabel')} className="dense-grid-table leading-tight" style={{ minWidth: `${seqColMin + repColMin + days * DAY_COLUMN_MIN_WIDTH + TOTAL_COLUMN_MIN_WIDTH}px`, width: '100%' }}>
-          <thead ref={theadRef} className="sticky top-0 z-20">
+          <thead ref={theadRef} className="sticky top-0 z-40">
             <tr className="bg-muted border-b-2 border-border">
               <th
                 scope="col"
