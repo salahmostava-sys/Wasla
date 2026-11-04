@@ -424,3 +424,22 @@
 | 152 | P3 | قرار الإخفاء بيعتمد على اللي سأل، لكن الرد بيروح للجروب كله، فباقي الأعضاء بيشوفوا الأرقام | `/find`، بوت العمليات |
 | 153 | P3 | الصفوف الغامضة (`delivery_state_unknown`) لسه مالهاش عرض للمشغّل (#132). اقتراح: عدّاد في إحصائيات اللوحة وكارت | `telegram_notification_logs`، `domains/telegram.js:667` |
 | 154 | P3 | تفاصيل صغيرة: `optionalNotePlaceholder` العربي فيه `...`، و`deleteDailyMileage` مفيش من بيناديها، وتحويل `//` في strip التعليقات بتاع الاختبار التعاقدي ساذج، و`withDeviceTimeZone` بتنتظر `Promise` حقيقي بس، وعرض الصفوف برا نافذة الجدول لسه مش بيتلاقوا بـ Ctrl+F | `i18n/index.ts`، `fuelService`، `focusRing.contract.test.ts`، `shared/test/withDeviceTimeZone.ts` |
+
+### قرارات اتنفذت بعد المرحلة 7 (دفعة 5)
+
+| المشكلة | القرار / الحالة |
+|---|---|
+| #145 مهلة Sentry replay | ✅ **قرارك:** 2 ثانية (كانت 5) |
+| #127 أوامر الأدمن في تيليجرام | ✅ **قرارك:** صلاحية لكل مجموعة. `/pending` و`/riders` و`/stats` وأزرارها = `operations.riders.search`، و`/import_km` و`/import_fuel` ورفع ملف الوقود = `fuel.can_edit`. الحساب لازم يكون مربوط ونشط (deny-by-default) |
+| #151 اسم تيليجرام في كرت المندوب | ✅ **قرارك:** الـ chat id مخفي بدون الصلاحية الحساسة (`employees.can_edit`) واسم المستخدم ظاهر. اتطبّق كمان على قايمة `/riders` وزرار 🛵 (حكم من المتحكم، نفس البيانات) |
+| #150 إرسال مكرر على 5xx | ✅ كل مسارات الإرسال المسجّلة (طلبات يومية، مخالفات، حملات، بث، مستندات السلف) بتعتبر 5xx مع `ok:false` غامض، من غير إعادة إرسال تلقائي. الباقي في #155 |
+| D2 مشروع اختبار | ⏳ **قرارك:** مش دلوقتي. Track U واقف |
+
+كوميتات الدفعة: `961a0019` لـ `76cd1201`. اختبارات السيرفر 927 ✔.
+
+**تغييرات سلوك:** (1) مستخدم من غير صف صلاحية صريح لـ `fuel.can_edit` بيعتمد على قالب الدور بس، ومش هيقدر يستورد الوقود من تيليجرام (المراجع: مش lock-out حقيقي لأن الـ backfill والواجهة بيكتبوا صفوف صريحة). (2) رد الأدمن `/riders` بقى من غير chat id لغير اللي معاه `employees.can_edit`.
+
+| # | الخطورة | المشكلة | المكان |
+|---|---|---|---|
+| 155 | P2 | **قرار منك:** `controlCenter.sendTracked/retryDelivery` و`alerts.js` بيسجّلوا 5xx والـ timeout كـ`failed` فالمشغّل يقدر يعيد الإرسال يدوي ويتبعت مرتين. تصليح بدون migration: عند الرد الغامض نسيب المحاولة في `sending` (تمنع `isTelegramDeliveryRetrySafe` الإعادة)، وده محتاج `callTelegramBotEnvelope` يرجّع الـ HTTP status | `controlCenter.js`، `alerts.js`، `core/client.js` |
+| 156 | P3 | تقوية اختيارية: توسيع `ROLE_TEMPLATE_DEFAULTS` في `actors.js` ليغطي `fuel` (admin وfinance) و`employees.can_view` مع اختبار تطابق بالـ migration. وإرسال البث بيسجّل 5xx الغامض كـ`failed` عادي (ممكن `delivery_state_unknown`). و`sendRidersList` بيحل الـ actor مرتين | `actors.js`، `broadcast`، `adminConsole.js` |
