@@ -1,7 +1,7 @@
 {
-  "immutableThrough": "20261104120000",
+  "immutableThrough": "20261104160000",
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261104-postdeploy.json",
+  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261104b-postdeploy.json",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
   "baselineSqlFiles": [
@@ -72,7 +72,10 @@
     "20261027120000_permission_matrix_rls_gates.sql",
     "20261028090000_leaves_role_templates.sql",
     "20261028090100_admin_only_permission_management.sql",
-    "20261104120000_remove_role_template_permission_fallback.sql"
+    "20261104120000_remove_role_template_permission_fallback.sql",
+    "20261104130000_leave_request_transition_guard.sql",
+    "20261104140000_user_roles_delete_admin_guard.sql",
+    "20261104160000_leave_ledger_cascade_and_finance_checks.sql"
   ],
   "appliedStateExceptions": [
     {
