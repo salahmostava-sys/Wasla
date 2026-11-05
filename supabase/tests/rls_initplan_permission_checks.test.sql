@@ -12,11 +12,10 @@ select plan(8);
 -- policy that fails here should wrap the call:
 --   (SELECT has_permission('x'::text, 'view'::text)).
 with sublink_read_relation as (
-  select distinct relid_match.captures[1]::oid as relid
-  from pg_policy as pol
-  cross join lateral regexp_matches(
+  select distinct (regexp_matches(
     coalesce(pol.polqual::text, '') || coalesce(pol.polwithcheck::text, ''), ':relid (\d+)', 'g'
-  ) as relid_match(captures)
+  ))[1]::oid as relid
+  from pg_policy as pol
 )
 select is(
   (
@@ -128,5 +127,5 @@ select throws_ok(
   'a user without attendance write still cannot insert attendance'
 );
 
-select * from finish();
+select finish();
 rollback;
