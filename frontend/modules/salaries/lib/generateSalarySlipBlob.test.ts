@@ -7,7 +7,7 @@ const { SLIP_HTML } = vi.hoisted(() => ({
 
 vi.mock('@modules/salaries/lib/buildBatchSlipHTML', () => ({ buildBatchSlipHTML: () => SLIP_HTML }));
 vi.mock('@modules/salaries/lib/salaryPdfLoaders', () => ({
-  loadJsPdf: () => Promise.resolve(class { html() { return Promise.resolve(); } output() { return new Blob(['%PDF']); } }),
+  loadJsPdf: () => Promise.resolve(class { html = () => Promise.resolve(); output = () => new Blob(['%PDF']); }),
 }));
 
 function slipFrame(): HTMLIFrameElement {
