@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261105150000",
   "drift_count": 177,
@@ -1424,7 +1424,7 @@
     }
   ],
   "generated_at": "2026-11-05T11:27:49.173Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-11-05T12:02:06.972Z",
+  "approved_by": "human-user:Muhimmat Dev",
+  "approval_reason": "Post-deploy rebinding after 20261105150000 (employee delete operational guard) was applied to Production outside db:deploy:production. Diff vs the 20261105 baseline (176->177): one added execute_acl entry on the new trigger function employees_block_delete_with_records (Supabase default ACL in Production versus the local replay). No other drift."
 }
