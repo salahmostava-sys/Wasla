@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import { usePersistentState } from '@shared/hooks/usePersistentState';
-import type { VehicleReportRow } from '@services/vehicleReportService';
+import type { VehicleInventoryRow } from '@services/vehicleReportService';
 import {
   EMPTY_VEHICLE_COLUMN_FILTERS,
   VEHICLE_COLUMNS_STORAGE_KEY,
@@ -21,7 +21,7 @@ interface MotorcycleTableFilters {
   columns: typeof EMPTY_VEHICLE_COLUMN_FILTERS;
 }
 
-export function filterMotorcycleRows(rows: VehicleReportRow[], filters: MotorcycleTableFilters) {
+export function filterMotorcycleRows(rows: VehicleInventoryRow[], filters: MotorcycleTableFilters) {
   const query = filters.search.trim().toLocaleLowerCase();
   return rows.filter((vehicle) => {
     const matchesSearch = !query || [vehicle.plate_number, vehicle.brand, vehicle.model]
@@ -33,7 +33,7 @@ export function filterMotorcycleRows(rows: VehicleReportRow[], filters: Motorcyc
   });
 }
 
-export function summarizeMotorcycleRows(rows: VehicleReportRow[]) {
+export function summarizeMotorcycleRows(rows: VehicleInventoryRow[]) {
   return {
     total: rows.length,
     active: rows.filter(({ status }) => status === 'active').length,
@@ -46,7 +46,7 @@ export function summarizeMotorcycleRows(rows: VehicleReportRow[]) {
 
 export type MotorcycleSummary = ReturnType<typeof summarizeMotorcycleRows>;
 
-export function useMotorcycleTableView(rows: VehicleReportRow[]) {
+export function useMotorcycleTableView(rows: VehicleInventoryRow[]) {
   const [search, setSearch] = usePersistentState(
     VEHICLE_SEARCH_STORAGE_KEY,
     '',
@@ -67,14 +67,17 @@ export function useMotorcycleTableView(rows: VehicleReportRow[]) {
     EMPTY_VEHICLE_COLUMN_FILTERS,
     isVehicleColumnFilters,
   );
+  // Typed filters lag the inputs so keystrokes never wait on the table re-render.
+  const deferredSearch = useDeferredValue(search);
+  const deferredColumnFilters = useDeferredValue(columnFilters);
   const filteredRows = useMemo(
     () => filterMotorcycleRows(rows, {
-      search,
+      search: deferredSearch,
       status: statusFilter,
       type: typeFilter,
-      columns: columnFilters,
+      columns: deferredColumnFilters,
     }),
-    [columnFilters, rows, search, statusFilter, typeFilter],
+    [deferredColumnFilters, rows, deferredSearch, statusFilter, typeFilter],
   );
   const stats = useMemo(() => summarizeMotorcycleRows(rows), [rows]);
   const hasActiveFilters = Boolean(

@@ -1,5 +1,5 @@
 import { isStringRecord } from '@shared/hooks/usePersistentState';
-import type { VehicleReportRow } from '@services/vehicleReportService';
+import type { VehicleInventoryRow } from '@services/vehicleReportService';
 import { ALL_STATUSES, type VehicleStatus } from '@modules/vehicles/types';
 
 export type VehicleColumnFilters = {
@@ -63,7 +63,7 @@ const includesFilter = (value: FilterableVehicleValue, filter: string) =>
   !filter || String(value ?? '').toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase());
 
 const matchesVehicleTextFilters = (
-  vehicle: VehicleReportRow,
+  vehicle: VehicleInventoryRow,
   filters: VehicleColumnFilters,
 ) => ([
   [`${vehicle.plate_number} ${vehicle.plate_number_en ?? ''}`, filters.plate],
@@ -75,7 +75,7 @@ const matchesVehicleTextFilters = (
 ] satisfies Array<[FilterableVehicleValue, string]>).every(([value, filter]) => includesFilter(value, filter));
 
 const matchesVehicleDateFilters = (
-  vehicle: VehicleReportRow,
+  vehicle: VehicleInventoryRow,
   filters: VehicleColumnFilters,
 ) => [
   [vehicle.insurance_expiry, filters.insuranceExpiry],
@@ -91,12 +91,12 @@ const matchesVehicleDateFilters = (
 });
 
 const matchesMinimumMaintenanceCost = (
-  vehicle: VehicleReportRow,
+  vehicle: VehicleInventoryRow,
   minimumCostFilter: string,
 ) => !minimumCostFilter || (vehicle.total_maintenance_cost ?? 0) >= Number(minimumCostFilter);
 
 const matchesRentalFilter = (
-  vehicle: VehicleReportRow,
+  vehicle: VehicleInventoryRow,
   rentalFilter: VehicleColumnFilters['rental'],
 ) => {
   if (rentalFilter === 'all') return true;
@@ -106,7 +106,7 @@ const matchesRentalFilter = (
 };
 
 export const matchesVehicleColumnFilters = (
-  vehicle: VehicleReportRow,
+  vehicle: VehicleInventoryRow,
   filters: VehicleColumnFilters,
 ) => {
   const chipMatches = filters.chip === 'all'
