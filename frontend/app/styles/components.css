@@ -302,8 +302,14 @@
 .data-table thead {
     background: var(--ds-table-header-bg);
   }
+/* Start alignment is only the default: a column that centres or end-aligns its cells
+   (text-center / text-end on the th and td) must win, or the header and its values part
+   ways. `:where()` drops this rule to single-class weight so those utilities override it. */
+.data-table :where(thead th, tbody td) {
+    text-align: start;
+  }
 .data-table thead th {
-    @apply px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-start;
+    @apply px-3 py-1.5 text-xs font-semibold whitespace-nowrap;
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
@@ -321,9 +327,40 @@
   }
 .data-table tbody tr:last-child { border-bottom: none; }
 .data-table tbody td {
-    @apply px-3 py-1.5 text-sm text-start;
+    @apply px-3 py-1.5 text-sm;
     height: var(--table-row-height);
     color: var(--ds-on-surface);
+  }
+/* A centred header whose label carries a trailing sort or filter control. Laid out
+   inline, the control joins the centred group and drags the label off the column's
+   centre, away from the centred values below it. Here the label owns the middle track and
+   the control sits beside it in the trailing track. The side tracks split the spare room
+   equally, so the label is exactly centred whenever the column has room for it; only the
+   trailing track reserves the control's width, so in a tight column the label gives up
+   its centre before it truncates, and the control never spills into the next column. */
+.th-centered-control {
+    --th-control-size: 1.75rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(var(--th-control-size), 1fr);
+    align-items: center;
+    width: 100%;
+  }
+.th-centered-control > :first-child {
+    grid-column: 2;
+    min-width: 0;
+  }
+.th-centered-control > :nth-child(2) {
+    grid-column: 3;
+    justify-self: start;
+  }
+.th-centered-control-icon {
+    --th-control-size: 0.75rem;
+  }
+@media (max-width: 639px) {
+    /* ColumnFilterPopover's trigger grows to a 44px touch target below `sm`. */
+    .th-centered-control:not(.th-centered-control-icon) {
+      --th-control-size: 2.75rem;
+    }
   }
 .data-table-compact thead th,
   .data-table-compact tbody td {
@@ -333,8 +370,7 @@
   }
 .data-table-numeric {
     direction: ltr;
-    /* !important: figures end-align even on cells that also carry text-center, and
-       `.data-table tbody td` (higher specificity) sets text-align: start. */
+    /* !important: figures end-align even on cells that also carry text-center. */
     text-align: end !important;
     font-family: var(--font-numeric);
     font-variant-numeric: tabular-nums lining-nums;

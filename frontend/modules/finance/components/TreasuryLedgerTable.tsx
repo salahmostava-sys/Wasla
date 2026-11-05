@@ -41,7 +41,7 @@ function TreasuryLedgerRow({
   return (
     <tr className="border-b border-border/30 hover:bg-muted/20">
       <td className="ta-td text-muted-foreground text-xs">{index + 1}</td>
-      <td className="ta-td text-xs" dir="ltr">{transaction.transaction_date}</td>
+      <td className="ta-td text-xs"><span dir="ltr">{transaction.transaction_date}</span></td>
       <th scope="row" className="ta-td max-w-xs truncate font-normal" title={transaction.description || ''}>
         {transaction.description || AMOUNT_PLACEHOLDER}
       </th>

@@ -92,11 +92,11 @@ export function MotorcycleInventoryRow({
       />
       <td className="ta-td font-medium">{[v.brand, v.model].filter(Boolean).join(' / ') || '—'}</td>
       <td className="ta-td">{displayCell(v.year)}</td>
-      <td className="ta-td font-mono text-xs" dir="ltr">
-        {displayCell(v.serial_number)}
+      <td className="ta-td font-mono text-xs">
+        <span dir="ltr">{displayCell(v.serial_number)}</span>
       </td>
-      <td className="ta-td font-mono text-xs" dir="ltr">
-        {displayCell(v.chassis_number)}
+      <td className="ta-td font-mono text-xs">
+        <span dir="ltr">{displayCell(v.chassis_number)}</span>
       </td>
       <td className="ta-td whitespace-nowrap">{formatDateCell(v.insurance_expiry)}</td>
       <td className="ta-td whitespace-nowrap">{formatDateCell(v.registration_expiry)}</td>

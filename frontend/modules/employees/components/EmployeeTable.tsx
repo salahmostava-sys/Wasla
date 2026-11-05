@@ -42,23 +42,23 @@ const EMPLOYEE_COLUMN_WIDTHS: Partial<Record<ColKey, string>> = {
   seq: "44px",
   name: "168px",
   name_en: "150px",
-  national_id: "124px",
-  job_title: "132px",
+  national_id: "164px",
+  job_title: "160px",
   city: "112px",
-  phone: "118px",
-  nationality: "96px",
+  phone: "128px",
+  nationality: "116px",
   platform_apps: "132px",
-  commercial_record: "138px",
-  qiwa_contract_value: "132px",
+  commercial_record: "148px",
+  qiwa_contract_value: "144px",
   sponsorship_status: "124px",
-  status: "112px",
-  join_date: "108px",
-  birth_date: "108px",
-  probation_end_date: "138px",
+  status: "140px",
+  join_date: "144px",
+  birth_date: "132px",
+  probation_end_date: "160px",
   residency_combined: "136px",
-  health_insurance_expiry: "144px",
+  health_insurance_expiry: "176px",
   license_status: "116px",
-  license_expiry: "118px",
+  license_expiry: "140px",
   bank_account_number: "150px",
   email: "190px",
   actions: "72px",
@@ -110,16 +110,24 @@ function ColumnHeaderLabel({ col, sortField, sortDir, onSort }: Omit<ColumnHeade
   return (
     <Button variant="ghost"
       type="button"
-      className="flex min-w-0 items-center gap-1.5 bg-transparent px-1 text-current cursor-pointer hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded"
+      className="flex min-w-0 items-center gap-1.5 bg-transparent px-1 text-xs text-current cursor-pointer hover:opacity-80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded"
       onClick={() => onSort(col.key)}
       title={t('sortBy', { label })}
     >
       <span className="truncate">{label}</span>
-      <span className="flex-shrink-0 flex items-center justify-center">
-        {sortField === col.key && <SortIcon field={col.key} sortField={sortField} sortDir={sortDir} />}
-      </span>
+      {sortField === col.key && (
+        <span className="flex-shrink-0 flex items-center justify-center">
+          <SortIcon field={col.key} sortField={sortField} sortDir={sortDir} />
+        </span>
+      )}
     </Button>
   );
+}
+
+function headerLayoutClass(isName: boolean, hasFilter: boolean) {
+  if (isName) return "flex min-w-0 items-center justify-start gap-0.5";
+  if (hasFilter) return "th-centered-control";
+  return "flex min-w-0 items-center justify-center gap-0.5";
 }
 
 function EmployeeColumnHeader({ filter, filterActive, onClearFilter, ...labelProps }: ColumnHeaderProps) {
@@ -134,8 +142,9 @@ function EmployeeColumnHeader({ filter, filterActive, onClearFilter, ...labelPro
     >
       {/* The filter trigger sits beside the label, not pinned to the cell edge, so a
           long label truncates instead of running under it or reading as the
-          neighbouring column's control. */}
-      <div className={`flex min-w-0 items-center gap-0.5 ${isName ? "justify-start" : "justify-center"}`}>
+          neighbouring column's control. In a centred column the trigger stays out of
+          the centring (th-centered-control), so the label lines up with the values. */}
+      <div className={headerLayoutClass(isName, Boolean(filter))}>
         <ColumnHeaderLabel {...labelProps} />
         {filter ? (
           <span className="flex shrink-0 items-center justify-center">

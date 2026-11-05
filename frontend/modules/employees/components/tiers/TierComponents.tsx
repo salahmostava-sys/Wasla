@@ -108,11 +108,13 @@ export const SortIcon = ({ field, sortField, sortDir }: { field: string; sortFie
 export const ThSort = ({ field, label, className, sortField, sortDir, onSort }: { field: string; label: string; className?: string; sortField: string | null; sortDir: SortDir; onSort: (field: string) => void }) => (
   <th
     scope="col"
-    className={`px-3 py-2.5 text-xs font-semibold text-muted-foreground whitespace-nowrap select-none border-b border-border/50 text-center ${className ?? ''}`}
+    className={`ta-th border-b border-border/50 select-none ${className ?? ''}`}
   >
+    {/* Start-aligned like the values below it, so the label and the column's values share
+        one edge; the arrow trails the label instead of joining a centred group. */}
     <Button variant="ghost"
       type="button"
-      className="w-full cursor-pointer bg-transparent hover:text-foreground transition-colors"
+      className="h-auto min-h-0 justify-start gap-1 bg-transparent p-0 text-current cursor-pointer hover:bg-transparent hover:opacity-80 transition-opacity"
       onClick={() => onSort(field)}
     >
       {label} <SortIcon field={field} sortField={sortField} sortDir={sortDir} />

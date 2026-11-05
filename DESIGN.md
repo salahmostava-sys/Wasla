@@ -92,7 +92,10 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   `--ds-table-header-text` (`#1e3a8a`, 9.4:1), semibold 12px, ruled by a 1px
   `--ds-table-header-rule` hairline (`#c5d3f0`) — a heavy rail-blue rule was tried and read as
   too loud. Column filter triggers sit beside their label, never pinned to the cell edge; cells **start-aligned** by default (figures/actions
-  opt into `text-center` / `.data-table-numeric`); even rows striped `--ds-table-stripe`,
+  opt into `text-center` / `.data-table-numeric`, on the `th` and its `td`s alike — a header always
+  takes its column's alignment; a centred header with a sort/filter control wraps label + control in
+  `.th-centered-control` so the control does not pull the label off-centre; `dir="ltr"` goes on the
+  value's span, never the cell, or it flips the cell's start edge); even rows striped `--ds-table-stripe`,
   row hover `--ds-hover-surface`. 40px rows.
 - **Floating layers** (menus, popovers, dialogs) are the only things with a shadow: `shadow-float`.
 - **Exception — orders grid pinned columns:** `OrdersGridTable` pins its sequence and rider

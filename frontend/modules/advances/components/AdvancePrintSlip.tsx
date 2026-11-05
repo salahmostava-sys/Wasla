@@ -153,7 +153,7 @@ function SlipInstallmentRow({ installment, index }: Readonly<{ installment: Adva
   return (
     <tr>
       <td className="data-table-numeric">{index + 1}</td>
-      <td dir="ltr">{installment.month_year}</td>
+      <td><span dir="ltr">{installment.month_year}</span></td>
       <td>{installment.advanceDate}</td>
       <td className="data-table-numeric">{formatCurrency(installment.advanceTotal, t('currencySar'))}</td>
       <td className="data-table-numeric">{installment.status === 'deducted' ? formatCurrency(installment.amount, t('currencySar')) : '—'}</td>

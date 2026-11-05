@@ -158,8 +158,10 @@ function UserTableRow({
           </SelectContent>
         </Select>
       </td>
-      <td className="ta-td text-muted-foreground" dir="ltr">
-        {user.email || t('noEmail')}
+      {/* dir="ltr" lives on the value, not the cell: on the cell it flips the cell's
+          start edge to the left, away from the header's right-hand start edge. */}
+      <td className="ta-td text-muted-foreground">
+        <span dir="ltr">{user.email || t('noEmail')}</span>
       </td>
       <td className="ta-td">
         <UserStatusBadge isActive={user.isActive} t={t} />

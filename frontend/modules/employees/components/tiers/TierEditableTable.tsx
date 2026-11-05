@@ -72,14 +72,14 @@ function TierTableHead({ sortField, sortDir, onSort }: Readonly<Pick<TierEditabl
   return (
     <thead className="bg-muted/50">
       <tr>
-        <th scope="col" className="ta-th border-b border-border/50">{t('sequence')}</th>
+        <th scope="col" className="ta-th border-b border-border/50 text-center">{t('sequence')}</th>
         <ThSort field="sim_number" label={t('communicationsSimNumber')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
         <ThSort field="employee_name" label={t('communicationsRider')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
         <ThSort field="package_type" label={t('communicationsPackageType')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
         <ThSort field="delivery_status" label={t('communicationsStatus')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
         <th scope="col" className="ta-th border-b border-border/50">{t('communicationsPlatforms')}</th>
         <th scope="col" className="ta-th border-b border-border/50">{t('communicationsNotes')}</th>
-        <th scope="col" className="ta-th border-b border-border/50">{t('communicationsActions')}</th>
+        <th scope="col" className="ta-th border-b border-border/50 text-center">{t('communicationsActions')}</th>
       </tr>
     </thead>
   );
@@ -194,7 +194,7 @@ export function TierEditableTable({
                 return (
                   <tr key={tier.id} className="border-b border-border/30 transition-colors hover:bg-muted/10">
                     <td className="ta-td text-center font-semibold text-muted-foreground">{index + 1}</td>
-                    <td className="ta-td font-mono" dir="ltr">{simNumber}</td>
+                    <td className="ta-td font-mono"><span dir="ltr">{simNumber}</span></td>
                     <td className="ta-td">{employeeName}</td>
                     <td className="ta-td">{tier.package_type}</td>
                     <td className="ta-td">

@@ -248,7 +248,7 @@ export const OrdersSummaryTable = ({
                 onClick={() => onSort(appField)}
                 className="text-start p-3 font-semibold min-w-[90px] border-e border-border/50 cursor-pointer"
               >
-                <div className="flex items-center justify-center gap-1.5">
+                <div className="flex items-center justify-start gap-1.5">
                   <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} />
                   <SortIcon active={sortField === appField} dir={sortDir} />
                 </div>

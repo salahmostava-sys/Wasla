@@ -18,6 +18,35 @@ import {
 } from '../lib/salaryTableColumns';
 import { useTl } from '@app/i18n/literals';
 
+/**
+ * A sortable header's label and its sort-arrow slot. Every column but the name centres
+ * its values, so the slot sits outside the centring (th-centered-control) and the label
+ * lines up with the figures below instead of shifting by the slot's width.
+ */
+function SortableHeaderLabel({ label, field, sortField, sortDir, centered }: Readonly<{
+  label: string | undefined;
+  field: string;
+  sortField: string | null;
+  sortDir: SortDir;
+  centered: boolean;
+}>) {
+  const icon = <SalarySortIcon field={field} sortField={sortField} sortDir={sortDir} />;
+  if (!centered) {
+    return (
+      <span className="inline-flex items-center gap-0.5">
+        <span>{label}</span>
+        {icon}
+      </span>
+    );
+  }
+  return (
+    <span className="th-centered-control th-centered-control-icon">
+      <span className="truncate">{label}</span>
+      {icon}
+    </span>
+  );
+}
+
 export function SalaryTableHeader({
   platforms,
   platformColors,
@@ -63,7 +92,7 @@ export function SalaryTableHeader({
   ]));
   const sortableHeader = (field: string, label: string, className = salaryTableHeaderClass, style?: CSSProperties) => (
     <th className={`${className} cursor-pointer select-none hover:brightness-95`} style={style} onClick={() => onSort(field)}>
-      {label} <SalarySortIcon field={field} sortField={sortField} sortDir={sortDir} />
+      <SortableHeaderLabel label={label} field={field} sortField={sortField} sortDir={sortDir} centered={field !== 'employeeName'} />
     </th>
   );
 
@@ -102,7 +131,10 @@ export function SalaryTableHeader({
             >
               <div className="flex flex-col items-center gap-0">
                 <span>{platform}</span>
-                <span className="text-xs font-medium opacity-90">{tl('نشاط / راتب')}{' '}<SalarySortIcon field={platform} sortField={sortField} sortDir={sortDir} /></span>
+                <span className="th-centered-control th-centered-control-icon text-xs font-medium opacity-90">
+                  <span>{tl('نشاط / راتب')}</span>
+                  <SalarySortIcon field={platform} sortField={sortField} sortDir={sortDir} />
+                </span>
               </div>
             </th>
           );
@@ -113,7 +145,7 @@ export function SalaryTableHeader({
         {isVisible(SALARY_COLUMN_IDS.sickAllowance) && sortableHeader('sickAllowance', tl('إجازة مرضية'), `${salaryTableHeaderClass} ${getPayrollColumnTone('allowance').headerClass}`)}
         {visibleAdditionColumns.map((column) => (
           <th key={column.fullKey} className={`${salaryTableHeaderClass} ${getPayrollColumnTone(column.columnType).headerClass} cursor-pointer select-none hover:brightness-95`} onClick={() => onSort(column.fullKey)}>
-            {column.label} <SalarySortIcon field={column.fullKey} sortField={sortField} sortDir={sortDir} />
+            <SortableHeaderLabel label={column.label} field={column.fullKey} sortField={sortField} sortDir={sortDir} centered />
           </th>
         ))}
         {isVisible(SALARY_COLUMN_IDS.totalWithSalary) && sortableHeader('totalWithSalary', tl('الإجمالي مع الراتب'), `${salaryTableHeaderClass} ${getPayrollColumnTone('addition').headerClass} border-e border-border/40`)}
@@ -121,7 +153,7 @@ export function SalaryTableHeader({
         {isVisible(SALARY_COLUMN_IDS.violationDeduction) && sortableHeader('violationDeduction', tl('مخالفات'), `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass}`)}
         {visibleDeductionColumns.map((column) => (
           <th key={column.fullKey} className={`${salaryTableHeaderClass} ${getPayrollColumnTone(column.columnType).headerClass} cursor-pointer select-none hover:brightness-95`} onClick={() => onSort(column.fullKey)}>
-            {column.label} <SalarySortIcon field={column.fullKey} sortField={sortField} sortDir={sortDir} />
+            <SortableHeaderLabel label={column.label} field={column.fullKey} sortField={sortField} sortDir={sortDir} centered />
           </th>
         ))}
         {isVisible(SALARY_COLUMN_IDS.totalDeductions) && sortableHeader('totalDeductions', tl('إجمالي المستقطعات'), `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass} border-e border-border/40`)}
