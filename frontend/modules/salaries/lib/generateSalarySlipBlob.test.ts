@@ -7,7 +7,11 @@ const { SLIP_HTML } = vi.hoisted(() => ({
 
 vi.mock('@modules/salaries/lib/buildBatchSlipHTML', () => ({ buildBatchSlipHTML: () => SLIP_HTML }));
 vi.mock('@modules/salaries/lib/salaryPdfLoaders', () => ({
-  loadJsPdf: () => Promise.resolve(class { html = () => Promise.resolve(); output = () => new Blob(['%PDF']); }),
+  // A plain constructor returning a stub, so `new JsPdf(...)` works without a class
+  // whose methods ignore `this`.
+  loadJsPdf: () => Promise.resolve(function FakeJsPdf() {
+    return { html: () => Promise.resolve(), output: () => new Blob(['%PDF']) };
+  }),
 }));
 
 function slipFrame(): HTMLIFrameElement {
