@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 const { fromMock } = vi.hoisted(() => ({ fromMock: vi.fn() }));
 vi.mock('@services/supabase/client', () => ({ supabase: { from: fromMock } }));
 import {
+  getVehicleInventory,
   getVehicleReport,
   isMileageWithinVehicleAssignment,
   selectCurrentRider,
@@ -103,5 +104,26 @@ describe('P14 vehicle report pagination', () => {
     const lastVehicle = report.find((row) => row.id === lastId);
     expect(lastVehicle).toMatchObject({ current_rider: 'Rider', maintenance_count: 1, total_km: 7, total_fuel_cost: 9 });
     expect(lastVehicle?.documents).toHaveLength(1);
+  });
+});
+
+describe('vehicle inventory', () => {
+  it('totals maintenance cost past a capped page and skips mileage, parts and documents', async () => {
+    fromMock.mockClear();
+    mockCappedTables({
+      vehicles: [{ id: 'v1', plate_number: '001' }, { id: 'v2', plate_number: '002' }],
+      vehicle_assignments: [{ id: 'a1', vehicle_id: 'v1', employee_id: 'e1', start_date: '2025-01-01', end_date: null, returned_at: null, employees: { name: 'Rider' } }],
+      maintenance_logs: Array.from({ length: 1001 }, (_, index) => ({ id: `l${String(index).padStart(4, '0')}`, vehicle_id: 'v1', total_cost: 3 })),
+    });
+
+    const rows = await getVehicleInventory();
+
+    expect(rows).toEqual([
+      expect.objectContaining({ id: 'v1', current_rider: 'Rider', total_maintenance_cost: 3003 }),
+      expect.objectContaining({ id: 'v2', current_rider: null, total_maintenance_cost: 0 }),
+    ]);
+    const tables = fromMock.mock.calls.map(([table]) => table);
+    expect(tables).not.toContain('vehicle_mileage_daily');
+    expect(tables).not.toContain('vehicle_documents');
   });
 });

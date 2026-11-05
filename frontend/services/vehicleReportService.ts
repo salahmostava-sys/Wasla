@@ -101,12 +101,11 @@ async function fetchReportRows<T>(
   return rows;
 }
 
-// eslint-disable-next-line sonarjs/cognitive-complexity
-export async function getVehicleReport(filters: VehicleReportFilters = {}): Promise<VehicleReportRow[]> {
-  const { fromDate, toDate, vehicleType, status } = filters;
-
-  // 1. Fetch all vehicles
-  const vehicles = await fetchAllPages(async (offset, limit) => {
+async function fetchVehicles(
+  { vehicleType, status }: Pick<VehicleReportFilters, 'vehicleType' | 'status'>,
+  context: string,
+) {
+  return await fetchAllPages(async (offset, limit) => {
     let vehicleQuery = supabase
       .from('vehicles')
       .select('*')
@@ -116,12 +115,12 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
     if (vehicleType && vehicleType !== 'all') vehicleQuery = vehicleQuery.eq('type', vehicleType);
     if (status && status !== 'all') vehicleQuery = vehicleQuery.eq('status', status);
     return await vehicleQuery;
-  }).catch((error: unknown) => handleSupabaseError(error, 'vehicleReportService.getVehicleReport.vehicles'));
+  }).catch((error: unknown) => handleSupabaseError(error, context));
+}
 
-  const vehicleIds = vehicles.map((v) => v.id);
-  if (vehicleIds.length === 0) return [];
+type VehicleTableRow = Awaited<ReturnType<typeof fetchVehicles>>[number];
 
-  // 2. Fetch current riders (active assignments)
+async function fetchCurrentRiders(vehicleIds: string[], context: string) {
   const assignments = await fetchReportRows(vehicleIds, async (ids, offset, limit) => await supabase
     .from('vehicle_assignments')
     .select('vehicle_id, start_date, employees(name)')
@@ -129,12 +128,86 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
     .is('returned_at', null)
     .in('vehicle_id', ids)
     .order('id')
-    .range(offset, offset + limit - 1), 'vehicleReportService.getVehicleReport.assignments');
+    .range(offset, offset + limit - 1), context);
+  return selectCurrentRider(assignments ?? [], todayISO());
+}
 
-  const riderMap = selectCurrentRider(
-    assignments ?? [],
-    todayISO(),
+function toVehicleInventoryRow(
+  v: VehicleTableRow,
+  riderMap: Record<string, string>,
+  totalMaintenanceCost: number,
+): VehicleInventoryRow {
+  return {
+    id: v.id,
+    plate_number: v.plate_number,
+    plate_number_en: v.plate_number_en ?? null,
+    type: v.type ?? 'motorcycle',
+    brand: v.brand ?? null,
+    model: v.model ?? null,
+    year: v.year ?? null,
+    status: v.status ?? 'active',
+    has_fuel_chip: v.has_fuel_chip ?? false,
+    insurance_expiry: v.insurance_expiry ?? null,
+    registration_expiry: v.registration_expiry ?? null,
+    authorization_expiry: v.authorization_expiry ?? null,
+    serial_number: v.serial_number ?? null,
+    chassis_number: v.chassis_number ?? null,
+    notes: v.notes ?? null,
+    rental_start_date: v.rental_start_date ?? null,
+    rental_monthly_amount: v.rental_monthly_amount ?? null,
+    rental_lessor_name: v.rental_lessor_name ?? null,
+    current_rider: riderMap[v.id] ?? null,
+    total_maintenance_cost: totalMaintenanceCost,
+  };
+}
+
+/** What the vehicles inventory page shows: no logs, parts, mileage or documents. */
+export type VehicleInventoryRow = Omit<
+  VehicleReportRow,
+  'maintenance_count' | 'total_km' | 'total_fuel_cost' | 'maintenance_logs' | 'documents'
+>;
+
+/**
+ * Lightweight sibling of getVehicleReport for the inventory page: fetches only
+ * riders and per-vehicle maintenance totals, in parallel.
+ */
+export async function getVehicleInventory(): Promise<VehicleInventoryRow[]> {
+  const vehicles = await fetchVehicles({}, 'vehicleReportService.getVehicleInventory.vehicles');
+  const vehicleIds = vehicles.map((v) => v.id);
+  if (vehicleIds.length === 0) return [];
+
+  const [riderMap, costs] = await Promise.all([
+    fetchCurrentRiders(vehicleIds, 'vehicleReportService.getVehicleInventory.assignments'),
+    fetchReportRows(vehicleIds, async (ids, offset, limit) => await supabase
+      .from('maintenance_logs')
+      .select('vehicle_id, total_cost')
+      .in('vehicle_id', ids)
+      .order('id')
+      .range(offset, offset + limit - 1), 'vehicleReportService.getVehicleInventory.logs'),
+  ]);
+
+  const costMap = new Map<string, number>();
+  for (const log of costs) {
+    costMap.set(log.vehicle_id, (costMap.get(log.vehicle_id) ?? 0) + (Number(log.total_cost) || 0));
+  }
+  return vehicles.map((v) => toVehicleInventoryRow(v, riderMap, costMap.get(v.id) ?? 0));
+}
+
+// eslint-disable-next-line sonarjs/cognitive-complexity
+export async function getVehicleReport(filters: VehicleReportFilters = {}): Promise<VehicleReportRow[]> {
+  const { fromDate, toDate, vehicleType, status } = filters;
+
+  // 1. Fetch all vehicles
+  const vehicles = await fetchVehicles(
+    { vehicleType, status },
+    'vehicleReportService.getVehicleReport.vehicles',
   );
+
+  const vehicleIds = vehicles.map((v) => v.id);
+  if (vehicleIds.length === 0) return [];
+
+  // 2. Fetch current riders (active assignments)
+  const riderMap = await fetchCurrentRiders(vehicleIds, 'vehicleReportService.getVehicleReport.assignments');
 
   // 3. Fetch maintenance logs (with parts)
   const logs = await fetchReportRows(vehicleIds, async (ids, offset, limit) => {
@@ -252,26 +325,7 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
     const vLogs = logsMap[v.id] ?? [];
     const vFuel = fuelMap[v.id] ?? { km: 0, cost: 0 };
     return {
-      id: v.id,
-      plate_number: v.plate_number,
-      plate_number_en: v.plate_number_en ?? null,
-      type: v.type ?? 'motorcycle',
-      brand: v.brand ?? null,
-      model: v.model ?? null,
-      year: v.year ?? null,
-      status: v.status ?? 'active',
-      has_fuel_chip: v.has_fuel_chip ?? false,
-      insurance_expiry: v.insurance_expiry ?? null,
-      registration_expiry: v.registration_expiry ?? null,
-      authorization_expiry: v.authorization_expiry ?? null,
-      serial_number: v.serial_number ?? null,
-      chassis_number: v.chassis_number ?? null,
-      notes: v.notes ?? null,
-      rental_start_date: v.rental_start_date ?? null,
-      rental_monthly_amount: v.rental_monthly_amount ?? null,
-      rental_lessor_name: v.rental_lessor_name ?? null,
-      current_rider: riderMap[v.id] ?? null,
-      total_maintenance_cost: vLogs.reduce((s, l) => s + l.total_cost, 0),
+      ...toVehicleInventoryRow(v, riderMap, vLogs.reduce((s, l) => s + l.total_cost, 0)),
       maintenance_count: vLogs.length,
       total_km: vFuel.km,
       total_fuel_cost: vFuel.cost,
