@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { getVehicleInventory } from '@services/vehicleReportService';
+import { getVehicleReport } from '@services/vehicleReportService';
 import { motorcyclesDataQueryKey, useMotorcyclesData } from './useMotorcyclesData';
 
 vi.mock('@services/vehicleReportService', () => ({
-  getVehicleInventory: vi.fn(),
+  getVehicleReport: vi.fn(),
 }));
 
 vi.mock('@app/providers/AuthContext', () => ({
@@ -33,7 +33,7 @@ describe('useMotorcyclesData hook', () => {
 
   it('fetches vehicle report data successfully', async () => {
     const mockReport = [{ id: 'veh-1', plate: '1234 ABC' }];
-    vi.mocked(getVehicleInventory).mockResolvedValue(mockReport as never);
+    vi.mocked(getVehicleReport).mockResolvedValue(mockReport as never);
 
     const { result } = renderHook(() => useMotorcyclesData(), { wrapper: createWrapper() });
 

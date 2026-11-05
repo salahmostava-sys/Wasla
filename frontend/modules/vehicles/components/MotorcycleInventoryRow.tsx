@@ -1,5 +1,4 @@
-import type { VehicleInventoryRow } from '@services/vehicleReportService';
-import { memo } from 'react';
+import type { VehicleReportRow } from '@services/vehicleReportService';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@shared/lib/formatters';
 import { Edit, Trash2, Bike, FileText, Car, Loader2, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, MoreVertical, type LucideIcon } from 'lucide-react';
@@ -54,7 +53,7 @@ const formatNextRentalDueDate = (rentalStartDate: string | null | undefined) => 
 };
 
 export type MotorcycleInventoryRowProps = Readonly<{
-  v: VehicleInventoryRow;
+  v: VehicleReportRow;
   permissions: ReturnType<typeof usePermissions>['permissions'];
   updatingVehicleId: string | null;
   handleQuickVehicleUpdate: ReturnType<typeof useMotorcycleInventoryController>['updateVehicle'];
@@ -63,9 +62,7 @@ export type MotorcycleInventoryRowProps = Readonly<{
   setDeleteVehicle: ReturnType<typeof useMotorcycleInventoryController>['setDeleteVehicle'];
 }>;
 
-// Memoized: the page re-renders on every search keystroke, and a row's props
-// only change when its own vehicle (or the shared quick-edit lock) does.
-export const MotorcycleInventoryRow = memo(function MotorcycleInventoryRow({
+export function MotorcycleInventoryRow({
   v,
   permissions,
   updatingVehicleId,
@@ -117,7 +114,7 @@ export const MotorcycleInventoryRow = memo(function MotorcycleInventoryRow({
       />
     </tr>
   );
-});
+}
 
 function MotorcycleIdentityCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
   return (
@@ -343,7 +340,7 @@ function MotorcycleActionsCell({
   );
 }
 
-function hasRentalDetails(vehicle: VehicleInventoryRow): boolean {
+function hasRentalDetails(vehicle: VehicleReportRow): boolean {
   return Boolean(
     vehicle.status === 'rental' && (vehicle.rental_start_date || vehicle.rental_monthly_amount),
   );

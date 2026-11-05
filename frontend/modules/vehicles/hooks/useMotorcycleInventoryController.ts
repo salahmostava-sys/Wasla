@@ -1,20 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { vehicleService } from '@services/vehicleService';
 import { getErrorMessage } from '@services/serviceError';
-import type { VehicleInventoryRow } from '@services/vehicleReportService';
+import type { VehicleReportRow } from '@services/vehicleReportService';
 import { useToast } from '@shared/hooks/use-toast';
 import { logError } from '@shared/lib/logger';
 import type { Vehicle } from '@modules/vehicles/types';
 import { tl as tlNow } from '@app/i18n/literals';
 
 interface UseMotorcycleInventoryControllerOptions {
-  vehicles: VehicleInventoryRow[];
+  vehicles: VehicleReportRow[];
   canEdit: boolean;
   refetch: () => Promise<unknown>;
   prefetchForm: () => void;
 }
 
-type QuickVehiclePatch = Partial<Pick<VehicleInventoryRow, 'status' | 'has_fuel_chip'>>;
+type QuickVehiclePatch = Partial<Pick<VehicleReportRow, 'status' | 'has_fuel_chip'>>;
 
 export function useMotorcycleInventoryController({
   vehicles,
@@ -30,25 +30,23 @@ export function useMotorcycleInventoryController({
   const [deletingVehicle, setDeletingVehicle] = useState(false);
   const [detailsVehicle, setDetailsVehicle] = useState<Vehicle | null>(null);
   const [updatingVehicleId, setUpdatingVehicleId] = useState<string | null>(null);
-  // Mirrors updatingVehicleId so updateVehicle stays referentially stable for memoized rows.
-  const updatingRef = useRef(false);
 
   useEffect(() => setRows(vehicles), [vehicles]);
 
-  const closeForm = useCallback(() => {
+  const closeForm = () => {
     setShowForm(false);
     setEditVehicle(null);
-  }, []);
-  const openCreateForm = useCallback(() => {
+  };
+  const openCreateForm = () => {
     prefetchForm();
     setEditVehicle(null);
     setShowForm(true);
-  }, [prefetchForm]);
-  const openEditForm = useCallback((vehicle: Vehicle) => {
+  };
+  const openEditForm = (vehicle: Vehicle) => {
     prefetchForm();
     setEditVehicle(vehicle);
     setShowForm(true);
-  }, [prefetchForm]);
+  };
 
   const refreshRows = useCallback(() => {
     void refetch().catch((error: unknown) => {
@@ -77,12 +75,11 @@ export function useMotorcycleInventoryController({
   }, [deleteVehicle, refreshRows, toast]);
 
   const updateVehicle = useCallback(async (
-    vehicle: VehicleInventoryRow,
+    vehicle: VehicleReportRow,
     patch: QuickVehiclePatch,
     successMessage: string,
   ) => {
-    if (!canEdit || updatingRef.current) return;
-    updatingRef.current = true;
+    if (!canEdit || updatingVehicleId) return;
     setUpdatingVehicleId(vehicle.id);
     setRows((current) => current.map((row) => row.id === vehicle.id ? { ...row, ...patch } : row));
     try {
@@ -98,10 +95,9 @@ export function useMotorcycleInventoryController({
         variant: 'destructive',
       });
     } finally {
-      updatingRef.current = false;
       setUpdatingVehicleId(null);
     }
-  }, [canEdit, refreshRows, toast]);
+  }, [canEdit, refreshRows, toast, updatingVehicleId]);
 
   return {
     rows,

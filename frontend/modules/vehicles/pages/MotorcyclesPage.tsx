@@ -1,4 +1,4 @@
-import type { VehicleInventoryRow } from '@services/vehicleReportService';
+import type { VehicleReportRow } from '@services/vehicleReportService';
 import { useTranslation } from 'react-i18next';
 
 import { Suspense, lazy, useEffect } from 'react';
@@ -332,7 +332,7 @@ function MotorcycleInventoryContent({
     Pick<
       ReturnType<typeof useMotorcycleTableView>,
       'hasActiveFilters' | 'columnFilters' | 'updateColumnFilter'
-    > & { filtered: VehicleInventoryRow[]; loading: boolean; resetTableFilters: () => void }
+    > & { filtered: VehicleReportRow[]; loading: boolean; resetTableFilters: () => void }
 >) {
   if (loading) {
     return (

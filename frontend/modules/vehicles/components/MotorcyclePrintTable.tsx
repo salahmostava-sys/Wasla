@@ -1,11 +1,10 @@
-import type { VehicleInventoryRow } from '@services/vehicleReportService';
-import { memo } from 'react';
+import type { VehicleReportRow } from '@services/vehicleReportService';
 import { useTranslation } from 'react-i18next';
 import { Fuel } from 'lucide-react';
 import { useMotorcycleFileActions } from '@modules/vehicles/hooks/useMotorcycleFileActions';
 import { vehicleStatusLabel, displayCell } from '@modules/vehicles/lib/motorcycleDisplay';
 
-export function MotorcyclePrintRow({ v, idx }: Readonly<{ v: VehicleInventoryRow; idx: number }>) {
+export function MotorcyclePrintRow({ v, idx }: Readonly<{ v: VehicleReportRow; idx: number }>) {
   const { t: tr } = useTranslation();
   return (
     <tr className="border-b border-border/30">
@@ -30,11 +29,11 @@ export function MotorcyclePrintRow({ v, idx }: Readonly<{ v: VehicleInventoryRow
   );
 }
 
-export const MotorcyclePrintTable = memo(function MotorcyclePrintTable({
+export function MotorcyclePrintTable({
   filtered,
   tableRef,
 }: Readonly<{
-  filtered: VehicleInventoryRow[];
+  filtered: VehicleReportRow[];
   tableRef: ReturnType<typeof useMotorcycleFileActions>['tableRef'];
 }>) {
   return (
@@ -68,7 +67,7 @@ export const MotorcyclePrintTable = memo(function MotorcyclePrintTable({
       </table>
     </div>
   );
-});
+}
 
 export function MotorcyclePrintHeader() {
   const { t: tr } = useTranslation();
