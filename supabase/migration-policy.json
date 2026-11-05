@@ -1,5 +1,5 @@
 {
-  "immutableThrough": "20261104160000",
+  "immutableThrough": "20261105090000",
   "baselineHistoryCoverageCutoff": "20260812003000",
   "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261104b-postdeploy.json",
   "migrationsDirectory": "supabase/migrations",
@@ -75,7 +75,8 @@
     "20261104120000_remove_role_template_permission_fallback.sql",
     "20261104130000_leave_request_transition_guard.sql",
     "20261104140000_user_roles_delete_admin_guard.sql",
-    "20261104160000_leave_ledger_cascade_and_finance_checks.sql"
+    "20261104160000_leave_ledger_cascade_and_finance_checks.sql",
+    "20261105090000_leave_attendance_helpers_internal.sql"
   ],
   "appliedStateExceptions": [
     {
