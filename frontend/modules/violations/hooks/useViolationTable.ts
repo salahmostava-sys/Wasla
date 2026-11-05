@@ -159,7 +159,14 @@ export function useViolationTable() {
   const fetchSuggestions = useCallback(async (q: string) => {
     if (!q.trim()) { suggestionsRequestId.current += 1; setSuggestions([]); return; }
     const requestId = ++suggestionsRequestId.current;
-    const data = await violationService.findVehiclesByPlateQuery(q);
+    let data: Awaited<ReturnType<typeof violationService.findVehiclesByPlateQuery>> | null;
+    try {
+      data = await violationService.findVehiclesByPlateQuery(q);
+    } catch {
+      // Autocomplete is a convenience: a failed lookup just shows no suggestions
+      // (the search button still requires a vehicle picked from the list).
+      data = null;
+    }
     // Discard the response if a newer request has since been issued, so a
     // slow, now-stale query can't overwrite the suggestions for what the
     // user has already typed.
