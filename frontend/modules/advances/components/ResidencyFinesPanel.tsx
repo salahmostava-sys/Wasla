@@ -182,10 +182,10 @@ function ResidencyFineRow({ fine, canDelete, onDelete }: Readonly<{
   return (
     <tr>
       <td className="font-semibold">{name}</td>
-      <td dir="ltr" className="tabular-nums">{orDash(employee.national_id)}</td>
-      <td dir="ltr" className="tabular-nums">{orDash(fine.incident_date)}</td>
+      <td className="tabular-nums"><span dir="ltr">{orDash(employee.national_id)}</span></td>
+      <td className="tabular-nums"><span dir="ltr">{orDash(fine.incident_date)}</span></td>
       <td className="data-table-numeric">{formatCurrency(fineAmount(fine), t('currencySar'))}</td>
-      <td dir="ltr" className="tabular-nums">{fine.apply_month}</td>
+      <td className="tabular-nums"><span dir="ltr">{fine.apply_month}</span></td>
       <td className="max-w-64 truncate" title={fine.note || undefined}>{orDash(fine.note)}</td>
       {canDelete ? (
         <td className="text-end">

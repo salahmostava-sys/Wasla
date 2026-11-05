@@ -132,7 +132,7 @@ export const AdvanceTable = ({
                       {s.isWrittenOff && <span className="text-xs bg-destructive/10 text-destructive px-1.5 py-0.5 rounded-full font-semibold">{t('advanceWrittenOff')}</span>}
                     </div>
                   </td>
-                  <td className="ta-td font-mono text-foreground" dir="ltr">{s.nationalId}</td>
+                  <td className="ta-td font-mono text-foreground"><span dir="ltr">{s.nationalId}</span></td>
                   <td className="ta-td">
                     <span className="font-bold text-info text-sm">{formatCurrency(s.totalDebt, t('currencySar'))}</span>
                   </td>

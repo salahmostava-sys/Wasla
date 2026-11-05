@@ -251,8 +251,8 @@ function AdvanceTransactionTableRow({
   return (
     <tr className="border-b border-border/30 transition-colors hover:bg-muted/20">
       <td className="ta-td text-muted-foreground">{index + 1}</td>
-      <td className="ta-td" dir="ltr">
-        {row.month_year}
+      <td className="ta-td">
+        <span dir="ltr">{row.month_year}</span>
       </td>
       <td className="ta-td text-muted-foreground">{row.advanceDate}</td>
       <td className="ta-td">

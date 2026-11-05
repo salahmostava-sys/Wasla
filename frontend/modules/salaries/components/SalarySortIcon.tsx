@@ -8,7 +8,7 @@ type SalarySortIconProps = Readonly<{
 }>;
 
 export function SalarySortIcon({ field, sortField, sortDir }: Readonly<SalarySortIconProps>) {
-  if (sortField !== field || sortDir === null) return <span className="inline-block size-[10px] me-0.5" aria-hidden />;
-  if (sortDir === 'asc') return <ChevronUp size={10} className="inline me-0.5 text-primary" />;
-  return <ChevronDown size={10} className="inline me-0.5 text-primary" />;
+  if (sortField !== field || sortDir === null) return <span className="inline-block size-[10px] ms-0.5" aria-hidden />;
+  if (sortDir === 'asc') return <ChevronUp size={10} className="inline ms-0.5 text-primary" />;
+  return <ChevronDown size={10} className="inline ms-0.5 text-primary" />;
 }
