@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261105120000",
   "drift_count": 176,
@@ -1416,7 +1416,7 @@
     }
   ],
   "generated_at": "2026-11-05T07:28:05.754Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-11-05T08:31:35.562Z",
+  "approved_by": "human-user:Muhimmat Dev",
+  "approval_reason": "Post-deploy rebinding after 20261105090000 and 20261105120000 applied to Production. Diff vs 20261104b (178->176): helper execute_acl entries removed, approve/cancel execute_acl changed (anon revoked, SECURITY DEFINER), two unified_select_policy using_expression entries changed by InitPlan wrapping. No unexpected drift."
 }
