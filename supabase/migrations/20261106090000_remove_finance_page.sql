@@ -9,8 +9,15 @@
 -- 2026-11-06: finance_transactions 51, treasury_accounts 6, treasury_categories
 -- 9, treasury_transactions 0). Take the deploy backup before applying.
 --
--- The 'finance' / 'treasury' permission keys go with the page. Two gates outside
--- the page still checked the 'finance' key and are re-pointed first:
+-- The 'finance' / 'treasury' permission keys go with the page. Gates outside
+-- the page still resolved to the 'finance' key and are re-pointed first:
+--   * the 'financials' resource alias mapped to 'finance'. It is what guards
+--     advances, advance_installments, external_deductions, pl_records and
+--     advance_import_batches, and payroll reads installments through it. It now
+--     maps to 'advances', the permission the Advances page already shows, so a
+--     user's advances row decides. Users whose finance and advances rows
+--     differ gain or lose access accordingly (role templates: hr gains view,
+--     the finance role loses delete).
 --   * locked_months is the Orders month lock. Its UI shows lock and unlock to
 --     users with orders edit, so every write now checks orders edit and the
 --     read checks orders view (it was finance OR orders).
@@ -18,6 +25,27 @@
 --     checks advances alone, matching the Advances page that uploads them.
 -- The 'finance' app_role (the payroll role) is unrelated and stays.
 BEGIN;
+
+-- Same definition as 20260712000000 except 'financials'. CREATE OR REPLACE keeps
+-- the existing EXECUTE grants.
+CREATE OR REPLACE FUNCTION public._permission_resource_key(p_resource text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path = public
+AS $$
+  SELECT CASE p_resource
+    WHEN 'work_orders' THEN 'orders'
+    WHEN 'daily_orders' THEN 'orders'
+    WHEN 'salary' THEN 'salaries'
+    WHEN 'financials' THEN 'advances'
+    WHEN 'roles' THEN 'settings'
+    WHEN 'audit' THEN 'settings'
+    WHEN 'employee_apps' THEN 'apps'
+    ELSE p_resource
+  END;
+$$;
 
 ALTER POLICY unified_select_policy ON public.locked_months TO authenticated
   USING ((SELECT private.is_active_user(auth.uid())) AND (SELECT private.has_permission('orders', 'view')));
