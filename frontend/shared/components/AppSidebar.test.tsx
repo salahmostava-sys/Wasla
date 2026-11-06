@@ -38,6 +38,10 @@ vi.mock('@shared/hooks/usePermissions', async () => {
   return { usePermissionMap: () => ({ permissionsByPage, loading: false }) };
 });
 
+// The real chunks would import every page module; only the preload call matters here.
+const { preloadRouteChunk } = vi.hoisted(() => ({ preloadRouteChunk: vi.fn() }));
+vi.mock('@app/routeChunks', () => ({ preloadRouteChunk }));
+
 const { default: AppSidebar } = await import('./AppSidebar');
 
 /**
@@ -665,5 +669,18 @@ describe('AppSidebar — page scroll lock', () => {
     renderAt('/employees');
 
     expect(document.body.style.overflow).toBe('auto');
+  });
+});
+
+describe('AppSidebar — page code preloading', () => {
+  it('starts downloading a page when its link is hovered or focused', () => {
+    renderAt('/employees');
+    preloadRouteChunk.mockClear();
+
+    fireEvent.pointerEnter(screen.getByRole('link', { name: 'Payroll' }));
+    expect(preloadRouteChunk).toHaveBeenLastCalledWith('/salaries');
+
+    fireEvent.focus(screen.getByRole('link', { name: 'Employees' }));
+    expect(preloadRouteChunk).toHaveBeenLastCalledWith('/employees');
   });
 });

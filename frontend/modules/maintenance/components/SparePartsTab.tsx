@@ -50,6 +50,16 @@ type PurchaseForm = {
   notes: string;
 };
 
+const purchaseFormFrom = (part: SparePart): PurchaseForm => ({
+  name_ar: part.name_ar,
+  part_number: part.part_number ?? '',
+  quantity: String(part.stock_quantity),
+  unit_cost: String(part.unit_cost),
+  unit: part.unit,
+  supplier: part.supplier ?? '',
+  notes: part.notes ?? '',
+});
+
 const emptyPurchase = (): PurchaseForm => ({
   name_ar: '',
   part_number: '',
@@ -73,7 +83,7 @@ function StockBadge({ qty, minAlert }: Readonly<{ qty: number; minAlert: number 
 
 // ── Add/Edit Purchase Modal ───────────────────────────────────────────────────
 
-function PurchaseModal({
+export function PurchaseModal({
   open,
   onOpenChange,
   editing,
@@ -89,22 +99,14 @@ function PurchaseModal({
   const [form, setForm] = useState<PurchaseForm>(emptyPurchase);
   const [saving, setSaving] = useState(false);
 
-  useMemo(() => {
-    if (!open) return;
-    if (editing) {
-      setForm({
-        name_ar: editing.name_ar,
-        part_number: editing.part_number ?? '',
-        quantity: String(editing.stock_quantity),
-        unit_cost: String(editing.unit_cost),
-        unit: editing.unit,
-        supplier: editing.supplier ?? '',
-        notes: editing.notes ?? '',
-      });
-    } else {
-      setForm(emptyPurchase());
-    }
-  }, [open, editing]);
+  // Reset the form whenever the dialog opens or switches part. This used to call
+  // setForm inside useMemo (a state update hidden in a memo); React's supported form of
+  // "adjust state when a prop changes" compares against the last-seen props during render.
+  const [formSource, setFormSource] = useState<{ open: boolean; editing: SparePart | null }>({ open: false, editing: null });
+  if (formSource.open !== open || formSource.editing !== editing) {
+    setFormSource({ open, editing });
+    if (open) setForm(editing ? purchaseFormFrom(editing) : emptyPurchase());
+  }
 
   const set = (field: keyof PurchaseForm, val: string) =>
     setForm(prev => ({ ...prev, [field]: val }));

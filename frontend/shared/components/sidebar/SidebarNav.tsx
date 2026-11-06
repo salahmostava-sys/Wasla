@@ -5,6 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@shared/com
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { cn } from '@shared/lib/utils';
 import { RouteMark } from '@shared/components/RouteMark';
+import { preloadRouteChunk } from '@app/routeChunks';
 
 export type SidebarNavItemData = {
   label: string;
@@ -64,6 +65,9 @@ export const SidebarNavLink = memo(function SidebarNavLink({
       aria-label={collapsed ? collapsedLabel : undefined}
       className={navLinkClassName({ collapsed, nested, active })}
       onClick={onNavigate}
+      // Start the page's code download on intent, so the click finds it (mostly) loaded.
+      onPointerEnter={() => preloadRouteChunk(item.path)}
+      onFocus={() => preloadRouteChunk(item.path)}
     >
       {active && (
         <span

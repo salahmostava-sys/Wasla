@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Bot, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
@@ -23,6 +24,10 @@ import TelegramCampaignsPanel from '@modules/settings/components/TelegramCampaig
 import TelegramBotInspectorModal from '@modules/settings/components/TelegramBotInspectorModal';
 import TelegramBotRolesPanel from '@modules/settings/components/TelegramBotRolesPanel';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { useAuth } from '@app/providers/AuthContext';
+import { useAuthedQuery } from '@shared/hooks/useAuthedQuery';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 import { withPendingRequestCount } from '@modules/settings/lib/telegramRequestStats';
 import {
   TelegramExecutiveAccessPanel,
@@ -37,97 +42,87 @@ import { TelegramBotSettingsTab, TelegramSettingsTabsList } from '@modules/setti
 const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 const canBroadcast = (settings: TelegramSettings) => settings.bot_token_configured && settings.enabled;
 
-/** Loads the shared settings and the dashboard stats together; either can fail alone. */
+const DEFAULT_TELEGRAM_SETTINGS: TelegramSettings = {
+  bot_token: '',
+  bot_token_configured: false,
+  admin_group_id: '',
+  rider_message_template: DEFAULT_RIDER_TEMPLATE,
+  enabled: true,
+};
+const TELEGRAM_CACHE_FRESHNESS_MS = 60_000;
+
+/**
+ * Loads the shared settings and the dashboard stats as two cached queries; either can
+ * fail alone. Re-opening the page within a minute reuses them instead of refetching.
+ * The settings form edits a local draft, seeded from each fresh copy of the query.
+ */
 function useTelegramSettingsData() {
   const { toast } = useToast();
   const { t } = useTranslation();
-  const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<TelegramDashboardStats | null>(null);
-  const [loadingStats, setLoadingStats] = useState(false);
-  const [statsError, setStatsError] = useState(false);
-  const [settingsError, setSettingsError] = useState(false);
-  const [settings, setSettings] = useState<TelegramSettings>({
-    bot_token: '',
-    bot_token_configured: false,
-    admin_group_id: '',
-    rider_message_template: DEFAULT_RIDER_TEMPLATE,
-    enabled: true,
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const { userId } = useAuthQueryGate();
+  const uid = authQueryUserId(user?.id ?? userId);
+  const settingsQuery = useAuthedQuery({
+    buildQueryKey: settingsQueryKeys.telegramSettings,
+    queryFn: () => getTelegramSettings(),
+    staleTime: TELEGRAM_CACHE_FRESHNESS_MS,
+    notifyOnError: false,
   });
+  const statsQuery = useAuthedQuery({
+    buildQueryKey: settingsQueryKeys.telegramStats,
+    queryFn: () => getTelegramDashboardStats(),
+    staleTime: TELEGRAM_CACHE_FRESHNESS_MS,
+    notifyOnError: false,
+  });
+  const [settings, setSettings] = useState<TelegramSettings>(DEFAULT_TELEGRAM_SETTINGS);
+
+  const loadedSettings = settingsQuery.data;
+  useEffect(() => {
+    if (loadedSettings) setSettings(loadedSettings);
+  }, [loadedSettings]);
+
+  const settingsLoadError = settingsQuery.error;
+  useEffect(() => {
+    if (!settingsLoadError) return;
+    toast({
+      title: t('telegramSettingsLoadError'),
+      description: getErrorMessage(settingsLoadError),
+      variant: 'destructive',
+    });
+  }, [settingsLoadError, toast, t]);
 
   const handlePendingCountChange = useCallback((count: number) => {
-    setStats((current) => withPendingRequestCount(current, count));
-  }, []);
+    queryClient.setQueryData<TelegramDashboardStats | null>(
+      settingsQueryKeys.telegramStats(uid),
+      (current) => withPendingRequestCount(current ?? null, count) ?? undefined,
+    );
+  }, [queryClient, uid]);
 
-  const fetchStats = async () => {
-    setLoadingStats(true);
-    try {
-      const data = await getTelegramDashboardStats();
-      setStats(data);
-      setStatsError(false);
-    } catch {
-      setStatsError(true);
-    } finally {
-      setLoadingStats(false);
-    }
-  };
+  const { refetch: refetchSettings } = settingsQuery;
+  const { refetch: refetchStats } = statsQuery;
+  const fetchStats = useCallback(async () => { await refetchStats(); }, [refetchStats]);
+  const retrySettings = useCallback(async () => { await refetchSettings(); }, [refetchSettings]);
+  /** A saved copy is the new server state: cache it, which also re-seeds the draft. */
+  const applySavedSettings = useCallback((updated: TelegramSettings) => {
+    queryClient.setQueryData(settingsQueryKeys.telegramSettings(uid), updated);
+    setSettings(updated);
+  }, [queryClient, uid]);
 
-  useEffect(() => {
-    let active = true;
-    Promise.allSettled([getTelegramSettings(), getTelegramDashboardStats()])
-      .then(([settingsResult, statsResult]) => {
-        if (!active) return;
-        if (settingsResult.status === 'fulfilled') {
-          setSettings(settingsResult.value);
-          setSettingsError(false);
-        } else {
-          setSettingsError(true);
-          toast({
-            title: t('telegramSettingsLoadError'),
-            description: getErrorMessage(settingsResult.reason),
-            variant: 'destructive',
-          });
-        }
-        if (statsResult.status === 'fulfilled') {
-          setStats(statsResult.value);
-          setStatsError(false);
-        } else {
-          setStatsError(true);
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [toast, t]);
-
-  const retrySettings = async () => {
-    setLoading(true);
-    try {
-      const loaded = await getTelegramSettings();
-      setSettings(loaded);
-      setSettingsError(false);
-    } catch (error) {
-      setSettingsError(true);
-      toast({ title: t('telegramSettingsLoadError'), description: getErrorMessage(error), variant: 'destructive' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const loading = settingsQuery.isPending;
   return {
     settings,
     setSettings,
+    applySavedSettings,
     loading,
-    settingsError,
+    settingsError: settingsQuery.isError,
     /** Saving over settings that failed to load would overwrite them with defaults. */
-    saveBlocked: loading || settingsError,
+    saveBlocked: loading || settingsQuery.isError,
     retrySettings,
-    stats,
-    pendingRequests: stats?.pending_rider_requests ?? 0,
-    loadingStats,
-    statsError,
+    stats: statsQuery.data ?? null,
+    pendingRequests: statsQuery.data?.pending_rider_requests ?? 0,
+    loadingStats: statsQuery.isFetching,
+    statsError: statsQuery.isError,
     fetchStats,
     handlePendingCountChange,
   };
@@ -155,7 +150,7 @@ export default function TelegramSettingsContent() {
       // Tokens are saved only from the bot setup dialog (write-only `save_bot_token`),
       // never through `update_settings`.
       const updated = await updateTelegramSettings(settings);
-      setSettings(updated);
+      data.applySavedSettings(updated);
       toast({
         title: tl('تم حفظ الإعدادات'),
         description: tl('تم تحديث إعدادات وقالب التليجرام بنجاح.'),

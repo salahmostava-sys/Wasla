@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAlerts, useAlertSummary, useOpenAlerts } from './useAlerts';
+import { isAlertRelevantChange, useAlerts, useOpenAlerts } from './useAlerts';
 import { alertsService } from '@services/alertsService';
 import { buildAlertsFromResponses } from '@shared/lib/alertsBuilder';
 import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
@@ -32,8 +32,9 @@ vi.mock('@shared/hooks/useQueryErrorToast', () => ({
   useQueryErrorToast: vi.fn(),
 }));
 
+const settingsState = vi.hoisted(() => ({ loading: false }));
 vi.mock('@app/providers/SystemSettingsContext', () => ({
-  useSystemSettings: () => ({ settings: { iqama_alert_days: 90 } }),
+  useSystemSettings: () => ({ settings: { iqama_alert_days: 90 }, loading: settingsState.loading }),
 }));
 
 vi.mock('@shared/hooks/useMonthlyActiveEmployeeIds', () => ({
@@ -55,6 +56,7 @@ describe('useAlerts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     languageState.lang = 'ar';
+    settingsState.loading = false;
   });
 
   it('rebuilds the alerts when the language changes, since their text is translated at build time', async () => {
@@ -143,21 +145,38 @@ describe('useAlerts', () => {
     expect((result.current.error as Error | null)?.message).toContain('timeout');
   });
 
-  it('loads the lightweight summary without fetching alert details', async () => {
-    vi.mocked(alertsService.fetchSummary).mockResolvedValue({
-      unresolvedCount: 12,
-      urgentCount: 3,
-    });
+  it('waits for the system settings before fetching, so the horizon key is fetched once', async () => {
+    vi.mocked(alertsService.fetchAlertsDataWithTimeout).mockResolvedValue(
+      Array.from({ length: 8 }, () => ({ data: [], error: null })) as unknown as Awaited<ReturnType<typeof alertsService.fetchAlertsDataWithTimeout>>,
+    );
+    vi.mocked(buildAlertsFromResponses).mockReturnValue([]);
+    settingsState.loading = true;
 
-    const { result } = renderHook(() => useAlertSummary(), { wrapper: createQueryClientWrapper() });
+    const { result, rerender } = renderHook(() => useAlerts(), { wrapper: createQueryClientWrapper() });
+    await act(async () => { await Promise.resolve(); });
+    expect(alertsService.fetchAlertsDataWithTimeout).not.toHaveBeenCalled();
+
+    settingsState.loading = false;
+    act(() => { rerender(); });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual({ unresolvedCount: 12, urgentCount: 3 });
-    expect(alertsService.fetchAlertsDataWithTimeout).not.toHaveBeenCalled();
+    expect(alertsService.fetchAlertsDataWithTimeout).toHaveBeenCalledOnce();
+  });
+
+  it('subscribes the bell to the alert sources and filters out events that cannot change them', async () => {
+    vi.mocked(alertsService.fetchAlertsDataWithTimeout).mockResolvedValue(
+      Array.from({ length: 8 }, () => ({ data: [], error: null })) as unknown as Awaited<ReturnType<typeof alertsService.fetchAlertsDataWithTimeout>>,
+    );
+    vi.mocked(buildAlertsFromResponses).mockReturnValue([]);
+
+    const { result } = renderHook(() => useOpenAlerts(), { wrapper: createQueryClientWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(realtimeMocks.useRealtimePostgresChanges).toHaveBeenCalledWith(
       'alerts-global-user-1',
       ['employees', 'vehicles', 'alerts'],
       expect.any(Function),
+      { shouldHandle: isAlertRelevantChange },
     );
   });
 
@@ -178,5 +197,28 @@ describe('useAlerts', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.openAlerts.map((a) => a.id)).toEqual(['open', 'snooze-over']);
     expect(alertsService.fetchSummary).not.toHaveBeenCalled();
+  });
+});
+
+describe('isAlertRelevantChange', () => {
+  const change = (table: string, eventType: string, row: Record<string, unknown> = {}) => ({ table, eventType, new: row, old: {} });
+
+  it('always handles updates and deletes, whose payload has no previous row to judge', () => {
+    expect(isAlertRelevantChange(change('apps', 'UPDATE', { name: 'Jahez' }))).toBe(true);
+    expect(isAlertRelevantChange(change('employees', 'UPDATE', { status: 'inactive' }))).toBe(true);
+    expect(isAlertRelevantChange(change('vehicles', 'DELETE'))).toBe(true);
+  });
+
+  it('skips inserted rows the alerts read model never returns', () => {
+    expect(isAlertRelevantChange(change('apps', 'INSERT', { name: 'New app' }))).toBe(false);
+    expect(isAlertRelevantChange(change('employees', 'INSERT', { status: 'inactive', residency_expiry: '2026-01-01' }))).toBe(false);
+    expect(isAlertRelevantChange(change('employees', 'INSERT', { status: 'active', residency_expiry: null }))).toBe(false);
+    expect(isAlertRelevantChange(change('vehicles', 'INSERT', { status: 'retired' }))).toBe(false);
+  });
+
+  it('handles inserted rows that can raise an alert', () => {
+    expect(isAlertRelevantChange(change('employees', 'INSERT', { status: 'active', license_expiry: '2026-01-01' }))).toBe(true);
+    expect(isAlertRelevantChange(change('vehicles', 'INSERT', { status: 'rental' }))).toBe(true);
+    expect(isAlertRelevantChange(change('alerts', 'INSERT', { type: 'custom' }))).toBe(true);
   });
 });
