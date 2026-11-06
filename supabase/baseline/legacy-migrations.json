@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-11-05T06:37:26.853Z",
+  "generatedAt": "2026-11-05T11:25:19.160Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20261105090000",
+  "immutableThrough": "20261105150000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 48,
-  "totalMigrationCount": 332,
+  "forwardAfterCutoffCount": 49,
+  "totalMigrationCount": 333,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261105120000",
+  "latestVersion": "20261105150000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2012,6 +2012,12 @@
       "filename": "20261105120000_rls_initplan_permission_checks.sql",
       "relativePath": "supabase/migrations/20261105120000_rls_initplan_permission_checks.sql",
       "sha256": "4f641f8b725a3c2a6332d943336ae49001a3e7337b1709d991e69d567676de01"
+    },
+    {
+      "version": "20261105150000",
+      "filename": "20261105150000_employee_delete_operational_guard.sql",
+      "relativePath": "supabase/migrations/20261105150000_employee_delete_operational_guard.sql",
+      "sha256": "e4c362e4de37021a5627974e4d65abd8758643fcd256096b8177ef59aaec42a2"
     }
   ]
 }

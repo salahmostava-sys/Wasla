@@ -34,17 +34,16 @@ export async function generateSalarySlipBlob(
   document.body.appendChild(iframe);
 
   try {
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const blobUrl = URL.createObjectURL(blob);
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('Salary slip frame did not load in time')), SLIP_LOAD_TIMEOUT_MS);
-        iframe.onload = () => { clearTimeout(timer); resolve(); };
-        iframe.src = blobUrl;
-      });
-    } finally {
-      URL.revokeObjectURL(blobUrl);
-    }
+    // srcdoc, not a blob: URL. The CSP sets `frame-src 'none'`, which blocks a frame
+    // navigating to any URL (blob: included), so a blob-backed frame was blocked and no
+    // slip ever rendered. A srcdoc document is not fetched, so frame-src does not
+    // apply; it still inherits the page's CSP and origin, so contentDocument stays
+    // readable for pdf.html().
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Salary slip frame did not load in time')), SLIP_LOAD_TIMEOUT_MS);
+      iframe.onload = () => { clearTimeout(timer); resolve(); };
+      iframe.srcdoc = html;
+    });
     // Let webfonts/layout settle before rasterizing — matches the delay
     // useBatchPdfExport uses for the same reason.
     await new Promise((resolve) => setTimeout(resolve, 200));

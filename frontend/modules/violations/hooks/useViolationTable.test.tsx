@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => {
   return {
     deleteViolation: vi.fn(),
     deleteViolations: vi.fn(),
+    findVehiclesByPlateQuery: vi.fn(),
     getAssignmentsByVehicleIds: vi.fn(),
     findMatchingAdvanceForFine: vi.fn(),
     createAdvanceFromFine: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock('@services/violationService', () => ({
   violationService: {
     deleteViolation: mocks.deleteViolation,
     deleteViolations: mocks.deleteViolations,
+    findVehiclesByPlateQuery: mocks.findVehiclesByPlateQuery,
     getAssignmentsByVehicleIds: mocks.getAssignmentsByVehicleIds,
     findMatchingAdvanceForFine: mocks.findMatchingAdvanceForFine,
     createAdvanceFromFine: mocks.createAdvanceFromFine,
@@ -143,5 +145,25 @@ describe('useViolationTable search and advance conversion failures', () => {
 
     expect(mocks.createAdvanceFromFine).not.toHaveBeenCalled();
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
+  });
+});
+
+describe('useViolationTable plate autocomplete', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    mocks.refetch.mockResolvedValue(undefined);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('a failing plate lookup is handled and leaves no suggestions', async () => {
+    mocks.findVehiclesByPlateQuery.mockRejectedValue(new Error('network down'));
+    const { result } = renderHook(() => useViolationTable());
+
+    act(() => result.current.setForm((f) => ({ ...f, plate_number: 'ABC' })));
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+
+    expect(mocks.findVehiclesByPlateQuery).toHaveBeenCalledWith('ABC');
+    expect(result.current.suggestions).toEqual([]);
   });
 });
