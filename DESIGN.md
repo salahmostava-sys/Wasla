@@ -97,6 +97,17 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   `.th-centered-control` so the control does not pull the label off-centre; `dir="ltr"` goes on the
   value's span, never the cell, or it flips the cell's start edge); even rows striped `--ds-table-stripe`,
   row hover `--ds-hover-surface`. 40px rows.
+- **Table geometry:** each table owns its layout, minimum width, and column widths; shell
+  selectors must not override these. Employee and vehicle inventories and communications
+  use fixed column layouts. Compact numeric columns size to their content instead of
+  inheriting a blanket minimum width. Keep status badges on one line and contain long
+  identity values within their column, preserving access to the full record.
+  Tables fill their available surface when space permits. Keep fixed-format columns
+  compact and let names, descriptions, and change summaries absorb spare width.
+  Employee tables retain explicit column widths with the available surface as a minimum.
+  Long employee column labels may wrap. Activity logs retain columns on wide screens.
+  Table headers and rows keep a 16px logical start inset at the outer edge (right in RTL),
+  independently of compact spacing between internal columns.
 - **Floating layers** (menus, popovers, dialogs) are the only things with a shadow: `shadow-float`.
 - **Exception — orders grid pinned columns:** `OrdersGridTable` pins its sequence and rider
   columns (`sticky`, `border-e-2 border-border`) and gives them a soft one-sided edge shadow

@@ -129,7 +129,7 @@ export default function ViolationTable({
       )}
 
       <div className="overflow-x-auto max-h-[65vh]">
-        <table data-sort-managed className="data-table data-table-compact w-full min-w-[1500px]">
+        <table data-sort-managed className="data-table data-table-compact w-full ">
           <thead className="sticky top-0 z-20">
             <tr>
               <th className="w-10"><Checkbox checked={allVisibleSelected} onCheckedChange={(value) => {
@@ -137,7 +137,7 @@ export default function ViolationTable({
               }} aria-label={tl('تحديد كل المخالفات الظاهرة')} /></th>
               {VIOLATION_COLUMNS.map((col) => (
                 <th key={col.key} className={`${col.className ?? ''} border-s border-border/30`}>
-                  <div className="flex items-center justify-center gap-0.5">
+                  <div className="flex items-center justify-start gap-0.5">
                     {col.sortField ? (
                       <Button
                         variant="ghost"
@@ -163,7 +163,7 @@ export default function ViolationTable({
                   </div>
                 </th>
               ))}
-              <th className="w-12 min-w-12 max-w-12 border-s border-border/30 px-1">{tl('إجراءات')}</th>
+              <th className="w-12 min-w-12 max-w-12 border-s border-border/30 px-1 text-center">{tl('إجراءات')}</th>
             </tr>
           </thead>
           <tbody>

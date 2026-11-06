@@ -417,18 +417,18 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
               <table className="w-full text-start text-sm border-collapse">
                 <thead>
                   <tr className="border-b bg-muted text-muted-foreground font-semibold">
-                    <th className="py-3 px-4">{tl('العنوان')}</th>
-                    <th className="py-3 px-4">{tl('النطاق المطلوب')}</th>
-                    <th className="py-3 px-4">{tl('المستهدفون')}</th>
-                    <th className="py-3 px-4">{tl('الحالة')}</th>
-                    <th className="py-3 px-4 text-center">{tl('الإجراءات')}</th>
+                    <th className="py-3 px-1.5">{tl('العنوان')}</th>
+                    <th className="py-3 px-1.5">{tl('النطاق المطلوب')}</th>
+                    <th className="py-3 px-1.5">{tl('المستهدفون')}</th>
+                    <th className="table-col-compact py-3 px-1.5">{tl('الحالة')}</th>
+                    <th className="table-col-compact py-3 px-1.5 text-center">{tl('الإجراءات')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {campaigns.map((campaign) => (
                     <Fragment key={campaign.id}>
                       <tr className="hover:bg-muted/50 transition-colors">
-                        <td className="py-3.5 px-4 font-bold">
+                        <td className="py-3.5 px-1.5 font-bold">
                           <Button
                             type="button"
                             variant="ghost"
@@ -442,20 +442,20 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                             {campaign.title}
                           </Button>
                         </td>
-                        <td className="py-3.5 px-4 max-w-xs text-xs text-muted-foreground">
+                        <td className="py-3.5 px-1.5 max-w-xs text-xs text-muted-foreground">
                           {describeCampaignScope(campaign)}
                         </td>
-                        <td className="py-3.5 px-4 text-xs text-muted-foreground">
+                        <td className="py-3.5 px-1.5 text-xs text-muted-foreground">
                           {campaign.target_mode === 'all' ? tl('الكل') : tl('محددون')}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-1.5">
                           <Badge variant="outline" className={cn('gap-1', STATUS_CLASS[campaign.status])}>
                             {campaign.status === 'completed' && <CheckCircle2 className="h-3 w-3" />}
                             {campaign.status === 'cancelled' && <XCircle className="h-3 w-3" />}
                             {STATUS_LABELS[campaign.status]}
                           </Badge>
                         </td>
-                        <td className="py-3.5 px-4 text-center">
+                        <td className="py-3.5 px-1.5 text-center">
                           {canEdit && campaign.status === 'draft' && (
                             <Button
                               size="sm"
@@ -469,7 +469,7 @@ export default function TelegramCampaignsPanel({ canEdit, canView }: Readonly<Pr
                       </tr>
                       {expandedId === campaign.id && (
                         <tr>
-                          <td colSpan={5} className="bg-muted/25 px-4 py-4">
+                          <td colSpan={5} className="bg-muted/25 px-1.5 py-4">
                             {progressLoading ? (
                               <SkeletonPage label={tl('جارِ تحميل التقدّم…')} variant="section" className="p-0" />
                             ) : progressError ? (

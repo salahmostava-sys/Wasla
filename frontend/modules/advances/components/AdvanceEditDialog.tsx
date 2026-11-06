@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { DiscardChangesDialog } from '@shared/components/DiscardChangesDialog';
 import { useTranslation } from 'react-i18next';
 import { Edit, ExternalLink } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
@@ -27,6 +28,15 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
   const [amountError, setAmountError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
 
+  const amountRef = useRef<HTMLInputElement>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const requestClose = () => {
+    if (savingRef.current) return;
+    const dirty = file !== null || JSON.stringify(form) !== JSON.stringify(initialAdvanceEditForm(advance));
+    if (dirty) setDiscardOpen(true);
+    else onClose();
+  };
+
   const reportSaveFailure = (error: unknown, submitted: boolean) => {
     logError('[Advances] save installments failed', error);
     if (submitted) setNeedsReview(true);
@@ -53,6 +63,7 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
     const amount = Number(form.amount);
     if (!isValidAdvanceAmount(form.amount, amount)) {
       setAmountError(t('advanceInvalidAmount'));
+      amountRef.current?.focus();
       return;
     }
     setAmountError(null);
@@ -86,13 +97,15 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <>
+    <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onDiscard={() => { setDiscardOpen(false); onClose(); }} />
+    <Dialog open onOpenChange={(open) => !open && requestClose()}>
       <DialogContent className="advances-dialog max-w-lg" dir={i18n.dir()}>
         <AdvanceEditHeading advance={advance} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="col-span-2">
+          <div className="col-span-full">
             <label id="edit-advance-amount-label" htmlFor="edit-advance-amount" className="mb-1 block text-sm font-medium">{t('advanceTotalAmount', { currency: t('currencySar') })}</label>
-            <Input id="edit-advance-amount" type="number" value={form.amount} onChange={(event) => { setForm((current) => ({ ...current, amount: event.target.value })); setAmountError(null); }} {...fieldErrorProps('edit-advance-amount', amountError)} />
+            <Input id="edit-advance-amount" ref={amountRef} type="number" value={form.amount} onChange={(event) => { setForm((current) => ({ ...current, amount: event.target.value })); setAmountError(null); }} {...fieldErrorProps('edit-advance-amount', amountError)} />
             <FieldError id="edit-advance-amount" message={amountError} />
           </div>
           <div>
@@ -110,7 +123,7 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
               <SelectContent><SelectItem value="active">{t('advanceStatusActive')}</SelectItem><SelectItem value="completed">{t('advanceStatusCompleted')}</SelectItem></SelectContent>
             </Select>
           </div>
-          <div className="col-span-2">
+          <div className="col-span-full">
             <ResizableTextarea
               label={t('notes')}
               id="edit-advance-note"
@@ -123,12 +136,13 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
           <AdvanceEditAttachment attachmentUrl={advance.attachment_url} file={file} onFileChange={setFile} onOpen={openAttachment} />
         </div>
         <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
+          <Button variant="outline" onClick={requestClose}>{t('cancel')}</Button>
           <Button onClick={handleSave} disabled={saving || needsReview}>{saving ? t('saving') : t('saveChanges')}</Button>
         </DialogFooter>
         {needsReview ? <p role="alert" className="text-sm text-destructive">{t('advanceEditReviewRequired')}</p> : null}
       </DialogContent>
     </Dialog>
+    </>
   );
 }
 
@@ -144,7 +158,7 @@ function AdvanceEditAttachment({ attachmentUrl, file, onFileChange, onOpen }: Re
   onOpen: () => Promise<void>;
 }>) {
   const { t } = useTranslation();
-  return <div className="col-span-2">
+  return <div className="col-span-full">
     <label id="edit-advance-file-label" htmlFor="edit-advance-file" className="mb-1 block text-sm font-medium">{t('advanceEditAttachment')}</label>
     <div className="flex items-center gap-2">
       <FilePicker id="edit-advance-file" accept="image/jpeg,image/png,image/webp,application/pdf" className="flex-1" file={file} onChange={onFileChange} />

@@ -23,6 +23,7 @@ describe('SalaryTableHeader', () => {
       </table>,
     );
 
+    expect(screen.getByRole('button', { name: /الاسم/ })).toBeInTheDocument();
     fireEvent.click(screen.getByText('الاسم'));
 
     expect(onSort).toHaveBeenCalledOnce();

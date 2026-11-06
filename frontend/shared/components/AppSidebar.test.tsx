@@ -13,7 +13,7 @@ const SECTIONS_KEY = 'sidebar_nav_sections_open_v1';
  * collapse-preference store are the real ones, driven through their real APIs, so the
  * open/collapsed states under test are the states the app actually produces.
  */
-const { language } = vi.hoisted(() => ({ language: { isRTL: false, lang: 'en' as 'ar' | 'en' } }));
+const { language, access } = vi.hoisted(() => ({ language: { isRTL: false, lang: 'en' as 'ar' | 'en' }, access: { orders: true, wallet: true } }));
 
 vi.mock('@app/providers/LanguageContext', () => ({
   useLanguage: () => ({ isRTL: language.isRTL, lang: language.lang, setLang: vi.fn() }),
@@ -35,7 +35,7 @@ vi.mock('@shared/hooks/usePermissions', async () => {
     const key = toPagePermissionKey(route.permission);
     if (key) permissionsByPage[key] = { can_view: true };
   });
-  return { usePermissionMap: () => ({ permissionsByPage, loading: false }) };
+  return { usePermissionMap: () => ({ permissionsByPage: { ...permissionsByPage, orders: { can_view: access.orders }, wallet: { can_view: access.wallet } }, loading: false }) };
 });
 
 const { default: AppSidebar } = await import('./AppSidebar');
@@ -103,6 +103,8 @@ const zLevel = (className: string) => {
 };
 
 beforeEach(() => {
+  access.orders = true;
+  access.wallet = true;
   localStorage.clear();
   // The store keeps an in-memory fallback for when localStorage is unavailable; reset it
   // through the real setter so no preference leaks between tests.
@@ -665,5 +667,17 @@ describe('AppSidebar — page scroll lock', () => {
     renderAt('/employees');
 
     expect(document.body.style.overflow).toBe('auto');
+  });
+});
+
+describe('AppSidebar — wallet access', () => {
+  it.each([true, false])('exposes the wallet-only route exactly when permitted (%s)', (allowed) => {
+    access.orders = false;
+    access.wallet = allowed;
+    renderAt('/orders?tab=wallet');
+    const wallet = document.querySelector('a[href="/orders?tab=wallet"]');
+    if (allowed) expect(wallet).toBeInTheDocument();
+    else expect(wallet).toBeNull();
+    expect(document.querySelector('a[href="/orders"]')).toBeNull();
   });
 });

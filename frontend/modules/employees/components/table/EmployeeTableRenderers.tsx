@@ -81,7 +81,7 @@ function renderSeqCell(ctx: CellContext): React.ReactNode {
 function renderNameCell(ctx: CellContext): React.ReactNode {
   const { emp, setSelectedEmployee } = ctx;
   return (
-    <td key="name" className="ta-td !px-1 align-middle">
+    <td key="name" className="ta-td !px-1 align-middle text-start">
       <Button variant="ghost" type="button"
         onClick={() => setSelectedEmployee(emp.id)}
         className="flex items-center justify-start gap-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:text-primary text-start px-2 w-full"
@@ -104,7 +104,7 @@ function renderPlatformAppsCell(ctx: CellContext): React.ReactNode {
                 label={app.name}
                 bg={app.brand_color}
                 fg={app.brand_color ? readablePlatformText(app.brand_color, app.text_color) : app.text_color}
-                className="rounded px-1.5 py-0 leading-tight"
+                className="max-w-full whitespace-normal rounded px-1.5 py-0 text-center leading-tight"
               />
             ))
           : emptyCell}
@@ -345,7 +345,7 @@ function renderBankAccountCell(ctx: CellContext): React.ReactNode {
   const bankName = getSaudiBankName(accountNumber);
   const bankColor = getSaudiBankColor(accountNumber);
   return (
-    <td key="bank_account_number" className="ta-td employee-ltr-cell !px-1" dir="ltr">
+    <td key="bank_account_number" className="ta-td employee-ltr-cell !px-1">
       <div className="flex flex-col items-center justify-center text-center">
         {renderTextValue(accountNumber, { dir: "ltr", className: "employee-ltr-value tabular-nums" })}
         {bankName && <span className={`text-xs font-medium mt-0.5 ${bankColor}`}>{bankName}</span>}
@@ -359,7 +359,7 @@ function renderQiwaContractCell(ctx: CellContext): React.ReactNode {
   const { emp, emptyCell, renderTextValue } = ctx;
   const value = emp.qiwa_contract_value;
   return (
-    <td key="qiwa_contract_value" className="ta-td employee-ltr-cell !px-1" dir="ltr">
+    <td key="qiwa_contract_value" className="ta-td employee-ltr-cell !px-1">
       <div className="flex min-h-[22px] items-center justify-center">
         {value === null || value === undefined ? emptyCell : renderTextValue(formatCurrency(value), {
           dir: 'ltr', className: 'employee-ltr-value tabular-nums',
@@ -373,8 +373,8 @@ function renderQiwaContractCell(ctx: CellContext): React.ReactNode {
 function renderEmailCell(ctx: CellContext): React.ReactNode {
   const { emp, emptyCell } = ctx;
   return (
-    <td key="email" className="ta-td employee-ltr-cell !px-1" dir="ltr">
-      {emp.email ? <a href={`mailto:${normalizeEmployeeEmail(emp.email)}`} className="employee-ltr-value text-primary hover:underline text-sm">{normalizeEmployeeEmail(emp.email)}</a> : emptyCell}
+    <td key="email" className="ta-td employee-ltr-cell !px-1">
+      {emp.email ? <a dir="ltr" href={`mailto:${normalizeEmployeeEmail(emp.email)}`} className="employee-ltr-value text-primary hover:underline text-sm">{normalizeEmployeeEmail(emp.email)}</a> : emptyCell}
     </td>
   );
 }
@@ -383,9 +383,9 @@ function renderEmailCell(ctx: CellContext): React.ReactNode {
 const EMPLOYEE_CELL_RENDERERS: Record<ColumnDef['key'], (ctx: CellContext) => React.ReactNode> = {
   seq: renderSeqCell,
   name: renderNameCell,
-  name_en: ({ emp, renderEditableTextCell, t }) => <td key="name_en" className="ta-td employee-ltr-cell !px-1 !text-left" dir="ltr">{renderEditableTextCell(emp.id, "name_en", emp.name_en, { dir: "ltr", className: "employee-ltr-value !text-left", placeholder: t('englishNamePlaceholder') })}</td>,
-  national_id: ({ emp, renderTextValue }) => <td key="national_id" className="ta-td employee-ltr-cell !px-1" dir="ltr">{renderTextValue(emp.national_id, { dir: "ltr", className: "employee-ltr-value employee-ltr-value-centered tabular-nums" })}</td>,
-  phone: ({ emp, renderTextValue }) => <td key="phone" className="ta-td employee-ltr-cell !px-1" dir="ltr"><div className="flex min-h-[22px] items-center justify-center">{renderTextValue(emp.phone, { dir: "ltr", className: "employee-ltr-value employee-ltr-value-centered" })}</div></td>,
+  name_en: ({ emp, renderEditableTextCell, t }) => <td key="name_en" className="ta-td employee-ltr-cell !px-1">{renderEditableTextCell(emp.id, "name_en", emp.name_en, { dir: "ltr", className: "employee-ltr-value", placeholder: t('englishNamePlaceholder') })}</td>,
+  national_id: ({ emp, renderTextValue }) => <td key="national_id" className="ta-td employee-ltr-cell !px-1">{renderTextValue(emp.national_id, { dir: "ltr", className: "employee-ltr-value employee-ltr-value-centered tabular-nums" })}</td>,
+  phone: ({ emp, renderTextValue }) => <td key="phone" className="ta-td employee-ltr-cell !px-1"><div className="flex min-h-[22px] items-center justify-center">{renderTextValue(emp.phone, { dir: "ltr", className: "employee-ltr-value employee-ltr-value-centered" })}</div></td>,
   email: renderEmailCell,
   job_title: renderJobTitleCell,
   city: renderCityCell,

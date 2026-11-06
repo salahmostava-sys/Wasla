@@ -257,14 +257,14 @@ export default function ViolationSearchTab({
             </p>
           </div>
           <div className="overflow-x-auto">
-            <table className="data-table w-full min-w-[760px] text-sm">
+            <table className="data-table w-full text-sm">
               <thead className="bg-muted/40 border-b border-border">
                 <tr>
                   <th className="ta-th">{tl('اسم الموظف')}</th>
                   <th className="ta-th">{tl('تفاصيل المخالفة')}</th>
-                  <th className="ta-th">{tl('التاريخ')}</th>
+                  <th className="table-col-compact ta-th">{tl('التاريخ')}</th>
                   <th className="ta-th">{tl('المبلغ')}</th>
-                  <th className="ta-th">{tl('الحالة')}</th>
+                  <th className="table-col-compact ta-th">{tl('الحالة')}</th>
                   <th className="ta-th min-w-[200px]">{tl('الإجراء')}</th>
                 </tr>
               </thead>

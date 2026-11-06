@@ -443,7 +443,7 @@ export const OrdersGridTable = React.memo(({
             <tr className="bg-muted border-b-2 border-border">
               <th
                 scope="col"
-                className="ta-th sticky start-0 z-40 bg-muted px-0.5 border-e border-border"
+                className="table-col-compact ta-th sticky start-0 z-40 bg-muted px-0.5 border-e border-border"
                 style={{ minWidth: seqColMin, width: seqColMin }}>
                 {t('sequence')}
               </th>

@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { DiscardChangesDialog } from '@shared/components/DiscardChangesDialog';
+import { FieldError, fieldErrorProps } from '@shared/components/ui/field-error';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Car, Fuel } from 'lucide-react';
@@ -79,6 +81,14 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
     mode: 'onBlur',
   });
   const { control, formState, handleSubmit, reset, setValue } = form;
+  const hasUnsavedChanges = formState.isDirty;
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const requestClose = () => {
+    if (formState.isSubmitting) return;
+    if (hasUnsavedChanges) setDiscardOpen(true);
+    else onClose();
+  };
   const errors = formState.errors;
   const saving = formState.isSubmitting;
 
@@ -136,11 +146,15 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
       const message = getErrorMessage(error, t("formUiUnexpectedError"));
       toast({ title: t("formUiError"), description: message, variant: 'destructive' });
     }
+  }, () => {
+    requestAnimationFrame(() => contentRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
   });
 
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-      <DialogContent className="max-w-lg" dir={i18n.dir()}>
+    <>
+    <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onDiscard={() => { setDiscardOpen(false); onClose(); }} />
+    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && requestClose()}>
+      <DialogContent ref={contentRef} className="max-w-lg" dir={i18n.dir()}>
         <DialogHeader>
           <DialogTitle>{editVehicle ? t("formUiEditVehicle") : t("formUiNewVehicle")}</DialogTitle>
         </DialogHeader>
@@ -149,11 +163,12 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             <label id="vehicle-plate-ar-label" htmlFor="vehicle-plate-ar" className="mb-1 block text-sm font-medium">{t("formUiPlateAr")}</label>
             <Input
               id="vehicle-plate-ar"
+              {...fieldErrorProps('vehicle-plate-ar', errors.plate_number?.message)}
               value={values.plate_number ?? ''}
               onChange={(event) => setValue('plate_number', event.target.value, { shouldDirty: true, shouldValidate: true })}
               placeholder={t("formUiPlateExample")}
             />
-            {errors.plate_number?.message && <p className="text-xs text-destructive mt-1">{errors.plate_number.message}</p>}
+            <FieldError id="vehicle-plate-ar" message={errors.plate_number?.message} />
           </div>
           <div>
             <label id="vehicle-plate-en-label" htmlFor="vehicle-plate-en" className="mb-1 block text-sm font-medium">{t("formUiPlateEn")}</label>
@@ -189,22 +204,23 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
 
           {/* حقول الإيجار — تظهر فقط عند اختيار حالة إيجار */}
           {isRental && (
-            <div className="col-span-2 rounded-xl border border-info/30 bg-info/60 p-3 ">
+            <div className="col-span-full rounded-xl border border-info/30 bg-info/60 p-3 ">
               <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-info ">
                 <Car size={15} aria-hidden /> {t("formUiRentalDetails")}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="col-span-2">
+                <div className="col-span-full">
                   <label id="vehicle-rental-lessor-label" htmlFor="vehicle-rental-lessor" className="mb-1 block text-sm font-medium">
                     {t("formUiLessor")}
                   </label>
                   <Input
                     id="vehicle-rental-lessor"
+              {...fieldErrorProps('vehicle-rental-lessor', errors.rental_lessor_name?.message)}
                     value={values.rental_lessor_name ?? ''}
                     onChange={(event) => setValue('rental_lessor_name', event.target.value, { shouldDirty: true, shouldValidate: true })}
                     placeholder={t("formUiLessorExample")}
                   />
-                  {errors.rental_lessor_name?.message && <p className="mt-1 text-xs text-destructive">{errors.rental_lessor_name.message}</p>}
+                  <FieldError id="vehicle-rental-lessor" message={errors.rental_lessor_name?.message} />
                 </div>
                 <div>
                   <label id="vehicle-rental-start-label" htmlFor="vehicle-rental-start" className="mb-1 block text-sm font-medium">
@@ -212,11 +228,12 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                   </label>
                   <Input
                     id="vehicle-rental-start"
+              {...fieldErrorProps('vehicle-rental-start', errors.rental_start_date?.message)}
                     type="date"
                     value={values.rental_start_date ?? ''}
                     onChange={(event) => setValue('rental_start_date', event.target.value, { shouldDirty: true, shouldValidate: true })}
                   />
-                  {errors.rental_start_date?.message && <p className="text-xs text-destructive mt-1">{errors.rental_start_date.message}</p>}
+                  <FieldError id="vehicle-rental-start" message={errors.rental_start_date?.message} />
                 </div>
                 <div>
                   <label id="vehicle-rental-amount-label" htmlFor="vehicle-rental-amount" className="mb-1 block text-sm font-medium">
@@ -224,6 +241,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                   </label>
                   <Input
                     id="vehicle-rental-amount"
+              {...fieldErrorProps('vehicle-rental-amount', errors.rental_monthly_amount?.message)}
                     type="number"
                     min="0.01"
                     step="0.01"
@@ -233,7 +251,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                     dir="ltr"
                     required
                   />
-                  {errors.rental_monthly_amount?.message && <p className="text-xs text-destructive mt-1">{errors.rental_monthly_amount.message}</p>}
+                  <FieldError id="vehicle-rental-amount" message={errors.rental_monthly_amount?.message} />
                 </div>
               </div>
               {nextRentalDueDate && (
@@ -266,12 +284,13 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
             <label id="vehicle-year-label" htmlFor="vehicle-year" className="mb-1 block text-sm font-medium">{t("formUiYear")}</label>
             <Input
               id="vehicle-year"
+              {...fieldErrorProps('vehicle-year', errors.year?.message)}
               type="number"
               value={values.year ?? ''}
               onChange={(event) => setValue('year', event.target.value === '' ? undefined : +event.target.value, { shouldDirty: true, shouldValidate: true })}
               placeholder="2022"
             />
-            {errors.year?.message && <p className="text-xs text-destructive mt-1">{errors.year.message}</p>}
+            <FieldError id="vehicle-year" message={errors.year?.message} />
           </div>
           <div>
             <label id="vehicle-serial-label" htmlFor="vehicle-serial" className="mb-1 block text-sm font-medium">{t("formUiSerial")}</label>
@@ -283,7 +302,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
               dir="ltr"
             />
           </div>
-          <div className="col-span-2">
+          <div className="col-span-full">
             <label id="vehicle-chassis-label" htmlFor="vehicle-chassis" className="mb-1 block text-sm font-medium">{t("formUiChassis")}</label>
             <Input
               id="vehicle-chassis"
@@ -320,7 +339,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
               onChange={(event) => setValue('authorization_expiry', event.target.value, { shouldDirty: true })}
             />
           </div>
-          <div className="col-span-2 flex items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5">
+          <div className="col-span-full flex items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5">
             <Fuel size={18} className="text-muted-foreground" aria-hidden />
             <span className="flex-1 text-sm font-medium">{t("formUiFuelChip")}</span>
             <Switch
@@ -332,7 +351,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
               {values.has_fuel_chip ? t("formUiPresent") : t("formUiAbsent")}
             </span>
           </div>
-          <div className="col-span-2">
+          <div className="col-span-full">
             <ResizableTextarea
               label={t("formUiNotes")}
               id="vehicle-notes"
@@ -345,10 +364,11 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
           </div>
         </div>
         <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={onClose}>{t("formUiCancel")}</Button>
+          <Button variant="outline" onClick={requestClose}>{t("formUiCancel")}</Button>
           <Button onClick={onSave} disabled={saving}>{saveButtonLabel}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

@@ -58,8 +58,8 @@ function TableHeader<T>({ columns }: Readonly<Pick<BaseTableProps<T>, 'columns'>
             key={String(column.key)}
             scope="col"
             className={cn(
-              'min-w-28 whitespace-normal',
-              column.numeric && 'data-table-numeric',
+              'whitespace-nowrap',
+              column.numeric && 'data-table-numeric w-px',
               column.className,
             )}
           >
@@ -151,16 +151,19 @@ function TableBody<T>({
           }
           className="hover:bg-muted/30 transition-colors"
         >
-          {columns.map((col) => (
-            <td
-              key={String(col.key)}
-              className={cn(col.numeric && 'data-table-numeric', col.className)}
-            >
-              {col.render
-                ? col.render(row, rowIndex)
-                : String((row as Record<keyof T, unknown>)[col.key as keyof T] ?? '')}
-            </td>
-          ))}
+          {columns.map((col) => {
+            const content = col.render
+              ? col.render(row, rowIndex)
+              : String((row as Record<keyof T, unknown>)[col.key as keyof T] ?? '');
+            return (
+              <td
+                key={String(col.key)}
+                className={cn(col.numeric && 'data-table-numeric', col.className)}
+              >
+                {col.numeric ? <span dir="ltr">{content}</span> : content}
+              </td>
+            );
+          })}
         </tr>
       ))}
     </tbody>

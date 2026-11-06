@@ -444,17 +444,17 @@ export function SparePartsTab() {
           )}
         </div>
       ) : (
-        <div className="border border-border/60 rounded-xl overflow-x-auto">
+        <div className="border border-border/60 rounded-xl overflow-x-auto" role="region" aria-label={tl('المخزون')} tabIndex={0}>
           <table className="data-table w-full min-w-[640px] text-sm">
             <thead className="bg-muted/50">
               <tr className="text-start">
-                <th className="p-3 font-semibold text-muted-foreground">{tl('اسم القطعة')}</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">{tl('الكمية')}</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">{tl('سعر الوحدة')}</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center hidden sm:table-cell">{tl('المورد')}</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">{tl('الحالة')}</th>
+                <th className="min-w-[220px] py-3 px-1.5 font-semibold text-muted-foreground">{tl('اسم القطعة')}</th>
+                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('الكمية')}</th>
+                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('سعر الوحدة')}</th>
+                <th className="py-3 px-1.5 font-semibold text-muted-foreground text-center hidden sm:table-cell">{tl('المورد')}</th>
+                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('الحالة')}</th>
                 {(permissions.can_edit || permissions.can_delete) && (
-                  <th className="p-3 w-20" />
+                  <th className="py-3 px-1.5 w-20" />
                 )}
               </tr>
             </thead>
@@ -463,8 +463,8 @@ export function SparePartsTab() {
                 const isLow = Number(part.stock_quantity) < Number(part.min_stock_alert ?? 5);
                 return (
                   <tr key={part.id} className={`hover:bg-muted/20 transition-colors ${isLow ? 'bg-warning/30 ' : ''}`}>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
+                    <td className="py-3 px-1.5">
+                      <div className="flex w-[260px] items-center gap-2 whitespace-normal break-words sm:w-auto sm:min-w-[220px]">
                         {isLow && <AlertTriangle size={14} className="text-warning shrink-0" />}
                         <div>
                           <p className="font-medium text-foreground">{part.name_ar}</p>
@@ -490,22 +490,22 @@ export function SparePartsTab() {
                         </div>
                       </div>
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="py-3 px-1.5 text-center">
                       <span className="font-bold text-foreground">{Number(part.stock_quantity).toLocaleString('en-US')}</span>
                       <span className="text-xs text-muted-foreground ms-1">{part.unit}</span>
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="py-3 px-1.5 text-center">
                       <span className="font-semibold text-foreground">{Number(part.unit_cost).toLocaleString('en-US')}</span>
                       <span className="text-xs text-muted-foreground ms-1">{tl('ر.س')}</span>
                     </td>
-                    <td className="p-3 text-center hidden sm:table-cell text-muted-foreground text-xs">
+                    <td className="py-3 px-1.5 text-center hidden sm:table-cell text-muted-foreground text-xs">
                       {part.supplier ?? '—'}
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="py-3 px-1.5 text-center">
                       <StockBadge qty={Number(part.stock_quantity)} minAlert={Number(part.min_stock_alert ?? 5)} />
                     </td>
                     {(permissions.can_edit || permissions.can_delete) && (
-                      <td className="p-3">
+                      <td className="py-3 px-1.5">
                         <div className="flex items-center justify-center gap-1">
                           {permissions.can_edit && (
                             <Button variant="ghost" type="button"

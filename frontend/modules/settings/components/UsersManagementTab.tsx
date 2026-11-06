@@ -65,15 +65,15 @@ export function UsersManagementTab(props: UsersManagementTabProps) {
       </div>
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <ScrollArea orientation="horizontal" className="w-full">
-          <table className="data-table w-full min-w-[920px] text-sm">
+          <table className="data-table w-full text-sm">
             <thead className="bg-muted/40">
               <tr>
                 <th className="ta-th text-start">{t('userName')}</th>
                 <th className="ta-th text-start">{t('role')}</th>
                 <th className="ta-th text-start">{t('email')}</th>
-                <th className="ta-th text-start">{t('status')}</th>
+                <th className="table-col-compact ta-th text-start">{t('status')}</th>
                 <th className="ta-th text-start">{t('customPermissions')}</th>
-                <th className="ta-th text-start">{t('actions')}</th>
+                <th className="table-col-compact ta-th text-start">{t('actions')}</th>
               </tr>
             </thead>
             <tbody>

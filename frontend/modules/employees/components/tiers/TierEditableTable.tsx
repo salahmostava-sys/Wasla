@@ -55,14 +55,14 @@ interface TierEditableTableProps {
 function TierColumns() {
   return (
     <colgroup>
-      <col className="w-[5%]" />
-      <col className="w-[15%]" />
-      <col className="w-[20%]" />
-      <col className="w-[12%]" />
-      <col className="w-[11%]" />
-      <col className="w-[16%]" />
-      <col className="w-[16%]" />
-      <col className="w-[5%]" />
+      <col className="w-10" />
+      <col className="w-28" />
+      <col className="w-44" />
+      <col className="w-32" />
+      <col className="w-24" />
+      <col className="w-40" />
+      <col className="w-40" />
+      <col className="w-12" />
     </colgroup>
   );
 }
@@ -72,7 +72,7 @@ function TierTableHead({ sortField, sortDir, onSort }: Readonly<Pick<TierEditabl
   return (
     <thead className="bg-muted/50">
       <tr>
-        <th scope="col" className="ta-th border-b border-border/50 text-center">{t('sequence')}</th>
+        <th scope="col" className="table-col-compact ta-th border-b border-border/50 text-center">{t('sequence')}</th>
         <ThSort field="sim_number" label={t('communicationsSimNumber')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
         <ThSort field="employee_name" label={t('communicationsRider')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
         <ThSort field="package_type" label={t('communicationsPackageType')} sortField={sortField} sortDir={sortDir} onSort={onSort} />
@@ -174,7 +174,7 @@ export function TierEditableTable({
   return (
     <div className="flex w-full flex-col rounded-2xl border border-border/50 bg-card shadow-sm">
         <TableScrollRegion ariaLabel={t('communicationsTable')} className="w-full">
-          <table data-sort-managed aria-busy={loading} className="data-table w-full min-w-[1040px] table-fixed text-sm">
+          <table data-sort-managed aria-busy={loading} className="data-table table-fixed text-sm" style={{ width: 920, minWidth: '100%' }}>
             <TierColumns />
             <TierTableHead sortField={sortField} sortDir={sortDir} onSort={onSort} />
             <tbody>
@@ -195,7 +195,7 @@ export function TierEditableTable({
                   <tr key={tier.id} className="border-b border-border/30 transition-colors hover:bg-muted/10">
                     <td className="ta-td text-center font-semibold text-muted-foreground">{index + 1}</td>
                     <td className="ta-td font-mono"><span dir="ltr">{simNumber}</span></td>
-                    <td className="ta-td">{employeeName}</td>
+                    <td className="ta-td"><span className="block truncate" title={employeeName}>{employeeName}</span></td>
                     <td className="ta-td">{tier.package_type}</td>
                     <td className="ta-td">
                       <Badge

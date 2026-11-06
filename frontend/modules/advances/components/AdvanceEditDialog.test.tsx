@@ -27,4 +27,19 @@ describe('EditAdvanceModal', () => {
     fireEvent.click(screen.getByRole('button', { name: cancelLabel }));
     expect(onClose).toHaveBeenCalledOnce();
   });
+  it('keeps edited values until the user explicitly discards them', async () => {
+    await i18n.changeLanguage('en');
+    const onClose = vi.fn();
+    render(<EditAdvanceModal advance={advance} onClose={onClose} onSaved={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Total amount (SAR)'), { target: { value: '4300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'You have unsaved changes' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue editing' }));
+    expect(screen.getByLabelText('Total amount (SAR)')).toHaveValue(4300);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
 });

@@ -43,7 +43,7 @@ export const getPayrollColumnTone = (type: PayrollColumnType): PayrollColumnTone
 };
 
 export const salaryTableHeaderFrozenClass = 'px-2 py-1 text-xs font-bold text-foreground whitespace-nowrap border border-border/40 bg-card text-start sticky z-20';
-export const salaryTableHeaderClass = 'min-w-[5.75rem] px-2 py-1 text-xs font-bold text-foreground whitespace-nowrap border border-border/40 bg-card text-center';
+export const salaryTableHeaderClass = 'min-w-20 px-1.5 py-1 text-xs font-bold text-foreground whitespace-nowrap border border-border/40 bg-card text-center';
 export const salaryTableCellClass = 'px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-center border border-border/40 text-foreground outline-hidden focus:ring-2 focus:ring-primary focus:ring-inset focus:z-20 cursor-pointer select-none';
 export const salaryTableFooterCellClass = 'px-2 py-1 text-xs font-bold whitespace-nowrap text-center border border-border/40 bg-muted/60 text-foreground';
 

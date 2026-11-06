@@ -1,11 +1,10 @@
 import type { VehicleReportRow } from '@services/vehicleReportService';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '@shared/lib/formatters';
-import { Edit, Trash2, Bike, FileText, Car, Loader2, CircleCheck, Wrench, TriangleAlert, BadgeDollarSign, PauseCircle, CircleStop, Calendar, Wallet, MoreVertical, type LucideIcon } from 'lucide-react';
+import { Edit, Trash2, Bike, FileText, Car, Calendar, Wallet, MoreVertical, } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@shared/components/ui/select';
-import { Switch } from '@shared/components/ui/switch';
 import { format } from 'date-fns';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { ALL_STATUSES, type VehicleStatus } from '@modules/vehicles/types';
@@ -32,14 +31,7 @@ const VEHICLE_STATUS_BADGE_CLASSES: Record<VehicleStatus, string> = {
   ended: 'border-border bg-muted text-foreground ',
 };
 
-const VEHICLE_STATUS_ICONS: Record<VehicleStatus, LucideIcon> = {
-  active: CircleCheck,
-  maintenance: Wrench,
-  breakdown: TriangleAlert,
-  rental: BadgeDollarSign,
-  inactive: PauseCircle,
-  ended: CircleStop,
-};
+
 
 const formatDateCell = (date: string | null | undefined) => {
   if (!date) return '—';
@@ -76,13 +68,13 @@ export function MotorcycleInventoryRow({
   return (
     <tr className="h-12 border-b border-border/40 transition-colors last:border-b-0 hover:bg-muted/30">
       <MotorcycleIdentityCell v={v} />
+      <MotorcycleRiderCell v={v} />
       <MotorcycleFuelChipCell
         v={v}
         permissions={permissions}
         updatingVehicleId={updatingVehicleId}
         handleQuickVehicleUpdate={handleQuickVehicleUpdate}
       />
-      <MotorcycleRiderCell v={v} />
       <MotorcycleStatusCell
         v={v}
         permissions={permissions}
@@ -154,33 +146,28 @@ function MotorcycleFuelChipCell({
   return (
     <td className="ta-td text-center">
       <div className="flex items-center justify-center gap-1.5">
-        <Switch
-          checked={v.has_fuel_chip}
-          onCheckedChange={(hasFuelChip) => {
+        <Select
+          value={v.has_fuel_chip ? "present" : "absent"}
+          onValueChange={(value) => {
+            const hasFuelChip = value === "present";
+            if (hasFuelChip === v.has_fuel_chip) return;
             handleQuickVehicleUpdate(
               v,
               { has_fuel_chip: hasFuelChip },
-              hasFuelChip ? tr('pageUiChipPresentSaved') : tr('pageUiChipAbsentSaved'),
+              hasFuelChip ? tr("pageUiChipPresentSaved") : tr("pageUiChipAbsentSaved"),
             );
           }}
           disabled={!permissions.can_edit || updatingVehicleId !== null}
-          aria-label={tr('pageUiChangeChip', { plate: v.plate_number })}
-          color="success"
-          // Dense inventory row: shrinks the adapter's 44×24 default track to
-          // 32×18 so the control doesn't dominate a row of 12-14px text.
-          // Geometry stays self-consistent with the default's own recipe (4px
-          // inline padding, thumb flush against the far edge when selected) —
-          // see shared/components/ui/switch.tsx. The thumb travels by transform
-          // (track 32 - padding 8 - thumb 12 = 12px = 0.75rem), so this override
-          // replaces the default's translate, not a margin.
-          classNames={{
-            track: 'w-8 h-[18px]',
-            thumb: 'w-3 h-3 group-selected:translate-x-[calc(var(--dir-sign)*0.75rem)]',
-          }}
-        />
-        {updatingVehicleId === v.id && (
-          <Loader2 size={13} className="animate-spin text-primary ms-1" />
-        )}
+        >
+          <SelectTrigger
+            aria-label={tr("pageUiChangeChip", { plate: v.plate_number })}
+            className={`mx-auto h-11 w-24 min-w-24 max-w-full gap-1 rounded-md px-1.5 text-xs font-semibold shadow-none sm:h-8 ${v.has_fuel_chip ? "border-success/30 bg-success/10 text-success" : "border-border bg-muted text-muted-foreground"}`}
+          />
+          <SelectContent>
+            <SelectItem value="present">{tr("pageUiChipPresent")}</SelectItem>
+            <SelectItem value="absent">{tr("pageUiChipAbsent")}</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
     </td>
   );
@@ -220,7 +207,6 @@ function MotorcycleStatusCell({
   'v' | 'permissions' | 'updatingVehicleId' | 'handleQuickVehicleUpdate' | 'openEditForm'
 >) {
   const { t: tr } = useTranslation();
-  const StatusIcon = VEHICLE_STATUS_ICONS[v.status];
   return (
     <td className="ta-td text-center">
       <Select
@@ -240,14 +226,9 @@ function MotorcycleStatusCell({
         disabled={!permissions.can_edit || updatingVehicleId !== null}
       >
         <SelectTrigger
-          className={`relative mx-auto h-10 w-32 min-w-32 justify-center rounded-lg px-8 text-center text-xs font-bold shadow-none disabled:opacity-100 [&>svg]:absolute [&>svg]:start-2 [&>svg]:h-3 [&>svg]:w-3 ${VEHICLE_STATUS_BADGE_CLASSES[v.status]}`}
+          className={`mx-auto h-11 w-24 min-w-24 max-w-full gap-1 rounded-md px-1.5 sm:h-8 text-center text-xs font-semibold shadow-none disabled:opacity-100 ${VEHICLE_STATUS_BADGE_CLASSES[v.status]}`}
           aria-label={tr('pageUiChangeStatus', { plate: v.plate_number })}
-        >
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <StatusIcon size={13} aria-hidden="true" />
-            {tr(vehicleStatusLabel(v.status))}
-          </span>
-        </SelectTrigger>
+        />
         <SelectContent>
           {ALL_STATUSES.map((status) => (
             <SelectItem key={status} value={status}>
@@ -268,12 +249,12 @@ function MotorcycleRentalCell({ v }: Pick<MotorcycleInventoryRowProps, 'v'>) {
       {hasRentalDetails(v) ? (
         <div className="text-xs">
           {v.rental_start_date && (
-            <p className="flex items-center gap-1 text-info font-medium">
+            <p className="flex items-center justify-center gap-1 text-info font-medium">
               <Calendar size={11} aria-hidden /> {formatDateCell(v.rental_start_date)}
             </p>
           )}
           {v.rental_monthly_amount != null && (
-            <p className="flex items-center gap-1 text-info ">
+            <p className="flex items-center justify-center gap-1 text-info ">
               <Wallet size={11} aria-hidden />{' '}
               {formatCurrency(v.rental_monthly_amount, tr('pageUiSar'))}
               {tr('pageUiPerMonth')}
