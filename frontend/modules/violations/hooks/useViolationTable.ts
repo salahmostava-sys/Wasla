@@ -61,6 +61,8 @@ export function useViolationTable() {
   const [assigningEmployeeId, setAssigningEmployeeId] = useState<string | null>(null);
   const suggRef = useRef<HTMLDivElement>(null);
 
+  const [activeTab, setActiveTab] = useState<'search' | 'review' | 'saved' | 'rental'>('search');
+
   // ── Violations management table ──
   const [violations, setViolations] = useState<ViolationRecord[]>([]);
   const {
@@ -70,7 +72,9 @@ export function useViolationTable() {
     refetch: refetchViolations,
   } = useQuery({
     queryKey: violationQueryKeys.table(uid),
-    enabled,
+    // Only the saved tab shows these rows; the default search tab no longer downloads every
+    // fine on load. Once fetched, the cache keeps them for later visits to the tab.
+    enabled: enabled && activeTab === 'saved',
     queryFn: async () => {
       const [rows, rentalVehicles]: [ViolationDataRow[], RentalVehiclePlate[]] = await Promise.all([
         violationService.getViolations(),
@@ -120,7 +124,6 @@ export function useViolationTable() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deletingSearchDeductionId, setDeletingSearchDeductionId] = useState<string | null>(null);
   const [convertingId, setConvertingId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'search' | 'review' | 'saved' | 'rental'>('search');
   const [vSortField, setVSortField] = useState<ViolationSortFieldKey>('incident_date');
   const [vSortDir, setVSortDir] = useState<'asc' | 'desc'>('desc');
   const [savedSearch, setSavedSearch] = useState('');

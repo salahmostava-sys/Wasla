@@ -150,3 +150,39 @@ describe('MonthlyRecord — payroll freshness', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: salaryQueryKeys.preview('user-1', '2026-03') });
   });
 });
+
+describe('MonthlyRecord — cell save patches the cached month', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+    vi.clearAllMocks();
+    mocks.getMonthlyEmployeesAndAttendance.mockResolvedValue({
+      employees: EMPLOYEES, attendanceRows: [], apps: [], employeeApps: [],
+    });
+  });
+
+  const saveFirstAlphaCell = async () => {
+    await screen.findByText('Alpha Row');
+    const [firstCell] = screen.getAllByRole('button', { name: /Alpha Row/ });
+    fireEvent.click(firstCell);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: i18n.t('saveRecord') }));
+  };
+
+  it('does not refetch the whole month after a successful save', async () => {
+    mocks.upsertDailyAttendance.mockResolvedValue(undefined);
+    renderRecord();
+    await saveFirstAlphaCell();
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(mocks.getMonthlyEmployeesAndAttendance).toHaveBeenCalledTimes(1);
+  });
+
+  it('rolls back and re-reads the month when the save fails', async () => {
+    mocks.upsertDailyAttendance.mockRejectedValue(new Error('boom'));
+    renderRecord();
+    await saveFirstAlphaCell();
+
+    await waitFor(() => expect(mocks.getMonthlyEmployeesAndAttendance).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});

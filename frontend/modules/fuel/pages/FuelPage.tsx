@@ -262,7 +262,7 @@ export default function FuelPage() {
   const {
     selectedMonth,
     selectedYear,
-    search, setSearch,
+    search, setSearch, filterSearch,
     platformTab, setPlatformTab,
     apps,
     employees,
@@ -353,7 +353,7 @@ export default function FuelPage() {
                 dailyRows={dailyRows}
                 year={year}
                 month={month}
-                search={search}
+                search={filterSearch}
                 canEdit={permissions.can_edit}
                 saveMetricCell={saveMetricCell}
               />

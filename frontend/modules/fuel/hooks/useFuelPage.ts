@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useDeferredValue } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { monthBounds } from '@shared/lib/businessMonth';
 import { useTranslation } from 'react-i18next';
@@ -51,6 +51,8 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   const selectedMonth = monthStr;
   const selectedYear = yearStr;
   const [search, setSearch] = useUrlParamState('search');
+  // The input and URL follow `search` immediately; row filtering trails at low priority.
+  const filterSearch = useDeferredValue(search);
   const [platformTab, setPlatformTab] = useUrlParamState('platform', 'all');
 
   const [apps, setApps] = useState<AppRow[]>([]);
@@ -157,6 +159,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   });
 
   const monthOrdersMap = useMemo(() => buildOrdersMap(dailyOrderRows), [dailyOrderRows]);
+  const mileageQueryKey = useMemo(() => ['fuel', uid, 'mileage-by-month', monthYear] as const, [uid, monthYear]);
 
   /**
    * من له نشاط في الشهر المعروض — عمداً غير مقيَّد بالمنصة. هذه إجابة سؤال «هل لهذا
@@ -177,12 +180,13 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   // تُستبعد دائماً، أما الهارب/منتهي الخدمة فيبقى ظاهراً في الشهر الذي له فيه نشاط.
   const ridersForTab = useMemo(() => {
     const employeesById = new Map<string, Employee>();
+    const baseEmployeesById = new Map((fuelBaseData?.employees ?? []).map((employee) => [employee.id, employee]));
 
     // أولاً: المناديب الذين لديهم طلبات على المنصة المختارة
     Object.entries(monthOrdersMap).forEach(([employeeId, orders]) => {
       if (orders <= 0) return;
       if (employeeIdsOnPlatform && !employeeIdsOnPlatform.has(employeeId)) return;
-      const employee = fuelBaseData?.employees.find((candidate) => candidate.id === employeeId);
+      const employee = baseEmployeesById.get(employeeId);
       if (
         employee &&
         !isAdministrativeJobTitle(employee.job_title) &&
@@ -204,14 +208,14 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
 
     let visibleEmployees = Array.from(employeesById.values());
 
-    if (search.trim()) {
-      const normalizedSearch = search.toLowerCase();
+    if (filterSearch.trim()) {
+      const normalizedSearch = filterSearch.toLowerCase();
       visibleEmployees = visibleEmployees.filter((employee) =>
         employee.name.toLowerCase().includes(normalizedSearch)
       );
     }
     return visibleEmployees.sort((first, second) => first.name.localeCompare(second.name, 'ar'));
-  }, [employeeIdsOnPlatform, monthOrdersMap, activeEmployeeIdsInMonth, search, fuelBaseData]);
+  }, [employeeIdsOnPlatform, monthOrdersMap, activeEmployeeIdsInMonth, filterSearch, fuelBaseData]);
 
   const {
     data: mileageRowsRaw = [],
@@ -220,7 +224,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     error: mileageError,
     refetch: refetchMileage,
   } = useQuery({
-    queryKey: ['fuel', uid, 'mileage-by-month', monthYear],
+    queryKey: mileageQueryKey,
     enabled,
     queryFn: async () => {
       const rows = await fuelApi.getDailyMileageByMonth(monthStart, monthEnd);
@@ -275,9 +279,6 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     });
   }, [mileageError, toast, t]);
 
-  const refresh = () => {
-    refetchMileage().catch(() => {});
-  };
   /** Fuel cost feeds the salary context, so a write here makes that month's payroll stale. */
   const markPayrollStale = () => payrollMonthChanged(queryClient, uid, monthYear);
   const refreshAfterImport = async () => {
@@ -285,9 +286,19 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   };
   const loading = mileageLoading;
 
-  const filteredMonthly = filterMonthlyRows(monthlyRows, search);
-  const filteredDaily = filterDailyRows(dailyRows, search);
-  const { totalKm, totalFuel, totalOrders, avgCostPerKm } = calcMonthlyStats(filteredMonthly);
+  const filteredMonthly = useMemo(() => filterMonthlyRows(monthlyRows, filterSearch), [monthlyRows, filterSearch]);
+  const filteredDaily = useMemo(() => filterDailyRows(dailyRows, filterSearch), [dailyRows, filterSearch]);
+  const { totalKm, totalFuel, totalOrders, avgCostPerKm } = useMemo(
+    () => calcMonthlyStats(filteredMonthly),
+    [filteredMonthly],
+  );
+
+  /** Writes one row's values into the cached month (or restores them on a failed save). */
+  const patchMileageRow = (rowId: string, values: Pick<DailyMileageResponseRow, 'km_total' | 'fuel_cost'>) => {
+    queryClient.setQueryData<DailyMileageResponseRow[]>(mileageQueryKey, (rows) =>
+      rows?.map((row) => (row.id === rowId ? { ...row, ...values } : row)),
+    );
+  };
 
   /**
    * Saves a single day/employee cell for the fuel-only or km-only tabs.
@@ -300,20 +311,42 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   const saveMetricCell = async (employeeId: string, date: string, metric: 'km' | 'fuel', value: number) => {
     if (!permissions.can_edit) return;
     const existing = monthDailyRows.find((r) => r.employee_id === employeeId && r.date === date);
+    const nextValues = {
+      km_total: metric === 'km' ? value : (existing?.km_total ?? 0),
+      fuel_cost: metric === 'fuel' ? value : (existing?.fuel_cost ?? 0),
+    };
+    // An existing row is patched in the cache (no month refetch per cell). A new row
+    // still refetches, because its server id is needed by the next save of that cell.
+    // Cancelling an in-flight refetch reverts the cache to its pre-fetch state, which
+    // can drop a row saved moments ago; in that case refetch again after this save.
+    let cancelledFetch = false;
+    if (existing?.id) {
+      cancelledFetch = queryClient.isFetching({ queryKey: mileageQueryKey }) > 0;
+      await queryClient.cancelQueries({ queryKey: mileageQueryKey });
+      patchMileageRow(existing.id, nextValues);
+    }
     try {
       await fuelApi.upsertDailyMileage(
         {
           employee_id: employeeId,
           date,
-          km_total: metric === 'km' ? value : (existing?.km_total ?? 0),
-          fuel_cost: metric === 'fuel' ? value : (existing?.fuel_cost ?? 0),
+          ...nextValues,
           notes: existing?.notes ?? null,
         },
         existing?.id
       );
-      refresh();
+      if (existing?.id && !cancelledFetch) {
+        queryClient.invalidateQueries({ queryKey: mileageQueryKey, refetchType: 'none' }).catch(() => {});
+      } else {
+        refetchMileage().catch(() => {});
+      }
       markPayrollStale().catch(() => {});
     } catch (e) {
+      if (existing?.id) {
+        patchMileageRow(existing.id, { km_total: existing.km_total, fuel_cost: existing.fuel_cost });
+        // An overlapping save on the same row may have succeeded; re-read the server.
+        refetchMileage().catch(() => {});
+      }
       logError('[Fuel] save metric cell failed', e);
       const message = getErrorMessage(e);
       toast({ title: t('fuelSaveError'), description: message, variant: 'destructive' });
@@ -324,6 +357,8 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     selectedMonth,
     selectedYear,
     search,
+    /** Deferred copy of `search` that the row filtering reads. */
+    filterSearch,
     setSearch,
     platformTab,
     setPlatformTab,

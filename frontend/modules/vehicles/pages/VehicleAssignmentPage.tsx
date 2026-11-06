@@ -3,7 +3,7 @@ import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
 import { useTranslation } from 'react-i18next';
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useDeferredValue } from 'react';
 import {
   Search,
   Plus,
@@ -69,6 +69,8 @@ const VehicleAssignment = () => {
     refetch: refetchAssignmentData,
   } = useVehicleAssignmentData();
   const [search, setSearch] = useUrlParamState('search');
+  // The input and URL follow `search` immediately; the table filter trails at low priority.
+  const deferredSearch = useDeferredValue(search);
   const [statusParam, setStatusParam] = useUrlParamState('status', 'all');
   const showActive = assignmentStatusFilter(statusParam);
   const [showAssignModal, setShowAssignModal] = useState(false);
@@ -96,34 +98,42 @@ const VehicleAssignment = () => {
     toast({ title: tr('pageUiDataLoadingError'), description: message, variant: 'destructive' });
   }, [assignmentError, toast, tr]);
 
-  const rentalAssignments = currentRentalAssignments(assignmentData);
+  const rentalAssignments = useMemo(() => currentRentalAssignments(assignmentData), [assignmentData]);
 
   // Vehicles that are TRULY free:
   // 1. Status must be 'active'
   // 2. Must NOT have any active (non-returned) assignment
-  const freeVehicles = getAvailableVehicles(vehicles, assignments, rentalAssignments);
+  const freeVehicles = useMemo(
+    () => getAvailableVehicles(vehicles, assignments, rentalAssignments),
+    [vehicles, assignments, rentalAssignments],
+  );
 
   // All vehicles grouped by availability for the stats
-  const stats = {
-    total: assignments.length,
-    active: assignments.filter((a) => !a.returned_at).length,
-    returned: assignments.filter((a) => Boolean(a.returned_at)).length,
-    free: freeVehicles.length,
-  };
+  const stats = useMemo(() => {
+    const active = assignments.filter((a) => !a.returned_at).length;
+    return {
+      total: assignments.length,
+      active,
+      returned: assignments.length - active,
+      free: freeVehicles.length,
+    };
+  }, [assignments, freeVehicles]);
 
-  const filtered = assignments.filter((a) => {
-    const q = search.toLowerCase();
-    const matchSearch =
-      !q ||
-      (a.vehicles?.plate_number ?? '').toLowerCase().includes(q) ||
-      (a.employees?.name ?? '').toLowerCase().includes(q);
-    const isReturned = Boolean(a.returned_at);
-    const matchStatus =
-      showActive === 'all' ||
-      (showActive === 'active' && !isReturned) ||
-      (showActive === 'returned' && isReturned);
-    return matchSearch && matchStatus;
-  });
+  const filtered = useMemo(() => {
+    const q = deferredSearch.toLowerCase();
+    return assignments.filter((a) => {
+      const matchSearch =
+        !q ||
+        (a.vehicles?.plate_number ?? '').toLowerCase().includes(q) ||
+        (a.employees?.name ?? '').toLowerCase().includes(q);
+      const isReturned = Boolean(a.returned_at);
+      const matchStatus =
+        showActive === 'all' ||
+        (showActive === 'active' && !isReturned) ||
+        (showActive === 'returned' && isReturned);
+      return matchSearch && matchStatus;
+    });
+  }, [assignments, deferredSearch, showActive]);
   const hasActiveFilters = Boolean(search.trim() || showActive !== 'all');
   const resetFilters = () => {
     setSearch('');
