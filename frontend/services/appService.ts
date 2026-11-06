@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import type { Json } from '@services/supabase/types';
 import { handleSupabaseError } from '@services/serviceError';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 export interface AppUpsertPayload {
   name: string;
@@ -167,14 +168,19 @@ export const appService = {
   },
 
   getMonthlyOrdersForApp: async (appId: string, startDate: string, endDate: string) => {
-    const { data, error } = await supabase
-      .from('daily_orders')
-      .select('employee_id, orders_count')
-      .eq('app_id', appId)
-      .gte('date', startDate)
-      .lte('date', endDate);
-    if (error) handleSupabaseError(error, 'appService.getMonthlyOrdersForApp');
-    return data ?? [];
+    try {
+      // Page past PostgREST's 1000-row cap; `id` keeps offset paging stable.
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('daily_orders')
+        .select('employee_id, orders_count')
+        .eq('app_id', appId)
+        .gte('date', startDate)
+        .lte('date', endDate)
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      handleSupabaseError(error, 'appService.getMonthlyOrdersForApp');
+    }
   },
 
   assignScheme: async (appId: string, schemeId: string | null) => {

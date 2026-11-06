@@ -375,3 +375,61 @@ describe('orderService', () => {
     });
   });
 });
+
+type RecordedCall = [method: string, args: unknown[]];
+
+/**
+ * Postgrest stand-in that serves `rows` through `.range()` the way the Data API
+ * does (one slice per page) and records every chained call into `calls`.
+ */
+function pagedTable(rows: unknown[], calls: RecordedCall[] = []) {
+  let page: unknown[] = rows;
+  const builder: Record<string, unknown> = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'then') {
+        return (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+          Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
+      }
+      return (...args: unknown[]) => {
+        calls.push([String(prop), args]);
+        if (prop === 'range') page = rows.slice(args[0] as number, (args[1] as number) + 1);
+        return builder;
+      };
+    },
+  });
+  return builder;
+}
+
+const idRows = (count: number, extra: Record<string, unknown> = {}) =>
+  Array.from({ length: count }, (_, index) => ({ id: `row-${index}`, ...extra }));
+
+const callsTo = (calls: RecordedCall[], method: string) =>
+  calls.filter(([name]) => name === method).map(([, args]) => args);
+
+describe('orderService month-wide paging', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('getMonthRaw orders by a unique column so offset pages cannot skip rows', async () => {
+    const calls: RecordedCall[] = [];
+    fromMock.mockImplementation(() => pagedTable(idRows(1001), calls) as never);
+
+    const rows = await orderService.getMonthRaw(2026, 4);
+
+    expect(rows).toHaveLength(1001);
+    expect(callsTo(calls, 'order')).toEqual([['id'], ['id']]);
+    expect(callsTo(calls, 'range')).toEqual([[0, 999], [1000, 1999]]);
+  });
+
+  it('getEmployeeAppAssignments reads every assignment past the 1000-row cap', async () => {
+    const calls: RecordedCall[] = [];
+    fromMock.mockImplementation(() => pagedTable(idRows(1001, { employee_id: 'e1', app_id: 'a1' }), calls) as never);
+
+    const rows = await orderService.getEmployeeAppAssignments();
+
+    expect(rows).toHaveLength(1001);
+    expect(callsTo(calls, 'order')).toContainEqual(['id']);
+    expect(callsTo(calls, 'range')).toEqual([[0, 999], [1000, 1999]]);
+  });
+});

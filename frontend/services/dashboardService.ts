@@ -2,6 +2,7 @@ import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { monthBounds } from '@shared/lib/businessMonth';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 export interface DashboardKPIs {
   totalOrders: number;
@@ -126,13 +127,19 @@ export const dashboardService = {
   getMonthOrders: async (monthYear: string) => {
     const start = `${monthYear}-01`;
     const end   = monthBounds(monthYear).to;
-    const { data, error } = await supabase
-      .from('daily_orders')
-      .select('date, employee_id, app_id, orders_count, apps(id, name, brand_color, text_color), employees(name)')
-      .gte('date', start)
-      .lte('date', end);
-    if (error) handleSupabaseError(error, 'dashboardService.getMonthOrders');
-    return data ?? [];
+    try {
+      // A month easily exceeds PostgREST's 1000-row cap, so page it; `id`
+      // gives offset paging a stable, unique order.
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('daily_orders')
+        .select('date, employee_id, app_id, orders_count, apps(id, name, brand_color, text_color), employees(name)')
+        .gte('date', start)
+        .lte('date', end)
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      handleSupabaseError(error, 'dashboardService.getMonthOrders');
+    }
   },
 
   /**

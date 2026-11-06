@@ -247,3 +247,49 @@ describe('fuelService', () => {
     });
   });
 });
+
+type RecordedCall = [method: string, args: unknown[]];
+
+/**
+ * Postgrest stand-in that serves `rows` through `.range()` the way the Data API
+ * does (one slice per page) and records every chained call into `calls`.
+ */
+function pagedTable(rows: unknown[], calls: RecordedCall[] = []) {
+  let page: unknown[] = rows;
+  const builder: Record<string, unknown> = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'then') {
+        return (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+          Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
+      }
+      return (...args: unknown[]) => {
+        calls.push([String(prop), args]);
+        if (prop === 'range') page = rows.slice(args[0] as number, (args[1] as number) + 1);
+        return builder;
+      };
+    },
+  });
+  return builder;
+}
+
+const idRows = (count: number, extra: Record<string, unknown> = {}) =>
+  Array.from({ length: count }, (_, index) => ({ id: `row-${index}`, ...extra }));
+
+const callsTo = (calls: RecordedCall[], method: string) =>
+  calls.filter(([name]) => name === method).map(([, args]) => args);
+
+describe('fuelService assignment paging order', () => {
+  it.each([
+    ['getActiveVehicleAssignments', () => fuelService.getActiveVehicleAssignments()],
+    ['getVehicleAssignmentHistory', () => fuelService.getVehicleAssignmentHistory('2026-03-01', '2026-03-31')],
+  ])('%s ends its ORDER BY with the unique id', async (_name, call) => {
+    const calls: RecordedCall[] = [];
+    fromMock.mockImplementation(() => pagedTable(idRows(1001), calls));
+
+    await expect(call()).resolves.toHaveLength(1001);
+
+    const orders = callsTo(calls, 'order');
+    expect(orders.at(-1)).toEqual(['id']);
+    expect(callsTo(calls, 'range')).toEqual([[0, 999], [1000, 1999]]);
+  });
+});

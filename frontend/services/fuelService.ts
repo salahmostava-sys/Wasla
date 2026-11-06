@@ -60,6 +60,8 @@ export const fuelService = {
         .is('end_date', null)
         .order('start_date', { ascending: false })
         .order('employee_id')
+        // Neither column is unique; `id` makes offset paging deterministic.
+        .order('id')
         .range(offset, offset + limit - 1);
       if (error) handleSupabaseError(error, 'fuelService.getActiveVehicleAssignments');
       return { data, error };
@@ -83,6 +85,8 @@ export const fuelService = {
         .or(`end_date.is.null,end_date.gte.${monthStart}`)
         .order('start_date')
         .order('employee_id')
+        // Neither column is unique; `id` makes offset paging deterministic.
+        .order('id')
         .range(offset, offset + limit - 1);
       if (error) handleSupabaseError(error, 'fuelService.getVehicleAssignmentHistory');
       return { data, error };

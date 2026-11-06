@@ -141,7 +141,8 @@ describe('vehicleService', () => {
           order: vi.fn().mockReturnThis(),
           limit: vi.fn().mockReturnThis(),
           lte: vi.fn().mockReturnThis(),
-          or: vi.fn().mockResolvedValue({ data: [{ id: 'a1' }], error: null }),
+          or: vi.fn().mockReturnThis(),
+          range: vi.fn().mockResolvedValue({ data: [{ id: 'a1' }], error: null }),
         };
       });
       const res = await vehicleService.getAssignmentsWithRelations('2026-03');
@@ -238,5 +239,56 @@ describe('vehicleService', () => {
       const res = await vehicleService.getForSelect();
       expect(res).toHaveLength(1);
     });
+  });
+});
+
+type RecordedCall = [method: string, args: unknown[]];
+
+/** Postgrest stand-in that serves `rows` one `.range()` slice at a time and records calls. */
+function pagedTable(rows: unknown[], calls: RecordedCall[] = []) {
+  let page: unknown[] = rows;
+  const builder: Record<string, unknown> = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'then') {
+        return (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+          Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
+      }
+      return (...args: unknown[]) => {
+        calls.push([String(prop), args]);
+        if (prop === 'range') page = rows.slice(args[0] as number, (args[1] as number) + 1);
+        return builder;
+      };
+    },
+  });
+  return builder;
+}
+
+const callsTo = (calls: RecordedCall[], method: string) =>
+  calls.filter(([name]) => name === method).map(([, args]) => args);
+
+describe('vehicleService.getAssignmentsWithRelations without a month', () => {
+  it('returns every assignment newest-first instead of cutting at 1000', async () => {
+    const calls: RecordedCall[] = [];
+    const rows = Array.from({ length: 1001 }, (_, index) => ({ id: `a${index}` }));
+    fromMock.mockImplementation(() => pagedTable(rows, calls));
+
+    await expect(vehicleService.getAssignmentsWithRelations()).resolves.toHaveLength(1001);
+
+    expect(callsTo(calls, 'order').slice(0, 2)).toEqual([
+      ['created_at', { ascending: false }],
+      ['id', { ascending: false }],
+    ]);
+    expect(callsTo(calls, 'limit')).toEqual([]);
+    expect(callsTo(calls, 'range')).toEqual([[0, 999], [1000, 1999]]);
+  });
+
+  it('still honours an explicit limit', async () => {
+    const calls: RecordedCall[] = [];
+    fromMock.mockImplementation(() => pagedTable([{ id: 'a1' }], calls));
+
+    await vehicleService.getAssignmentsWithRelations(undefined, 50);
+
+    expect(callsTo(calls, 'limit')).toEqual([[50]]);
+    expect(callsTo(calls, 'range')).toEqual([]);
   });
 });

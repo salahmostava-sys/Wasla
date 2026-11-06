@@ -285,3 +285,47 @@ describe('dashboardService', () => {
     });
   });
 });
+
+type RecordedCall = [method: string, args: unknown[]];
+
+/**
+ * Postgrest stand-in that serves `rows` through `.range()` the way the Data API
+ * does (one slice per page) and records every chained call into `calls`.
+ */
+function pagedTable(rows: unknown[], calls: RecordedCall[] = []) {
+  let page: unknown[] = rows;
+  const builder: Record<string, unknown> = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'then') {
+        return (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+          Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
+      }
+      return (...args: unknown[]) => {
+        calls.push([String(prop), args]);
+        if (prop === 'range') page = rows.slice(args[0] as number, (args[1] as number) + 1);
+        return builder;
+      };
+    },
+  });
+  return builder;
+}
+
+const idRows = (count: number, extra: Record<string, unknown> = {}) =>
+  Array.from({ length: count }, (_, index) => ({ id: `row-${index}`, ...extra }));
+
+const callsTo = (calls: RecordedCall[], method: string) =>
+  calls.filter(([name]) => name === method).map(([, args]) => args);
+
+describe('dashboardService.getMonthOrders paging', () => {
+  it('reads every daily order past the 1000-row cap in a stable id order', async () => {
+    const calls: RecordedCall[] = [];
+    const rows = idRows(1001, { orders_count: 1 });
+    fromMock.mockImplementation(() => pagedTable(rows, calls));
+
+    const result = await dashboardService.getMonthOrders('2026-04');
+
+    expect(result).toHaveLength(1001);
+    expect(callsTo(calls, 'order')).toContainEqual(['id']);
+    expect(callsTo(calls, 'range')).toEqual([[0, 999], [1000, 1999]]);
+  });
+});
