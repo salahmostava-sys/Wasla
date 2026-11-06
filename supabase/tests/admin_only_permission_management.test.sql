@@ -173,7 +173,7 @@ SET LOCAL ROLE authenticated;
 SELECT lives_ok($$INSERT INTO public.user_roles(user_id, role) VALUES ('ad000000-0000-4000-8000-000000000009', 'admin')$$,
   'Super Admin may grant admin');
 SELECT lives_ok($$INSERT INTO public.user_permissions(user_id, permission_key, can_view, can_approve)
-  VALUES ('ad000000-0000-4000-8000-000000000002', 'treasury', true, true)$$,
+  VALUES ('ad000000-0000-4000-8000-000000000002', 'wallet', true, true)$$,
   'Super Admin may write any account row');
 RESET ROLE;
 

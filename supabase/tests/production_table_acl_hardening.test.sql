@@ -54,7 +54,6 @@ insert into expected_relation values
   ('public', 'employee_wallet_transactions', 'r'),
   ('public', 'employees', 'r'),
   ('public', 'external_deductions', 'r'),
-  ('public', 'finance_transactions', 'r'),
   ('public', 'hr_performance_reviews', 'r'),
   ('public', 'leave_balances', 'v'),
   ('public', 'leave_ledger', 'r'),
@@ -104,9 +103,6 @@ insert into expected_relation values
   ('public', 'telegram_settings', 'r'),
   ('public', 'telegram_violation_acknowledgements', 'r'),
   ('public', 'trade_registers', 'r'),
-  ('public', 'treasury_accounts', 'r'),
-  ('public', 'treasury_categories', 'r'),
-  ('public', 'treasury_transactions', 'r'),
   ('public', 'user_permissions', 'r'),
   ('public', 'user_roles', 'r'),
   ('public', 'v_rider_daily_performance', 'v'),
@@ -233,11 +229,6 @@ insert into expected_table_acl values
   ('public', 'external_deductions', 'authenticated', 'SELECT'),
   ('public', 'external_deductions', 'authenticated', 'UPDATE'),
   ('public', 'external_deductions', 'service_role', 'SELECT'),
-  ('public', 'finance_transactions', 'authenticated', 'DELETE'),
-  ('public', 'finance_transactions', 'authenticated', 'INSERT'),
-  ('public', 'finance_transactions', 'authenticated', 'SELECT'),
-  ('public', 'finance_transactions', 'authenticated', 'UPDATE'),
-  ('public', 'finance_transactions', 'service_role', 'SELECT'),
   ('public', 'hr_performance_reviews', 'service_role', 'SELECT'),
   ('public', 'leave_ledger', 'authenticated', 'INSERT'),
   ('public', 'leave_ledger', 'authenticated', 'SELECT'),
@@ -414,18 +405,6 @@ insert into expected_table_acl values
   ('public', 'trade_registers', 'authenticated', 'INSERT'),
   ('public', 'trade_registers', 'authenticated', 'UPDATE'),
   ('public', 'trade_registers', 'service_role', 'SELECT'),
-  ('public', 'treasury_accounts', 'authenticated', 'DELETE'),
-  ('public', 'treasury_accounts', 'authenticated', 'INSERT'),
-  ('public', 'treasury_accounts', 'authenticated', 'SELECT'),
-  ('public', 'treasury_accounts', 'authenticated', 'UPDATE'),
-  ('public', 'treasury_categories', 'authenticated', 'DELETE'),
-  ('public', 'treasury_categories', 'authenticated', 'INSERT'),
-  ('public', 'treasury_categories', 'authenticated', 'SELECT'),
-  ('public', 'treasury_categories', 'authenticated', 'UPDATE'),
-  ('public', 'treasury_transactions', 'authenticated', 'DELETE'),
-  ('public', 'treasury_transactions', 'authenticated', 'INSERT'),
-  ('public', 'treasury_transactions', 'authenticated', 'SELECT'),
-  ('public', 'treasury_transactions', 'authenticated', 'UPDATE'),
   ('public', 'user_permissions', 'authenticated', 'DELETE'),
   ('public', 'user_permissions', 'authenticated', 'INSERT'),
   ('public', 'user_permissions', 'authenticated', 'SELECT'),
@@ -570,7 +549,7 @@ insert into expected_column_acl values
   ('public', 'trade_registers', 'address', 'authenticated', 'SELECT'),
   ('public', 'trade_registers', 'tax_number', 'authenticated', 'SELECT');
 
-select is((select count(*)::integer from expected_relation), 93, 'the reviewed catalog contains all 93 Wasla relations');
+select is((select count(*)::integer from expected_relation), 89, 'the reviewed catalog contains all 89 Wasla relations');
 
 with actual as (
   select
@@ -744,7 +723,7 @@ select ok(
 
 select is(
   (select count(*)::integer from expected_table_acl where role_name = 'service_role'),
-  93
+  92
     + case when exists (
         select 1
         from supabase_migrations.schema_migrations
@@ -825,8 +804,8 @@ select is(
    join pg_namespace as namespace on namespace.oid = relation.relnamespace
    join expected_relation as expected on expected.schema_name = namespace.nspname and expected.relation_name = relation.relname
    where relation.relkind in ('r', 'p') and relation.relrowsecurity),
-  87,
-  'all 87 Wasla tables keep RLS enabled'
+  83,
+  'all 83 Wasla tables keep RLS enabled'
 );
 
 select is(
@@ -835,7 +814,7 @@ select is(
    join pg_class as relation on relation.oid = policy.polrelid
    join pg_namespace as namespace on namespace.oid = relation.relnamespace
    join expected_relation as expected on expected.schema_name = namespace.nspname and expected.relation_name = relation.relname),
-  254
+  238
     -- 20261027120000 splits the maintenance_invoices FOR ALL policy into
     -- INSERT, UPDATE and DELETE policies.
     + case when exists (
@@ -843,7 +822,7 @@ select is(
         from supabase_migrations.schema_migrations
         where version = '20261027120000'
       ) then 2 else 0 end,
-  'the corrective migration preserves all 254 RLS policies, plus later split policies when present'
+  'the corrective migration preserves all 238 RLS policies, plus later split policies when present'
 );
 
 select is(

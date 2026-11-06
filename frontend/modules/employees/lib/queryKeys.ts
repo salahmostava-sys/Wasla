@@ -26,11 +26,6 @@ export const EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS = [
   'finance',
   'wallet',
   'violations',
-  'treasury_balances',
-  'treasury_transactions',
-  'treasury_accounts',
-  'treasury_categories',
-  'treasury_apps',
   'shifts',
   'residency-fines',
 ] as const;

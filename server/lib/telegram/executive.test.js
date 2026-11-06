@@ -25,7 +25,7 @@ const actor = (overrides = {}) => ({
 
 test('executive commands map to explicit domains and payroll stays distinct', () => {
   assert.equal(parseExecutiveIntent('/summary').capability, 'executive.summary');
-  assert.equal(parseExecutiveIntent('/finance').capability, 'executive.finance');
+  assert.equal(parseExecutiveIntent('/finance'), null);
   assert.equal(parseExecutiveIntent('/payroll').capability, 'executive.finance.payroll');
   assert.equal(parseExecutiveIntent('select * from salary_records'), null);
 });

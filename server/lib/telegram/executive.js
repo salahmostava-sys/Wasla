@@ -27,7 +27,6 @@ const INTENTS = Object.freeze([
   { names: ['/vehicles'], action: 'vehicles', capability: 'executive.fleet' },
   { names: ['/documents', '/violations'], action: 'compliance', capability: 'executive.compliance' },
   { names: ['/requests'], action: 'requests', capability: 'executive.requests' },
-  { names: ['/finance'], action: 'finance', capability: 'executive.finance' },
   { names: ['/payroll'], action: 'payroll', capability: 'executive.finance.payroll' },
 ]);
 
@@ -50,8 +49,8 @@ function response(ar, en, locale) {
 async function readExecutiveData(adminClient, intent, locale = 'ar') {
   if (intent.action === 'help') {
     return response(
-      'الأوامر: /summary /workforce /attendance /orders /vehicles /documents /violations /requests /finance. يظهر /payroll فقط بصلاحية مستقلة.',
-      'Commands: /summary /workforce /attendance /orders /vehicles /documents /violations /requests /finance. /payroll requires a separate grant.',
+      'الأوامر: /summary /workforce /attendance /orders /vehicles /documents /violations /requests. يظهر /payroll فقط بصلاحية مستقلة.',
+      'Commands: /summary /workforce /attendance /orders /vehicles /documents /violations /requests. /payroll requires a separate grant.',
       locale,
     );
   }
@@ -89,19 +88,6 @@ async function readExecutiveData(adminClient, intent, locale = 'ar') {
   if (intent.action === 'requests') {
     const total = await count(adminClient, 'telegram_rider_requests', (query) => query.eq('status', 'pending'));
     return response(`طلبات المندوبين المعلقة: ${total}`, `Pending rider requests: ${total}`, locale);
-  }
-  if (intent.action === 'finance') {
-    const result = await adminClient.from('finance_transactions')
-      .select('type, amount, reference_type').eq('month_year', riyadhMonth())
-      .or('reference_type.is.null,reference_type.neq.salaries')
-      .not('category', 'ilike', '%salary%').not('category', 'ilike', '%payroll%')
-      .not('category', 'ilike', '%راتب%').not('category', 'ilike', '%رواتب%');
-    if (result.error) throw new Error(result.error.message);
-    const totals = (result.data ?? []).reduce((sum, row) => {
-      sum[row.type] = (sum[row.type] ?? 0) + Number(row.amount ?? 0);
-      return sum;
-    }, {});
-    return response(`الملخص المالي دون الرواتب: إيرادات ${totals.revenue ?? 0} · مصروفات ${totals.expense ?? 0}`, `Finance excluding payroll: revenue ${totals.revenue ?? 0} · expenses ${totals.expense ?? 0}`, locale);
   }
   if (intent.action === 'payroll') {
     const result = await adminClient.from('salary_records').select('net_salary').eq('month_year', riyadhMonth()).eq('is_approved', true);

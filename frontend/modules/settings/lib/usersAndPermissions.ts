@@ -122,7 +122,7 @@ export const PERMISSION_GROUPS: { id: string; labelKey: string; keys: string[] }
   {
     id: 'finance',
     labelKey: 'permissionGroupFinance',
-    keys: ['salaries', 'salary_schemes', 'advances', 'finance', 'wallet', 'treasury', 'employee_tiers'],
+    keys: ['salaries', 'salary_schemes', 'advances', 'wallet', 'employee_tiers'],
   },
   {
     id: 'administration',

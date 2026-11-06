@@ -35,7 +35,6 @@ vi.mock('@shared/context/UndoContext', () => ({ useUndo: () => ({ registerAction
 import { SystemSettingsProvider, useSystemSettings } from '@app/providers/SystemSettingsContext';
 import { useSalaryData } from '@modules/salaries/hooks/useSalaryData';
 import { salaryQueryKeys } from '@modules/salaries/lib/queryKeys';
-import { useTreasury } from '@modules/finance/hooks/useTreasury';
 import { useCompanyBranding } from './useCompanyBranding';
 
 function setupQueryClient() {
@@ -132,34 +131,6 @@ describe('network request budgets', () => {
     await waitFor(() => expect(result.current.documents.branding.nameAr).toBe('اسم جديد'));
     expect(result.current.shell.projectName).toBe('اسم جديد');
     expect(reads('system_settings')).toBe(2);
-    unmount();
-    client.clear();
-  });
-
-  it('shares treasury account reads and recalculates balances after invalidation', async () => {
-    boundary.tables.treasury_accounts = {
-      data: [{ id: 'account-1', name: 'Bank', initial_balance: 100, type: 'bank' }], error: null,
-    };
-    boundary.tables.treasury_transactions = {
-      data: [{ type: 'income', account_id: 'account-1', transfer_to_account_id: null, amount: 25 }],
-      error: null,
-    };
-    const { client, wrapper } = setupQueryClient();
-    const { result, unmount } = renderHook(() => useTreasury('', ''), { wrapper });
-    await waitFor(() => expect(result.current.balances?.[0]?.current_balance).toBe(125));
-    expect(reads('treasury_accounts')).toBe(1);
-    expect(reads('treasury_transactions')).toBe(1);
-
-    boundary.tables.treasury_accounts = {
-      data: [{ id: 'account-1', name: 'Bank', initial_balance: 200, type: 'bank' }], error: null,
-    };
-    await act(async () => {
-      await client.invalidateQueries({ queryKey: ['treasury_accounts', boundary.auth.user.id] });
-      await client.invalidateQueries({ queryKey: ['treasury_balances', boundary.auth.user.id] });
-    });
-    await waitFor(() => expect(result.current.balances?.[0]?.current_balance).toBe(225));
-    expect(reads('treasury_accounts')).toBe(2);
-    expect(reads('treasury_transactions')).toBe(2);
     unmount();
     client.clear();
   });

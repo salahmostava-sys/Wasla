@@ -23,7 +23,7 @@ const COPY: Readonly<Record<'ar' | 'en', PanelCopy>> = {
     modules: [
       { icon: UsersRound, title: 'الموارد البشرية', detail: 'الموظفون، الحضور والانصراف، الإجازات' },
       { icon: Package, title: 'العمليات', detail: 'الطلبات اليومية لكل منصة واستهلاك المناديب' },
-      { icon: Banknote, title: 'المالية', detail: 'الرواتب والسلف والمصاريف والإيرادات' },
+      { icon: Banknote, title: 'المالية', detail: 'الرواتب والسلف ومخالفات الإقامة' },
       { icon: Bike, title: 'إدارة الحركة', detail: 'المركبات والصيانة والمخالفات' },
     ],
   },
@@ -36,7 +36,7 @@ const COPY: Readonly<Record<'ar' | 'en', PanelCopy>> = {
     modules: [
       { icon: UsersRound, title: 'Human Resources', detail: 'Employees, attendance and leaves' },
       { icon: Package, title: 'Operations', detail: 'Daily orders per platform and rider consumption' },
-      { icon: Banknote, title: 'Finance', detail: 'Payroll, advances, expenses and revenue' },
+      { icon: Banknote, title: 'Finance', detail: 'Payroll, advances and residency fines' },
       { icon: Bike, title: 'Fleet Management', detail: 'Vehicles, maintenance and violations' },
     ],
   },

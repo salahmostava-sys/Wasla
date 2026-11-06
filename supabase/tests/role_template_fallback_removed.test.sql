@@ -80,7 +80,7 @@ values
 -- admin holds an explicit allow. Nobody else has any row.
 insert into public.user_permissions (user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay)
 values
-  ('c6a00000-0000-4000-8000-000000000002', 'treasury', true, false, false, false, false),
+  ('c6a00000-0000-4000-8000-000000000002', 'wallet', true, false, false, false, false),
   ('c6a00000-0000-4000-8000-000000000002', 'salaries', false, false, false, false, false),
   ('c6a00000-0000-4000-8000-000000000005', 'settings', true, true, false, false, false);
 
@@ -95,8 +95,8 @@ select ok(not private.has_settings_management_access(), 'an admin without a sett
 -- ── Explicit rows decide in both directions ─────────────────────────────────
 select set_config('request.jwt.claims', '{"sub":"c6a00000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'c6a00000-0000-4000-8000-000000000002', true);
-select ok(private.has_permission('treasury', 'view'), 'an explicit allow row grants');
-select ok(not private.has_permission('treasury', 'edit'), 'an explicit row grants only the flags it carries');
+select ok(private.has_permission('wallet', 'view'), 'an explicit allow row grants');
+select ok(not private.has_permission('wallet', 'edit'), 'an explicit row grants only the flags it carries');
 select ok(not private.has_permission('salary', 'view'), 'an explicit deny row denies');
 select ok(not private.has_permission('financials', 'view'), 'a key without a row denies even where the finance template grants it');
 

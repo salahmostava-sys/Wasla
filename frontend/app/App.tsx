@@ -46,7 +46,6 @@ const Alerts = lazy(() => import("@modules/alerts/pages/AlertsPage"));
 const SettingsHub = lazy(() => import("@modules/settings/pages/SettingsHubPage"));
 const TelegramPage = lazy(() => import("@modules/settings/pages/TelegramPage"));
 const ViolationResolverPage = lazy(() => import("@modules/violations/pages/ViolationResolverPage"));
-const FinancePage = lazy(() => import("@modules/finance/pages/FinancePage"));
 const Motorcycles = lazy(() => import("@modules/vehicles/pages/MotorcyclesPage"));
 const VehicleAssignment = lazy(() => import("@modules/vehicles/pages/VehicleAssignmentPage"));
 const EmployeeTiers = lazy(() => import("@modules/employees/pages/EmployeeTiersPage"));
@@ -152,7 +151,6 @@ const router = createBrowserRouter([
           { path: "salaries", element: <PageGuard pageKey="salaries"><Salaries /></PageGuard> },
           { path: "salary-schemes", element: <Navigate to="/settings?tab=schemes" replace /> },
           { path: "advances", element: <PageGuard pageKey="advances"><Advances /></PageGuard> },
-          { path: "finance", element: <PageGuard pageKey="finance"><FinancePage /></PageGuard> },
           { path: "wallet", element: <Navigate to="/orders?tab=wallet" replace /> },
           { path: "motorcycles", element: <PageGuard pageKey="vehicles"><Motorcycles /></PageGuard> },
           {

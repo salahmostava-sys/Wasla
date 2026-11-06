@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(15);
 
 create temporary table allowed_role_policy (
   schema_name text not null,
@@ -125,8 +125,7 @@ values
 -- defaults (since 20261104120000 a missing row denies).
 insert into public.user_permissions (user_id, permission_key, can_view, can_edit, can_delete)
 values
-  ('a1000000-0000-0000-0000-000000000001', 'finance', false, false, false),
-  ('a1000000-0000-0000-0000-000000000001', 'treasury', false, false, false),
+  ('a1000000-0000-0000-0000-000000000001', 'orders', false, false, false),
   ('a1000000-0000-0000-0000-000000000001', 'dashboard', false, false, false),
   ('a1000000-0000-0000-0000-000000000001', 'alerts', true, false, false);
 
@@ -138,11 +137,8 @@ join private.role_permission_templates as template on template.role = user_role.
 where user_role.user_id::text like 'a1000000-%'
 on conflict (user_id, permission_key) do nothing;
 
-insert into public.finance_transactions (id, type, category, amount, month_year)
-values ('a2000000-0000-0000-0000-000000000001', 'expense', 'matrix test', 10, '2099-01');
-
-insert into public.treasury_accounts (id, name, type)
-values ('a3000000-0000-0000-0000-000000000001', 'Matrix test account', 'cash');
+insert into public.locked_months (month_year)
+values ('2098-12');
 
 insert into public.employees (id, name, base_salary)
 values ('a4000000-0000-0000-0000-000000000001', 'Matrix test rider', 0);
@@ -150,33 +146,23 @@ values ('a4000000-0000-0000-0000-000000000001', 'Matrix test rider', 0);
 insert into public.salary_records (employee_id, month_year, base_salary, net_salary, is_approved)
 values ('a4000000-0000-0000-0000-000000000001', '2099-01', 4000, 4000, false);
 
--- Admin role with explicit finance/treasury/dashboard/alerts denials.
+-- Admin role with explicit orders/dashboard/alerts denials.
 select set_config('request.jwt.claims', '{"sub":"a1000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
 set local role authenticated;
 
 select results_eq(
-  $$select count(*)::bigint from public.finance_transactions$$,
+  $$select count(*)::bigint from public.locked_months$$,
   array[0::bigint],
-  'an explicit finance deny hides finance transactions from an admin'
+  'an explicit orders deny hides locked order months from an admin'
 );
 
-select results_eq(
-  $$with changed as (
-      update public.finance_transactions set amount = 0
-      where id = 'a2000000-0000-0000-0000-000000000001'
-      returning 1
-    )
-    select count(*)::bigint from changed$$,
-  array[0::bigint],
-  'an explicit finance deny blocks an admin from editing finance transactions'
-);
-
-select results_eq(
-  $$select count(*)::bigint from public.treasury_accounts$$,
-  array[0::bigint],
-  'an explicit treasury deny hides treasury accounts from an admin'
+select throws_ok(
+  $$insert into public.locked_months (month_year) values ('2098-11')$$,
+  '42501',
+  null,
+  'an explicit orders deny blocks an admin from locking an order month'
 );
 
 select throws_ok(
@@ -201,15 +187,18 @@ select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000002
 set local role authenticated;
 
 select results_eq(
-  $$select count(*)::bigint from public.finance_transactions$$,
+  $$select count(*)::bigint from public.locked_months$$,
   array[1::bigint],
-  'the finance role defaults still read finance transactions'
+  'orders view in the finance role defaults reads locked order months'
 );
 
 select results_eq(
-  $$select count(*)::bigint from public.treasury_accounts$$,
-  array[1::bigint],
-  'the finance role defaults still read treasury accounts'
+  $$with removed as (
+      delete from public.locked_months where month_year = '2098-12' returning 1
+    )
+    select count(*)::bigint from removed$$,
+  array[0::bigint],
+  'without orders edit the finance role cannot unlock an order month'
 );
 
 select is(
