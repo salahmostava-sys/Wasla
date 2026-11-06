@@ -28,7 +28,18 @@ export function useSalaryFilteredRows(
   sortDir: SortDir,
   platforms: string[]
 ) {
-  const computeRow = useCallback((r: SalaryRow) => computeSalaryRow(r), []);
+  // computeSalaryRow is pure and rows are replaced (never mutated) on edit, so
+  // results are cached per row object. totals, pendingCount, the table, sort
+  // and exports then share one computation per row instead of ~5.
+  const computedCache = useMemo(() => new WeakMap<SalaryRow, ReturnType<typeof computeSalaryRow>>(), []);
+  const computeRow = useCallback((r: SalaryRow) => {
+    let computed = computedCache.get(r);
+    if (!computed) {
+      computed = computeSalaryRow(r);
+      computedCache.set(r, computed);
+    }
+    return computed;
+  }, [computedCache]);
 
   const filteredBase = useMemo(() => {
     const q = search.trim().toLowerCase();

@@ -295,14 +295,15 @@ describe('salaryService', () => {
           order: vi.fn().mockReturnThis(),
           range: vi.fn().mockImplementation((_offset) => {
             rangeCallCount++;
-            const data = rangeCallCount <= 2 ? [{ id: '1' }] : [];
+            const data = rangeCallCount <= 1 ? [{ id: '1' }] : [];
             return Promise.resolve({ data, error: null });
           })
         };
       });
       const res = await salaryService.getMonthRecordsForSalaryContext('2026-03');
-      // page 0 (detect) -> page 1 (has data) -> page 2 (no data)
+      // a single short page ends pagination — no column-detection probe
       expect(res).toHaveLength(1);
+      expect(rangeCallCount).toBe(1);
     });
 
     it('orders by a unique column before ranging over the paginated fetch', async () => {
@@ -319,8 +320,7 @@ describe('salaryService', () => {
 
       await salaryService.getMonthRecordsForSalaryContext('2026-03');
 
-      // The column-detection probe discards its row and needs no order; only
-      // the real paginated fetch (one page, since it returns no data) does.
+      // One page (it returns no data), ordered by the unique id.
       expect(orderCalls).toEqual([['id']]);
     });
 
@@ -329,7 +329,6 @@ describe('salaryService', () => {
       const ranges: unknown[][] = [];
       const failure = new Error('rls denied');
       const results = [
-        { data: [], error: null }, // column-detection probe
         { data: full, error: null },
         { data: null, error: failure },
       ];
@@ -343,7 +342,7 @@ describe('salaryService', () => {
 
       const rejection = await salaryService.getMonthRecordsForSalaryContext('2026-03').catch((e: unknown) => e);
 
-      expect(ranges).toEqual([[0, 0], [0, 999], [1000, 1999]]);
+      expect(ranges).toEqual([[0, 999], [1000, 1999]]);
       expect(rejection).toBeInstanceOf(ServiceError);
       expect((rejection as ServiceError).cause).toBe(failure);
     });

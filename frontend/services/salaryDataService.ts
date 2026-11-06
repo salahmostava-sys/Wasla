@@ -49,15 +49,23 @@ export const salaryDataService = {
 
   async getMonthlyContext(selectedMonth: string) {
     const { start: monthStart, end: monthEnd } = monthStartEnd(selectedMonth);
-    const [employees, orders, appsWithSchemeRes, savedRecords, attendanceRows] =
-      await Promise.all([
-        employeeService.getActiveForSalaryContext(),
-        orderService.getSalaryContextOrdersByMonth(selectedMonth),
-        appService.getActiveWithSalarySchemes(),
-        salaryService.getMonthRecordsForSalaryContext(selectedMonth),
-        attendanceService.getAttendanceByMonth(selectedMonth),
-      ]);
-    const [extRes, fuelRes, allAdvances] = await Promise.all([
+    // One wave: none of these sources depends on another. Every source except
+    // mileage is required — any rejection rejects the whole context.
+    const [
+      employees,
+      orders,
+      appsWithSchemeRes,
+      savedRecords,
+      attendanceRows,
+      extRes,
+      fuelRes,
+      allAdvances,
+    ] = await Promise.all([
+      employeeService.getActiveForSalaryContext(),
+      orderService.getSalaryContextOrdersByMonth(selectedMonth),
+      appService.getActiveWithSalarySchemes(),
+      salaryService.getMonthRecordsForSalaryContext(selectedMonth),
+      attendanceService.getAttendanceByMonth(selectedMonth),
       externalDeductionService.getApprovedByMonth(selectedMonth),
       loadOptionalMileage(monthStart, monthEnd),
       advanceService.getActiveAndPausedForSalaryContext(),
