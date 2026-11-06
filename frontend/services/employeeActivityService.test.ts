@@ -47,9 +47,13 @@ const { tableResults, tablePages, queryCalls, fromMock } = vi.hoisted(() => {
   };
 });
 
+const { rpcMock } = vi.hoisted(() => ({ rpcMock: vi.fn() }));
+const MISSING_RPC = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.get_monthly_active_employee_ids(p_month_year) in the schema cache' } };
+
 vi.mock('@services/supabase/client', () => ({
   supabase: {
     from: fromMock,
+    rpc: rpcMock,
   },
 }));
 
@@ -70,6 +74,8 @@ describe('employeeActivityService', () => {
     resetMockTableResults(tableResults);
     for (const key of Object.keys(tablePages)) delete tablePages[key];
     queryCalls.length = 0;
+    // Default: the RPC is not deployed, so every existing case drives the paging fallback.
+    rpcMock.mockResolvedValue(MISSING_RPC);
   });
 
   describe('toMonthKey', () => {
@@ -307,6 +313,58 @@ describe('employeeActivityService', () => {
 
     it('rejects before issuing any query when the month key is malformed', async () => {
       await expect(employeeActivityService.getMonthlyActiveEmployeeIds('')).rejects.toThrow(RangeError);
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getMonthlyActiveEmployeeIds via the RPC', () => {
+    it('returns both id sets from one RPC call without reading any table', async () => {
+      rpcMock.mockResolvedValue({
+        data: { employee_ids: ['e1', 'e2', 'e3'], order_employee_ids: ['e1'] },
+        error: null,
+      });
+
+      const result = await employeeActivityService.getMonthlyActiveEmployeeIds('2026-04');
+
+      expect(rpcMock).toHaveBeenCalledWith('get_monthly_active_employee_ids', { p_month_year: '2026-04' });
+      expect(fromMock).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        monthKey: '2026-04',
+        employeeIds: new Set(['e1', 'e2', 'e3']),
+        orderEmployeeIds: new Set(['e1']),
+      });
+    });
+
+    it('returns the same shape as the paging fallback for the same data', async () => {
+      tableResults.daily_orders = { data: idRows(['e1']), error: null };
+      tableResults.daily_shifts = { data: idRows(['e2']), error: null };
+      tableResults.attendance = { data: idRows(['e3']), error: null };
+      tableResults.salary_records = { data: idRows(['e4']), error: null };
+      const paged = await employeeActivityService.getMonthlyActiveEmployeeIds('2026-04');
+
+      rpcMock.mockResolvedValue({
+        data: { employee_ids: ['e1', 'e2', 'e3', 'e4'], order_employee_ids: ['e1'] },
+        error: null,
+      });
+      const viaRpc = await employeeActivityService.getMonthlyActiveEmployeeIds('2026-04');
+
+      expect(viaRpc).toEqual(paged);
+    });
+
+    it('falls back to the table reads when Postgres reports the function as undefined (42883)', async () => {
+      rpcMock.mockResolvedValue({ data: null, error: { code: '42883', message: 'function does not exist' } });
+      tableResults.daily_orders = { data: idRows(['e1']), error: null };
+
+      const result = await employeeActivityService.getMonthlyActiveEmployeeIds('2026-04');
+
+      expect(fromCallsFor('daily_orders')).toBe(1);
+      expect(result.orderEmployeeIds).toEqual(new Set(['e1']));
+    });
+
+    it('surfaces any other RPC error instead of falling back', async () => {
+      rpcMock.mockResolvedValue({ data: null, error: { code: '42501', message: 'permission denied for function' } });
+
+      await expect(employeeActivityService.getMonthlyActiveEmployeeIds('2026-04')).rejects.toThrow();
       expect(fromMock).not.toHaveBeenCalled();
     });
   });

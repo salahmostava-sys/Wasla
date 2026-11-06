@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
+import { isMissingRpcError } from '@services/missingRpc';
 
 export type MonthlyActiveEmployeeIdsResult = {
   monthKey: string;
@@ -21,9 +22,42 @@ export function monthStartEnd(monthKey: string): { start: string; end: string } 
   return { start, end };
 }
 
+function toIdSet(value: unknown): Set<string> {
+  const ids = new Set<string>();
+  if (!Array.isArray(value)) return ids;
+  for (const id of value) {
+    if (typeof id === 'string' && id) ids.add(id);
+  }
+  return ids;
+}
+
+/**
+ * One RPC computes both id sets server-side (20261106100100). Returns null when the
+ * RPC is not deployed yet so the caller can fall back to the paged table reads.
+ */
+async function fetchActiveIdsViaRpc(monthKey: string): Promise<MonthlyActiveEmployeeIdsResult | null> {
+  const { data, error } = await supabase.rpc('get_monthly_active_employee_ids', { p_month_year: monthKey });
+  if (error) {
+    if (isMissingRpcError(error)) return null;
+    handleSupabaseError(error, 'employeeActivityService.getMonthlyActiveEmployeeIds.rpc');
+  }
+  const payload = (data ?? {}) as { employee_ids?: unknown; order_employee_ids?: unknown };
+  return {
+    monthKey,
+    employeeIds: toIdSet(payload.employee_ids),
+    orderEmployeeIds: toIdSet(payload.order_employee_ids),
+  };
+}
+
 export const employeeActivityService = {
   getMonthlyActiveEmployeeIds: async (monthKey: string): Promise<MonthlyActiveEmployeeIdsResult> => {
+    // Derived first: a malformed key throws a RangeError before any request.
     const { start, end } = monthStartEnd(monthKey);
+
+    const viaRpc = await fetchActiveIdsViaRpc(monthKey);
+    if (viaRpc) return viaRpc;
+
+    // Fallback while the RPC migration is not applied: page the four month tables.
 
     const PAGE_SIZE = 1000;
 
