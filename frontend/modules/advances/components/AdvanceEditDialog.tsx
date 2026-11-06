@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type Dispatch, type SetStateAction, type RefObject, type ReactNode } from 'react';
 import { DiscardChangesDialog } from '@shared/components/DiscardChangesDialog';
 import { useTranslation } from 'react-i18next';
 import { Edit, ExternalLink } from 'lucide-react';
@@ -97,15 +97,39 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
   };
 
   return (
-    <>
-    <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onDiscard={() => { setDiscardOpen(false); onClose(); }} />
     <Dialog open onOpenChange={(open) => !open && requestClose()}>
       <DialogContent className="advances-dialog max-w-lg" dir={i18n.dir()}>
+    <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onDiscard={() => { setDiscardOpen(false); onClose(); }} />
+
         <AdvanceEditHeading advance={advance} />
+        <AdvanceEditFields form={form} setForm={setForm} amountRef={amountRef} amountError={amountError}
+          onAmountChange={(amount) => { setForm((current) => ({ ...current, amount })); setAmountError(null); }}>
+          <AdvanceEditAttachment attachmentUrl={advance.attachment_url} file={file} onFileChange={setFile} onOpen={openAttachment} />
+        </AdvanceEditFields>
+        <DialogFooter className="mt-4 gap-2">
+          <Button variant="outline" onClick={requestClose}>{t('cancel')}</Button>
+          <Button onClick={handleSave} disabled={saving || needsReview}>{saving ? t('saving') : t('saveChanges')}</Button>
+        </DialogFooter>
+        {needsReview ? <p role="alert" className="text-sm text-destructive">{t('advanceEditReviewRequired')}</p> : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AdvanceEditFields({ form, setForm, amountRef, amountError, onAmountChange, children }: Readonly<{
+  form: ReturnType<typeof initialAdvanceEditForm>;
+  setForm: Dispatch<SetStateAction<ReturnType<typeof initialAdvanceEditForm>>>;
+  amountRef: RefObject<HTMLInputElement>;
+  amountError: string | null;
+  onAmountChange: (amount: string) => void;
+  children: ReactNode;
+}>) {
+  const { t } = useTranslation();
+  return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="col-span-full">
             <label id="edit-advance-amount-label" htmlFor="edit-advance-amount" className="mb-1 block text-sm font-medium">{t('advanceTotalAmount', { currency: t('currencySar') })}</label>
-            <Input id="edit-advance-amount" ref={amountRef} type="number" value={form.amount} onChange={(event) => { setForm((current) => ({ ...current, amount: event.target.value })); setAmountError(null); }} {...fieldErrorProps('edit-advance-amount', amountError)} />
+            <Input id="edit-advance-amount" ref={amountRef} type="number" value={form.amount} onChange={(event) => { onAmountChange(event.target.value); }} {...fieldErrorProps('edit-advance-amount', amountError)} />
             <FieldError id="edit-advance-amount" message={amountError} />
           </div>
           <div>
@@ -116,13 +140,7 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
             <label id="edit-advance-first-month-label" htmlFor="edit-advance-first-month" className="mb-1 block text-sm font-medium">{t('advanceFirstDeductionMonth')}</label>
             <Input id="edit-advance-first-month" type="month" value={form.first_deduction_month} onChange={(event) => setForm((current) => ({ ...current, first_deduction_month: event.target.value }))} dir="ltr" />
           </div>
-          <div>
-            <label id="edit-advance-status-label" htmlFor="edit-advance-status" className="mb-1 block text-sm font-medium">{t('status')}</label>
-            <Select value={form.status} onValueChange={(status) => setForm((current) => ({ ...current, status: status as AdvanceStatus }))}>
-              <SelectTrigger id="edit-advance-status"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="active">{t('advanceStatusActive')}</SelectItem><SelectItem value="completed">{t('advanceStatusCompleted')}</SelectItem></SelectContent>
-            </Select>
-          </div>
+          <AdvanceEditStatus status={form.status} onChange={(status) => setForm((current) => ({ ...current, status }))} />
           <div className="col-span-full">
             <ResizableTextarea
               label={t('notes')}
@@ -133,16 +151,21 @@ export function EditAdvanceModal({ advance, onClose, onSaved }: Readonly<EditAdv
               minHeight={70}
             />
           </div>
-          <AdvanceEditAttachment attachmentUrl={advance.attachment_url} file={file} onFileChange={setFile} onOpen={openAttachment} />
+          {children}
         </div>
-        <DialogFooter className="mt-4 gap-2">
-          <Button variant="outline" onClick={requestClose}>{t('cancel')}</Button>
-          <Button onClick={handleSave} disabled={saving || needsReview}>{saving ? t('saving') : t('saveChanges')}</Button>
-        </DialogFooter>
-        {needsReview ? <p role="alert" className="text-sm text-destructive">{t('advanceEditReviewRequired')}</p> : null}
-      </DialogContent>
-    </Dialog>
-    </>
+  );
+}
+
+function AdvanceEditStatus({ status, onChange }: Readonly<{ status: AdvanceStatus; onChange: (status: AdvanceStatus) => void }>) {
+  const { t } = useTranslation();
+  return (
+          <div>
+            <label id="edit-advance-status-label" htmlFor="edit-advance-status" className="mb-1 block text-sm font-medium">{t('status')}</label>
+            <Select value={status} onValueChange={(value) => onChange(value as AdvanceStatus)}>
+              <SelectTrigger id="edit-advance-status"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="active">{t('advanceStatusActive')}</SelectItem><SelectItem value="completed">{t('advanceStatusCompleted')}</SelectItem></SelectContent>
+            </Select>
+          </div>
   );
 }
 

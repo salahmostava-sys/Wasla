@@ -446,18 +446,7 @@ export function SparePartsTab() {
       ) : (
         <div className="border border-border/60 rounded-xl overflow-x-auto" role="region" aria-label={tl('المخزون')} tabIndex={0}>
           <table className="data-table w-full min-w-[640px] text-sm">
-            <thead className="bg-muted/50">
-              <tr className="text-start">
-                <th className="min-w-[220px] py-3 px-1.5 font-semibold text-muted-foreground">{tl('اسم القطعة')}</th>
-                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('الكمية')}</th>
-                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('سعر الوحدة')}</th>
-                <th className="py-3 px-1.5 font-semibold text-muted-foreground text-center hidden sm:table-cell">{tl('المورد')}</th>
-                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('الحالة')}</th>
-                {(permissions.can_edit || permissions.can_delete) && (
-                  <th className="py-3 px-1.5 w-20" />
-                )}
-              </tr>
-            </thead>
+            <SparePartsTableHeader showActions={permissions.can_edit || permissions.can_delete} />
             <tbody className="divide-y divide-border/50">
               {filtered.map(part => {
                 const isLow = Number(part.stock_quantity) < Number(part.min_stock_alert ?? 5);
@@ -573,5 +562,23 @@ export function SparePartsTab() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function SparePartsTableHeader({ showActions }: Readonly<{ showActions: boolean }>) {
+  const tl = useTl();
+  return (
+            <thead className="bg-muted/50">
+              <tr className="text-start">
+                <th className="min-w-[220px] py-3 px-1.5 font-semibold text-muted-foreground">{tl('اسم القطعة')}</th>
+                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('الكمية')}</th>
+                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('سعر الوحدة')}</th>
+                <th className="py-3 px-1.5 font-semibold text-muted-foreground text-center hidden sm:table-cell">{tl('المورد')}</th>
+                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('الحالة')}</th>
+                {showActions && (
+                  <th className="py-3 px-1.5 w-20" />
+                )}
+              </tr>
+            </thead>
   );
 }
