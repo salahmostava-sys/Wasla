@@ -152,6 +152,9 @@ test('every grantable permission key is enforced somewhere', () => {
   // this allowlist stays auditable rather than becoming a dumping ground.
   const SERVER_ENFORCED_ONLY = new Map([
     ['ai_analytics', 'server/lib/domains/ai.js:233 — RPC has_permission(ai_analytics, view)'],
+    ['finance', 'RLS has_permission(financials, …) → finance on advances, advance_installments, '
+      + 'external_deductions, pl_records, advance_import_batches; also locked_months and the '
+      + 'advance-attachments bucket (supabase/migrations/20260813140000, 20261027120000)'],
   ]);
 
   // Scan in-process. An earlier version shelled out to ripgrep, which is not
