@@ -135,31 +135,31 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
               <table className="data-table w-full text-sm">
                 <thead>
                   <tr className="border-b border-border/60 bg-muted/30">
-                    <th className="p-3 font-semibold text-muted-foreground sticky start-0 bg-muted/95 z-10 w-48 shadow-[1px_0_0_0_hsl(var(--border))]">
+                    <th className="py-3 px-1.5 font-semibold text-muted-foreground sticky start-0 bg-muted/95 z-10 w-48 shadow-[1px_0_0_0_hsl(var(--border))]">
                       {tl('اسم المندوب')}
                     </th>
                     {dayArr.map((d) => (
-                      <th key={d} className="p-3 font-semibold text-muted-foreground text-center min-w-[36px]">
+                      <th key={d} className="py-3 px-1.5 font-semibold text-muted-foreground text-center min-w-[36px]">
                         {d}
                       </th>
                     ))}
-                    <th className="p-3 font-semibold text-primary text-center">{tl('الإجمالي')}</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-center">{tl('تارجت المندوب')}</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-center">{tl('نسبة الإنجاز')}</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-center">{tl('المتبقي')}</th>
-                    <th className="p-3 font-semibold text-muted-foreground text-center">{tl('متوقع تحقيق التارجت')}</th>
-                    <th className="p-3 font-semibold text-muted-foreground min-w-[200px]">{tl('الملاحظات (التوصيات)')}</th>
+                    <th className="py-3 px-1.5 font-semibold text-primary text-center">{tl('الإجمالي')}</th>
+                    <th className="py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('تارجت المندوب')}</th>
+                    <th className="py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('نسبة الإنجاز')}</th>
+                    <th className="py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('المتبقي')}</th>
+                    <th className="py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('متوقع تحقيق التارجت')}</th>
+                    <th className="py-3 px-1.5 font-semibold text-muted-foreground min-w-[200px]">{tl('الملاحظات (التوصيات)')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   {r.previewData.length > 0 ? (
                     r.previewData.map((row) => (
                       <tr key={row.empId} className="hover:bg-muted/30 transition-colors">
-                        <td className="p-3 font-medium text-foreground sticky start-0 bg-card z-10 shadow-[1px_0_0_0_hsl(var(--border)/0.4)]">
+                        <td className="py-3 px-1.5 font-medium text-foreground sticky start-0 bg-card z-10 shadow-[1px_0_0_0_hsl(var(--border)/0.4)]">
                           {row.empName}
                         </td>
                         {row.dailyVals.map((val, i) => (
-                          <td key={dayArr[i]} className="p-3 text-center">
+                          <td key={dayArr[i]} className="py-3 px-1.5 text-center">
                             {val > 0 ? (
                               <span className="font-semibold text-primary">{val}</span>
                             ) : (
@@ -167,16 +167,16 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                             )}
                           </td>
                         ))}
-                        <td className="p-3 text-center font-bold text-primary bg-primary/5 rounded-lg">
+                        <td className="py-3 px-1.5 text-center font-bold text-primary bg-primary/5 rounded-lg">
                           {row.total}
                         </td>
-                        <td className="p-3 text-center font-medium text-muted-foreground">
+                        <td className="py-3 px-1.5 text-center font-medium text-muted-foreground">
                           {row.employeeTarget ?? '-'}
                         </td>
-                        <td className="p-3 text-center font-semibold text-foreground">
+                        <td className="py-3 px-1.5 text-center font-semibold text-foreground">
                           {row.achievementPercentage === null ? '-' : `${row.achievementPercentage.toFixed(1)}%`}
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="py-3 px-1.5 text-center">
                           {row.employeeTarget != null && row.remaining != null ? (
                             <span className={row.remaining <= 0 ? 'flex items-center justify-center gap-1 text-success font-bold' : 'text-warning font-medium'}>
                               {row.remaining <= 0 ? <><Check size={12} aria-hidden />{' '}{tl('مكتمل')}</> : row.remaining}
@@ -185,7 +185,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                             <span className="text-muted-foreground/60">-</span>
                           )}
                         </td>
-                        <td className="p-3 text-center">
+                        <td className="py-3 px-1.5 text-center">
                           {row.expectedToReachTarget === null ? (
                             <span className="text-muted-foreground/60">-</span>
                           ) : (
@@ -200,7 +200,7 @@ export const DailyAppReportTab = React.memo((props: Readonly<{ actionsContainer?
                             </span>
                           )}
                         </td>
-                        <td className="p-3 text-muted-foreground">
+                        <td className="py-3 px-1.5 text-muted-foreground">
                           {row.note || <span className="text-muted-foreground/60">--</span>}
                         </td>
                       </tr>

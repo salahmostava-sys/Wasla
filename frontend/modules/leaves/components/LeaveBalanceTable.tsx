@@ -87,6 +87,7 @@ function buildColumns(
     {
       key: 'eligibility',
       title: t('leaveEligibility'),
+      className: 'whitespace-nowrap',
       render: (row) => {
         const verdict = checkLeaveEligibility({
           translate: t,
@@ -121,6 +122,7 @@ function buildColumns(
     {
       key: 'flight_ticket',
       title: t('leaveFlightTicket'),
+      className: 'whitespace-nowrap',
       render: (row) => {
         const ticketInfo = checkFlightTicketEligibility({
           translate: t,

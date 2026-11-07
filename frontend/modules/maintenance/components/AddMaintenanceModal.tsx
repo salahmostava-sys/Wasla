@@ -277,16 +277,16 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                 <table className="data-table data-table-compact w-full text-sm">
                   <thead className="bg-muted/50">
                     <tr>
-                      <th className="text-start p-2.5 font-medium">{tl('القطعة')}</th>
-                      <th className="text-start p-2.5 font-medium w-24">{tl('الكمية')}</th>
-                      <th className="text-start p-2.5 font-medium w-32">{tl('سعر الشراء/قطعة')}</th>
-                      <th className="p-2.5 w-10" />
+                      <th className="text-start py-2 px-1.5.5 font-medium">{tl('القطعة')}</th>
+                      <th className="table-col-compact text-start py-2 px-1.5.5 font-medium w-24">{tl('الكمية')}</th>
+                      <th className="text-start py-2 px-1.5.5 font-medium w-32">{tl('سعر الشراء/قطعة')}</th>
+                      <th className="py-2 px-1.5.5 w-10" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {rows.map((row, index) => (
                       <tr key={row.id}>
-                        <td className="p-2">
+                        <td className="py-2 px-1.5">
                           <Select
                             value={row.part_id}
                             onValueChange={value => handlePartChange(row.id, 'part_id', value)}
@@ -303,7 +303,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                             </SelectContent>
                           </Select>
                         </td>
-                        <td className="p-2">
+                        <td className="py-2 px-1.5">
                           <Input
                             aria-label={tl('كمية القطعة {{value}}', { value: index + 1 })}
                             type="number"
@@ -313,7 +313,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                             onChange={e => handlePartChange(row.id, 'quantity_used', e.target.value)}
                           />
                         </td>
-                        <td className="p-2">
+                        <td className="py-2 px-1.5">
                           <Input
                             aria-label={tl('سعر القطعة {{value}}', { value: index + 1 })}
                             type="number"
@@ -323,7 +323,7 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                             onChange={e => handlePartChange(row.id, 'cost_at_time', e.target.value)}
                           />
                         </td>
-                        <td className="p-2 text-center">
+                        <td className="py-2 px-1.5 text-center">
                           <Button type="button"
                             variant="ghost"
                             size="icon"
@@ -340,10 +340,10 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
                   {rows.length > 0 && partsTotalCost > 0 && (
                     <tfoot className="bg-muted/30">
                       <tr>
-                        <td colSpan={2} className="p-2.5 text-start text-sm font-semibold">
+                        <td colSpan={2} className="py-2 px-1.5.5 text-start text-sm font-semibold">
                           {tl('إجمالي قطع الغيار:')}
                         </td>
-                        <td colSpan={2} className="p-2.5 text-sm font-bold text-primary">
+                        <td colSpan={2} className="py-2 px-1.5.5 text-sm font-bold text-primary">
                           {formatCurrency(partsTotalCost)}
                         </td>
                       </tr>

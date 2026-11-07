@@ -35,7 +35,7 @@ export function ActivityLogRow({ log, referenceLabels, expanded, onToggle }: Act
           ${expanded ? 'bg-muted border-b-0' : 'border-b border-border'}`}
       >
         {/* Date / Time */}
-        <td className="min-w-0 md:p-3">
+        <td className="min-w-0 md:whitespace-nowrap md:py-3 px-1.5">
           <p className="text-xs font-medium text-foreground" dir="ltr">
             {format(new Date(log.created_at), 'yyyy-MM-dd')}
           </p>
@@ -45,12 +45,12 @@ export function ActivityLogRow({ log, referenceLabels, expanded, onToggle }: Act
         </td>
 
         {/* User */}
-        <td className="min-w-0 md:p-3">
+        <td className="min-w-0 md:whitespace-nowrap md:py-3 px-1.5">
           <ActivityLogUser log={log} />
         </td>
 
         {/* Action badge */}
-        <td className="min-w-0 md:p-3">
+        <td className="min-w-0 md:whitespace-nowrap md:py-3 px-1.5">
           <span
             className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${getActionColor(log.action)}`}
           >
@@ -59,14 +59,14 @@ export function ActivityLogRow({ log, referenceLabels, expanded, onToggle }: Act
         </td>
 
         {/* Table / Module */}
-        <td className="min-w-0 md:p-3">
+        <td className="min-w-0 md:whitespace-nowrap md:py-3 px-1.5">
           <span className="text-xs font-medium text-foreground">
             {getTableLabel(log.table_name)}
           </span>
         </td>
 
         {/* Change summary */}
-        <td className="col-span-2 min-w-0 md:p-3 md:max-w-sm">
+        <td className="col-span-2 min-w-0 md:py-3 px-1.5">
           <ActivityLogSummary
             log={log}
             referenceLabels={referenceLabels}
@@ -212,11 +212,11 @@ function ActivityLogChanges({
       <tbody>
         {changedEntries(log, referenceLabels).map((entry) => (
           <tr key={entry.key} className="border-t border-border">
-            <td className="p-2 font-medium text-foreground">{entry.label}</td>
-            <td className="p-2 text-muted-foreground whitespace-pre-wrap break-all" dir="auto">
+            <td className="py-2 px-1.5 font-medium text-foreground">{entry.label}</td>
+            <td className="py-2 px-1.5 text-muted-foreground whitespace-pre-wrap break-all" dir="auto">
               {entry.before}
             </td>
-            <td className="p-2 text-foreground whitespace-pre-wrap break-all" dir="auto">
+            <td className="py-2 px-1.5 text-foreground whitespace-pre-wrap break-all" dir="auto">
               {entry.after}
             </td>
           </tr>
@@ -236,9 +236,9 @@ function ActivityLogChanges({
     return (
       <thead className="bg-muted">
         <tr>
-          <th className="p-2 text-start font-semibold">{tl('البيان')}</th>
-          <th className="p-2 text-start font-semibold">{tl('قبل التعديل')}</th>
-          <th className="p-2 text-start font-semibold">{tl('بعد التعديل')}</th>
+          <th className="py-2 px-1.5 text-start font-semibold">{tl('البيان')}</th>
+          <th className="py-2 px-1.5 text-start font-semibold">{tl('قبل التعديل')}</th>
+          <th className="py-2 px-1.5 text-start font-semibold">{tl('بعد التعديل')}</th>
         </tr>
       </thead>
     );

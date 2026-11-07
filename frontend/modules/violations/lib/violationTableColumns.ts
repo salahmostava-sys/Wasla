@@ -21,17 +21,17 @@ export type ViolationColumnDef = {
 
 /** Ordered to match the official violations report. */
 export const VIOLATION_COLUMNS: ViolationColumnDef[] = [
-  { key: 'number', get label() { return tl('رقم المخالفة'); }, className: 'min-w-[130px]' },
-  { key: 'incident_date', get label() { return tl('التاريخ'); }, sortField: 'incident_date', className: 'min-w-[105px]' },
-  { key: 'time', get label() { return tl('الوقت'); }, className: 'min-w-[70px]' },
-  { key: 'city', get label() { return tl('المدينة'); }, className: 'min-w-[85px]' },
-  { key: 'amount', get label() { return tl('المبلغ'); }, sortField: 'amount', className: 'min-w-[95px]' },
+  { key: 'number', get label() { return tl('رقم المخالفة'); } },
+  { key: 'incident_date', get label() { return tl('التاريخ'); }, sortField: 'incident_date' },
+  { key: 'time', get label() { return tl('الوقت'); } },
+  { key: 'city', get label() { return tl('المدينة'); } },
+  { key: 'amount', get label() { return tl('المبلغ'); }, sortField: 'amount' },
   { key: 'description', get label() { return tl('الوصف'); }, sortField: 'violation_details', className: 'min-w-[240px]' },
-  { key: 'plate', get label() { return tl('رقم اللوحة'); }, className: 'min-w-[110px]' },
-  { key: 'brand', get label() { return tl('ماركة المركبة'); }, className: 'min-w-[110px]' },
+  { key: 'plate', get label() { return tl('رقم اللوحة'); } },
+  { key: 'brand', get label() { return tl('ماركة المركبة'); } },
   { key: 'employee_name', get label() { return tl('اسم المندوب'); }, sortField: 'employee_name', className: 'min-w-[140px]' },
-  { key: 'status', get label() { return tl('حالة السداد'); }, sortField: 'status', className: 'min-w-[115px]' },
-  { key: 'month', get label() { return tl('الشهر'); }, sortField: 'apply_month', className: 'min-w-[105px]' },
+  { key: 'status', get label() { return tl('حالة السداد'); }, sortField: 'status' },
+  { key: 'month', get label() { return tl('الشهر'); }, sortField: 'apply_month' },
   { key: 'notes', get label() { return tl('ملاحظات'); }, className: 'min-w-[130px]' },
 ];
 

@@ -74,6 +74,30 @@ describe('VehicleFormModal', () => {
       await i18n.changeLanguage('ar');
     }
   });
+  it('announces and focuses the invalid plate field', async () => {
+    await i18n.changeLanguage('en');
+    render(<VehicleFormModal open onClose={vi.fn()} onSaved={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add vehicle' }));
+    const plate = document.getElementById('vehicle-plate-ar');
+    await waitFor(() => expect(plate).toHaveAttribute('aria-invalid', 'true'));
+    expect(plate).toHaveAttribute('aria-describedby', 'vehicle-plate-ar-error');
+    await waitFor(() => expect(plate).toHaveFocus());
+    await i18n.changeLanguage('ar');
+  });
+
+  it('asks before dismissing a modified vehicle', async () => {
+    await i18n.changeLanguage('en');
+    const onClose = vi.fn();
+    render(<VehicleFormModal open onClose={onClose} onSaved={vi.fn()} />);
+    fireEvent.change(document.getElementById('vehicle-plate-ar')!, { target: { value: 'ABC 123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'You have unsaved changes' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(onClose).toHaveBeenCalledOnce();
+    await i18n.changeLanguage('ar');
+  });
+
   it('renders modal title correctly for new vehicle creation', () => {
     render(
       <VehicleFormModal

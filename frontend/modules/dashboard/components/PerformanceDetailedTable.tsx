@@ -196,7 +196,7 @@ export function PerformanceDetailedTable({
                   key={col.key}
                   scope="col"
                   aria-sort={sortKey === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  className="px-3 py-2.5 text-xs font-bold text-muted-foreground text-start
+                  className="px-1.5 py-2.5 text-xs font-bold text-muted-foreground text-start
                              cursor-pointer hover:text-foreground select-none whitespace-nowrap"
                 >
                   <Button variant="ghost" type="button" onClick={() => handleSort(col.key)} className="h-auto min-h-0 gap-1 rounded bg-transparent p-0 text-xs text-inherit hover:bg-transparent">
@@ -205,7 +205,7 @@ export function PerformanceDetailedTable({
                   </Button>
                 </th>
               ))}
-              <th className="px-3 py-2.5 text-xs font-bold text-muted-foreground text-center">{t('dashColActions')}</th>
+              <th className="px-1.5 py-2.5 text-xs font-bold text-muted-foreground text-center">{t('dashColActions')}</th>
             </tr>
           </thead>
           <tbody>

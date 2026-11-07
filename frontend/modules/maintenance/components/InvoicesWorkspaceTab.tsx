@@ -216,16 +216,16 @@ export function InvoicesWorkspaceTab() {
         </div>
         {comparisonInvoices.length < 2 ? <EmptyState text={tl('اختر فاتورتين على الأقل لإجراء المقارنة.')} /> : (
           <div className="overflow-x-auto rounded-xl border border-border/60">
-            <table className="data-table w-full min-w-[760px] text-sm">
-              <thead><tr><th className="p-3 text-start">{tl('الصنف')}</th><th className="p-3 text-start">{tl('أقل سعر')}</th><th className="p-3 text-start">{tl('المؤسسة الأرخص')}</th><th className="p-3 text-start">{tl('كل الأسعار')}</th><th className="p-3 text-start">{tl('التوفير')}</th></tr></thead>
+            <table className="data-table w-full text-sm">
+              <thead><tr><th className="py-3 px-1.5 text-start">{tl('الصنف')}</th><th className="py-3 px-1.5 text-start">{tl('أقل سعر')}</th><th className="py-3 px-1.5 text-start">{tl('المؤسسة الأرخص')}</th><th className="py-3 px-1.5 text-start">{tl('كل الأسعار')}</th><th className="py-3 px-1.5 text-start">{tl('التوفير')}</th></tr></thead>
               <tbody className="divide-y divide-border/50">
                 {comparison.map((row) => (
                   <tr key={row.normalizedName}>
-                    <td className="p-3 font-medium">{row.displayName}</td>
-                    <td className="p-3 font-bold text-success">{formatCurrency(row.cheapest.unitCost)}</td>
-                    <td className="p-3">{row.cheapest.supplier}</td>
-                    <td className="p-3"><div className="flex flex-wrap gap-1.5">{row.offers.map((offer, index) => <span key={offer.id} className={`rounded-md border px-2 py-1 text-xs ${index === 0 ? 'border-success/40 bg-success/10 text-success' : 'border-border bg-muted/30'}`}>{offer.supplier}: {formatCurrency(offer.unitCost)}</span>)}</div></td>
-                    <td className="p-3 font-medium">{formatCurrency(row.savingAgainstHighest)}</td>
+                    <td className="py-3 px-1.5 font-medium">{row.displayName}</td>
+                    <td className="py-3 px-1.5 font-bold text-success">{formatCurrency(row.cheapest.unitCost)}</td>
+                    <td className="py-3 px-1.5">{row.cheapest.supplier}</td>
+                    <td className="py-3 px-1.5"><div className="flex flex-wrap gap-1.5">{row.offers.map((offer, index) => <span key={offer.id} className={`rounded-md border px-2 py-1 text-xs ${index === 0 ? 'border-success/40 bg-success/10 text-success' : 'border-border bg-muted/30'}`}>{offer.supplier}: {formatCurrency(offer.unitCost)}</span>)}</div></td>
+                    <td className="py-3 px-1.5 font-medium">{formatCurrency(row.savingAgainstHighest)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -251,7 +251,7 @@ export function InvoicesWorkspaceTab() {
               <div className="rounded-xl border border-border/60 bg-card p-4"><p className="text-xs text-muted-foreground">{tl('آخر فاتورة للسعر الأرخص')}</p><p className="mt-2 font-bold text-foreground" dir="ltr">#{offers[0].invoiceNumber}</p><p className="text-xs text-muted-foreground">{formatDate(offers[0].invoiceDate)}</p></div>
             </div>
             <div className="overflow-x-auto rounded-xl border border-border/60">
-              <table className="data-table w-full min-w-[680px] text-sm"><thead><tr><th className="p-3 text-start">{tl('الصنف')}</th><th className="p-3 text-start">{tl('سعر الوحدة')}</th><th className="p-3 text-start">{tl('المؤسسة')}</th><th className="p-3 text-start">{tl('الفاتورة')}</th><th className="p-3 text-start">{tl('التاريخ')}</th></tr></thead><tbody className="divide-y divide-border/50">{offers.map((offer, index) => <tr key={offer.id} className={index === 0 ? 'bg-success/5' : ''}><td className="p-3 font-medium">{offer.name}</td><td className={`p-3 font-bold ${index === 0 ? 'text-success' : ''}`}>{formatCurrency(offer.unitCost)}</td><td className="p-3">{offer.supplier}</td><td className="p-3" dir="ltr">#{offer.invoiceNumber}</td><td className="p-3">{formatDate(offer.invoiceDate)}</td></tr>)}</tbody></table>
+              <table className="data-table w-full text-sm"><thead><tr><th className="py-3 px-1.5 text-start">{tl('الصنف')}</th><th className="table-col-compact py-3 px-1.5 text-start">{tl('سعر الوحدة')}</th><th className="py-3 px-1.5 text-start">{tl('المؤسسة')}</th><th className="py-3 px-1.5 text-start">{tl('الفاتورة')}</th><th className="table-col-compact py-3 px-1.5 text-start">{tl('التاريخ')}</th></tr></thead><tbody className="divide-y divide-border/50">{offers.map((offer, index) => <tr key={offer.id} className={index === 0 ? 'bg-success/5' : ''}><td className="py-3 px-1.5 font-medium">{offer.name}</td><td className={`p-3 font-bold ${index === 0 ? 'text-success' : ''}`}>{formatCurrency(offer.unitCost)}</td><td className="py-3 px-1.5">{offer.supplier}</td><td className="py-3 px-1.5" dir="ltr">#{offer.invoiceNumber}</td><td className="py-3 px-1.5">{formatDate(offer.invoiceDate)}</td></tr>)}</tbody></table>
             </div>
           </>
         )}

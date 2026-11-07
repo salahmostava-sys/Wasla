@@ -170,10 +170,10 @@ export function InvoiceUploadModal({
   const itemsHeader = (
     <thead className="bg-muted/50">
       <tr className="text-start">
-        <th className="p-2 font-semibold text-muted-foreground">{tl('اسم القطعة')}</th>
-        <th className="p-2 font-semibold text-muted-foreground w-20">{tl('الكمية')}</th>
-        <th className="p-2 font-semibold text-muted-foreground w-24">{tl('السعر')}</th>
-        <th className="p-2 w-8" />
+        <th className="py-2 px-1.5 font-semibold text-muted-foreground">{tl('اسم القطعة')}</th>
+        <th className="table-col-compact py-2 px-1.5 font-semibold text-muted-foreground w-20">{tl('الكمية')}</th>
+        <th className="py-2 px-1.5 font-semibold text-muted-foreground w-24">{tl('السعر')}</th>
+        <th className="py-2 px-1.5 w-8" />
       </tr>
     </thead>
   );

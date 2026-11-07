@@ -488,7 +488,7 @@ function ActivityLogTable({
             {['التوقيت', 'بواسطة', 'العملية', 'القسم', 'ما الذي تغيّر؟'].map((h) => (
               <th
                 key={h}
-                className="text-muted-foreground p-3 text-xs font-semibold whitespace-nowrap text-start"
+                className={`text-muted-foreground py-3 px-1.5 text-xs font-semibold whitespace-nowrap text-start ${h === 'ما الذي تغيّر؟' ? '' : 'md:w-px'}`}
               >
                 {h}
               </th>
@@ -530,19 +530,19 @@ function ActivityLogSkeletonRows({ loading }: Pick<ActivityLogTableProps, 'loadi
     loading &&
     SKELETON_ROWS.map((k) => (
       <tr className="border-b border-border" key={k}>
-        <td className="p-3">
+        <td className="py-3 px-1.5">
           <Skeleton className="h-4 w-28" />
         </td>
-        <td className="p-3">
+        <td className="py-3 px-1.5">
           <Skeleton className="h-4 w-32" />
         </td>
-        <td className="p-3">
+        <td className="py-3 px-1.5">
           <Skeleton className="h-5 w-14 rounded-full" />
         </td>
-        <td className="p-3">
+        <td className="py-3 px-1.5">
           <Skeleton className="h-4 w-20" />
         </td>
-        <td className="p-3">
+        <td className="py-3 px-1.5">
           <Skeleton className="h-4 w-40" />
         </td>
       </tr>

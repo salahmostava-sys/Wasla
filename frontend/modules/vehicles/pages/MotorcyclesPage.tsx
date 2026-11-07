@@ -58,21 +58,21 @@ const LazyVehicleDetailsModal = lazy(() =>
 const VEHICLE_TABLE_COLUMNS: Array<{
   key: keyof VehicleColumnFilters;
   label: string;
-  className?: string;
+  width: number;
 }> = [
-  { key: 'plate', label: 'pageUiPlateNumber' },
-  { key: 'chip', label: 'pageUiFuelChipStatus', className: 'w-32' },
-  { key: 'rider', label: 'pageUiRider' },
-  { key: 'status', label: 'pageUiMotorcycleStatus', className: 'w-36' },
-  { key: 'brandModel', label: 'pageUiBrandModel' },
-  { key: 'year', label: 'pageUiYear' },
-  { key: 'serialNumber', label: 'pageUiSerialNumber' },
-  { key: 'chassisNumber', label: 'pageUiChassisNumber' },
-  { key: 'insuranceExpiry', label: 'pageUiInsuranceColumn' },
-  { key: 'registrationExpiry', label: 'pageUiRegistrationColumn' },
-  { key: 'authorizationExpiry', label: 'pageUiAuthorizationColumn' },
-  { key: 'minimumMaintenanceCost', label: 'pageUiMaintenanceCost' },
-  { key: 'rental', label: 'pageUiRentalColumn' },
+  { key: 'plate', label: 'pageUiPlateNumber', width: 132 },
+  { key: 'rider', label: 'pageUiRider', width: 176 },
+  { key: 'chip', label: 'pageUiFuelChipStatus', width: 112 },
+  { key: 'status', label: 'pageUiMotorcycleStatus', width: 112 },
+  { key: 'brandModel', label: 'pageUiBrandModel', width: 136 },
+  { key: 'year', label: 'pageUiYear', width: 80 },
+  { key: 'serialNumber', label: 'pageUiSerialNumber', width: 112 },
+  { key: 'chassisNumber', label: 'pageUiChassisNumber', width: 176 },
+  { key: 'insuranceExpiry', label: 'pageUiInsuranceColumn', width: 104 },
+  { key: 'registrationExpiry', label: 'pageUiRegistrationColumn', width: 104 },
+  { key: 'authorizationExpiry', label: 'pageUiAuthorizationColumn', width: 104 },
+  { key: 'minimumMaintenanceCost', label: 'pageUiMaintenanceCost', width: 96 },
+  { key: 'rental', label: 'pageUiRentalColumn', width: 136 },
 ];
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -281,9 +281,9 @@ function MotorcycleInventoryHeader({
         {VEHICLE_TABLE_COLUMNS.map((column) => {
           const filterValue = columnFilters[column.key];
           return (
-            <th key={column.key} className={`ta-th text-center ${column.className ?? ''}`}>
-              <div className="flex min-h-11 min-w-max items-center justify-center gap-1 px-2">
-                <span className="whitespace-nowrap text-xs">{tr(column.label)}</span>
+            <th key={column.key} className="table-col-compact ta-th text-center">
+              <div className="th-centered-control min-h-11">
+                <span className={`${column.key === 'status' ? 'whitespace-nowrap' : 'whitespace-normal'} text-xs leading-4`}>{tr(column.label)}</span>
                 <ColumnFilterPopover
                   label={tr(column.label)}
                   active={isActiveVehicleColumnFilter(filterValue)}
@@ -353,10 +353,10 @@ function MotorcycleInventoryContent({
   }
   return (
     <div className="relative overflow-x-auto bg-card">
-      <table className="vehicles-table w-full min-w-[1820px] table-fixed text-sm">
+      <table className="vehicles-table table-fixed text-sm" style={{ minWidth: '100%', width: VEHICLE_TABLE_COLUMNS.reduce((width, column) => width + column.width, 56) }}>
         <colgroup>
           {VEHICLE_TABLE_COLUMNS.map((column) => (
-            <col key={column.key} />
+            <col key={column.key} style={{ width: column.width }} />
           ))}
           <col className="w-14" />
         </colgroup>

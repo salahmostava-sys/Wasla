@@ -235,31 +235,31 @@ export const OrdersSummaryTable = ({
     <table className="dense-grid-table w-full">
       <thead>
         <tr className="border-b-2 border-border bg-muted/40">
-          <th className="ta-th p-3 w-10 text-start align-middle">#</th>
-          <th className="ta-th p-3 text-foreground text-start align-middle min-w-[110px] cursor-pointer" onClick={() => onSort('name')}>
+          <th className="ta-th py-3 px-1.5 w-10 text-start align-middle">#</th>
+          <th className="ta-th py-3 px-1.5 text-foreground text-start align-middle min-w-[110px] cursor-pointer" aria-sort={sortField === 'name' && sortDir ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}><Button variant="ghost" type="button" className="h-auto w-full rounded-sm p-0 text-[inherit] font-[inherit] text-inherit hover:bg-transparent" onClick={() => onSort('name')}>
             {tl('المندوب')}{' '}<SortIcon active={sortField === 'name'} dir={sortDir} />
-          </th>
+          </Button></th>
           {apps.map((app) => {
             const c = getAppColor(appColorsList, app.name);
             const appField = `app:${app.id}` as const;
             return (
               <th
                 key={app.id}
-                onClick={() => onSort(appField)}
+                aria-sort={sortField === appField && sortDir ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                 className="text-start p-3 font-semibold min-w-[90px] border-e border-border/50 cursor-pointer"
-              >
+              ><Button variant="ghost" type="button" className="h-auto w-full rounded-sm p-0 text-[inherit] font-[inherit] text-inherit hover:bg-transparent" onClick={() => onSort(appField)}>
                 <div className="flex items-center justify-start gap-1.5">
                   <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} />
                   <SortIcon active={sortField === appField} dir={sortDir} />
                 </div>
-              </th>
+              </Button></th>
             );
           })}
-          <th className="ta-th p-3 text-primary text-start align-middle min-w-[80px] border-e border-border cursor-pointer" onClick={() => onSort('total')}>
+          <th className="ta-th py-3 px-1.5 text-primary text-start align-middle min-w-[80px] border-e border-border cursor-pointer" aria-sort={sortField === 'total' && sortDir ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}><Button variant="ghost" type="button" className="h-auto w-full rounded-sm p-0 text-[inherit] font-[inherit] text-inherit hover:bg-transparent" onClick={() => onSort('total')}>
             {tl('الإجمالي')}{' '}<SortIcon active={sortField === 'total'} dir={sortDir} />
-          </th>
-          <th className="ta-th p-3 min-w-[90px] text-start align-middle">{tl('متوسط يومي')}</th>
-          <th className="ta-th p-3 min-w-[115px] text-start align-middle">
+          </Button></th>
+          <th className="ta-th py-3 px-1.5 min-w-[90px] text-start align-middle">{tl('متوسط يومي')}</th>
+          <th className="ta-th py-3 px-1.5 min-w-[115px] text-start align-middle">
             <span className="inline-flex items-center justify-center gap-1">
               {tl('المستوى')}
               <TooltipProvider delayDuration={150}>
@@ -290,7 +290,7 @@ export const OrdersSummaryTable = ({
               <tr key={row.id} className="border-b border-border/30">
                 {Array.from({ length: apps.length + 5 }, (_, j) => ({ id: `skeleton-cell-${row.id}-${j}` }))
                   .map((cell) => (
-                    <td key={cell.id} className="p-3 text-start align-middle">
+                    <td key={cell.id} className="py-3 px-1.5 text-start align-middle">
                       <Skeleton className="h-4 bg-muted rounded" />
                     </td>
                   ))}
@@ -317,8 +317,8 @@ export const OrdersSummaryTable = ({
 
           return (
             <tr key={emp.id} className={`border-b border-border/30 hover:bg-muted/20 ${idx % 2 === 1 ? 'bg-muted/5' : ''}`}>
-              <td className="ta-td p-3 text-muted-foreground text-start align-middle font-medium">{idx + 1}</td>
-              <td className="p-3 text-start align-middle">
+              <td className="ta-td py-3 px-1.5 text-muted-foreground text-start align-middle font-medium">{idx + 1}</td>
+              <td className="py-3 px-1.5 text-start align-middle">
                 <div className="flex items-center justify-start gap-2">
                   <span className="font-medium text-foreground whitespace-nowrap" title={emp.name}>
                     {shortName(emp.name)}
@@ -328,14 +328,14 @@ export const OrdersSummaryTable = ({
               {apps.map((app) => {
                 const appTotal = dayArr.reduce((s, d) => s + (data[`${emp.id}::${app.id}::${d}`] ?? 0), 0);
                 return (
-                  <td key={app.id} className="ta-td p-3 font-semibold text-start align-middle border-e border-border/30 text-foreground">
+                  <td key={app.id} className="ta-td py-3 px-1.5 font-semibold text-start align-middle border-e border-border/30 text-foreground">
                     {appTotal > 0 ? appTotal : <span className="text-muted-foreground">—</span>}
                   </td>
                 );
               })}
-              <td className="ta-td p-3 font-bold text-start align-middle text-foreground border-e border-border">{Math.max(total, 0)}</td>
-              <td className="ta-td p-3 text-start align-middle text-foreground">{displayedAverage}</td>
-              <td className="ta-td p-3 text-start align-middle">
+              <td className="ta-td py-3 px-1.5 font-bold text-start align-middle text-foreground border-e border-border">{Math.max(total, 0)}</td>
+              <td className="ta-td py-3 px-1.5 text-start align-middle text-foreground">{displayedAverage}</td>
+              <td className="ta-td py-3 px-1.5 text-start align-middle">
                 {ability.bg ? (
                   <TooltipProvider delayDuration={150}>
                     <Tooltip>
@@ -362,18 +362,18 @@ export const OrdersSummaryTable = ({
       {!loading && employeesCount > 0 && (
         <tfoot>
           <tr className="bg-muted/40 font-semibold border-t-2 border-border">
-            <td colSpan={2} className="p-3 text-start align-middle">
+            <td colSpan={2} className="py-3 px-1.5 text-start align-middle">
               <span className="text-sm font-bold text-foreground">{tl('الإجمالي')}</span>
             </td>
             {apps.map((app) => {
               const total = appGrandTotal(app.id);
               return (
-                <td key={app.id} className="ta-td p-3 font-bold text-start align-middle border-e border-border/40 text-foreground">
+                <td key={app.id} className="ta-td py-3 px-1.5 font-bold text-start align-middle border-e border-border/40 text-foreground">
                   {total > 0 ? total : '—'}
                 </td>
               );
             })}
-            <td className="ta-td p-3 font-bold text-start align-middle text-foreground border-e border-border">{grandTotal}</td>
+            <td className="ta-td py-3 px-1.5 font-bold text-start align-middle text-foreground border-e border-border">{grandTotal}</td>
             <td />
             <td />
           </tr>

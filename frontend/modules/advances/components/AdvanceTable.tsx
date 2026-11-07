@@ -97,7 +97,7 @@ export const AdvanceTable = ({
                   </Button>
                 </th>
               ))}
-              {permissions.can_edit && <th className="ta-th w-20">{t('actions')}</th>}
+              {permissions.can_edit && <th className="table-col-compact ta-th w-20">{t('actions')}</th>}
             </tr>
             <tr className="no-print-table-export bg-muted/25 border-b border-border/50">
               <td colSpan={colCount} className="ta-td">

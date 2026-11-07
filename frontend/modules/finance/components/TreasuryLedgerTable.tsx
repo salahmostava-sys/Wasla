@@ -71,7 +71,7 @@ function TreasuryLedgerRow({
       </td>
       <td className="ta-td text-success font-bold">{transaction.type === 'income' ? amount : AMOUNT_PLACEHOLDER}</td>
       <td className="ta-td text-destructive font-bold">{transaction.type !== 'income' ? amount : AMOUNT_PLACEHOLDER}</td>
-      <td className="ta-td">
+      <td className="ta-td text-center">
         {transaction.attachment_url ? (
           <div className="flex items-center justify-center gap-0.5">
             <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" title={t('treasuryViewAttachment')} aria-label={t('treasuryViewAttachment')} onClick={() => onViewAttachment(transaction)}><Paperclip size={13} aria-hidden /></Button>
@@ -79,7 +79,7 @@ function TreasuryLedgerRow({
           </div>
         ) : AMOUNT_PLACEHOLDER}
       </td>
-      <td className="ta-td">
+      <td className="ta-td text-center">
         <div className="flex items-center gap-0.5 justify-center">
           {/*
             These carried only `title`, so the accessible name depended on the tooltip.
@@ -117,15 +117,15 @@ export function TreasuryLedgerTable({
 
   const columns = [
     { key: 'sequence', label: t('sequence'), className: 'w-10' },
-    { key: 'date', label: t('date'), className: 'w-28' },
+    { key: 'date', label: t('date'), className: 'w-px whitespace-nowrap' },
     { key: 'description', label: t('treasuryColDescription'), className: '' },
-    { key: 'account', label: t('treasuryColAccount'), className: 'w-36' },
-    { key: 'type', label: t('treasuryColType'), className: 'w-24' },
-    { key: 'category', label: t('treasuryColCategory'), className: 'w-36' },
-    { key: 'debit', label: t('treasuryColDebit'), className: 'w-28' },
-    { key: 'credit', label: t('treasuryColCredit'), className: 'w-28' },
-    { key: 'attachment', label: t('treasuryColAttachment'), className: 'w-12' },
-    { key: 'actions', label: t('actions'), className: 'w-20' },
+    { key: 'account', label: t('treasuryColAccount'), className: 'whitespace-nowrap' },
+    { key: 'type', label: t('treasuryColType'), className: 'w-px whitespace-nowrap' },
+    { key: 'category', label: t('treasuryColCategory'), className: 'whitespace-nowrap' },
+    { key: 'debit', label: t('treasuryColDebit'), className: 'w-px whitespace-nowrap' },
+    { key: 'credit', label: t('treasuryColCredit'), className: 'w-px whitespace-nowrap' },
+    { key: 'attachment', label: t('treasuryColAttachment'), className: 'w-12 text-center' },
+    { key: 'actions', label: t('actions'), className: 'w-20 text-center' },
   ];
 
   return (

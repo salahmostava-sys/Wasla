@@ -127,7 +127,7 @@ function SlipInstallmentsTable({ installments }: Readonly<{ installments: readon
   const { t } = useTranslation();
   return (
     <div className="data-table-wrapper">
-      <table className="data-table">
+            <table className="data-table w-full">
         <SlipTableHead />
         <tbody>
           {installments.length === 0 ? (
