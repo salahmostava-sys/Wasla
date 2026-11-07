@@ -23,7 +23,6 @@ export const EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS = [
   'performance-dashboard',
   'rider-predictions',
   'leaves',
-  'finance',
   'wallet',
   'violations',
   'shifts',

@@ -1722,7 +1722,6 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['telegramDomainFleet', 'الأسطول', 'Fleet'],
   ['telegramDomainCompliance', 'الامتثال', 'Compliance'],
   ['telegramDomainRequests', 'الطلبات', 'Requests'],
-  ['telegramDomainFinance', 'المالية', 'Finance'],
   ['telegramDomainPayroll', 'الرواتب', 'Payroll'],
   ['telegramDomainUnknown', 'نطاق غير معروف', 'Unknown domain'],
   ['telegramMappingActive', 'نشط ومتحقق', 'Active and verified'],

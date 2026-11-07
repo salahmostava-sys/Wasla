@@ -24,7 +24,6 @@ const EXECUTIVE_DOMAIN_KEYS = {
   'executive.fleet': 'telegramDomainFleet',
   'executive.compliance': 'telegramDomainCompliance',
   'executive.requests': 'telegramDomainRequests',
-  'executive.finance': 'telegramDomainFinance',
   'executive.finance.payroll': 'telegramDomainPayroll',
 } as const;
 const EXECUTIVE_DOMAINS = Object.keys(EXECUTIVE_DOMAIN_KEYS);

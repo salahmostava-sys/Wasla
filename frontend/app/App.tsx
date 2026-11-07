@@ -154,6 +154,7 @@ const router = createBrowserRouter([
           { path: "salaries", element: <PageGuard pageKey="salaries"><Salaries /></PageGuard> },
           { path: "salary-schemes", element: <Navigate to="/settings?tab=schemes" replace /> },
           { path: "advances", element: <PageGuard pageKey="advances"><Advances /></PageGuard> },
+          { path: "finance", element: <Navigate to="/" replace /> },
           { path: "wallet", element: <Navigate to="/orders?tab=wallet" replace /> },
           { path: "motorcycles", element: <PageGuard pageKey="vehicles"><Motorcycles /></PageGuard> },
           {
