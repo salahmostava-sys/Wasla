@@ -314,6 +314,39 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   };
 
   /**
+   * Patches an existing row in the cache before its save (no month refetch per cell).
+   * Returns whether an in-flight refetch was cancelled: cancelling reverts the cache to
+   * its pre-fetch state, which can drop a row saved moments ago.
+   */
+  const patchBeforeSave = async (rowId: string, values: MileageMetricValues) => {
+    const cancelledFetch = queryClient.isFetching({ queryKey: mileageQueryKey }) > 0;
+    await queryClient.cancelQueries({ queryKey: mileageQueryKey });
+    patchMileageRow(rowId, values);
+    return cancelledFetch;
+  };
+
+  /**
+   * A row patched in place only needs its cache marked stale. A new row (or one whose
+   * patch raced a cancelled refetch) refetches, because the next save needs its server id.
+   */
+  const refreshAfterSave = (patchedInPlace: boolean) => {
+    runSafe(
+      patchedInPlace
+        ? queryClient.invalidateQueries({ queryKey: mileageQueryKey, refetchType: 'none' })
+        : refetchMileage(),
+      '[Fuel] mileage refresh after save failed',
+    );
+    runSafe(markPayrollStale(), '[Fuel] payroll freshness update failed');
+  };
+
+  /** Restores a patched row after a failed save. */
+  const rollbackFailedSave = (row: DailyMileageResponseRow) => {
+    patchMileageRow(row.id, { km_total: row.km_total, fuel_cost: row.fuel_cost });
+    // An overlapping save on the same row may have succeeded; re-read the server.
+    runSafe(refetchMileage(), '[Fuel] mileage refresh after failed save failed');
+  };
+
+  /**
    * Saves a single day/employee cell for the fuel-only or km-only tabs.
    * Merges with the existing row so the *other* metric is never overwritten/zeroed.
    *
@@ -325,43 +358,18 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
     if (!permissions.can_edit) return;
     const existing = monthDailyRows.find((r) => r.employee_id === employeeId && r.date === date);
     const nextValues = mergeMetricValues(existing, metric, value);
-    // An existing row is patched in the cache (no month refetch per cell). A new row
-    // still refetches, because its server id is needed by the next save of that cell.
-    // Cancelling an in-flight refetch reverts the cache to its pre-fetch state, which
-    // can drop a row saved moments ago; in that case refetch again after this save.
-    let cancelledFetch = false;
-    if (existing?.id) {
-      cancelledFetch = queryClient.isFetching({ queryKey: mileageQueryKey }) > 0;
-      await queryClient.cancelQueries({ queryKey: mileageQueryKey });
-      patchMileageRow(existing.id, nextValues);
-    }
+    const patchedRow = existing?.id ? existing : undefined;
+    const cancelledFetch = patchedRow ? await patchBeforeSave(patchedRow.id, nextValues) : false;
     try {
       await fuelApi.upsertDailyMileage(
-        {
-          employee_id: employeeId,
-          date,
-          ...nextValues,
-          notes: existing?.notes ?? null,
-        },
-        existing?.id
+        { employee_id: employeeId, date, ...nextValues, notes: existing?.notes ?? null },
+        patchedRow?.id,
       );
-      const patchedInPlace = Boolean(existing?.id) && !cancelledFetch;
-      runSafe(
-        patchedInPlace
-          ? queryClient.invalidateQueries({ queryKey: mileageQueryKey, refetchType: 'none' })
-          : refetchMileage(),
-        '[Fuel] mileage refresh after save failed',
-      );
-      runSafe(markPayrollStale(), '[Fuel] payroll freshness update failed');
+      refreshAfterSave(Boolean(patchedRow) && !cancelledFetch);
     } catch (e) {
-      if (existing?.id) {
-        patchMileageRow(existing.id, { km_total: existing.km_total, fuel_cost: existing.fuel_cost });
-        // An overlapping save on the same row may have succeeded; re-read the server.
-        runSafe(refetchMileage(), '[Fuel] mileage refresh after failed save failed');
-      }
+      if (patchedRow) rollbackFailedSave(patchedRow);
       logError('[Fuel] save metric cell failed', e);
-      const message = getErrorMessage(e);
-      toast({ title: t('fuelSaveError'), description: message, variant: 'destructive' });
+      toast({ title: t('fuelSaveError'), description: getErrorMessage(e), variant: 'destructive' });
     }
   };
 
