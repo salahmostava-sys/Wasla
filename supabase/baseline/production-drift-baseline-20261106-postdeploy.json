@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261106100300",
   "drift_count": 180,
@@ -1448,7 +1448,7 @@
     }
   ],
   "generated_at": "2026-11-07T08:37:10.451Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-11-07T08:44:50.924Z",
+  "approved_by": "<اسمك>",
+  "approval_reason": "Post-deploy baseline for 20261106100000-100300: execute_acl on the 3 new RPCs only; verified anon=false, authenticated=true."
 }
