@@ -104,22 +104,31 @@ type PurchaseValidation =
   | { error: string }
   | { payload: Parameters<typeof maintenanceService.createSparePart>[0] };
 
+/** A trimmed optional text field, or null when it is blank. */
+const trimmedOrNull = (value: string) => value.trim() || null;
+
+/** A parsed non-negative amount, or null when the input is not one. */
+function parseAmount(value: string): number | null {
+  const amount = Number.parseFloat(value);
+  return Number.isNaN(amount) || amount < 0 ? null : amount;
+}
+
 /** Validates the form and builds the spare-part payload, or returns the error to show. */
 function validatePurchase(form: PurchaseForm, tl: Translate): PurchaseValidation {
   if (!form.name_ar.trim()) return { error: tl('أدخل اسم القطعة') };
-  const qty = Number.parseFloat(form.quantity);
-  const cost = Number.parseFloat(form.unit_cost);
-  if (Number.isNaN(qty) || qty < 0) return { error: tl('أدخل كمية صحيحة') };
-  if (Number.isNaN(cost) || cost < 0) return { error: tl('أدخل سعر شراء صحيح') };
+  const qty = parseAmount(form.quantity);
+  if (qty === null) return { error: tl('أدخل كمية صحيحة') };
+  const cost = parseAmount(form.unit_cost);
+  if (cost === null) return { error: tl('أدخل سعر شراء صحيح') };
   return {
     payload: {
       name_ar: form.name_ar.trim(),
-      part_number: form.part_number.trim() || null,
+      part_number: trimmedOrNull(form.part_number),
       stock_quantity: qty,
       unit_cost: cost,
       unit: form.unit || 'قطعة',
-      supplier: form.supplier.trim() || null,
-      notes: form.notes.trim() || null,
+      supplier: trimmedOrNull(form.supplier),
+      notes: trimmedOrNull(form.notes),
       min_stock_alert: 5,
     },
   };
