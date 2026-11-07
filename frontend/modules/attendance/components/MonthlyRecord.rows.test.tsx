@@ -67,7 +67,7 @@ describe('MonthlyRecord — memoised rows', () => {
       apps: [],
       employeeApps: [],
     });
-    mocks.upsertDailyAttendance.mockResolvedValue();
+    mocks.upsertDailyAttendance.mockResolvedValue(undefined);
   });
 
   it('does not re-render any row when a cell is opened for editing', async () => {
@@ -129,7 +129,7 @@ describe('MonthlyRecord — payroll freshness', () => {
     mocks.getMonthlyEmployeesAndAttendance.mockResolvedValue({
       employees: EMPLOYEES, attendanceRows: [], apps: [], employeeApps: [],
     });
-    mocks.upsertDailyAttendance.mockResolvedValue();
+    mocks.upsertDailyAttendance.mockResolvedValue(undefined);
   });
 
   it('marks that month payroll stale after a cell is saved', async () => {
@@ -169,7 +169,7 @@ describe('MonthlyRecord — cell save patches the cached month', () => {
   };
 
   it('does not refetch the whole month after a successful save', async () => {
-    mocks.upsertDailyAttendance.mockResolvedValue();
+    mocks.upsertDailyAttendance.mockResolvedValue(undefined);
     renderRecord();
     await saveFirstAlphaCell();
 
