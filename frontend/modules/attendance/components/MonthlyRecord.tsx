@@ -22,6 +22,7 @@ import type { TFunction } from 'i18next';
 import { BulkAttendanceDialog } from './BulkAttendanceDialog';
 import { dashboardQueryKeys } from '@modules/dashboard/lib/queryKeys';
 import { payrollMonthChanged } from '@modules/salaries/lib/payrollFreshness';
+import { runSafe } from '@shared/lib/logger';
 import { daysInMonth as monthLength, monthBounds } from '@shared/lib/businessMonth';
 
 export type AttendanceStatus = 'present' | 'absent' | 'leave' | 'sick' | 'late' | 'none';
@@ -322,7 +323,7 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
   const markMonthSaved = () => {
     queryClient.invalidateQueries({ queryKey, refetchType: 'none' });
     queryClient.invalidateQueries({ queryKey: dashboardQueryKey });
-    payrollMonthChanged(queryClient, uid, monthKey).catch(() => {});
+    runSafe(payrollMonthChanged(queryClient, uid, monthKey), '[Attendance] payroll freshness update failed');
   };
 
   const bulkMutation = useMutation({

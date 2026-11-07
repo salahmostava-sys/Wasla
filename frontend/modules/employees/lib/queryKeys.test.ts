@@ -53,7 +53,7 @@ describe('employee import refreshes every root that projects employee data', () 
 describe('refreshQueriesAfterEmployeeImport fetch count', () => {
   it('refetches an active affected query exactly once', async () => {
     const queryClient = new QueryClient();
-    const queryFn = vi.fn(async () => []);
+    const queryFn = vi.fn(() => Promise.resolve([]));
     const observer = new QueryObserver(queryClient, { queryKey: ['employees', 'u1'], queryFn, staleTime: Infinity });
     const unsubscribe = observer.subscribe(() => undefined);
     await vi.waitFor(() => expect(observer.getCurrentResult().isSuccess).toBe(true));
