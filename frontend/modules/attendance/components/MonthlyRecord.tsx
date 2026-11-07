@@ -198,7 +198,7 @@ interface MonthlyRecordRowProps {
 const MonthlyRecordRow = memo(function MonthlyRecordRow({ row, daysArray, canEdit, lang, t, onEditCell }: Readonly<MonthlyRecordRowProps>) {
   return (
     <tr className="hover:bg-muted/30 transition-colors">
-      <th scope="row" className="sticky start-0 z-10 bg-card p-3 text-start border-b border-e border-border font-medium text-foreground">
+      <th scope="row" className="sticky start-0 z-10 bg-card py-3 px-1.5 text-start border-b border-e border-border font-medium text-foreground">
         <div className="truncate w-full max-w-[140px]" title={row.name}>{row.name}</div>
       </th>
       {daysArray.map(d => {
@@ -474,11 +474,11 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
           <table className="dense-grid-table w-full" dir={isRTL ? "rtl" : "ltr"}>
             <thead>
               <tr>
-                <th scope="col" className="sticky start-0 z-20 bg-muted/90 p-3 min-w-[160px] text-start border-b border-e border-border backdrop-blur text-foreground">
+                <th scope="col" className="sticky start-0 z-20 bg-muted/90 py-3 px-1.5 min-w-[160px] text-start border-b border-e border-border backdrop-blur text-foreground">
                   {t('employeeName')}
                 </th>
                 {daysArray.map(d => (
-                  <th key={d} scope="col" className="p-2 min-w-[36px] text-center border-b border-e border-border bg-muted/40 font-semibold text-muted-foreground">
+                  <th key={d} scope="col" className="py-2 px-1.5 min-w-[36px] text-center border-b border-e border-border bg-muted/40 font-semibold text-muted-foreground">
                     {d}
                   </th>
                 ))}

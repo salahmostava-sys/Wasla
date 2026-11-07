@@ -225,7 +225,7 @@ export function RentalViolationChargesTab({ canEdit, canDelete }: Props) {
                   </span>
                 </div>
               </div>
-              <table className="data-table data-table-compact w-full min-w-[900px]">
+              <table className="data-table data-table-compact w-full ">
                 <thead>
                   <tr>
                     <th className="w-10" aria-label={tl('تحديد')} />

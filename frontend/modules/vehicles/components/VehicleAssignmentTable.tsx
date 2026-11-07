@@ -47,16 +47,16 @@ export function VehicleAssignmentTable({
   return (
     <div className="ta-table-wrap">
       <div className="overflow-x-auto">
-        <table ref={tableRef} className="data-table w-full min-w-[800px]">
+        <table ref={tableRef} className="data-table w-full ">
           <thead className="ta-thead">
             <tr>
               <th className="ta-th">{t('assignmentVehicle')}</th>
               <th className="ta-th">{t('rider')}</th>
-              <th className="ta-th">{t('assignmentStartDate')}</th>
-              <th className="ta-th">{t('assignmentReturnDate')}</th>
+              <th className="table-col-compact ta-th">{t('assignmentStartDate')}</th>
+              <th className="table-col-compact ta-th">{t('assignmentReturnDate')}</th>
               <th className="ta-th">{t('assignmentDuration')}</th>
-              <th className="ta-th">{t('status')}</th>
-              <th className="ta-th">{t('actions')}</th>
+              <th className="table-col-compact ta-th">{t('status')}</th>
+              <th className="table-col-compact ta-th">{t('actions')}</th>
             </tr>
           </thead>
           <tbody>

@@ -165,7 +165,7 @@ function ResidencyFinesTableHead({ canDelete }: Readonly<{ canDelete: boolean }>
         <th scope="col" className="data-table-numeric">{t('advanceAmount', { currency: t('currencySar') })}</th>
         <th scope="col">{t('residencyFineDeductionMonth')}</th>
         <th scope="col">{t('notes')}</th>
-        {canDelete ? <th scope="col"><span className="sr-only">{t('actions')}</span></th> : null}
+        {canDelete ? <th scope="col"><span className="table-col-compact sr-only">{t('actions')}</span></th> : null}
       </tr>
     </thead>
   );

@@ -81,6 +81,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
             <Link
               to="/"
               className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 hover:opacity-90 transition-opacity"
+              aria-label={projectName}
               title={projectSubtitle || projectName}
             >
               <MobileLogo

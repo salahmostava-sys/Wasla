@@ -86,10 +86,10 @@ export function EmployeeSalaryHistorySection({
                 <thead>
                   <tr>
                     <th scope="col">{tl('الشهر')}</th>
-                    <th scope="col">{tl('الأساسي')}</th>
-                    <th scope="col">{tl('البدلات')}</th>
-                    <th scope="col">{tl('الخصومات')}</th>
-                    <th scope="col">{tl('الصافي')}</th>
+                    <th scope="col" className="data-table-numeric">{tl('الأساسي')}</th>
+                    <th scope="col" className="data-table-numeric">{tl('البدلات')}</th>
+                    <th scope="col" className="data-table-numeric">{tl('الخصومات')}</th>
+                    <th scope="col" className="data-table-numeric">{tl('الصافي')}</th>
                     <th scope="col">{tl('الحالة')}</th>
                   </tr>
                 </thead>

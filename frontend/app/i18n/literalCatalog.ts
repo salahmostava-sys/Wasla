@@ -431,6 +431,7 @@ export const LITERAL_EN: Readonly<Record<string, string>> = {
   "قيمة المخزون (ر.س)": "Inventory value (SAR)",
   "بحث بالقطعة أو المورد أو رقم الفاتورة…": "Search by part, supplier or invoice number…",
   "إضافة فاتورة وقطع غيار": "Add invoice and spare parts",
+  "المخزون": "Inventory",
   "المخزون فارغ": "Inventory is empty",
   "أضف فاتورة أولاً، ثم سجّل بنودها في المخزون.": "Add an invoice first, then record its items in inventory.",
   "المورد": "Supplier",

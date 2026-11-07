@@ -75,17 +75,10 @@
     border-radius: var(--radius-sm);
     white-space: nowrap;
   }
-.app-content-shell table {
-    table-layout: auto;
-    min-width: max-content;
-  }
 .app-content-shell :is(.overflow-x-auto, .data-table-wrapper, .table-scroll-region) {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-inline: contain;
     scrollbar-gutter: stable;
-  }
-.app-content-shell :is(.overflow-x-auto, .data-table-wrapper, .table-scroll-region) > table {
-    width: 100%;
   }
 /* ─── Cards ─────────────────────────────────────────────────────
    One recipe: white, hairline border, 12px corners, no shadow, no hover lift. */
@@ -106,7 +99,7 @@
     background: var(--ds-table-header-bg);
   }
 .ta-th {
-    @apply px-3 py-1.5 text-xs font-semibold normal-case tracking-normal whitespace-nowrap text-start;
+    @apply px-1.5 py-1.5 text-xs font-semibold normal-case tracking-normal whitespace-nowrap text-start;
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
@@ -192,7 +185,7 @@
     background: var(--ds-hover-surface);
   }
 .ta-td {
-    @apply px-3 py-1.5 text-sm text-start whitespace-nowrap;
+    @apply px-1.5 py-1.5 text-sm text-start whitespace-nowrap;
     height: var(--table-row-height);
     color: var(--ds-on-surface);
   }
@@ -208,8 +201,6 @@
 .app-content-shell .employees-table-wrap .employees-table,
   .app-content-shell .employees-table-wrap table.employees-table,
   .employees-table {
-    width: max-content;
-    min-width: 100%;
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
@@ -231,9 +222,12 @@
     border-bottom: 1px solid var(--ds-table-header-rule);
   }
 .employees-table .ta-td {
-    @apply px-2 py-0 text-[13px] leading-4 font-normal text-start;
+    @apply px-2 py-0 text-[13px] leading-4 font-normal;
     height: 2.25rem;
     color: var(--ds-on-surface);
+  }
+.employees-table :where(.ta-td) {
+    text-align: center;
   }
 .employees-table tbody tr {
     border-bottom: 1px solid var(--ds-outline-variant);
@@ -250,13 +244,13 @@
     min-width: 0;
   }
 .employees-table .employee-ltr-cell {
-    text-align: start;
+    text-align: center;
   }
 .employees-table .employee-ltr-value {
     display: inline-flex;
     width: 100%;
-    justify-content: flex-start;
-    text-align: start;
+    justify-content: center;
+    text-align: center;
     color: var(--ds-on-surface);
     direction: ltr;
     unicode-bidi: plaintext;
@@ -299,6 +293,10 @@
 .data-table {
     @apply w-full caption-bottom text-sm;
   }
+.table-col-compact {
+    width: 1%;
+    white-space: nowrap;
+  }
 .data-table thead {
     background: var(--ds-table-header-bg);
   }
@@ -309,7 +307,7 @@
     text-align: start;
   }
 .data-table thead th {
-    @apply px-3 py-1.5 text-xs font-semibold whitespace-nowrap;
+    @apply px-1.5 py-1.5 text-xs font-semibold whitespace-nowrap;
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
@@ -327,7 +325,7 @@
   }
 .data-table tbody tr:last-child { border-bottom: none; }
 .data-table tbody td {
-    @apply px-3 py-1.5 text-sm;
+    @apply px-1.5 py-1.5 text-sm;
     height: var(--table-row-height);
     color: var(--ds-on-surface);
   }
@@ -364,14 +362,12 @@
   }
 .data-table-compact thead th,
   .data-table-compact tbody td {
-    padding: 0.375rem 0.5rem;
+    padding: 0.375rem 0.375rem;
     font-size: 0.8125rem;
     line-height: 1.3;
   }
 .data-table-numeric {
-    direction: ltr;
-    /* !important: figures end-align even on cells that also carry text-center. */
-    text-align: end !important;
+    text-align: end;
     font-family: var(--font-numeric);
     font-variant-numeric: tabular-nums lining-nums;
     white-space: nowrap;
@@ -385,7 +381,7 @@
   }
 .dense-grid-table thead th {
     height: var(--table-header-height);
-    padding: 0.375rem 0.5rem;
+    padding: 0.375rem 0.375rem;
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
     font-size: 0.75rem;
@@ -402,7 +398,7 @@
   }
 .dense-grid-table tbody td {
     height: var(--table-row-height);
-    padding: 0.375rem 0.5rem;
+    padding: 0.375rem 0.375rem;
     color: var(--ds-on-surface);
     font-size: 0.8125rem;
     line-height: 1.3;
@@ -418,16 +414,11 @@
   .dense-grid-table tbody tr.grid-row-even:not(:hover) > .sticky {
     background: var(--ds-table-stripe);
   }
-/* The leading column (plate number, name, SIM number — the row's identity) sits flush
-   against the table's outer edge, which in RTL is the right edge every reader hits
-   first: every other column gets visual breathing room from a badge, pill or toggle
-   around its value, but this one is bare text with only the shared cell padding, so it
-   reads as cramped by comparison. Give it extra room on that outer side specifically. */
-:is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) :is(thead th, tbody td):first-child {
-    padding-inline-start: 1.25rem;
-  }
-.vehicles-page .vehicles-table :is(th, td):first-child {
-    padding-inline-start: 1.25rem;
+/* Keep a consistent outer inset, including cells with compact !px-* overrides.
+   Only the first header row starts at the edge in tables with grouped headers. */
+.app-content-shell table > thead > tr:first-child > :is(th, td):first-child,
+  .app-content-shell table > :is(tbody, tfoot) > tr > :is(th, td):first-child {
+    padding-inline-start: 1rem !important;
   }
 .salary-table-surface {
     border-radius: var(--radius-lg);
@@ -437,11 +428,15 @@
     border-spacing: 0;
   }
 .vehicles-page .vehicles-table :is(th, td) {
-    padding-inline: 0.5rem;
+    padding-inline: 0.375rem;
   }
-.vehicles-page .vehicles-table tbody .ta-td {
-    text-align: start;
+:where(.vehicles-page .vehicles-table tbody) .ta-td {
+    text-align: center;
     vertical-align: middle;
+  }
+.vehicles-page .vehicles-table tbody :is(td:nth-child(2), td:nth-child(5), td:nth-child(7), td:nth-child(8)) {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 .vehicles-page .vehicles-table tbody tr {
     border-bottom: 1px solid var(--ds-outline-variant);

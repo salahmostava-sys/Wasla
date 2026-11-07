@@ -38,30 +38,30 @@ import { useTranslation } from "react-i18next";
 
 type EmployeeDetailedTableProps = EmployeeTableContextValue;
 
-const EMPLOYEE_COLUMN_WIDTHS: Partial<Record<ColKey, string>> = {
-  seq: "44px",
-  name: "168px",
-  name_en: "150px",
-  national_id: "164px",
-  job_title: "160px",
-  city: "112px",
-  phone: "128px",
-  nationality: "116px",
-  platform_apps: "132px",
-  commercial_record: "148px",
-  qiwa_contract_value: "144px",
-  sponsorship_status: "124px",
-  status: "140px",
-  join_date: "144px",
-  birth_date: "132px",
-  probation_end_date: "160px",
-  residency_combined: "136px",
-  health_insurance_expiry: "176px",
-  license_status: "116px",
-  license_expiry: "140px",
-  bank_account_number: "150px",
-  email: "190px",
-  actions: "72px",
+const EMPLOYEE_COLUMN_WIDTHS: Record<ColKey, number> = {
+  seq: 40,
+  name: 168,
+  name_en: 144,
+  national_id: 116,
+  job_title: 116,
+  city: 80,
+  phone: 104,
+  nationality: 88,
+  platform_apps: 116,
+  commercial_record: 144,
+  qiwa_contract_value: 112,
+  sponsorship_status: 104,
+  status: 104,
+  join_date: 112,
+  birth_date: 112,
+  probation_end_date: 128,
+  residency_combined: 112,
+  health_insurance_expiry: 136,
+  license_status: 96,
+  license_expiry: 112,
+  bank_account_number: 150,
+  email: 190,
+  actions: 56,
 };
 
 const emptyCell = (
@@ -79,10 +79,11 @@ const renderTextValue = (
   options?: Readonly<{ dir?: "rtl" | "ltr" | "auto"; className?: string }>,
 ) => (
   <span
-    className={`text-xs text-muted-foreground whitespace-nowrap ${options?.className || ""}`}
+    className={`min-w-0 max-w-full text-xs text-muted-foreground whitespace-nowrap ${options?.className || ""}`}
     dir={options?.dir}
+    title={cellText(value)}
   >
-    {cellText(value)}
+    <span className="block min-w-0 max-w-full truncate">{cellText(value)}</span>
   </span>
 );
 
@@ -106,7 +107,7 @@ function ariaSortFor(key: string, sortField: TableState["sortField"], sortDir: T
 function ColumnHeaderLabel({ col, sortField, sortDir, onSort }: Omit<ColumnHeaderProps, "filter" | "filterActive" | "onClearFilter">) {
   const { t } = useTranslation();
   const label = t(col.labelKey);
-  if (!col.sortable) return <span className="truncate px-1">{label}</span>;
+  if (!col.sortable) return <span className="whitespace-normal px-1 leading-4">{label}</span>;
   return (
     <Button variant="ghost"
       type="button"
@@ -114,7 +115,7 @@ function ColumnHeaderLabel({ col, sortField, sortDir, onSort }: Omit<ColumnHeade
       onClick={() => onSort(col.key)}
       title={t('sortBy', { label })}
     >
-      <span className="truncate">{label}</span>
+      <span className="whitespace-normal leading-4">{label}</span>
       {sortField === col.key && (
         <span className="flex-shrink-0 flex items-center justify-center">
           <SortIcon field={col.key} sortField={sortField} sortDir={sortDir} />
@@ -193,6 +194,7 @@ function EmployeeDetailedTableInner() {
   } = useEmployeeTable();
   const { data: availableApps = [] } = useActiveApps();
   const { recordNames: commercialRecordNames = [] } = useCommercialRecords();
+  const tableWidth = activeCols.reduce((width, col) => width + EMPLOYEE_COLUMN_WIDTHS[col.key], 0);
 
   const cityOptions = useMemo(
     () =>
@@ -239,11 +241,11 @@ function EmployeeDetailedTableInner() {
           aria-busy={loading}
           tabIndex={0}
         >
-          <table className="employees-table text-start align-middle whitespace-nowrap" ref={tableRef} aria-busy={loading}>
+          <table className="employees-table text-start align-middle whitespace-nowrap" style={{ width: tableWidth, minWidth: '100%' }} ref={tableRef} aria-busy={loading}>
         <caption className="sr-only">{t('employeeTable')}</caption>
         <colgroup>
           {activeCols.map((col) => (
-            <col key={col.key} style={{ width: EMPLOYEE_COLUMN_WIDTHS[col.key] ?? "120px" }} />
+            <col key={col.key} style={{ width: EMPLOYEE_COLUMN_WIDTHS[col.key] }} />
           ))}
         </colgroup>
         <thead>

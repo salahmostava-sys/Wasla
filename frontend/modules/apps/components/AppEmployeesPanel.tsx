@@ -183,7 +183,7 @@ function AppEmployeeTable({
           <th className="ta-th">{t('completedOrders')}</th>
           <th className="ta-th">{t('targetShare')}</th>
           <th className="ta-th">{t('projection')}</th>
-          <th className="ta-th">{t('status')}</th>
+          <th className="table-col-compact ta-th">{t('status')}</th>
         </tr>
       </thead>
     );
