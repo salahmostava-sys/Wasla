@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(15);
+select plan(14);
 
 create temporary table allowed_role_policy (
   schema_name text not null,
@@ -125,7 +125,7 @@ values
 -- defaults (since 20261104120000 a missing row denies).
 insert into public.user_permissions (user_id, permission_key, can_view, can_edit, can_delete)
 values
-  ('a1000000-0000-0000-0000-000000000001', 'orders', false, false, false),
+  ('a1000000-0000-0000-0000-000000000001', 'finance', false, false, false),
   ('a1000000-0000-0000-0000-000000000001', 'dashboard', false, false, false),
   ('a1000000-0000-0000-0000-000000000001', 'alerts', true, false, false);
 
@@ -137,32 +137,37 @@ join private.role_permission_templates as template on template.role = user_role.
 where user_role.user_id::text like 'a1000000-%'
 on conflict (user_id, permission_key) do nothing;
 
-insert into public.locked_months (month_year)
-values ('2098-12');
-
 insert into public.employees (id, name, base_salary)
 values ('a4000000-0000-0000-0000-000000000001', 'Matrix test rider', 0);
+
+-- Advances resolve through has_permission('financials', ...), i.e. the finance key.
+insert into public.advances (id, employee_id, amount, monthly_amount, total_installments, first_deduction_month, disbursement_date)
+values ('a2000000-0000-0000-0000-000000000001', 'a4000000-0000-0000-0000-000000000001', 10, 10, 1, '2099-01', '2098-12-20');
 
 insert into public.salary_records (employee_id, month_year, base_salary, net_salary, is_approved)
 values ('a4000000-0000-0000-0000-000000000001', '2099-01', 4000, 4000, false);
 
--- Admin role with explicit orders/dashboard/alerts denials.
+-- Admin role with explicit finance/dashboard/alerts denials.
 select set_config('request.jwt.claims', '{"sub":"a1000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
 set local role authenticated;
 
 select results_eq(
-  $$select count(*)::bigint from public.locked_months$$,
+  $$select count(*)::bigint from public.advances$$,
   array[0::bigint],
-  'an explicit orders deny hides locked order months from an admin'
+  'an explicit finance deny hides advances from an admin'
 );
 
-select throws_ok(
-  $$insert into public.locked_months (month_year) values ('2098-11')$$,
-  '42501',
-  null,
-  'an explicit orders deny blocks an admin from locking an order month'
+select results_eq(
+  $$with changed as (
+      update public.advances set note = 'matrix test'
+      where id = 'a2000000-0000-0000-0000-000000000001'
+      returning 1
+    )
+    select count(*)::bigint from changed$$,
+  array[0::bigint],
+  'an explicit finance deny blocks an admin from editing advances'
 );
 
 select throws_ok(
@@ -187,18 +192,9 @@ select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000002
 set local role authenticated;
 
 select results_eq(
-  $$select count(*)::bigint from public.locked_months$$,
+  $$select count(*)::bigint from public.advances$$,
   array[1::bigint],
-  'orders view in the finance role defaults reads locked order months'
-);
-
-select results_eq(
-  $$with removed as (
-      delete from public.locked_months where month_year = '2098-12' returning 1
-    )
-    select count(*)::bigint from removed$$,
-  array[0::bigint],
-  'without orders edit the finance role cannot unlock an order month'
+  'the finance role defaults still read advances'
 );
 
 select is(

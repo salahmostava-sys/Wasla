@@ -21,6 +21,7 @@ export const PERMISSION_PAGE_ENTRIES: { key: string; labelAr: string; labelEn: s
   { key: 'maintenance', labelAr: 'الصيانة والمخزون', labelEn: 'Maintenance & inventory' },
   { key: 'vehicle_report', labelAr: 'تقرير المركبة', labelEn: 'Vehicle report' },
   { key: 'employee_tiers', labelAr: 'الاتصالات', labelEn: 'Communications' },
+  { key: 'finance', labelAr: 'المالية (السلف والخصومات)', labelEn: 'Finance (advances and deductions)' },
   { key: 'salary_schemes', labelAr: 'إسكيمات الرواتب', labelEn: 'Salary schemes' },
   { key: 'wallet', labelAr: 'المحفظة', labelEn: 'Wallet' },
 ];

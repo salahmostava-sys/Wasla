@@ -35,6 +35,7 @@ export const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>
     vehicle_report: { can_view: true, can_edit: true, can_delete: true },
     employee_tiers: { can_view: true, can_edit: true, can_delete: true },
     salary_schemes: { can_view: true, can_edit: true, can_delete: true },
+    finance: { can_view: true, can_edit: true, can_delete: true },
     wallet: { can_view: true, can_edit: true, can_delete: true },
   },
   hr: {
@@ -58,6 +59,7 @@ export const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>
     vehicle_report: { can_view: false, can_edit: false, can_delete: false },
     employee_tiers: { can_view: true, can_edit: true, can_delete: true },
     salary_schemes: { can_view: true, can_edit: false, can_delete: false },
+    finance: { can_view: false, can_edit: false, can_delete: false },
     wallet: { can_view: false, can_edit: false, can_delete: false },
   },
   finance: {
@@ -81,6 +83,7 @@ export const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>
     vehicle_report: { can_view: true, can_edit: false, can_delete: false },
     employee_tiers: { can_view: true, can_edit: false, can_delete: false },
     salary_schemes: { can_view: true, can_edit: true, can_delete: false },
+    finance: { can_view: true, can_edit: true, can_delete: true },
     wallet: { can_view: true, can_edit: true, can_delete: false },
   },
   operations: {
@@ -89,6 +92,7 @@ export const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>
     leaves: { can_view: false, can_edit: false, can_delete: false },
     orders: { can_view: true, can_edit: true, can_delete: false },
     ai_analytics: { can_view: true, can_edit: false, can_delete: false },
+    finance: { can_view: false, can_edit: false, can_delete: false },
     salaries: { can_view: false, can_edit: false, can_delete: false },
     advances: { can_view: false, can_edit: false, can_delete: false },
     vehicles: { can_view: true, can_edit: true, can_delete: false },
@@ -113,6 +117,7 @@ export const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>
     leaves: { can_view: false, can_edit: false, can_delete: false },
     orders: { can_view: false, can_edit: false, can_delete: false },
     ai_analytics: { can_view: false, can_edit: false, can_delete: false },
+    finance: { can_view: false, can_edit: false, can_delete: false },
     salaries: { can_view: false, can_edit: false, can_delete: false },
     advances: { can_view: false, can_edit: false, can_delete: false },
     vehicles: { can_view: false, can_edit: false, can_delete: false },

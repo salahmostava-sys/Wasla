@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-06T14:51:39.709Z",
+  "generatedAt": "2026-11-07T07:18:46.680Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -2023,7 +2023,7 @@
       "version": "20261106090000",
       "filename": "20261106090000_remove_finance_page.sql",
       "relativePath": "supabase/migrations/20261106090000_remove_finance_page.sql",
-      "sha256": "67b8c2173e6c9e74d8c64fc05ce36b5eb3257baacd3068b3c8080ffc245704b5"
+      "sha256": "fffa07b690bad12787284773bea142c60d48a9ed3c3e869a56429c3acb811732"
     }
   ]
 }
