@@ -364,23 +364,20 @@ export const orderService = {
     const { from, to } = monthBounds(`${year}-${String(month).padStart(2, '0')}`);
     // Fetch ALL rows — Supabase default limit is 1000 which truncates large months.
     // 50 employees × 3 apps × 30 days = 4,500 rows possible.
-    const allRows: { employee_id: string; app_id: string; date: string; orders_count: number }[] = [];
-    const PAGE_SIZE = 1000;
-    let offset = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const { data, error } = await supabase
+    type Row = { employee_id: string; app_id: string; date: string; orders_count: number };
+    try {
+      return await fetchAllPages<Row>(async (offset, limit) => await supabase
         .from('daily_orders')
         .select('employee_id, app_id, date, orders_count')
         .gte('date', from)
         .lte('date', to)
-        .range(offset, offset + PAGE_SIZE - 1);
-      if (error) throw toServiceError(error, 'orderService.getMonthRaw');
-      allRows.push(...(data ?? []));
-      hasMore = (data?.length ?? 0) === PAGE_SIZE;
-      offset += PAGE_SIZE;
+        // Without a unique ORDER BY, Postgres gives no stable row order between
+        // page queries, so offset paging could skip or duplicate rows.
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      throw toServiceError(error, 'orderService.getMonthRaw');
     }
-    return allRows;
   },
 
   replaceMonthData: async (
@@ -518,11 +515,15 @@ export const orderService = {
   },
 
   getEmployeeAppAssignments: async () => {
-    const { data, error } = await supabase
-      .from('employee_apps')
-      .select('employee_id, app_id');
-    if (error) throw toServiceError(error, 'orderService.getEmployeeAppAssignments');
-    return (data || []) as EmployeeAppRow[];
+    try {
+      return await fetchAllPages<EmployeeAppRow>(async (offset, limit) => await supabase
+        .from('employee_apps')
+        .select('employee_id, app_id')
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      throw toServiceError(error, 'orderService.getEmployeeAppAssignments');
+    }
   },
 
   getMonthLockStatus: async (month_year: string) => {

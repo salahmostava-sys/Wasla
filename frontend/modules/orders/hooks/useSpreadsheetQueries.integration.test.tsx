@@ -31,7 +31,7 @@ import { useSpreadsheetQueries } from './useSpreadsheetQueries';
 describe('monthly app visibility in the orders grid', () => {
   it('shows a monthly-enabled hybrid app and refreshes visibility when the month changes', async () => {
     const { result, rerender } = renderHook(
-      ({ month }) => useSpreadsheetQueries('user-1', true, 2026, month, undefined),
+      ({ month }) => useSpreadsheetQueries('user-1', true, 2026, month),
       { initialProps: { month: 10 }, wrapper: createQueryClientWrapper() },
     );
 
@@ -55,7 +55,7 @@ describe('orders month data while unavailable', () => {
     // A fresh `{}` per render made useSpreadsheetGrid's setData effect re-fire forever
     // ("Maximum update depth exceeded" on /orders).
     const { result, rerender } = renderHook(
-      () => useSpreadsheetQueries('user-1', false, 2026, 10, undefined),
+      () => useSpreadsheetQueries('user-1', false, 2026, 10),
       { wrapper: createQueryClientWrapper() },
     );
     const first = result.current.spreadsheetMonthData;

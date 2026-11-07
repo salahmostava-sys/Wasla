@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError, ServiceError, toServiceError } from '@services/serviceError';
 import { todayISO } from '@shared/lib/formatters';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 export interface SparePart {
   id: string;
@@ -184,13 +185,20 @@ export async function getSpareparts(): Promise<SparePart[]> {
 }
 
 export async function getMaintenanceInvoices(): Promise<MaintenanceInvoice[]> {
-  const { data, error } = await supabase
-    .from('maintenance_invoices')
-    .select('id, invoice_number, invoice_date, supplier, attachment_url, created_at, maintenance_invoice_items(id, item_name, quantity, unit_cost)')
-    .order('invoice_date', { ascending: false })
-    .order('created_at', { ascending: false });
-  if (error) throwMaintenanceSchemaError(error, 'maintenanceService.getMaintenanceInvoices');
-  return (data ?? []) as unknown as MaintenanceInvoice[];
+  try {
+    // Paged past PostgREST's 1000-row cap; `id` is the unique tiebreak that
+    // keeps offset paging deterministic.
+    const rows = await fetchAllPages<unknown>(async (offset, limit) => await supabase
+      .from('maintenance_invoices')
+      .select('id, invoice_number, invoice_date, supplier, attachment_url, created_at, maintenance_invoice_items(id, item_name, quantity, unit_cost)')
+      .order('invoice_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + limit - 1));
+    return rows as MaintenanceInvoice[];
+  } catch (error) {
+    throwMaintenanceSchemaError(error, 'maintenanceService.getMaintenanceInvoices');
+  }
 }
 
 export async function createMaintenanceInvoiceWithItems(
@@ -305,13 +313,20 @@ export async function deleteSparePart(id: string): Promise<void> {
 }
 
 export async function getMaintenanceLogs(): Promise<MaintenanceLogWithDetails[]> {
-  const { data, error } = await supabase
-    .from('maintenance_logs')
-    .select(logSelect)
-    .order('maintenance_date', { ascending: false })
-    .order('created_at', { ascending: false });
-  if (error) throwMaintenanceSchemaError(error, 'maintenanceService.getMaintenanceLogs');
-  return (data ?? []).map(mapLog);
+  try {
+    // Paged past PostgREST's 1000-row cap; `id` is the unique tiebreak that
+    // keeps offset paging deterministic.
+    const rows = await fetchAllPages<unknown>(async (offset, limit) => await supabase
+      .from('maintenance_logs')
+      .select(logSelect)
+      .order('maintenance_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + limit - 1));
+    return rows.map(mapLog);
+  } catch (error) {
+    throwMaintenanceSchemaError(error, 'maintenanceService.getMaintenanceLogs');
+  }
 }
 
 async function getMaintenanceLogById(id: string): Promise<MaintenanceLogWithDetails> {

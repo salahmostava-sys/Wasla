@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { computeSalaryRow } from './useSalaryTable';
+import { renderHook } from '@testing-library/react';
+import { computeSalaryRow, useSalaryFilteredRows } from './useSalaryTable';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 
 const buildRow = (overrides: Partial<SalaryRow> = {}): SalaryRow => ({
@@ -121,5 +122,22 @@ describe('computeSalaryRow', () => {
     );
 
     expect(result.totalPlatformSalary).toBe(0);
+  });
+});
+
+describe('useSalaryFilteredRows computeRow', () => {
+  it('returns the same values as computeSalaryRow and recomputes for an edited row object', () => {
+    const row = buildRow();
+    const { result } = renderHook(() =>
+      useSalaryFilteredRows([row], '', 'all', 'all', null, null, ['Keeta', 'Talabat']),
+    );
+    const { computeRow } = result.current;
+
+    expect(computeRow(row)).toEqual(computeSalaryRow(row));
+    expect(computeRow(row)).toBe(computeRow(row));
+
+    const edited = { ...row, transfer: 900 };
+    expect(computeRow(edited)).toEqual(computeSalaryRow(edited));
+    expect(computeRow(edited).remaining).toBe(1940);
   });
 });

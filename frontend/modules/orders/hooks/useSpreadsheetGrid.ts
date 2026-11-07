@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { flushSync } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { toast } from '@shared/components/ui/sonner';
 import { TOAST_ERROR_GENERIC } from '@shared/lib/toastMessages';
@@ -37,6 +36,8 @@ export function useSpreadsheetGrid() {
   const year = Number(yearStr);
   const month = Number(monthStr);
   const [search, setSearch] = useUrlParamState('search');
+  // The input/URL update immediately; the row filtering trails one low-priority render.
+  const deferredSearch = useDeferredValue(search);
   const tableRef = useRef<HTMLTableElement>(null);
 
   const [data, setData] = useState<DailyData>({});
@@ -61,10 +62,7 @@ export function useSpreadsheetGrid() {
     () => ['orders', uid, 'import-history', monthKey] as const,
     [monthKey, uid],
   );
-  const { data: activeIdsData } = useMonthlyActiveEmployeeIds(monthKey);
-  const activeEmployeeIdsInMonth = activeIdsData?.orderEmployeeIds;
-
-  const sq = useSpreadsheetQueries(uid, enabled, year, month, activeEmployeeIdsInMonth);
+  const sq = useSpreadsheetQueries(uid, enabled, year, month);
   const canEditMonth = permissions.can_edit && !isMonthLocked;
   const { data: importHistory = [] } = useQuery({
     queryKey: importHistoryQueryKey,
@@ -75,18 +73,14 @@ export function useSpreadsheetGrid() {
 
   const invalidateMonthDependencies = useCallback(async () => {
     await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: ['orders', uid, 'spreadsheet', 'month-raw', year, month],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ['orders', uid, 'summary', 'month-raw', year, month],
-      }),
+      // One shared month-raw entry now feeds the grid, app report and month summary.
+      queryClient.invalidateQueries({ queryKey: sq.qk.monthRaw(year, month) }),
       queryClient.invalidateQueries({ queryKey: ['employees', uid, 'active-ids', monthKey] }),
       payrollMonthChanged(queryClient, uid, monthKey),
       queryClient.invalidateQueries({ queryKey: dashboardQueryKeys.performance(uid, monthKey) }),
       queryClient.invalidateQueries({ queryKey: importHistoryQueryKey }),
     ]);
-  }, [importHistoryQueryKey, month, monthKey, queryClient, uid, year]);
+  }, [importHistoryQueryKey, month, monthKey, queryClient, sq.qk, uid, year]);
 
   useEffect(() => {
     if (isDirty) {
@@ -149,12 +143,12 @@ export function useSpreadsheetGrid() {
   ]);
 
   const filteredEmployees = useMemo(
-    () => baseEmployees.filter((emp) => emp.name.includes(search)),
-    [baseEmployees, search],
+    () => baseEmployees.filter((emp) => emp.name.includes(deferredSearch)),
+    [baseEmployees, deferredSearch],
   );
   const searchMatchedEmployees = useMemo(
-    () => allEmployeesWithAssignmentsOrOrders.filter((emp) => emp.name.includes(search)),
-    [allEmployeesWithAssignmentsOrOrders, search],
+    () => allEmployeesWithAssignmentsOrOrders.filter((emp) => emp.name.includes(deferredSearch)),
+    [allEmployeesWithAssignmentsOrOrders, deferredSearch],
   );
   const visibleApps = useMemo(
     () => (platformFilter === 'all' ? sq.apps : sq.apps.filter((a) => a.id === platformFilter)),
@@ -390,7 +384,7 @@ export function useSpreadsheetGrid() {
       if (isMonthLocked) {
         await orderService.unlockMonth(my);
         setIsMonthLocked(false);
-        queryClient.invalidateQueries({ queryKey: sq.qk.spreadsheetMonthLock(year, month) });
+        queryClient.invalidateQueries({ queryKey: sq.qk.monthLock(year, month) });
         toast.success(tl('تم فتح الشهر بنجاح'));
       } else {
         if (!isPastMonth(year, month)) {
@@ -401,7 +395,7 @@ export function useSpreadsheetGrid() {
         await orderService.lockMonth(my);
         setIsMonthLocked(true);
         setCellPopover(null);
-        queryClient.invalidateQueries({ queryKey: sq.qk.spreadsheetMonthLock(year, month) });
+        queryClient.invalidateQueries({ queryKey: sq.qk.monthLock(year, month) });
         toast.success(tl('تم قفل الشهر بنجاح'));
       }
     } catch (e: unknown) {

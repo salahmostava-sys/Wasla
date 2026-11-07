@@ -16,7 +16,7 @@ import { ResizableTextarea } from "@shared/components/ui/resizable-textarea";
 import { Button } from "@shared/components/ui/button";
 import { TableStatusPanel } from "@shared/components/ui/table-status-panel";
 import { cn } from "@shared/lib/utils";
-import { buildAttendanceGridData, filterEmployeesBySearchAndApp, type EmployeeGridRow } from "../lib/attendanceDomain";
+import { buildAttendanceGridData, filterEmployeesBySearchAndApp, patchAttendanceMonth, type EmployeeGridRow } from "../lib/attendanceDomain";
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { BulkAttendanceDialog } from './BulkAttendanceDialog';
@@ -302,6 +302,29 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
   const deferredSearch = useDeferredValue(searchQuery);
   const [selectedAppId, setSelectedAppId] = useState<string>('all');
 
+  type MonthCache = NonNullable<typeof data>;
+  type SaveContext = { previous: MonthCache | undefined };
+
+  // Saved cells are patched into the cached month instead of refetching the whole month
+  // (employees + attendance + orders + apps + assignments) on every save. The month is
+  // still marked stale so the next mount re-reads the server copy.
+  const patchMonthOptimistically = async (cells: CellData[]): Promise<SaveContext> => {
+    await queryClient.cancelQueries({ queryKey });
+    const previous = queryClient.getQueryData<MonthCache>(queryKey);
+    if (previous) queryClient.setQueryData<MonthCache>(queryKey, patchAttendanceMonth(previous, cells));
+    return { previous };
+  };
+  const rollbackMonthPatch = (context: SaveContext | undefined) => {
+    if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+    // A failed batch may have written part of its cells: re-read the server truth.
+    queryClient.invalidateQueries({ queryKey });
+  };
+  const markMonthSaved = () => {
+    queryClient.invalidateQueries({ queryKey, refetchType: 'none' });
+    queryClient.invalidateQueries({ queryKey: dashboardQueryKey });
+    payrollMonthChanged(queryClient, uid, monthKey).catch(() => {});
+  };
+
   const bulkMutation = useMutation({
     mutationFn: async (payloads: Array<CellData>) => {
       if (!canEdit) return;
@@ -319,14 +342,14 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
       }
       await Promise.all(promises);
     },
+    onMutate: (payloads) => (canEdit ? patchMonthOptimistically(payloads) : { previous: undefined }),
     onSuccess: () => {
       toast.success(t('attendanceSaved'), { style: { background: "var(--ds-surface-container)", color: "var(--ds-on-surface)" } });
-      queryClient.invalidateQueries({ queryKey });
-      queryClient.invalidateQueries({ queryKey: dashboardQueryKey });
-      payrollMonthChanged(queryClient, uid, monthKey).catch(() => {});
+      markMonthSaved();
       setIsBulkDialogOpen(false);
     },
-    onError: () => {
+    onError: (_error, _payloads, context) => {
+      rollbackMonthPatch(context);
       toast.error(t('attendanceSaveFailed'), { style: { background: "var(--destructive)", color: "white" } });
     }
   });
@@ -354,14 +377,14 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
         });
       }
     },
+    onMutate: (payload) => (canEdit ? patchMonthOptimistically([payload]) : { previous: undefined }),
     onSuccess: () => {
       toast.success(t('attendanceSaved'), { style: { background: "var(--ds-surface-container)", color: "var(--ds-on-surface)" } });
-      queryClient.invalidateQueries({ queryKey });
-      queryClient.invalidateQueries({ queryKey: dashboardQueryKey });
-      payrollMonthChanged(queryClient, uid, monthKey).catch(() => {});
+      markMonthSaved();
       setEditingCell(null);
     },
-    onError: () => {
+    onError: (_error, _payload, context) => {
+      rollbackMonthPatch(context);
       toast.error(t('attendanceSaveFailed'), { style: { background: "var(--destructive)", color: "white" } });
     }
   });

@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-11-05T11:25:19.160Z",
+  "generatedAt": "2026-11-06T23:26:52.616Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20261105150000",
+  "immutableThrough": "20261106100300",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 49,
-  "totalMigrationCount": 333,
+  "forwardAfterCutoffCount": 53,
+  "totalMigrationCount": 337,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261105150000",
+  "latestVersion": "20261106100300",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2018,6 +2018,30 @@
       "filename": "20261105150000_employee_delete_operational_guard.sql",
       "relativePath": "supabase/migrations/20261105150000_employee_delete_operational_guard.sql",
       "sha256": "e4c362e4de37021a5627974e4d65abd8758643fcd256096b8177ef59aaec42a2"
+    },
+    {
+      "version": "20261106100000",
+      "filename": "20261106100000_month_filter_indexes.sql",
+      "relativePath": "supabase/migrations/20261106100000_month_filter_indexes.sql",
+      "sha256": "0529f58abae7aefea8fd247b7314453531f937a52c0541a6d3ee6a74216f2b4d"
+    },
+    {
+      "version": "20261106100100",
+      "filename": "20261106100100_monthly_active_employee_ids_rpc.sql",
+      "relativePath": "supabase/migrations/20261106100100_monthly_active_employee_ids_rpc.sql",
+      "sha256": "18c284aaf784cc495a42f25beec644d8a05ced42f36067628aec2234e6b970aa"
+    },
+    {
+      "version": "20261106100200",
+      "filename": "20261106100200_treasury_account_totals_rpc.sql",
+      "relativePath": "supabase/migrations/20261106100200_treasury_account_totals_rpc.sql",
+      "sha256": "e1532bc6bec47ca767c82966eaf264defc0a8246fd22de21b11ce51f2dc98a36"
+    },
+    {
+      "version": "20261106100300",
+      "filename": "20261106100300_replace_daily_shifts_month_rpc.sql",
+      "relativePath": "supabase/migrations/20261106100300_replace_daily_shifts_month_rpc.sql",
+      "sha256": "646d53153f4355c49face1764ee9a10d3952bf4c4452a0594af8edc88b2a308a"
     }
   ]
 }

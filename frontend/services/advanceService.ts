@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import type { Json, TablesInsert } from '@services/supabase/types';
 
 export type AdvanceEditFields = Pick<AdvancePayload, 'amount' | 'monthly_amount' | 'disbursement_date' | 'first_deduction_month'> & {
@@ -52,12 +53,21 @@ export const advanceService = {
     return data;
   },
   getAll: async () => {
-    const { data, error } = await supabase
-      .from('advances')
-      .select('*, employees(name, national_id), advance_installments(*)')
-      .order('created_at', { ascending: false });
-    if (error) handleSupabaseError(error, 'advanceService.getAll');
-    return data ?? [];
+    try {
+      // Paged so the list is no longer cut at PostgREST's 1000-row cap; `id`
+      // breaks created_at ties so offset paging is deterministic. Columns are
+      // exactly the Advance / Installment fields the advances page reads.
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('advances')
+        .select(
+          'id, employee_id, amount, monthly_amount, total_installments, disbursement_date, first_deduction_month, status, note, created_at, is_written_off, written_off_reason, attachment_url, employees(name, national_id), advance_installments(id, advance_id, month_year, amount, status, deducted_at, notes)',
+        )
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      handleSupabaseError(error, 'advanceService.getAll');
+    }
   },
 
   getById: async (id: string) => {

@@ -534,26 +534,10 @@ export const salaryService = {
       sheet_snapshot: unknown;
     };
 
-    const primarySelect = 'id, version, employee_id, is_approved, base_salary, allowances, advance_deduction, net_salary, manual_deduction, attendance_deduction, external_deduction, payment_method, paid_at, paid_by, sheet_snapshot';
-    const fallbackSelect = 'id, version, employee_id, is_approved, base_salary, allowances, advance_deduction, net_salary, manual_deduction, attendance_deduction, external_deduction, payment_method, paid_at, paid_by';
-
-    let useFallback = false;
-
-    // Try first page with sheet_snapshot to detect column availability
-    {
-      const { error } = await supabase
-        .from('salary_records')
-        .select(primarySelect)
-        .eq('month_year', monthYear)
-        .range(0, 0); // just 1 row to test column existence
-      if (error && String(error.message ?? '').includes('sheet_snapshot')) {
-        useFallback = true;
-      } else if (error) {
-        handleSupabaseError(error, 'salaryService.getMonthRecordsForSalaryContext');
-      }
-    }
-
-    const selectStr = useFallback ? fallbackSelect : primarySelect;
+    // sheet_snapshot has been part of the schema since migration
+    // 20260409000000_salary_record_sheet_snapshot (and the baseline), so it is
+    // selected directly — no per-load column-detection round-trip.
+    const selectStr = 'id, version, employee_id, is_approved, base_salary, allowances, advance_deduction, net_salary, manual_deduction, attendance_deduction, external_deduction, payment_method, paid_at, paid_by, sheet_snapshot';
     try {
       return await fetchAllPages<SalaryRecordContextRow>(async (offset, limit) => {
         const { data, error } = await supabase
@@ -565,10 +549,7 @@ export const salaryService = {
           // record can be skipped by both pages, reappearing as "pending".
           .order('id')
           .range(offset, offset + limit - 1);
-        const rows = useFallback
-          ? ((data ?? []) as unknown as Omit<SalaryRecordContextRow, 'sheet_snapshot'>[]).map((r) => ({ ...r, sheet_snapshot: null }))
-          : ((data ?? []) as unknown as SalaryRecordContextRow[]);
-        return { data: rows, error };
+        return { data: (data ?? []) as unknown as SalaryRecordContextRow[], error };
       });
     } catch (error) {
       throw toServiceError(error, 'salaryService.getMonthRecordsForSalaryContext');

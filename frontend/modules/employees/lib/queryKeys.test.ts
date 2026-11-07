@@ -1,5 +1,5 @@
-import { QueryClient } from '@tanstack/react-query';
-import { describe, expect, it } from 'vitest';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
+import { describe, expect, it, vi } from 'vitest';
 import {
   EMPLOYEE_IMPORT_AFFECTED_QUERY_ROOTS,
   refreshQueriesAfterEmployeeImport,
@@ -54,5 +54,21 @@ describe('employee import refreshes every root that projects employee data', () 
     keys.forEach((key) => {
       expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
     });
+  });
+});
+
+describe('refreshQueriesAfterEmployeeImport fetch count', () => {
+  it('refetches an active affected query exactly once', async () => {
+    const queryClient = new QueryClient();
+    const queryFn = vi.fn(async () => []);
+    const observer = new QueryObserver(queryClient, { queryKey: ['employees', 'u1'], queryFn, staleTime: Infinity });
+    const unsubscribe = observer.subscribe(() => undefined);
+    await vi.waitFor(() => expect(observer.getCurrentResult().isSuccess).toBe(true));
+    expect(queryFn).toHaveBeenCalledTimes(1);
+
+    await refreshQueriesAfterEmployeeImport(queryClient);
+
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    unsubscribe();
   });
 });

@@ -19,7 +19,7 @@ const queries = vi.hoisted(() => ({
   spreadsheetBaseError: null,
   spreadsheetMonthError: null,
   spreadsheetLockError: null,
-  qk: { spreadsheetMonthLock: () => ['lock'] },
+  qk: { monthLock: () => ['lock'], monthRaw: () => ['month-raw'] },
 }));
 queries.apps = APPS;
 const urlState = vi.hoisted(() => ({ platform: undefined as string | undefined }));
@@ -27,9 +27,6 @@ const urlState = vi.hoisted(() => ({ platform: undefined as string | undefined }
 vi.mock('@tanstack/react-query', () => ({
   useQuery: () => ({ data: undefined }),
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-}));
-vi.mock('@shared/hooks/useMonthlyActiveEmployeeIds', () => ({
-  useMonthlyActiveEmployeeIds: () => ({ data: undefined }),
 }));
 vi.mock('@shared/hooks/usePermissions', () => ({
   usePermissions: () => ({ permissions: { can_edit: true } }),

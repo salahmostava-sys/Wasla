@@ -5,6 +5,7 @@ import {
   filterEmployeesBySearchAndApp,
   mapCharToAttendanceStatus,
   parseAttendanceImportMatrix,
+  patchAttendanceMonth,
 } from './attendanceDomain';
 
 describe('attendanceDomain utility', () => {
@@ -197,5 +198,41 @@ describe('attendanceDomain utility', () => {
       expect(res).toHaveLength(1);
       expect(res[0].id).toBe('emp-2');
     });
+  });
+});
+
+describe('patchAttendanceMonth', () => {
+  const employees = [
+    { id: 'emp-1', name: 'A' },
+    { id: 'emp-2', name: 'B' },
+  ];
+  const cell = (employee_id: string, date: string, status: 'present' | 'absent' | 'none') => ({
+    employee_id, date, status, note: null, check_in: null, check_out: null,
+  });
+  const month = (rows: ReturnType<typeof cell>[]) => ({
+    employees,
+    attendanceRows: rows,
+    gridData: buildAttendanceGridData(employees, rows),
+  });
+
+  it('replaces, adds and deletes cells and rebuilds only the touched rows', () => {
+    const before = month([cell('emp-1', '2026-07-01', 'present'), cell('emp-2', '2026-07-01', 'present')]);
+
+    const after = patchAttendanceMonth(before, [
+      cell('emp-1', '2026-07-01', 'absent'),
+      cell('emp-1', '2026-07-02', 'present'),
+    ]);
+
+    expect(after.gridData).toEqual(buildAttendanceGridData(employees, [
+      cell('emp-2', '2026-07-01', 'present'),
+      cell('emp-1', '2026-07-01', 'absent'),
+      cell('emp-1', '2026-07-02', 'present'),
+    ]));
+    expect(after.gridData[1]).toBe(before.gridData[1]);
+    expect(before.gridData[0].summary.presentCount).toBe(1);
+
+    const cleared = patchAttendanceMonth(after, [cell('emp-1', '2026-07-01', 'none')]);
+    expect(cleared.gridData[0].recordByDay[1]).toBeUndefined();
+    expect(cleared.gridData[0].summary).toMatchObject({ presentCount: 1, absentCount: 0 });
   });
 });

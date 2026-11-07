@@ -15,7 +15,7 @@ const refetch = vi.fn(() => Promise.resolve());
 
 function mockFuelPage(mileageError: Error | null) {
   vi.mocked(useFuelPage).mockReturnValue({
-    selectedMonth: '07', selectedYear: '2026', search: '', setSearch: vi.fn(),
+    selectedMonth: '07', selectedYear: '2026', search: '', filterSearch: '', setSearch: vi.fn(),
     platformTab: 'all', setPlatformTab: vi.fn(), employees: [], apps: [], monthYear: '2026-07',
     ridersForTab: [], assignmentHistory: [], loading: false, filteredMonthly: [], filteredDaily: [],
     dailyRows: [], monthDailyRows: [], dailyOrderRows: [], monthOrdersMap: {}, saveMetricCell: vi.fn(),

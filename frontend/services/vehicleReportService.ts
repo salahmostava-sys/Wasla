@@ -206,60 +206,68 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
   const vehicleIds = vehicles.map((v) => v.id);
   if (vehicleIds.length === 0) return [];
 
-  // 2. Fetch current riders (active assignments)
-  const riderMap = await fetchCurrentRiders(vehicleIds, 'vehicleReportService.getVehicleReport.assignments');
+  // Steps 2–5 depend only on vehicleIds, so they run in parallel (mileage
+  // still waits for its own assignments inside the fuel stage).
+  const [riderMap, logs, { fuelAssignments, mileage }, docs] = await Promise.all([
+    // 2. Current riders (active assignments)
+    fetchCurrentRiders(vehicleIds, 'vehicleReportService.getVehicleReport.assignments'),
 
-  // 3. Fetch maintenance logs (with parts)
-  const logs = await fetchReportRows(vehicleIds, async (ids, offset, limit) => {
-    let logsQuery = supabase
-      .from('maintenance_logs')
-      .select(`
-        id, vehicle_id, maintenance_date, type, total_cost, odometer_reading, notes,
-        maintenance_parts(quantity_used, cost_at_time, spare_parts(name_ar))
-      `)
+    // 3. Maintenance logs (with parts)
+    fetchReportRows(vehicleIds, async (ids, offset, limit) => {
+      let logsQuery = supabase
+        .from('maintenance_logs')
+        .select(`
+          id, vehicle_id, maintenance_date, type, total_cost, odometer_reading, notes,
+          maintenance_parts(quantity_used, cost_at_time, spare_parts(name_ar))
+        `)
+        .in('vehicle_id', ids)
+        .order('maintenance_date', { ascending: false })
+        .order('id');
+      if (fromDate) logsQuery = logsQuery.gte('maintenance_date', fromDate);
+      if (toDate) logsQuery = logsQuery.lte('maintenance_date', toDate);
+      return await logsQuery.range(offset, offset + limit - 1);
+    }, 'vehicleReportService.getVehicleReport.logs'),
+
+    // 4. Assignments and mileage separately: paging assignments cannot page embedded mileage.
+    (async () => {
+      const assignments = await fetchReportRows(vehicleIds, async (ids, offset, limit) => await supabase
+        .from('vehicle_assignments')
+        .select('vehicle_id, employee_id, start_date, end_date, employees!inner(id)')
+        .in('vehicle_id', ids)
+        .order('id')
+        .range(offset, offset + limit - 1), 'vehicleReportService.getVehicleReport.fuel');
+      const employeeIds = [...new Set(assignments.map((assignment) => assignment.employee_id))];
+      const mileageRows = await fetchReportRows(employeeIds, async (ids, offset, limit) => {
+        let query = supabase
+          .from('vehicle_mileage_daily')
+          .select('id, employee_id, date, km_total, fuel_cost')
+          .in('employee_id', ids)
+          .order('id');
+        if (fromDate) query = query.gte('date', fromDate);
+        if (toDate) query = query.lte('date', toDate);
+        return await query.range(offset, offset + limit - 1);
+      }, 'vehicleReportService.getVehicleReport.fuel');
+      return { fuelAssignments: assignments, mileage: mileageRows };
+    })(),
+
+    // 5. Vehicle documents
+    fetchReportRows(vehicleIds, async (ids, offset, limit) => await supabase
+      .from('vehicle_documents')
+      .select('id, vehicle_id, doc_type, title, file_path, file_name, created_at')
       .in('vehicle_id', ids)
-      .order('maintenance_date', { ascending: false })
-      .order('id');
-    if (fromDate) logsQuery = logsQuery.gte('maintenance_date', fromDate);
-    if (toDate) logsQuery = logsQuery.lte('maintenance_date', toDate);
-    return await logsQuery.range(offset, offset + limit - 1);
-  }, 'vehicleReportService.getVehicleReport.logs');
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(offset, offset + limit - 1), 'vehicleReportService.getVehicleReport.documents'),
+  ]);
   logs.sort((a, b) => b.maintenance_date.localeCompare(a.maintenance_date) || a.id.localeCompare(b.id));
+  docs.sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
 
-  // 4. Fetch assignments and mileage separately: paging assignments cannot page embedded mileage.
-  const fuelAssignments = await fetchReportRows(vehicleIds, async (ids, offset, limit) => await supabase
-    .from('vehicle_assignments')
-    .select('vehicle_id, employee_id, start_date, end_date, employees!inner(id)')
-    .in('vehicle_id', ids)
-    .order('id')
-    .range(offset, offset + limit - 1), 'vehicleReportService.getVehicleReport.fuel');
-  const employeeIds = [...new Set(fuelAssignments.map((assignment) => assignment.employee_id))];
-  const mileage = await fetchReportRows(employeeIds, async (ids, offset, limit) => {
-    let query = supabase
-      .from('vehicle_mileage_daily')
-      .select('id, employee_id, date, km_total, fuel_cost')
-      .in('employee_id', ids)
-      .order('id');
-    if (fromDate) query = query.gte('date', fromDate);
-    if (toDate) query = query.lte('date', toDate);
-    return await query.range(offset, offset + limit - 1);
-  }, 'vehicleReportService.getVehicleReport.fuel');
   const mileageByEmployee = new Map<string, typeof mileage>();
   for (const row of mileage) {
     const rows = mileageByEmployee.get(row.employee_id) ?? [];
     rows.push(row);
     mileageByEmployee.set(row.employee_id, rows);
   }
-
-  // 5. Fetch vehicle documents
-  const docs = await fetchReportRows(vehicleIds, async (ids, offset, limit) => await supabase
-    .from('vehicle_documents')
-    .select('id, vehicle_id, doc_type, title, file_path, file_name, created_at')
-    .in('vehicle_id', ids)
-    .order('created_at', { ascending: false })
-    .order('id')
-    .range(offset, offset + limit - 1), 'vehicleReportService.getVehicleReport.documents');
-  docs.sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
 
   // Build lookup maps
   type LogRow = {

@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { handleSupabaseError } from '@services/serviceError';
+import { isMissingRpcError } from '@services/missingRpc';
 import type { TreasuryAccount, TreasuryCategory, TreasuryTransaction, TreasuryAccountBalance } from '@services/types/treasury';
 import type { Tables, TablesInsert, TablesUpdate } from '@services/supabase/types';
 
@@ -149,34 +150,22 @@ export const treasuryService = {
     if (error) handleSupabaseError(error, 'treasuryService.deleteTransaction');
   },
 
-  // Balances use one paged ledger, including both sides of each transfer.
+  // Balances: per-account ledger totals, summed in the database when the RPC exists
+  // (20261106100200), otherwise from one paged ledger including both sides of each transfer.
   getAccountBalances: async (cachedAccounts?: TreasuryAccount[]): Promise<TreasuryAccountBalance[]> => {
     const accounts = cachedAccounts ?? await treasuryService.getAccounts();
     if (!accounts.length) return [];
-    const rows = await fetchAllPages<Pick<Tables<'treasury_transactions'>, 'type' | 'account_id' | 'transfer_to_account_id' | 'amount'>>(
-      async (offset, limit, order) => {
-        const page = await supabase
-          .from('treasury_transactions')
-          .select('type, account_id, transfer_to_account_id, amount')
-          .order(order.column, { ascending: order.ascending })
-          .range(offset, offset + limit - 1);
-        if (page.error) handleSupabaseError(page.error, 'treasuryService.getAccountBalances');
-        return page;
-      },
-    );
     const totals = new Map(accounts.map((account) => [account.id, { income: 0, expense: 0 }]));
-    for (const row of rows) {
-      const amount = Number(row.amount);
-      const source = totals.get(row.account_id);
-      if (source && row.type === 'income') {
-        source.income += amount;
+    const rpcTotals = await fetchAccountTotalsViaRpc();
+    if (rpcTotals) {
+      for (const row of rpcTotals) {
+        const target = totals.get(row.account_id);
+        if (!target) continue;
+        target.income = Number(row.total_in);
+        target.expense = Number(row.total_out);
       }
-      if (source && (row.type === 'expense' || row.type === 'transfer')) {
-        source.expense += amount;
-      }
-      if (row.type !== 'transfer') continue;
-      const destination = totals.get(row.transfer_to_account_id ?? '');
-      if (destination) destination.income += amount;
+    } else {
+      await sumLedgerInBrowser(totals);
     }
     return accounts.map((account) => {
       const accountTotals = totals.get(account.id);
@@ -191,3 +180,43 @@ export const treasuryService = {
     });
   },
 };
+
+type AccountTotals = Map<string, { income: number; expense: number }>;
+
+/** Null when the RPC is not deployed yet; any other error is thrown. */
+async function fetchAccountTotalsViaRpc() {
+  const { data, error } = await supabase.rpc('get_treasury_account_totals');
+  if (error) {
+    if (isMissingRpcError(error)) return null;
+    handleSupabaseError(error, 'treasuryService.getAccountBalances.rpc');
+  }
+  return data ?? [];
+}
+
+/** Fallback: page the whole ledger and apply the same arithmetic as the RPC. */
+async function sumLedgerInBrowser(totals: AccountTotals) {
+  const rows = await fetchAllPages<Pick<Tables<'treasury_transactions'>, 'type' | 'account_id' | 'transfer_to_account_id' | 'amount'>>(
+    async (offset, limit, order) => {
+      const page = await supabase
+        .from('treasury_transactions')
+        .select('type, account_id, transfer_to_account_id, amount')
+        .order(order.column, { ascending: order.ascending })
+        .range(offset, offset + limit - 1);
+      if (page.error) handleSupabaseError(page.error, 'treasuryService.getAccountBalances');
+      return page;
+    },
+  );
+  for (const row of rows) {
+    const amount = Number(row.amount);
+    const source = totals.get(row.account_id);
+    if (source && row.type === 'income') {
+      source.income += amount;
+    }
+    if (source && (row.type === 'expense' || row.type === 'transfer')) {
+      source.expense += amount;
+    }
+    if (row.type !== 'transfer') continue;
+    const destination = totals.get(row.transfer_to_account_id ?? '');
+    if (destination) destination.income += amount;
+  }
+}

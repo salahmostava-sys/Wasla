@@ -15,7 +15,15 @@ function describeTreasuryTxType(type: TreasuryTransaction['type']): string {
   return tl('تحويل');
 }
 
-export function useTreasury(from: string, to: string) {
+export type UseTreasuryOptions = {
+  /** Load account balances (a ledger-wide aggregate). Default true. */
+  balances?: boolean;
+  /** Load the from/to transaction list. Default true (still needs both dates). */
+  transactions?: boolean;
+};
+
+export function useTreasury(from: string, to: string, options: UseTreasuryOptions = {}) {
+  const { balances: loadBalances = true, transactions: loadTransactions = true } = options;
   const tl = useTl();
   const { enabled, userId } = useAuthQueryGate();
   const queryClient = useQueryClient();
@@ -50,13 +58,13 @@ export function useTreasury(from: string, to: string) {
       });
       return treasuryService.getAccountBalances(accounts);
     },
-    enabled,
+    enabled: enabled && loadBalances,
   });
 
   const transactionsQuery = useQuery({
     queryKey: treasuryQueryKeys.transactions(userKey, from, to),
     queryFn: () => treasuryService.getTransactions(from, to),
-    enabled: enabled && !!from && !!to,
+    enabled: enabled && loadTransactions && !!from && !!to,
   });
 
   const createTransaction = useMutation({

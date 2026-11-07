@@ -187,6 +187,8 @@ export const employeeService = {
         .from('employees')
         .select('id, name, personal_photo_url, city, sponsorship_status, probation_end_date, status, job_title')
         .order('name')
+        // Two employees can share a name; `id` makes offset paging deterministic.
+        .order('id')
         .range(offset, offset + limit - 1);
       return { data, error };
     });
@@ -222,7 +224,12 @@ export const employeeService = {
     while (hasMore) {
       let query = supabase
         .from('employees')
-        .select('*, employee_apps(app_id, apps(id, name, brand_color, text_color))')
+        // Explicit columns instead of `*`: exactly what the Employees page
+        // table, profile and edit modal read from these rows (Employee,
+        // profile Employee and EmployeeData types). Audit/meta columns
+        // (allowances, role/department/position ids, telegram usage stats,
+        // created_*/updated_*) are never read from the list.
+        .select('id, name, name_en, job_title, phone, email, national_id, bank_account_number, iban, city, cities, join_date, birth_date, dob, residency_expiry, health_insurance_expiry, probation_end_date, license_status, license_expiry, sponsorship_status, id_photo_url, iqama_photo_url, license_photo_url, personal_photo_url, status, salary_type, base_salary, qiwa_contract_value, qiwa_basic_salary, qiwa_housing_allowance, qiwa_transport_allowance, qiwa_other_cash_allowances, nationality, preferred_language, commercial_record, telegram_chat_id, telegram_username, telegram_notifications_enabled, employee_apps(app_id, apps(id, name, brand_color, text_color))')
         .order('name', { ascending: true })
         // Two employees can share a name; `id` breaks the tie so paging is
         // deterministic instead of silently dropping or duplicating an
@@ -278,6 +285,8 @@ export const employeeService = {
         { count: 'exact' }
       )
       .order('name', { ascending: true })
+      // Two employees can share a name; `id` keeps pages from overlapping.
+      .order('id', { ascending: true })
       .range(fromIdx, toIdx);
 
     if (filters.branch) query = query.eq('city', filters.branch);
@@ -433,6 +442,8 @@ export const employeeService = {
           'id, name, job_title, national_id, salary_type, base_salary, iban, bank_account_number, residency_expiry, city, preferred_language, phone, sponsorship_status, probation_end_date, status, qiwa_contract_value, qiwa_basic_salary, qiwa_housing_allowance, qiwa_transport_allowance, qiwa_other_cash_allowances'
         )
         .order('name')
+        // Two employees can share a name; `id` makes offset paging deterministic.
+        .order('id')
         .range(offset, offset + PAGE_SIZE - 1);
       if (error) throw toServiceError(error, 'employeeService.getActiveForSalaryContext');
       const rows = (data ?? []) as EmployeeSalaryContextRow[];

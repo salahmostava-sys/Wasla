@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { format, subDays } from 'date-fns';
 import { TrendingDown, TrendingUp, ArrowLeftRight, BarChart3 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -127,21 +127,39 @@ export function TreasuryCategorySummaryTab() {
   const [from, setFrom] = useState(format(subDays(new Date(), 30), 'yyyy-MM-dd'));
   const [to, setTo] = useState(format(new Date(), 'yyyy-MM-dd'));
 
-  const { categories, transactions, isLoading } = useTreasury(from, to);
+  // This tab never shows account balances, so skip the ledger-wide balance query.
+  const { categories, transactions, isLoading } = useTreasury(from, to, { balances: false });
 
-  const incomeCategories = categories.filter((category) => category.type === 'income');
-  const expenseCategories = categories.filter((category) => category.type === 'expense');
+  const incomeCategories = useMemo(
+    () => categories.filter((category) => category.type === 'income'),
+    [categories],
+  );
+  const expenseCategories = useMemo(
+    () => categories.filter((category) => category.type === 'expense'),
+    [categories],
+  );
 
-  const categoryTotal = (categoryId: string) =>
-    transactions.filter((transaction) => transaction.category_id === categoryId)
-      .reduce((sum, transaction) => sum + Number(transaction.amount), 0);
-  const operationCount = (categoryId: string) =>
-    transactions.filter((transaction) => transaction.category_id === categoryId).length;
+  // One pass over the period's transactions instead of one filter per category.
+  const { byCategory, transferTotal } = useMemo(() => {
+    const grouped = new Map<string, { total: number; count: number }>();
+    let transfers = 0;
+    for (const transaction of transactions) {
+      const amount = Number(transaction.amount);
+      if (transaction.type === 'transfer') transfers += amount;
+      if (!transaction.category_id) continue;
+      const entry = grouped.get(transaction.category_id) ?? { total: 0, count: 0 };
+      entry.total += amount;
+      entry.count += 1;
+      grouped.set(transaction.category_id, entry);
+    }
+    return { byCategory: grouped, transferTotal: transfers };
+  }, [transactions]);
+
+  const categoryTotal = useCallback((categoryId: string) => byCategory.get(categoryId)?.total ?? 0, [byCategory]);
+  const operationCount = useCallback((categoryId: string) => byCategory.get(categoryId)?.count ?? 0, [byCategory]);
 
   const totalIncome = incomeCategories.reduce((sum, category) => sum + categoryTotal(category.id), 0);
   const totalExpense = expenseCategories.reduce((sum, category) => sum + categoryTotal(category.id), 0);
-  const transferTotal = transactions.filter((transaction) => transaction.type === 'transfer')
-    .reduce((sum, transaction) => sum + Number(transaction.amount), 0);
   const net = totalIncome - totalExpense;
   const netPositive = net >= 0;
 

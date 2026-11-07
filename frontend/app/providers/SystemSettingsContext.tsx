@@ -96,6 +96,9 @@ export const SystemSettingsProvider = ({ children }: { children: ReactNode }) =>
       setLang(query.data.default_language);
     }
   }, [query.data, setLang]);
+  // `query` is a new object every render; depending on it rebuilt this value (and
+  // re-rendered every consumer) on each provider render. `refetch` is stable.
+  const { refetch } = query;
   const contextValue = useMemo<SystemSettingsContextType>(
     () => ({
       settings: s,
@@ -103,10 +106,10 @@ export const SystemSettingsProvider = ({ children }: { children: ReactNode }) =>
       projectSubtitle,
       loading,
       refresh: async () => {
-        await query.refetch();
+        await refetch();
       },
     }),
-    [s, projectName, projectSubtitle, loading, query]
+    [s, projectName, projectSubtitle, loading, refetch]
   );
 
   // Sync browser title (pages inside the app layout replace it with «project | page»).

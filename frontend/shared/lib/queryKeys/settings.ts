@@ -23,4 +23,6 @@ export const settingsQueryKeys = {
     search: string,
   ) => ['activity-log', uid, page, pageSize, filterAction, filterTable, filterUserId, search] as const,
   salarySchemes: (uid: string) => ['salary-schemes', uid, 'page-data'] as const,
+  telegramSettings: (uid: string) => ['settings', 'telegram', uid, 'settings'] as const,
+  telegramStats: (uid: string) => ['settings', 'telegram', uid, 'dashboard-stats'] as const,
 };

@@ -51,7 +51,7 @@ function DeleteConfirmDialog({
 
 export function TreasurySettingsTab() {
   const tl = useTl();
-  const { accounts, categories, createAccount, createCategory, deleteAccount, deleteCategory } = useTreasury('', '');
+  const { accounts, categories, createAccount, createCategory, deleteAccount, deleteCategory } = useTreasury('', '', { balances: false, transactions: false });
   
   const [newAccName, setNewAccName] = useState('');
   const [newAccType, setNewAccType] = useState<TreasuryAccountType>('bank');

@@ -85,8 +85,8 @@ describe('network request budgets', () => {
     expect(reads('daily_orders')).toBe(1);
     expect(reads('attendance')).toBe(1);
     expect(reads('daily_shifts')).toBe(0);
-    // One capability probe plus one paginated salary-record read.
-    expect(reads('salary_records')).toBe(2);
+    // One paginated salary-record read; sheet_snapshot is selected directly.
+    expect(reads('salary_records')).toBe(1);
 
     await act(async () => resolvePreview(new Response(JSON.stringify({ data: [] }))));
     await waitFor(() => expect(result.current.isRefreshingPreview).toBe(false));
@@ -140,15 +140,17 @@ describe('network request budgets', () => {
     boundary.tables.treasury_accounts = {
       data: [{ id: 'account-1', name: 'Bank', initial_balance: 100, type: 'bank' }], error: null,
     };
-    boundary.tables.treasury_transactions = {
-      data: [{ type: 'income', account_id: 'account-1', transfer_to_account_id: null, amount: 25 }],
-      error: null,
-    };
+    // Balances come from the ledger-totals RPC (20261106100200); the ledger table is not read.
+    const totalsCalls = () => boundary.rpc.mock.calls.filter(([name]) => name === 'get_treasury_account_totals').length;
+    boundary.rpc.mockImplementation(async (name: string) => (name === 'get_treasury_account_totals'
+      ? { data: [{ account_id: 'account-1', total_in: 25, total_out: 0 }], error: null }
+      : { data: [], error: null }));
     const { client, wrapper } = setupQueryClient();
     const { result, unmount } = renderHook(() => useTreasury('', ''), { wrapper });
     await waitFor(() => expect(result.current.balances?.[0]?.current_balance).toBe(125));
     expect(reads('treasury_accounts')).toBe(1);
-    expect(reads('treasury_transactions')).toBe(1);
+    expect(totalsCalls()).toBe(1);
+    expect(reads('treasury_transactions')).toBe(0);
 
     boundary.tables.treasury_accounts = {
       data: [{ id: 'account-1', name: 'Bank', initial_balance: 200, type: 'bank' }], error: null,
@@ -159,7 +161,8 @@ describe('network request budgets', () => {
     });
     await waitFor(() => expect(result.current.balances?.[0]?.current_balance).toBe(225));
     expect(reads('treasury_accounts')).toBe(2);
-    expect(reads('treasury_transactions')).toBe(2);
+    expect(totalsCalls()).toBe(2);
+    expect(reads('treasury_transactions')).toBe(0);
     unmount();
     client.clear();
   });

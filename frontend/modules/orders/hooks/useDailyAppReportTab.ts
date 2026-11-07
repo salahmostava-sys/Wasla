@@ -1,11 +1,11 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { orderService } from '@services/orderService';
+import type { MonthTarget } from '@services/orderService';
+import { ordersMonthTargetsQuery } from '@modules/orders/hooks/ordersQueries';
 
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useSpreadsheetQueries } from '@modules/orders/hooks/useSpreadsheetQueries';
-import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
 import { getDaysInMonth, monthYear } from '@modules/orders/lib/dateMonth';
 import { exportDailyAppReportExcel, printDailyAppReportTable } from '@modules/orders/lib/spreadsheetFileOps';
 import { toast } from '@shared/components/ui/sonner';
@@ -13,6 +13,16 @@ import { getErrorMessage } from '@services/serviceError';
 import { useAppColors, getAppColor as getAppColorFunction } from '@shared/hooks/useAppColors';
 import { buildDailyAppReportRows } from '@modules/orders/lib/dailyAppReportModel';
 import { useTl } from '@app/i18n/literals';
+
+type AppTargetRow = { app_id: string; target_orders: number; employee_target_orders: number | null };
+
+// Same projection orderService.getMonthTargets applies; module-level so select stays memoized.
+const selectMonthTargets = (rows: readonly AppTargetRow[]): MonthTarget[] =>
+  rows.map((target) => ({
+    app_id: target.app_id,
+    target_orders: target.target_orders,
+    employee_target_orders: target.employee_target_orders,
+  }));
 
 export function useDailyAppReportTab() {
   const tl = useTl();
@@ -32,10 +42,7 @@ export function useDailyAppReportTab() {
   const month = Number(monthStr);
 
   const monthKey = monthYear(year, month);
-  const { data: activeIdsData } = useMonthlyActiveEmployeeIds(monthKey);
-  const activeEmployeeIdsInMonth = activeIdsData?.orderEmployeeIds;
-
-  const sq = useSpreadsheetQueries(uid, enabled, year, month, activeEmployeeIdsInMonth);
+  const sq = useSpreadsheetQueries(uid, enabled, year, month);
   const daysInMonth = getDaysInMonth(year, month);
 
   const [selectedApp, setSelectedApp] = useState<string>('');
@@ -49,10 +56,11 @@ export function useDailyAppReportTab() {
     setEndDay(daysInMonth);
   }, [monthKey, daysInMonth]);
 
+  // Shared with the month summary tab (account-scoped key, same cache entry).
   const { data: targetsData } = useQuery({
-    queryKey: ['monthTargets', monthKey],
-    queryFn: () => orderService.getMonthTargets(monthKey),
+    ...ordersMonthTargetsQuery(uid, year, month),
     enabled: enabled && !!monthKey,
+    select: selectMonthTargets,
   });
 
 

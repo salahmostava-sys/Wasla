@@ -3,6 +3,7 @@ import { handleSupabaseError } from '@services/serviceError';
 import { salaryService, type SalaryPreviewRow } from '@services/salaryService';
 import { tl } from '@app/i18n/literals';
 import { monthBounds } from '@shared/lib/businessMonth';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 export type TransactionType = 'revenue' | 'expense';
 
@@ -50,28 +51,23 @@ type DailyOrderPlatformRow = {
   apps: { name: string } | null;
 };
 
-const DAILY_ORDERS_PAGE_SIZE = 1000;
-
 async function getDailyOrders(from: string, to: string): Promise<DailyOrderPlatformRow[]> {
-  const allOrders: DailyOrderPlatformRow[] = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, error } = await supabase
-      .from('daily_orders')
-      .select('app_id, orders_count, apps(name)')
-      .gte('date', from)
-      .lte('date', to)
-      .range(offset, offset + DAILY_ORDERS_PAGE_SIZE - 1);
-    if (error) handleSupabaseError(error, 'financeService.getPlatformStats.dailyOrders');
-
-    const page = (data ?? []) as DailyOrderPlatformRow[];
-    allOrders.push(...page);
-    if (page.length < DAILY_ORDERS_PAGE_SIZE) break;
-    offset += DAILY_ORDERS_PAGE_SIZE;
+  try {
+    return await fetchAllPages<DailyOrderPlatformRow>(async (offset, limit) => {
+      const { data, error } = await supabase
+        .from('daily_orders')
+        .select('app_id, orders_count, apps(name)')
+        .gte('date', from)
+        .lte('date', to)
+        // Offset paging needs a stable, unique order or rows can be skipped
+        // or duplicated between pages.
+        .order('id')
+        .range(offset, offset + limit - 1);
+      return { data: data as DailyOrderPlatformRow[] | null, error };
+    });
+  } catch (error) {
+    handleSupabaseError(error, 'financeService.getPlatformStats.dailyOrders');
   }
-
-  return allOrders;
 }
 
 function aggregatePlatformOrders(
@@ -207,11 +203,14 @@ export const financeService = {
   /** Combines platform orders, authoritative salary preview, and finance revenue. */
   getPlatformStats: async (monthYear: string): Promise<FinancePlatformStats> => {
     const { from, to } = monthBounds(monthYear);
-    const orders = await getDailyOrders(from, to);
+    // The three reads are independent — run them in parallel.
+    const [orders, preview, revenueRows] = await Promise.all([
+      getDailyOrders(from, to),
+      salaryService.getSalaryPreviewForMonth(monthYear),
+      getRevenueRows(monthYear),
+    ]);
     const platformMap = aggregatePlatformOrders(orders);
-    const preview = await salaryService.getSalaryPreviewForMonth(monthYear);
     const { platformSalaryMap, totalSalaries } = aggregateSalaryPreview(preview);
-    const revenueRows = await getRevenueRows(monthYear);
     const platformRevenueMap = matchPlatformRevenue(platformMap, revenueRows);
     return buildPlatformStats(platformMap, platformSalaryMap, platformRevenueMap, totalSalaries);
   },

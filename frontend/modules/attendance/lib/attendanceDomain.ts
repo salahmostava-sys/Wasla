@@ -46,6 +46,39 @@ export function buildAttendanceGridData(
   });
 }
 
+type AttendanceMonthCache = {
+  employees: Employee[];
+  attendanceRows: CellData[];
+  gridData: EmployeeGridRow[];
+};
+
+/**
+ * Applies saved cells to the cached month (status `none` = the row was deleted) so a
+ * single save does not refetch the whole month. Only the touched employees' grid rows
+ * are rebuilt; every other row keeps its object identity, so memoised rows stay put.
+ */
+export function patchAttendanceMonth<T extends AttendanceMonthCache>(month: T, cells: readonly CellData[]): T {
+  if (cells.length === 0) return month;
+  const cellKey = (employeeId: string, date: string) => `${employeeId}::${date}`;
+  const saved = new Map(cells.map((cell) => [cellKey(cell.employee_id, cell.date), cell]));
+  const touchedEmployees = new Set(cells.map((cell) => cell.employee_id));
+
+  const attendanceRows = month.attendanceRows.filter((row) => !saved.has(cellKey(row.employee_id, row.date)));
+  for (const cell of saved.values()) {
+    if (cell.status !== 'none') attendanceRows.push(cell);
+  }
+
+  const touchedRows = new Map(
+    buildAttendanceGridData(
+      month.employees.filter((emp) => touchedEmployees.has(emp.id)),
+      attendanceRows.filter((row) => touchedEmployees.has(row.employee_id)),
+    ).map((row) => [row.id, row]),
+  );
+  const gridData = month.gridData.map((row) => touchedRows.get(row.id) ?? row);
+
+  return { ...month, attendanceRows, gridData };
+}
+
 export function filterEmployeesBySearchAndApp<T extends { id: string; name: string }>(
   items: T[],
   searchQuery: string,

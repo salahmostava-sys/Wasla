@@ -6,6 +6,7 @@ import { ErrorBoundary } from "@shared/components/ErrorBoundary";
 import { installGlobalErrorMonitoring, logError } from "@shared/lib/logger";
 import { isLikelyStaleChunkReason, reloadOnceForStaleChunk } from "@shared/lib/chunkLoadRecovery";
 import i18n from '@app/i18n';
+import { preloadBootChunks } from "@app/routeChunks";
 
 // ── Environment validation ────────────────────────────────────────────────────
 // Fail fast with a clear message instead of cryptic Supabase/auth errors later.
@@ -116,6 +117,10 @@ globalThis.addEventListener(
 );
 
 installGlobalErrorMonitoring();
+
+// Fetch the layout and the current page's code alongside the auth/permission requests
+// instead of after them (the guards render nothing until those resolve).
+preloadBootChunks(globalThis.location.pathname);
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

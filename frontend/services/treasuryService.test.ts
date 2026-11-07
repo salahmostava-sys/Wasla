@@ -19,9 +19,13 @@ const { tableResults, tableQueues, fromMock } = vi.hoisted(() => {
   };
 });
 
+const { rpcMock } = vi.hoisted(() => ({ rpcMock: vi.fn() }));
+const MISSING_RPC = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.get_treasury_account_totals without parameters in the schema cache' } };
+
 vi.mock('@services/supabase/client', () => ({
   supabase: {
     from: fromMock,
+    rpc: rpcMock,
   },
 }));
 
@@ -77,6 +81,8 @@ describe('treasuryService', () => {
     vi.clearAllMocks();
     resetMockTableResults(tableResults);
     for (const key of Object.keys(tableQueues)) delete tableQueues[key];
+    // Default: the totals RPC is not deployed, so balances use the paged-ledger fallback.
+    rpcMock.mockResolvedValue(MISSING_RPC);
   });
 
   describe('getAccounts', () => {
@@ -387,6 +393,63 @@ describe('treasuryService', () => {
       await treasuryService.getAccountBalances();
       expect(builder.order).toHaveBeenCalledWith('id', { ascending: true });
       expect(builder.order.mock.invocationCallOrder[0]).toBeLessThan(builder.range.mock.invocationCallOrder[0]);
+    });
+  });
+
+  describe('getAccountBalances via the totals RPC', () => {
+    const ACCOUNT_TWO = { ...ACCOUNT_ONE, id: 'acc-2', initial_balance: 0 };
+
+    it('builds balances from the RPC totals without reading the ledger', async () => {
+      rpcMock.mockResolvedValue({ data: [
+        { account_id: 'acc-1', total_in: 300.5, total_out: 320.25 },
+        { account_id: 'acc-2', total_in: 200, total_out: 0 },
+        { account_id: 'inactive-account', total_in: 0, total_out: 99 },
+      ], error: null });
+
+      const balances = await treasuryService.getAccountBalances([ACCOUNT_ONE, ACCOUNT_TWO]);
+
+      expect(rpcMock).toHaveBeenCalledWith('get_treasury_account_totals');
+      expect(fromMock).not.toHaveBeenCalled();
+      expect(balances).toEqual([
+        { ...ACCOUNT_ONE, total_in: 300.5, total_out: 320.25, current_balance: 980.25 },
+        { ...ACCOUNT_TWO, total_in: 200, total_out: 0, current_balance: 200 },
+      ]);
+    });
+
+    it('matches the paged-ledger fallback for the same ledger', async () => {
+      tableResults.treasury_transactions = { data: [
+        { type: 'income', account_id: 'acc-1', amount: '300.50' },
+        { type: 'expense', account_id: 'acc-1', amount: '120.25' },
+        { type: 'transfer', account_id: 'acc-1', transfer_to_account_id: 'acc-2', amount: 200 },
+      ], error: null };
+      const fallback = await treasuryService.getAccountBalances([ACCOUNT_ONE, ACCOUNT_TWO]);
+
+      // The RPC's numeric sums for that ledger, as PostgREST serialises them.
+      rpcMock.mockResolvedValue({ data: [
+        { account_id: 'acc-1', total_in: 300.5, total_out: 320.25 },
+        { account_id: 'acc-2', total_in: 200, total_out: 0 },
+      ], error: null });
+      expect(await treasuryService.getAccountBalances([ACCOUNT_ONE, ACCOUNT_TWO])).toEqual(fallback);
+    });
+
+    it('starts an account missing from the RPC result at zero', async () => {
+      rpcMock.mockResolvedValue({ data: [], error: null });
+      const [balance] = await treasuryService.getAccountBalances([ACCOUNT_ONE]);
+      expect(balance).toMatchObject({ total_in: 0, total_out: 0, current_balance: 1000 });
+    });
+
+    it('falls back to the ledger when Postgres reports the function as undefined (42883)', async () => {
+      rpcMock.mockResolvedValue({ data: null, error: { code: '42883', message: 'function does not exist' } });
+      tableResults.treasury_transactions = { data: [{ type: 'income', account_id: 'acc-1', amount: 5 }], error: null };
+      const [balance] = await treasuryService.getAccountBalances([ACCOUNT_ONE]);
+      expect(balance.current_balance).toBe(1005);
+      expect(fromMock).toHaveBeenCalledWith('treasury_transactions');
+    });
+
+    it('surfaces any other RPC error instead of showing a ledger-derived balance', async () => {
+      rpcMock.mockResolvedValue({ data: null, error: { code: '57014', message: 'canceling statement due to statement timeout' } });
+      await expect(treasuryService.getAccountBalances([ACCOUNT_ONE])).rejects.toThrow();
+      expect(fromMock).not.toHaveBeenCalled();
     });
   });
 });

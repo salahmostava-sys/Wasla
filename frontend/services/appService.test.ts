@@ -174,3 +174,51 @@ describe('appService', () => {
     });
   });
 });
+
+type RecordedCall = [method: string, args: unknown[]];
+
+/**
+ * Postgrest stand-in that serves `rows` through `.range()` the way the Data API
+ * does (one slice per page) and records every chained call into `calls`.
+ */
+function pagedTable(rows: unknown[], calls: RecordedCall[] = []) {
+  let page: unknown[] = rows;
+  const builder: Record<string, unknown> = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'then') {
+        return (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+          Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
+      }
+      return (...args: unknown[]) => {
+        calls.push([String(prop), args]);
+        if (prop === 'range') page = rows.slice(args[0] as number, (args[1] as number) + 1);
+        return builder;
+      };
+    },
+  });
+  return builder;
+}
+
+const idRows = (count: number, extra: Record<string, unknown> = {}) =>
+  Array.from({ length: count }, (_, index) => ({ id: `row-${index}`, ...extra }));
+
+const callsTo = (calls: RecordedCall[], method: string) =>
+  calls.filter(([name]) => name === method).map(([, args]) => args);
+
+describe('appService.getMonthlyOrdersForApp paging', () => {
+  it('reads every order row past the 1000-row cap in a stable id order', async () => {
+    const calls: RecordedCall[] = [];
+    fromMock.mockImplementation(() => pagedTable(idRows(1500), calls));
+
+    const result = await appService.getMonthlyOrdersForApp('app-1', '2026-04-01', '2026-04-30');
+
+    expect(result).toHaveLength(1500);
+    expect(callsTo(calls, 'order')).toEqual([['id'], ['id']]);
+    expect(callsTo(calls, 'range')).toEqual([[0, 999], [1000, 1999]]);
+  });
+
+  it('throws when a page fails', async () => {
+    fromMock.mockImplementation(() => createQueryBuilder({ data: null, error: new Error('orders down') }));
+    await expect(appService.getMonthlyOrdersForApp('app-1', '2026-04-01', '2026-04-30')).rejects.toThrow('orders down');
+  });
+});

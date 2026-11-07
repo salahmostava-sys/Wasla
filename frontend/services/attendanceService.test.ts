@@ -474,3 +474,84 @@ describe('attendanceService', () => {
     });
   });
 });
+
+type RecordedCall = [method: string, args: unknown[]];
+
+/**
+ * Postgrest stand-in that serves `rows` through `.range()` the way the Data API
+ * does (one slice per page) and records every chained call into `calls`.
+ */
+function pagedTable(rows: unknown[], calls: RecordedCall[] = []) {
+  let page: unknown[] = rows;
+  const builder: Record<string, unknown> = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'then') {
+        return (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+          Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
+      }
+      return (...args: unknown[]) => {
+        calls.push([String(prop), args]);
+        if (prop === 'range') page = rows.slice(args[0] as number, (args[1] as number) + 1);
+        return builder;
+      };
+    },
+  });
+  return builder;
+}
+
+const idRows = (count: number, extra: Record<string, unknown> = {}) =>
+  Array.from({ length: count }, (_, index) => ({ id: `row-${index}`, ...extra }));
+
+const callsTo = (calls: RecordedCall[], method: string) =>
+  calls.filter(([name]) => name === method).map(([, args]) => args);
+
+describe('attendanceService paging and parallel reads', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetMockTableResults(tableResults);
+  });
+
+  it('getDailyAttendanceBase starts the apps and employee_apps reads without waiting for employees', async () => {
+    let releaseEmployees!: () => void;
+    const employeesGate = new Promise<void>((resolve) => { releaseEmployees = resolve; });
+    const projection: Record<string, unknown> = {};
+    projection.order = vi.fn(() => projection);
+    projection.range = vi.fn(async () => {
+      await employeesGate;
+      return { data: [{ id: 'e1', name: 'E1' }], error: null };
+    });
+    rpcMock.mockImplementation(() => projection);
+    fromMock.mockImplementation(() => pagedTable([]));
+
+    const pending = attendanceService.getDailyAttendanceBase();
+    await vi.waitFor(() => {
+      expect(fromMock).toHaveBeenCalledWith('apps');
+      expect(fromMock).toHaveBeenCalledWith('employee_apps');
+    });
+    releaseEmployees();
+
+    await expect(pending).resolves.toMatchObject({ employees: [{ id: 'e1' }] });
+  });
+
+  it('getMonthlyEmployeesAndAttendance pages employees, daily_orders and employee_apps past 1000 rows', async () => {
+    const calls: Record<string, RecordedCall[]> = { daily_orders: [], employee_apps: [], employees: [] };
+    const employees = Array.from({ length: 1001 }, (_, index) => ({
+      id: `e${index}`, name: `E${index}`, status: 'active', sponsorship_status: 'sponsored', probation_end_date: null, job_title: null,
+    }));
+    rpcMock.mockImplementation(() => pagedTable(employees, calls.employees));
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'daily_orders') return pagedTable(idRows(1001, { employee_id: 'e1' }), calls.daily_orders);
+      if (table === 'employee_apps') return pagedTable(idRows(1001, { employee_id: 'e1', app_id: 'a1' }), calls.employee_apps);
+      return pagedTable([]);
+    });
+
+    const res = await attendanceService.getMonthlyEmployeesAndAttendance('2026-04-01', '2026-04-30');
+
+    expect(res.employees).toHaveLength(1001);
+    expect(res.employeeApps).toHaveLength(1001);
+    for (const table of ['daily_orders', 'employee_apps', 'employees']) {
+      expect(callsTo(calls[table], 'order')).toContainEqual(['id']);
+      expect(callsTo(calls[table], 'range')).toEqual([[0, 999], [1000, 1999]]);
+    }
+  });
+});

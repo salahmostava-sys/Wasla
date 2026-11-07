@@ -13,6 +13,7 @@ import type {
   PublicHolidayRow,
 } from '@services/types/leave';
 import { todayISO } from '@shared/lib/formatters';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 /**
  * جداول الإجازات ليست بعد في الأنواع المولَّدة لـ Supabase (تحتاج تطبيق ترحيلة
@@ -34,6 +35,18 @@ type DynamicRpc = (
 ) => Promise<{ data: unknown; error: unknown }>;
 
 const rpc = supabase.rpc.bind(supabase) as unknown as DynamicRpc;
+
+/** Reads every page (past PostgREST's 1000-row cap) and reports failures under `context`. */
+async function fetchAllPagesOrThrow(
+  context: string,
+  fetchPage: (offset: number, limit: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>,
+): Promise<unknown[]> {
+  try {
+    return await fetchAllPages<unknown>(async (offset, limit) => await fetchPage(offset, limit));
+  } catch (error) {
+    handleSupabaseError(error, context);
+  }
+}
 
 /**
  * PostgREST يُرجع أعمدة numeric كأرقام JSON، لكن سلسلة نصية تمر دون خطأ نوعي
@@ -163,25 +176,31 @@ function extractLeaveAndTicketMaps(rows: unknown[] | null): LeaveHistoryMaps {
 
 export const leaveService = {
   getBalances: async (): Promise<LeaveBalance[]> => {
-    const [balancesRes, employeesRes, requestsRes] = await Promise.all([
-      sb.from('leave_balances')
+    // Each read is paged past PostgREST's 1000-row cap with a unique final
+    // order so offset paging is deterministic.
+    const [balanceRows, employeeRows, requestRows] = await Promise.all([
+      fetchAllPagesOrThrow('leaveService.getBalances.balances', (offset, limit) => sb.from('leave_balances')
         .select('employee_id, employee_name, opening_days, accrued_days, carryover_days, adjustment_days, used_days, encashed_days, settled_days, pending_days, available_days')
-        .order('employee_name'),
-      sb.from('employees').select('id, join_date, status, sponsorship_status, probation_end_date, job_title'),
-      sb.from('leave_requests')
+        .order('employee_name')
+        // One view row per employee, so employee_id is unique.
+        .order('employee_id')
+        .range(offset, offset + limit - 1)),
+      fetchAllPagesOrThrow('leaveService.getBalances.employees', (offset, limit) => sb.from('employees')
+        .select('id, join_date, status, sponsorship_status, probation_end_date, job_title')
+        .order('id')
+        .range(offset, offset + limit - 1)),
+      fetchAllPagesOrThrow('leaveService.getBalances.requests', (offset, limit) => sb.from('leave_requests')
         .select('employee_id, end_date, status, includes_flight_ticket, flight_ticket_status, flight_ticket_issued_at, reason')
         .or('status.eq.approved,flight_ticket_status.eq.issued')
-        .order('end_date', { ascending: false }),
+        .order('end_date', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + limit - 1)),
     ]);
 
-    if (balancesRes.error) handleSupabaseError(balancesRes.error, 'leaveService.getBalances.balances');
-    if (employeesRes.error) handleSupabaseError(employeesRes.error, 'leaveService.getBalances.employees');
-    if (requestsRes.error) handleSupabaseError(requestsRes.error, 'leaveService.getBalances.requests');
+    const empMap = buildEmployeeMetaMap(employeeRows);
+    const { lastLeaveMap, lastTicketMap } = extractLeaveAndTicketMaps(requestRows);
 
-    const empMap = buildEmployeeMetaMap(employeesRes.data);
-    const { lastLeaveMap, lastTicketMap } = extractLeaveAndTicketMaps(requestsRes.data);
-
-    const balances = ((balancesRes.data ?? []) as Record<string, unknown>[]).map((row) => {
+    const balances = (balanceRows as Record<string, unknown>[]).map((row) => {
       const balance = mapBalance(row);
       const emp = empMap.get(balance.employee_id);
       const lastLeave = lastLeaveMap.get(balance.employee_id) ?? null;
@@ -288,12 +307,14 @@ export const leaveService = {
   },
 
   getRequests: async (): Promise<LeaveRequestRow[]> => {
-    const { data, error } = await sb
+    const rows = await fetchAllPagesOrThrow('leaveService.getRequests', (offset, limit) => sb
       .from('leave_requests')
       .select('*, employees(name, national_id, job_title)')
-      .order('created_at', { ascending: false });
-    if (error) handleSupabaseError(error, 'leaveService.getRequests');
-    return ((data ?? []) as Record<string, unknown>[]).map((row) => {
+      .order('created_at', { ascending: false })
+      // created_at can tie (bulk inserts); `id` keeps offset paging deterministic.
+      .order('id', { ascending: false })
+      .range(offset, offset + limit - 1));
+    return (rows as Record<string, unknown>[]).map((row) => {
       const reasonStr = typeof row.reason === 'string' ? row.reason : '';
       const legacyHasTicket = hasLegacyTicketMarker(reasonStr);
       const hasTicket = Boolean(row.includes_flight_ticket || legacyHasTicket);

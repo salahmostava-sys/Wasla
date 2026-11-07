@@ -11,14 +11,14 @@ metadata for audit and baseline bootstrap seeding only.
 
 | Field | Value |
 |-------|-------|
-| **Total migrations** | 333 |
+| **Total migrations** | 337 |
 | **BASELINE HISTORY COVERAGE CUTOFF** | `20260812003000` |
 | **Cutoff file** | `20260812003000_maintenance_invoice_item_history.sql` |
 | **Covered historical count** | 284 |
-| **Forward after cutoff** | 49 |
+| **Forward after cutoff** | 53 |
 | **Earliest version** | `20260106000000` |
-| **Immutable through (Production)** | `20261105150000` |
-| **Generated** | 2026-11-05T11:25:19.160Z |
+| **Immutable through (Production)** | `20261106100300` |
+| **Generated** | 2026-11-06T23:26:52.616Z |
 
 ---
 
@@ -83,6 +83,10 @@ security repairs. It is **not** a literal byte-for-byte Production snapshot at t
 - `20261105090000` — `20261105090000_leave_attendance_helpers_internal.sql`
 - `20261105120000` — `20261105120000_rls_initplan_permission_checks.sql`
 - `20261105150000` — `20261105150000_employee_delete_operational_guard.sql`
+- `20261106100000` — `20261106100000_month_filter_indexes.sql`
+- `20261106100100` — `20261106100100_monthly_active_employee_ids_rpc.sql`
+- `20261106100200` — `20261106100200_treasury_account_totals_rpc.sql`
+- `20261106100300` — `20261106100300_replace_daily_shifts_month_rpc.sql`
 
 ---
 

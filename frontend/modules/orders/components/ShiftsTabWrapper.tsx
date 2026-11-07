@@ -99,14 +99,13 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
           notes: shift.notes ?? undefined,
         }));
 
-        // Full-sync: delete all existing rows for this month+app first,
-        // then re-insert. This ensures cells changed to absent/unset are
-        // properly cleared (including old leave records changed back to absent).
+        // Full-sync: replace every row of this month+app with the grid, so cells
+        // changed to absent/unset are cleared (including old leave records changed
+        // back to absent). With an app this is one atomic RPC (old two-step path
+        // only while the migration is pending); without one there is nothing to replace.
         if (shiftAppId) {
-          await shiftService.deleteByMonthAndApp(year, month, shiftAppId);
-        }
-
-        if (rows.length > 0) {
+          await shiftService.replaceMonthForApp(year, month, shiftAppId, rows);
+        } else if (rows.length > 0) {
           await shiftService.bulkUpsert(rows);
         }
 

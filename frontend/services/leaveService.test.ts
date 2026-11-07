@@ -291,3 +291,75 @@ describe('leaveService', () => {
     });
   });
 });
+
+type RecordedCall = [method: string, args: unknown[]];
+
+/**
+ * Postgrest stand-in that serves `rows` through `.range()` the way the Data API
+ * does (one slice per page) and records every chained call into `calls`.
+ */
+function pagedTable(rows: unknown[], calls: RecordedCall[] = []) {
+  let page: unknown[] = rows;
+  const builder: Record<string, unknown> = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'then') {
+        return (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+          Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
+      }
+      return (...args: unknown[]) => {
+        calls.push([String(prop), args]);
+        if (prop === 'range') page = rows.slice(args[0] as number, (args[1] as number) + 1);
+        return builder;
+      };
+    },
+  });
+  return builder;
+}
+
+const idRows = (count: number, extra: Record<string, unknown> = {}) =>
+  Array.from({ length: count }, (_, index) => ({ id: `row-${index}`, ...extra }));
+
+const callsTo = (calls: RecordedCall[], method: string) =>
+  calls.filter(([name]) => name === method).map(([, args]) => args);
+
+describe('leaveService full reads', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('getBalances pages balances, employees and requests with unique orders', async () => {
+    const calls: Record<string, RecordedCall[]> = {};
+    const tables: Record<string, unknown[]> = {
+      leave_balances: Array.from({ length: 1001 }, (_, index) => ({ employee_id: `e${index}`, employee_name: `E${index}` })),
+      employees: Array.from({ length: 1001 }, (_, index) => ({ id: `e${index}`, status: 'active', sponsorship_status: 'sponsored' })),
+      leave_requests: [],
+    };
+    fromMock.mockImplementation((table: string) => {
+      calls[table] ??= [];
+      return pagedTable(tables[table] ?? [], calls[table]);
+    });
+
+    const balances = await leaveService.getBalances();
+
+    expect(balances.length).toBeGreaterThan(1000);
+    expect(callsTo(calls.leave_balances, 'order')).toEqual([['employee_name'], ['employee_id'], ['employee_name'], ['employee_id']]);
+    expect(callsTo(calls.employees, 'range')).toEqual([[0, 999], [1000, 1999]]);
+    expect(callsTo(calls.leave_requests, 'order')).toEqual([
+      ['end_date', { ascending: false }],
+      ['id', { ascending: false }],
+    ]);
+  });
+
+  it('getRequests returns every request past the 1000-row cap', async () => {
+    const calls: RecordedCall[] = [];
+    fromMock.mockImplementation(() => pagedTable(idRows(1001, { status: 'pending' }), calls));
+
+    await expect(leaveService.getRequests()).resolves.toHaveLength(1001);
+
+    expect(callsTo(calls, 'order').slice(0, 2)).toEqual([
+      ['created_at', { ascending: false }],
+      ['id', { ascending: false }],
+    ]);
+    expect(callsTo(calls, 'range')).toEqual([[0, 999], [1000, 1999]]);
+  });
+});
