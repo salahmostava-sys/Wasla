@@ -24,9 +24,9 @@ vi.mock('@app/providers/TemporalContext', () => ({
 }));
 
 const { upsertDailyMileage, payrollMonthChanged, getDailyMileageByMonth } = vi.hoisted(() => ({
-  upsertDailyMileage: vi.fn().mockResolvedValue(undefined),
+  upsertDailyMileage: vi.fn().mockResolvedValue(),
   getDailyMileageByMonth: vi.fn().mockResolvedValue([]),
-  payrollMonthChanged: vi.fn().mockResolvedValue(undefined),
+  payrollMonthChanged: vi.fn().mockResolvedValue(),
 }));
 
 vi.mock('@modules/salaries/lib/payrollFreshness', () => ({ payrollMonthChanged }));
@@ -117,8 +117,8 @@ describe('useFuelPage cell save on an existing row', () => {
 
   it('patches the cached month instead of refetching it', async () => {
     getDailyMileageByMonth.mockClear();
-    payrollMonthChanged.mockResolvedValue(undefined);
-    upsertDailyMileage.mockResolvedValueOnce(undefined);
+    payrollMonthChanged.mockResolvedValue();
+    upsertDailyMileage.mockResolvedValueOnce();
     const { result } = renderHook(() => useFuelPage(), { wrapper: seededWrapper() });
 
     await act(async () => { await result.current.saveMetricCell(EMPLOYEE_ID, '2026-07-03', 'fuel', 12); });

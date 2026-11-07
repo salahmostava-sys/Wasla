@@ -6,7 +6,7 @@ import { useToast } from '@shared/hooks/use-toast';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { defaultQueryRetry } from '@shared/lib/query';
-import { logError } from '@shared/lib/logger';
+import { logError, runSafe } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import { orderService } from '@services/orderService';
 import { useFuel } from '@modules/fuel/hooks/useFuel';
@@ -35,6 +35,19 @@ import {
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 
+type MileageMetricValues = Pick<DailyMileageResponseRow, 'km_total' | 'fuel_cost'>;
+
+/** One metric takes the new value; the other keeps the saved row's value (or 0 on a new row). */
+function mergeMetricValues(
+  existing: MileageMetricValues | undefined,
+  metric: 'km' | 'fuel',
+  value: number,
+): MileageMetricValues {
+  return {
+    km_total: metric === 'km' ? value : (existing?.km_total ?? 0),
+    fuel_cost: metric === 'fuel' ? value : (existing?.fuel_cost ?? 0),
+  };
+}
 
 export function useFuelPage() { // NOSONAR: page data layer with many independent handlers
   const { toast } = useToast();
@@ -294,7 +307,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   );
 
   /** Writes one row's values into the cached month (or restores them on a failed save). */
-  const patchMileageRow = (rowId: string, values: Pick<DailyMileageResponseRow, 'km_total' | 'fuel_cost'>) => {
+  const patchMileageRow = (rowId: string, values: MileageMetricValues) => {
     queryClient.setQueryData<DailyMileageResponseRow[]>(mileageQueryKey, (rows) =>
       rows?.map((row) => (row.id === rowId ? { ...row, ...values } : row)),
     );
@@ -311,10 +324,7 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
   const saveMetricCell = async (employeeId: string, date: string, metric: 'km' | 'fuel', value: number) => {
     if (!permissions.can_edit) return;
     const existing = monthDailyRows.find((r) => r.employee_id === employeeId && r.date === date);
-    const nextValues = {
-      km_total: metric === 'km' ? value : (existing?.km_total ?? 0),
-      fuel_cost: metric === 'fuel' ? value : (existing?.fuel_cost ?? 0),
-    };
+    const nextValues = mergeMetricValues(existing, metric, value);
     // An existing row is patched in the cache (no month refetch per cell). A new row
     // still refetches, because its server id is needed by the next save of that cell.
     // Cancelling an in-flight refetch reverts the cache to its pre-fetch state, which
@@ -335,17 +345,19 @@ export function useFuelPage() { // NOSONAR: page data layer with many independen
         },
         existing?.id
       );
-      if (existing?.id && !cancelledFetch) {
-        queryClient.invalidateQueries({ queryKey: mileageQueryKey, refetchType: 'none' }).catch(() => {});
-      } else {
-        refetchMileage().catch(() => {});
-      }
-      markPayrollStale().catch(() => {});
+      const patchedInPlace = Boolean(existing?.id) && !cancelledFetch;
+      runSafe(
+        patchedInPlace
+          ? queryClient.invalidateQueries({ queryKey: mileageQueryKey, refetchType: 'none' })
+          : refetchMileage(),
+        '[Fuel] mileage refresh after save failed',
+      );
+      runSafe(markPayrollStale(), '[Fuel] payroll freshness update failed');
     } catch (e) {
       if (existing?.id) {
         patchMileageRow(existing.id, { km_total: existing.km_total, fuel_cost: existing.fuel_cost });
         // An overlapping save on the same row may have succeeded; re-read the server.
-        refetchMileage().catch(() => {});
+        runSafe(refetchMileage(), '[Fuel] mileage refresh after failed save failed');
       }
       logError('[Fuel] save metric cell failed', e);
       const message = getErrorMessage(e);

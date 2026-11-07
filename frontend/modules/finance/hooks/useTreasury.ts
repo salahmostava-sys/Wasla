@@ -15,6 +15,11 @@ function describeTreasuryTxType(type: TreasuryTransaction['type']): string {
   return tl('تحويل');
 }
 
+/** A query's rows, or an empty list while it is idle or loading. */
+function listData<T>(query: { data: T[] | undefined }): T[] {
+  return query.data ?? [];
+}
+
 export type UseTreasuryOptions = {
   /** Load account balances (a ledger-wide aggregate). Default true. */
   balances?: boolean;
@@ -64,7 +69,7 @@ export function useTreasury(from: string, to: string, options: UseTreasuryOption
   const transactionsQuery = useQuery({
     queryKey: treasuryQueryKeys.transactions(userKey, from, to),
     queryFn: () => treasuryService.getTransactions(from, to),
-    enabled: enabled && loadTransactions && !!from && !!to,
+    enabled: enabled && loadTransactions && Boolean(from) && Boolean(to),
   });
 
   const createTransaction = useMutation({
@@ -173,12 +178,12 @@ export function useTreasury(from: string, to: string, options: UseTreasuryOption
   });
 
   return {
-    accounts: accountsQuery.data ?? [],
-    apps: appsQuery.data ?? [],
-    categories: categoriesQuery.data ?? [],
-    balances: balancesQuery.data ?? [],
-    transactions: transactionsQuery.data ?? [],
-    isLoading: accountsQuery.isLoading || appsQuery.isLoading || categoriesQuery.isLoading || transactionsQuery.isLoading || balancesQuery.isLoading,
+    accounts: listData(accountsQuery),
+    apps: listData(appsQuery),
+    categories: listData(categoriesQuery),
+    balances: listData(balancesQuery),
+    transactions: listData(transactionsQuery),
+    isLoading: [accountsQuery, appsQuery, categoriesQuery, transactionsQuery, balancesQuery].some((query) => query.isLoading),
     createTransaction: createTransaction.mutateAsync,
     updateTransaction: updateTransactionMutation.mutateAsync,
     deleteTransaction: deleteTransactionMutation.mutateAsync,

@@ -83,6 +83,21 @@ function StockBadge({ qty, minAlert }: Readonly<{ qty: number; minAlert: number 
 
 // ── Add/Edit Purchase Modal ───────────────────────────────────────────────────
 
+/**
+ * Form state that resets whenever the dialog opens or switches part. This used to call
+ * setForm inside useMemo (a state update hidden in a memo); React's supported form of
+ * "adjust state when a prop changes" compares against the last-seen props during render.
+ */
+function usePurchaseForm(open: boolean, editing: SparePart | null) {
+  const [form, setForm] = useState<PurchaseForm>(emptyPurchase);
+  const [formSource, setFormSource] = useState<{ open: boolean; editing: SparePart | null }>({ open: false, editing: null });
+  if (formSource.open !== open || formSource.editing !== editing) {
+    setFormSource({ open, editing });
+    if (open) setForm(editing ? purchaseFormFrom(editing) : emptyPurchase());
+  }
+  return [form, setForm] as const;
+}
+
 export function PurchaseModal({
   open,
   onOpenChange,
@@ -96,17 +111,8 @@ export function PurchaseModal({
 }>) {
   const tl = useTl();
   const { toast } = useToast();
-  const [form, setForm] = useState<PurchaseForm>(emptyPurchase);
+  const [form, setForm] = usePurchaseForm(open, editing);
   const [saving, setSaving] = useState(false);
-
-  // Reset the form whenever the dialog opens or switches part. This used to call
-  // setForm inside useMemo (a state update hidden in a memo); React's supported form of
-  // "adjust state when a prop changes" compares against the last-seen props during render.
-  const [formSource, setFormSource] = useState<{ open: boolean; editing: SparePart | null }>({ open: false, editing: null });
-  if (formSource.open !== open || formSource.editing !== editing) {
-    setFormSource({ open, editing });
-    if (open) setForm(editing ? purchaseFormFrom(editing) : emptyPurchase());
-  }
 
   const set = (field: keyof PurchaseForm, val: string) =>
     setForm(prev => ({ ...prev, [field]: val }));
@@ -147,7 +153,7 @@ export function PurchaseModal({
     }
   };
 
-  const isEdit = !!editing;
+  const isEdit = Boolean(editing);
 
   let saveButtonLabel: ReactNode;
   if (saving) {
