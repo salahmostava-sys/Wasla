@@ -34,9 +34,9 @@
 - **مرشّح الـ baseline:** `supabase/baseline/perf-audit.candidate.json`. يحتوي 180 إدخالًا (كان 177)، وبصمته `735b2eeee16b88554109d377c87f56de5b52d353771010da47b0d05a3cab7b17`.
   - الفرق ثلاثة إدخالات `execute_acl`، واحد لكل دالة جديدة: ACL افتراضي من Supabase في الإنتاج مقابل إعادة التشغيل المحلية.
   - بصمة الإنتاج نفسها معتمدة مسبقًا لـ 10 دوال أخرى.
-- **الاعتماد:** يعتمده المشغّل إلى `production-drift-baseline-20261106-postdeploy.json`.
+- **الاعتماد:** اعتمده المشغّل من طرفيته إلى `production-drift-baseline-20261106-postdeploy.json`.
+- **`db:prepush` النهائي:** 0 ترحيلات معلّقة، `DRIFT BASELINE: MATCH` (180)، `NEW MATERIAL DRIFT: 0`، `UNKNOWN DRIFT: 0`، `LOCAL REPLAY: PASS`، `SQL/RLS TESTS: PASS`، والتوصية «SAFE TO PUSH».
 
 ## للمتابعة
 
-- اعتماد الـ baseline، ثم `db:prepush` نهائي حتى تظهر 0 ترحيلات معلّقة و`MATCH`.
 - البنود المؤجلة من فحص الأداء: H11 وM7 وM8 قرارات منتج، وH12 مقترح فقط.
