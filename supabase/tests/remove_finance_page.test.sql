@@ -1,16 +1,17 @@
--- 20261106090000 removes the Expenses & Revenue page's objects. The 'finance'
+-- 20261107090000 removes the Expenses & Revenue page's objects. The 'finance'
 -- permission key stays because the 'financials' resource (advances,
 -- installments, deductions, P&L, imports) still resolves to it.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET search_path = public, extensions;
-SELECT plan(10);
+SELECT plan(11);
 
 SELECT hasnt_table('public', 'finance_transactions', 'finance transactions are dropped');
 SELECT hasnt_table('public', 'treasury_transactions', 'treasury transactions are dropped');
 SELECT hasnt_table('public', 'treasury_accounts', 'treasury accounts are dropped');
 SELECT hasnt_table('public', 'treasury_categories', 'treasury categories are dropped');
 SELECT ok(to_regprocedure('public.carry_over_finance_expenses(text,text)') IS NULL, 'the carry-over RPC is dropped');
+SELECT ok(to_regprocedure('public.get_treasury_account_totals()') IS NULL, 'the treasury totals RPC is dropped');
 SELECT ok(
   NOT EXISTS (SELECT 1 FROM private.role_permission_templates AS tmpl WHERE tmpl.permission_key = 'treasury'),
   'no role template still carries the treasury key'

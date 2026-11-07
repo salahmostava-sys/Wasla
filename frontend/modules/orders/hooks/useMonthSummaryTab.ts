@@ -1,31 +1,46 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@shared/components/ui/sonner';
 import { TOAST_ERROR_GENERIC, TOAST_SUCCESS_EDIT } from '@shared/lib/toastMessages';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { isOrderCapableApp } from '@shared/lib/workType';
-import { defaultQueryRetry } from '@shared/lib/query';
 import { orderService } from '@services/orderService';
 import { filterEmployeesForOrdersMonth } from '@shared/lib/employeeVisibility';
-import { useMonthlyActiveEmployeeIds } from '@shared/hooks/useMonthlyActiveEmployeeIds';
 import type { App, DailyData, Employee, OrdersEmployeeSortField } from '@modules/orders/types';
 import { buildDailyDataMap, filterDailyDataByAppIds, getOrdersEmployeeSortPair } from '@modules/orders/lib/gridHelpers';
 import { parseTargetInput } from '@modules/orders/lib/targetInput';
 import { getDaysInMonth, monthYear } from '@modules/orders/lib/dateMonth';
+import {
+  collectOrderEmployeeIds,
+  ordersBaseQuery,
+  ordersMonthLockQuery,
+  ordersMonthRawQuery,
+  ordersMonthTargetsQuery,
+} from '@modules/orders/hooks/ordersQueries';
 import { ordersQueryKeys } from '@modules/orders/hooks/ordersQueryKeys';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { getErrorMessage } from '@services/serviceError';
 import { tl as tlNow } from '@app/i18n/literals';
 
-const EMPTY_RAW_DATA: Record<string, number> = {};
+const EMPTY_RAW_DATA: DailyData = Object.freeze({});
+
+type OrdersBase = Awaited<ReturnType<ReturnType<typeof ordersBaseQuery>['queryFn']>>;
+
+// Module-level so TanStack keeps the selected value between renders. The base entry is
+// shared with the grid (it also carries employee_apps, which this tab does not need).
+const selectSummaryBase = (base: OrdersBase) => ({
+  employees: base.employees,
+  apps: base.apps.filter(isOrderCapableApp),
+});
+const selectLocked = (res: { locked: boolean }) => res.locked;
 
 export function useMonthSummaryTab() {
   const { enabled, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
+  const queryClient = useQueryClient();
   const { permissions } = usePermissions('orders');
   const { selectedMonth: globalMonth, setSelectedMonth: setGlobalMonth } = useTemporalContext();
-  const qk = ordersQueryKeys(uid);
 
   // Derived from Global Temporal Context (YYYY-MM)
   const [yearStr, monthStr] = globalMonth.split('-');
@@ -39,70 +54,45 @@ export function useMonthSummaryTab() {
   const [sortField, setSortField] = useState<OrdersEmployeeSortField>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
-  const monthKey = monthYear(year, month);
-  const { data: activeIdsData } = useMonthlyActiveEmployeeIds(monthKey);
-  const activeEmployeeIdsInMonth = activeIdsData?.orderEmployeeIds;
-
+  // Every query below shares its cache entry with the grid / app-report tabs.
   const {
     data: summaryBaseData,
     error: summaryBaseError,
     isLoading: summaryBaseLoading,
   } = useQuery({
-    queryKey: qk.summaryBase(year, month),
+    ...ordersBaseQuery(uid, year, month),
     enabled,
-    queryFn: async () => {
-      const [employees, apps] = await Promise.all([
-        orderService.getBaseEmployees(),
-        orderService.getActiveApps(monthKey),
-      ]);
-      return {
-        employees: (employees || []),
-        apps: (apps || []),
-      };
-    },
-    select: (base) => ({
-      employees: base.employees,
-      apps: base.apps.filter(isOrderCapableApp),
-    }),
-    retry: defaultQueryRetry,
-    staleTime: 5 * 60_000,
+    select: selectSummaryBase,
   });
 
-  const { data: summaryMonthMeta, error: summaryMonthMetaError } = useQuery({
-    queryKey: ['orders', uid, 'summary', 'month-meta', year, month] as const,
+  const { data: summaryTargets, error: summaryTargetsError } = useQuery({
+    ...ordersMonthTargetsQuery(uid, year, month),
     enabled,
-    queryFn: async () => {
-      const my = monthYear(year, month);
-      const [targetsRows, lockRes] = await Promise.all([
-        orderService.getAppTargets(my),
-        orderService.getMonthLockStatus(my),
-      ]);
-      return {
-        targets: (targetsRows || []),
-        locked: lockRes.locked,
-      };
-    },
-    retry: defaultQueryRetry,
-    staleTime: 5 * 60_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+  });
+
+  const { data: summaryLocked, error: summaryLockError } = useQuery({
+    ...ordersMonthLockQuery(uid, year, month),
+    enabled,
+    select: selectLocked,
   });
 
   const {
-    data: summaryMonthRawData = EMPTY_RAW_DATA,
+    data: summaryMonthRows,
     error: summaryMonthError,
     isLoading: summaryMonthLoading,
   } = useQuery({
-    queryKey: qk.summaryMonthRaw(year, month),
+    ...ordersMonthRawQuery(uid, year, month),
     enabled,
-    queryFn: async () => {
-      const rows = await orderService.getMonthRaw(year, month);
-      return (rows || []);
-    },
-    select: (rows) => buildDailyDataMap(rows),
-    retry: defaultQueryRetry,
-    staleTime: 5 * 60_000,
   });
+  const summaryMonthRawData = useMemo(
+    () => (summaryMonthRows ? buildDailyDataMap(summaryMonthRows) : EMPTY_RAW_DATA),
+    [summaryMonthRows],
+  );
+  // Orders-only activity (`orderEmployeeIds`), read from the month rows already loaded.
+  const activeEmployeeIdsInMonth = useMemo(
+    () => collectOrderEmployeeIds(summaryMonthRows),
+    [summaryMonthRows],
+  );
 
   const loading = summaryBaseLoading || summaryMonthLoading;
 
@@ -120,7 +110,7 @@ export function useMonthSummaryTab() {
   useEffect(() => {
     const t: Record<string, string> = {};
     const et: Record<string, string> = {};
-    (summaryMonthMeta?.targets || []).forEach((r) => {
+    (summaryTargets || []).forEach((r) => {
       t[r.app_id] = String(r.target_orders);
       if (r.employee_target_orders != null) {
         et[r.app_id] = String(r.employee_target_orders);
@@ -128,22 +118,22 @@ export function useMonthSummaryTab() {
     });
     setTargets(t);
     setEmployeeTargets(et);
-  }, [summaryMonthMeta?.targets]);
+  }, [summaryTargets]);
 
   useEffect(() => {
-    setIsMonthLocked(summaryMonthMeta?.locked ?? false);
-  }, [summaryMonthMeta?.locked]);
+    setIsMonthLocked(summaryLocked ?? false);
+  }, [summaryLocked]);
 
   useEffect(() => {
     setData(filteredMonthData);
   }, [filteredMonthData]);
 
   useEffect(() => {
-    const error = summaryBaseError || summaryMonthMetaError || summaryMonthError;
+    const error = summaryBaseError || summaryTargetsError || summaryLockError || summaryMonthError;
     if (!error) return;
     const message = getErrorMessage(error, tlNow('فشل تحميل ملخص الشهر'));
     toast.error(TOAST_ERROR_GENERIC, { description: message });
-  }, [summaryBaseError, summaryMonthMetaError, summaryMonthError]);
+  }, [summaryBaseError, summaryTargetsError, summaryLockError, summaryMonthError]);
 
   const saveTargets = async (appId: string, appTargetValue: string, employeeTargetValue: string) => {
     if (isMonthLocked) return;
@@ -159,6 +149,12 @@ export function useMonthSummaryTab() {
     setSavingTarget(appId);
     try {
       await orderService.upsertAppTarget(appId, my, targetOrders, employeeTargetOrders);
+      // Mark the shared targets stale without refetching here: a refetch would
+      // overwrite target fields still being edited on this tab. The daily app
+      // report tab (and a remount of this one) then reads the saved values.
+      queryClient
+        .invalidateQueries({ queryKey: ordersQueryKeys(uid).monthTargets(year, month), refetchType: 'none' })
+        .catch(() => {});
       toast.success(TOAST_SUCCESS_EDIT);
     } catch {
       toast.error(TOAST_ERROR_GENERIC);

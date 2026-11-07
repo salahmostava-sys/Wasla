@@ -36,12 +36,33 @@ function invalidateSort(table: HTMLTableElement) {
   });
 }
 
+const HEADER_SCAN_TRIGGER = 'table, thead, th';
+
+/**
+ * Whether a mutation can have introduced a header the scan has not seen yet, or changed
+ * one it skipped (an empty label filled in later). Row and cell updates — by far the
+ * most frequent mutations — cannot, so they no longer pay for a document-wide rescan.
+ */
+function mayAffectHeaders(record: MutationRecord): boolean {
+  const element = record.target instanceof Element ? record.target : record.target.parentElement;
+  if (element?.closest('thead')) return true;
+  if (record.type !== 'childList') return false;
+  for (const node of Array.from(record.addedNodes)) {
+    if (node instanceof Element && (node.matches(HEADER_SCAN_TRIGGER) || node.querySelector(HEADER_SCAN_TRIGGER))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Adds keyboard-accessible sorting to legacy `data-table` markup that has no page-owned sorter yet. */
 export function GlobalDataTableSorting() {
   useEffect(() => {
     const initialize = () => {
       document.querySelectorAll<HTMLTableCellElement>('table.data-table thead th').forEach((header) => {
-        if (!isSortableHeader(header) || header.hasAttribute('data-global-sort-initialized')) return;
+        // The attribute check is a cheap read; isSortableHeader walks up to the table
+        // and queries it, so run it only for headers not set up yet.
+        if (header.hasAttribute('data-global-sort-initialized') || !isSortableHeader(header)) return;
         header.dataset.globalSortInitialized = 'true';
         header.tabIndex = 0;
         header.setAttribute('aria-sort', 'none');
@@ -51,13 +72,15 @@ export function GlobalDataTableSorting() {
     const handleMutations = (records: MutationRecord[]) => {
       if (!records.length) return;
       const changedTables = new Set<HTMLTableElement>();
+      let rescanHeaders = false;
       records.forEach(record => {
         const element = record.target instanceof Element ? record.target : record.target.parentElement;
         const table = element?.closest('tbody')?.closest<HTMLTableElement>('table.data-table');
         if (table) changedTables.add(table);
+        if (!rescanHeaders && mayAffectHeaders(record)) rescanHeaders = true;
       });
       changedTables.forEach(invalidateSort);
-      initialize();
+      if (rescanHeaders) initialize();
     };
     const observer = new MutationObserver(handleMutations);
     const observe = () => observer.observe(document.body, { childList: true, subtree: true, characterData: true });

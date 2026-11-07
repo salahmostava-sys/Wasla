@@ -1,9 +1,10 @@
 -- Remove the Expenses & Revenue page (/finance) and its Treasury tabs.
 --
 -- The page was the only reader and writer of finance_transactions and the three
--- treasury_* tables, and the only caller of carry_over_finance_expenses(). The
--- frontend module, its services and the Telegram /finance command are removed
--- in the same change, so nothing reads these objects any more.
+-- treasury_* tables, and the only caller of carry_over_finance_expenses() and
+-- get_treasury_account_totals() (20261106100200). The frontend module, its
+-- services and the Telegram /finance command are removed in the same change, so
+-- nothing reads these objects any more.
 --
 -- DESTRUCTIVE: the tables are dropped with their rows (Production on
 -- 2026-11-06: finance_transactions 51, treasury_accounts 6, treasury_categories
@@ -17,6 +18,9 @@
 BEGIN;
 
 DROP FUNCTION public.carry_over_finance_expenses(text, text);
+-- A plain LANGUAGE sql body records no dependency on the tables, so it would
+-- survive DROP TABLE and fail at call time; drop it explicitly.
+DROP FUNCTION public.get_treasury_account_totals();
 
 -- treasury_transactions references the other two treasury tables, so it goes first.
 -- Policies, indexes and the updated_at / audit triggers drop with their tables.

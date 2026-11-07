@@ -4002,6 +4002,10 @@ export type Database = {
           tax_number: string
         }[]
       }
+      get_monthly_active_employee_ids: {
+        Args: { p_month_year: string }
+        Returns: Json
+      }
       get_my_role: { Args: never; Returns: string }
       has_permission: {
         Args: { p_action: string; p_resource: string }
@@ -4232,6 +4236,10 @@ export type Database = {
           failed_rows: number
           saved_rows: number
         }[]
+      }
+      replace_daily_shifts_month_for_app: {
+        Args: { p_app_id: string; p_month_year: string; p_rows: Json }
+        Returns: number
       }
       rider_profile_performance_rpc: {
         Args: { p_employee_id: string; p_month_year: string; p_today?: string }

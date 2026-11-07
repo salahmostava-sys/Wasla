@@ -127,3 +127,38 @@ describe('vehicle inventory', () => {
     expect(tables).not.toContain('vehicle_documents');
   });
 });
+
+describe('vehicle report stages', () => {
+  it('requests documents while maintenance logs are still loading', async () => {
+    mockCappedTables({
+      vehicles: [{ id: 'v1', plate_number: '001' }],
+      vehicle_assignments: [],
+      vehicle_mileage_daily: [],
+      maintenance_logs: [{ id: 'l1', vehicle_id: 'v1', maintenance_date: '2026-01-01', total_cost: 3, maintenance_parts: [] }],
+      vehicle_documents: [],
+    });
+    const capped = fromMock.getMockImplementation()!;
+    let releaseLogs!: () => void;
+    const logsGate = new Promise<void>((resolve) => { releaseLogs = resolve; });
+    fromMock.mockImplementation((table: string) => {
+      const builder = capped(table);
+      if (table !== 'maintenance_logs') return builder;
+      const range = builder.range.bind(builder);
+      builder.range = async (from: number, to: number) => {
+        await logsGate;
+        return range(from, to);
+      };
+      return builder;
+    });
+
+    const pending = getVehicleReport();
+    await vi.waitFor(() => {
+      const tables = fromMock.mock.calls.map(([table]) => table);
+      expect(tables).toContain('vehicle_documents');
+    });
+    releaseLogs();
+
+    const [report] = await pending;
+    expect(report.maintenance_count).toBe(1);
+  });
+});

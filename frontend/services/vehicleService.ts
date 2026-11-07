@@ -173,24 +173,42 @@ export const vehicleService = {
     return data ?? [];
   },
 
-  getAssignmentsWithRelations: async (month?: string, limit = VEHICLES_QUERY_MAX_ROWS) => {
-    let query = supabase
-      .from('vehicle_assignments')
-      .select('*, vehicles(plate_number, type), employees(name)')
-      .order('created_at', { ascending: false })
-      .limit(limit);
+  /**
+   * Assignments newest-first. Without an explicit `limit` every matching row is
+   * returned (paged past PostgREST's 1000-row cap) — a flat newest-1000 cut
+   * silently dropped still-active assignments that were created long ago.
+   */
+  getAssignmentsWithRelations: async (month?: string, limit?: number) => {
+    const buildQuery = () => {
+      let query = supabase
+        .from('vehicle_assignments')
+        .select('*, vehicles(plate_number, type), employees(name)')
+        .order('created_at', { ascending: false })
+        // created_at can tie; `id` keeps offset paging deterministic.
+        .order('id', { ascending: false });
 
-    if (month) {
-      const { from: startOfMonth, to: endOfMonth } = monthBounds(month);
+      if (month) {
+        const { from: startOfMonth, to: endOfMonth } = monthBounds(month);
 
-      query = query
-        .lte('start_date', endOfMonth)
-        .or(`end_date.is.null,end_date.gte.${startOfMonth}`);
+        query = query
+          .lte('start_date', endOfMonth)
+          .or(`end_date.is.null,end_date.gte.${startOfMonth}`);
+      }
+      return query;
+    };
+
+    if (limit !== undefined) {
+      const { data, error } = await buildQuery().limit(limit);
+      if (error) handleSupabaseError(error, 'vehicleService.getAssignmentsWithRelations');
+      return data ?? [];
     }
 
-    const { data, error } = await query;
-    if (error) handleSupabaseError(error, 'vehicleService.getAssignmentsWithRelations');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, pageSize) => await buildQuery()
+        .range(offset, offset + pageSize - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
+    } catch (error) {
+      handleSupabaseError(error, 'vehicleService.getAssignmentsWithRelations');
+    }
   },
 
   getRentalAssignmentsWithRelations: async () => {

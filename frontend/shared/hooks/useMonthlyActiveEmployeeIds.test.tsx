@@ -3,17 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
 
-const { tableResults, fromMock } = vi.hoisted(() => {
+const { tableResults, fromMock, rpcMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
   return {
     tableResults: tableResultsLocal,
     fromMock: vi.fn((table: string) => createQueryBuilder(tableResultsLocal[table] ?? { data: [], error: null })),
+    rpcMock: vi.fn(),
   };
 });
 
 vi.mock('@services/supabase/client', () => ({
-  supabase: { from: fromMock },
+  supabase: { from: fromMock, rpc: rpcMock },
 }));
+
+// The active-ids RPC is not deployed in these cases, so the hook uses the table reads.
+const MISSING_RPC = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
 
 const mockAuth = vi.hoisted(() => ({
   user: { id: 'u1' },
@@ -49,6 +53,7 @@ describe('useMonthlyActiveEmployeeIds', () => {
     fromMock.mockImplementation((table: string) =>
       createQueryBuilder(tableResults[table] ?? { data: [], error: null }),
     );
+    rpcMock.mockResolvedValue(MISSING_RPC);
   });
 
   it('merges employee ids from orders, attendance, and salaries when Supabase succeeds', async () => {
@@ -76,6 +81,18 @@ describe('useMonthlyActiveEmployeeIds', () => {
     expect(fromMock).toHaveBeenCalledWith('daily_orders');
     expect(fromMock).toHaveBeenCalledWith('attendance');
     expect(fromMock).toHaveBeenCalledWith('salary_records');
+  });
+
+  it('uses the single RPC when it is deployed and reads no month table', async () => {
+    rpcMock.mockResolvedValue({ data: { employee_ids: ['e1', 'e3'], order_employee_ids: ['e1'] }, error: null });
+
+    const { result } = renderHook(() => useMonthlyActiveEmployeeIds('2026-03'), { wrapper: createQueryClientWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.employeeIds).toEqual(new Set(['e1', 'e3']));
+    expect(result.current.data?.orderEmployeeIds).toEqual(new Set(['e1']));
+    expect(rpcMock).toHaveBeenCalledTimes(1);
+    expect(fromMock).not.toHaveBeenCalled();
   });
 
   it('surfaces error when daily_orders query fails', async () => {

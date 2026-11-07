@@ -162,6 +162,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     context: string,
   ): Promise<boolean> => {
     const userId = sessionToApply.user.id;
+    const cached = cachedRoleRef.current?.userId === userId ? cachedRoleRef.current : null;
+    // Start the role lookups alongside the active check instead of after it: on boot
+    // that is one round trip instead of two. Nothing they return is applied (nor
+    // cached) until the active check passes, so an inactive account still never
+    // gets a session or a role. The no-op catch only marks the promise handled for
+    // the inactive path; the awaited promise below still rejects into the catch.
+    const rolesPromise = cached ? null : Promise.all([
+      withTimeout(fetchRole(userId), AUTH_ACTIVE_CHECK_TIMEOUT_MS, 'authService.fetchUserRole'),
+      withTimeout(authService.fetchIsSuperAdmin(userId), AUTH_ACTIVE_CHECK_TIMEOUT_MS, 'authService.fetchIsSuperAdmin'),
+    ]);
+    rolesPromise?.catch(() => undefined);
     try {
       const active = await verifyCurrentUserActive(userId, context);
       if (!active) {
@@ -171,14 +182,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(sessionToApply.user);
       let r: AppRole | null;
       let superAdmin = false;
-      if (cachedRoleRef.current?.userId === userId) {
-        r = cachedRoleRef.current.role;
-        superAdmin = cachedRoleRef.current.isSuperAdmin;
+      if (cached || !rolesPromise) {
+        r = cached?.role ?? null;
+        superAdmin = cached?.isSuperAdmin ?? false;
       } else {
-        const [fetchedRole, fetchedSuperAdmin] = await Promise.all([
-          withTimeout(fetchRole(userId), AUTH_ACTIVE_CHECK_TIMEOUT_MS, 'authService.fetchUserRole'),
-          withTimeout(authService.fetchIsSuperAdmin(userId), AUTH_ACTIVE_CHECK_TIMEOUT_MS, 'authService.fetchIsSuperAdmin'),
-        ]);
+        const [fetchedRole, fetchedSuperAdmin] = await rolesPromise;
         r = fetchedRole;
         superAdmin = fetchedSuperAdmin;
         cachedRoleRef.current = { userId, role: r, isSuperAdmin: superAdmin };

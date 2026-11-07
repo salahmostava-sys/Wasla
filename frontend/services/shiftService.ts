@@ -1,5 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
+import { isMissingRpcError } from '@services/missingRpc';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { monthBounds } from '@shared/lib/businessMonth';
 import type { ShiftFilter } from '@shared/types/shifts';
 
@@ -13,33 +15,46 @@ export const shiftService = {
     return data ?? [];
   },
 
+  /**
+   * Every shift of the month, paged past PostgREST's 1000-row cap. The shifts grid
+   * saves by replacing the whole month, so a truncated read would delete the rows
+   * that were never loaded. date DESC keeps the old order; id breaks ties so pages
+   * neither overlap nor skip rows.
+   */
   getByMonth: async (monthYear: string, filters: Pick<ShiftFilter, 'employeeId' | 'appId'> = {}) => {
     const { from, to } = monthBounds(monthYear);
-
-    let query = supabase
-      .from('daily_shifts')
-      .select('*, employees(name, name_en), apps(name, name_en, brand_color)')
-      .gte('date', from)
-      .lte('date', to)
-      .order('date', { ascending: false });
-
-    if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);
-    if (filters.appId) query = query.eq('app_id', filters.appId);
-
-    const { data, error } = await query;
-    if (error) throw toServiceError(error, 'shiftService.getByMonth');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit, order) => {
+        let query = supabase
+          .from('daily_shifts')
+          .select('*, employees(name, name_en), apps(name, name_en, brand_color)')
+          .gte('date', from)
+          .lte('date', to);
+        if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);
+        if (filters.appId) query = query.eq('app_id', filters.appId);
+        return await query
+          .order('date', { ascending: false })
+          .order(order.column, { ascending: order.ascending })
+          .range(offset, offset + limit - 1);
+      });
+    } catch (error) {
+      throw toServiceError(error, 'shiftService.getByMonth');
+    }
   },
 
   getMonthRaw: async (year: number, month: number) => {
     const { from, to } = monthBounds(`${year}-${String(month).padStart(2, '0')}`);
-    const { data, error } = await supabase
-      .from('daily_shifts')
-      .select('employee_id, app_id, date, hours_worked')
-      .gte('date', from)
-      .lte('date', to);
-    if (error) throw toServiceError(error, 'shiftService.getMonthRaw');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit, order) => await supabase
+        .from('daily_shifts')
+        .select('employee_id, app_id, date, hours_worked')
+        .gte('date', from)
+        .lte('date', to)
+        .order(order.column, { ascending: order.ascending })
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      throw toServiceError(error, 'shiftService.getMonthRaw');
+    }
   },
 
   upsert: async (employeeId: string, date: string, appId: string, hoursWorked: number, notes?: string) => {
@@ -102,6 +117,39 @@ export const shiftService = {
       .gte('date', from)
       .lte('date', to);
     if (error) throw toServiceError(error, 'shiftService.deleteByMonthAndApp');
+  },
+
+  /**
+   * Replace one app's shifts for a month in a single transaction
+   * (replace_daily_shifts_month_for_app, 20261106100300). Until that migration is
+   * applied, falls back to the old delete-then-upsert requests, which are not atomic.
+   */
+  replaceMonthForApp: async (
+    year: number,
+    month: number,
+    appId: string,
+    rows: { employee_id: string; date: string; hours_worked: number; notes?: string | null }[],
+  ) => {
+    const monthYear = `${year}-${String(month).padStart(2, '0')}`;
+    const payload = rows.map((r) => ({
+      employee_id: r.employee_id,
+      date: r.date,
+      hours_worked: r.hours_worked,
+      notes: r.notes ?? null,
+    }));
+    const { data, error } = await supabase.rpc('replace_daily_shifts_month_for_app', {
+      p_month_year: monthYear,
+      p_app_id: appId,
+      p_rows: payload,
+    });
+    if (!error) return { saved: Number(data ?? payload.length), atomic: true };
+    if (!isMissingRpcError(error)) throw toServiceError(error, 'shiftService.replaceMonthForApp');
+
+    await shiftService.deleteByMonthAndApp(year, month, appId);
+    const result = payload.length > 0
+      ? await shiftService.bulkUpsert(payload.map((r) => ({ ...r, app_id: appId, notes: r.notes ?? undefined })))
+      : { saved: 0 };
+    return { saved: result.saved, atomic: false };
   },
 
   getTotalHoursByEmployee: async (employeeId: string, monthYear: string) => {

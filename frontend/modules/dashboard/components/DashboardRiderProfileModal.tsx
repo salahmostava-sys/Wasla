@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent } from '@shared/components/ui/dialog';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { employeeService } from '@services/employeeService';
-import { useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useTranslation } from 'react-i18next';
 
@@ -38,12 +38,14 @@ export function DashboardRiderProfileModal({
   riderId: string | null;
   onClose: () => void;
 }>) {
-  const { enabled } = useAuthQueryGate();
+  const { enabled, userId } = useAuthQueryGate();
+  const uid = authQueryUserId(userId);
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
 
   const { data: employee, isLoading } = useQuery({
-    queryKey: ['employee', riderId],
+    // Account-scoped like the other employee caches, so a re-login never shows the previous user's copy.
+    queryKey: ['employee', uid, riderId],
     queryFn: () => employeeService.getById(riderId!),
     enabled: enabled && !!riderId,
     staleTime: 5 * 60 * 1000,

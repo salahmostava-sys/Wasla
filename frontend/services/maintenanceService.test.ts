@@ -336,3 +336,52 @@ describe('maintenanceService', () => {
     });
   });
 });
+
+type RecordedCall = [method: string, args: unknown[]];
+
+/**
+ * Postgrest stand-in that serves `rows` through `.range()` the way the Data API
+ * does (one slice per page) and records every chained call into `calls`.
+ */
+function pagedTable(rows: unknown[], calls: RecordedCall[] = []) {
+  let page: unknown[] = rows;
+  const builder: Record<string, unknown> = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'then') {
+        return (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+          Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
+      }
+      return (...args: unknown[]) => {
+        calls.push([String(prop), args]);
+        if (prop === 'range') page = rows.slice(args[0] as number, (args[1] as number) + 1);
+        return builder;
+      };
+    },
+  });
+  return builder;
+}
+
+const idRows = (count: number, extra: Record<string, unknown> = {}) =>
+  Array.from({ length: count }, (_, index) => ({ id: `row-${index}`, ...extra }));
+
+const callsTo = (calls: RecordedCall[], method: string) =>
+  calls.filter(([name]) => name === method).map(([, args]) => args);
+
+describe('maintenance list reads', () => {
+  it.each([
+    ['getMaintenanceLogs', 'maintenance_logs', 'maintenance_date', () => maintenanceService.getMaintenanceLogs()],
+    ['getMaintenanceInvoices', 'maintenance_invoices', 'invoice_date', () => maintenanceService.getMaintenanceInvoices()],
+  ])('%s returns every row past the 1000-row cap with an id tiebreak', async (_name, table, dateColumn, call) => {
+    const calls: RecordedCall[] = [];
+    fromMock.mockImplementation((requested: string) => (requested === table ? pagedTable(idRows(1001), calls) : pagedTable([])));
+
+    await expect(call()).resolves.toHaveLength(1001);
+
+    expect(callsTo(calls, 'order').slice(0, 3)).toEqual([
+      [dateColumn, { ascending: false }],
+      ['created_at', { ascending: false }],
+      ['id', { ascending: false }],
+    ]);
+    expect(callsTo(calls, 'range')).toEqual([[0, 999], [1000, 1999]]);
+  });
+});

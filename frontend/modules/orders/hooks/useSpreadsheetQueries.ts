@@ -1,14 +1,16 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { orderService } from '@services/orderService';
-import { ordersSpreadsheetService } from '@services/ordersSpreadsheetService';
 import { filterEmployeesForOrdersMonth } from '@shared/lib/employeeVisibility';
 import { isOrderCapableApp } from '@shared/lib/workType';
-import { defaultQueryRetry } from '@shared/lib/query';
 import type { App, DailyData, Employee } from '@modules/orders/types';
 import { buildAppEmployeeIdsMap, buildDailyDataMap, filterDailyDataByAppIds } from '@modules/orders/lib/gridHelpers';
-import { monthYear } from '@modules/orders/lib/dateMonth';
 import { ordersQueryKeys } from '@modules/orders/hooks/ordersQueryKeys';
+import {
+  collectOrderEmployeeIds,
+  ordersBaseQuery,
+  ordersMonthLockQuery,
+  ordersMonthRawQuery,
+} from '@modules/orders/hooks/ordersQueries';
 
 /**
  * The value used while the month's orders are unavailable (loading, disabled, failed).
@@ -19,74 +21,73 @@ import { ordersQueryKeys } from '@modules/orders/hooks/ordersQueryKeys';
  */
 const NO_MONTH_DATA: DailyData = Object.freeze({});
 
+type SpreadsheetBase = Awaited<ReturnType<ReturnType<typeof ordersBaseQuery>['queryFn']>>;
+
+// Module-level selects: TanStack re-runs an inline `select` on every render, and this
+// one builds Sets that structural sharing cannot reuse, so an inline version handed
+// the grid a new base object (and re-filtered every employee) on each render.
+function selectSpreadsheetBase(base: SpreadsheetBase) {
+  const apps = base.apps.filter(isOrderCapableApp);
+  const appIds = new Set(apps.map((app) => app.id));
+
+  return {
+    employees: base.employees,
+    apps,
+    appEmployeeIdsMap: buildAppEmployeeIdsMap(
+      base.employeeApps.filter((assignment) => appIds.has(assignment.app_id)),
+    ),
+  };
+}
+
+const selectLocked = (res: { locked: boolean }) => res.locked;
+
 export function useSpreadsheetQueries(
   uid: string,
   enabled: boolean,
   year: number,
   month: number,
-  activeEmployeeIdsInMonth: ReadonlySet<string> | undefined,
 ) {
-  const qk = ordersQueryKeys(uid);
+  const qk = useMemo(() => ordersQueryKeys(uid), [uid]);
 
   const {
     data: spreadsheetBaseData,
     error: spreadsheetBaseError,
     isLoading: spreadsheetBaseLoading,
   } = useQuery({
-    queryKey: qk.spreadsheetBase(year, month),
+    ...ordersBaseQuery(uid, year, month),
     enabled,
-    queryFn: () => ordersSpreadsheetService.getBase(monthYear(year, month)),
-    select: (base) => {
-      const apps = base.apps.filter(isOrderCapableApp);
-      const appIds = new Set(apps.map((app) => app.id));
-
-      return {
-        employees: base.employees,
-        apps,
-        appEmployeeIdsMap: buildAppEmployeeIdsMap(
-          base.employeeApps.filter((assignment) => appIds.has(assignment.app_id)),
-        ),
-      };
-    },
-    retry: defaultQueryRetry,
-    staleTime: 5 * 60_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    select: selectSpreadsheetBase,
   });
 
+  // Raw rows (no select): the same cache entry feeds the month summary tab, and the
+  // rows give both the grid map and the "has orders this month" ids in one read.
   const {
-    data: spreadsheetMonthRawData = NO_MONTH_DATA,
+    data: spreadsheetMonthRows,
     error: spreadsheetMonthError,
     isLoading: spreadsheetMonthLoading,
   } = useQuery({
-    queryKey: qk.spreadsheetMonthRaw(year, month),
+    ...ordersMonthRawQuery(uid, year, month),
     enabled,
-    queryFn: async () => {
-      const rows = await orderService.getMonthRaw(year, month);
-      return (rows || []);
-    },
-    select: (rows) => buildDailyDataMap(rows),
-    retry: defaultQueryRetry,
-    staleTime: 5 * 60_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   });
 
   const { data: spreadsheetMonthLock = false, error: spreadsheetLockError } = useQuery({
-    queryKey: qk.spreadsheetMonthLock(year, month),
+    ...ordersMonthLockQuery(uid, year, month),
     enabled,
-    queryFn: () => {
-      const my = monthYear(year, month);
-      return orderService.getMonthLockStatus(my);
-    },
-    select: (res) => res.locked,
-    retry: defaultQueryRetry,
-    staleTime: 5 * 60_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    select: selectLocked,
   });
 
   const loading = spreadsheetBaseLoading || spreadsheetMonthLoading;
+
+  const spreadsheetMonthRawData = useMemo(
+    () => (spreadsheetMonthRows ? buildDailyDataMap(spreadsheetMonthRows) : NO_MONTH_DATA),
+    [spreadsheetMonthRows],
+  );
+  // Orders-only activity set (`orderEmployeeIds`): derived from the month rows above
+  // instead of a second daily_orders/shifts/attendance/salaries scan.
+  const activeEmployeeIdsInMonth = useMemo(
+    () => collectOrderEmployeeIds(spreadsheetMonthRows),
+    [spreadsheetMonthRows],
+  );
 
   const apps = useMemo<App[]>(() => spreadsheetBaseData?.apps ?? [], [spreadsheetBaseData]);
   const orderAppIds = useMemo(() => new Set(apps.map((app) => app.id)), [apps]);

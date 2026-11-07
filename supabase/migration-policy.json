@@ -1,7 +1,7 @@
 {
-  "immutableThrough": "20261105150000",
+  "immutableThrough": "20261106100300",
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261105b-postdeploy.json",
+  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261106-postdeploy.json",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
   "baselineSqlFiles": [
@@ -78,7 +78,11 @@
     "20261104160000_leave_ledger_cascade_and_finance_checks.sql",
     "20261105090000_leave_attendance_helpers_internal.sql",
     "20261105120000_rls_initplan_permission_checks.sql",
-    "20261105150000_employee_delete_operational_guard.sql"
+    "20261105150000_employee_delete_operational_guard.sql",
+    "20261106100000_month_filter_indexes.sql",
+    "20261106100100_monthly_active_employee_ids_rpc.sql",
+    "20261106100200_treasury_account_totals_rpc.sql",
+    "20261106100300_replace_daily_shifts_month_rpc.sql"
   ],
   "appliedStateExceptions": [
     {

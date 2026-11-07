@@ -244,4 +244,37 @@ describe('AuthContext', () => {
 
     expect(authService.signOut).toHaveBeenCalled();
   });
+
+  it('looks up the role while the active check is still in flight, and applies it once active', async () => {
+    let resolveActive: (active: boolean) => void = () => {};
+    vi.mocked(authService.getSession).mockResolvedValue({ user: { id: 'user-123' }, access_token: 'token' } as never);
+    vi.mocked(authService.fetchIsActive).mockReturnValue(new Promise((resolve) => { resolveActive = resolve; }));
+    vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
+    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+
+    renderWithProviders(<TestConsumer />);
+
+    await waitFor(() => expect(authService.fetchUserRole).toHaveBeenCalledWith('user-123'));
+    expect(screen.getByTestId('loading')).toBeInTheDocument();
+
+    resolveActive(true);
+    await waitFor(() => expect(screen.getByTestId('role')).toHaveTextContent('admin'));
+    expect(screen.getByTestId('user-id')).toHaveTextContent('user-123');
+  });
+
+  it('never applies the session or role of an inactive account, even when the role lookup succeeds', async () => {
+    vi.mocked(authService.getSession).mockResolvedValue({ user: { id: 'user-123' }, access_token: 'token' } as never);
+    vi.mocked(authService.fetchIsActive).mockResolvedValue(false);
+    vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
+    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(true);
+    vi.mocked(authService.signOut).mockResolvedValue();
+    vi.mocked(authService.refreshSession).mockResolvedValue({ session: null, user: null });
+
+    renderWithProviders(<TestConsumer />);
+
+    await waitFor(() => expect(authService.signOut).toHaveBeenCalledWith('local'));
+    await waitFor(() => expect(screen.queryByTestId('loading')).not.toBeInTheDocument());
+    expect(screen.getByTestId('user-id')).toHaveTextContent('no-user');
+    expect(screen.getByTestId('role')).toHaveTextContent('no-role');
+  });
 });

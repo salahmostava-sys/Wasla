@@ -84,8 +84,8 @@ describe('network request budgets', () => {
     expect(reads('daily_orders')).toBe(1);
     expect(reads('attendance')).toBe(1);
     expect(reads('daily_shifts')).toBe(0);
-    // One capability probe plus one paginated salary-record read.
-    expect(reads('salary_records')).toBe(2);
+    // One paginated salary-record read; sheet_snapshot is selected directly.
+    expect(reads('salary_records')).toBe(1);
 
     await act(async () => resolvePreview(new Response(JSON.stringify({ data: [] }))));
     await waitFor(() => expect(result.current.isRefreshingPreview).toBe(false));

@@ -339,3 +339,61 @@ describe('employeeService', () => {
     });
   });
 });
+
+type RecordedCall = [method: string, args: unknown[]];
+
+/**
+ * Postgrest stand-in that serves `rows` through `.range()` the way the Data API
+ * does (one slice per page) and records every chained call into `calls`.
+ */
+function pagedTable(rows: unknown[], calls: RecordedCall[] = []) {
+  let page: unknown[] = rows;
+  const builder: Record<string, unknown> = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'then') {
+        return (onFulfilled: (value: unknown) => unknown, onRejected?: (reason: unknown) => unknown) =>
+          Promise.resolve({ data: page, error: null }).then(onFulfilled, onRejected);
+      }
+      return (...args: unknown[]) => {
+        calls.push([String(prop), args]);
+        if (prop === 'range') page = rows.slice(args[0] as number, (args[1] as number) + 1);
+        return builder;
+      };
+    },
+  });
+  return builder;
+}
+
+const callsTo = (calls: RecordedCall[], method: string) =>
+  calls.filter(([name]) => name === method).map(([, args]) => args);
+
+describe('employeeService list reads', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('getAll selects explicit columns instead of every employee column', async () => {
+    const calls: RecordedCall[] = [];
+    fromMock.mockImplementation(() => pagedTable([], calls));
+
+    await employeeService.getAll();
+
+    const [[selection]] = callsTo(calls, 'select') as [[string]];
+    expect(selection).not.toMatch(/(^|,\s*)\*/);
+    for (const column of ['id', 'name', 'status', 'base_salary', 'telegram_chat_id', 'dob', 'employee_apps(']) {
+      expect(selection).toContain(column);
+    }
+  });
+
+  it.each([
+    ['getActiveEmployees', () => employeeService.getActiveEmployees()],
+    ['getActiveForSalaryContext', () => employeeService.getActiveForSalaryContext()],
+  ])('%s breaks name ties with id while paging', async (_name, call) => {
+    const calls: RecordedCall[] = [];
+    fromMock.mockImplementation(() => pagedTable([], calls));
+
+    await call();
+
+    expect(callsTo(calls, 'order')).toEqual([['name'], ['id']]);
+  });
+});

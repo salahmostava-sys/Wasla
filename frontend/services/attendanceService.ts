@@ -32,53 +32,49 @@ type AttendanceEmployeesQuery = PromiseLike<AttendanceEmployeesResult> & {
 const attendanceEmployees = () =>
   supabase.rpc('get_attendance_employees' as never) as unknown as AttendanceEmployeesQuery;
 
+/** Reads every page (past PostgREST's 1000-row cap) and reports failures under `context`. */
+async function fetchAllPagesOrThrow<T>(
+  context: string,
+  fetchPage: (offset: number, limit: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  try {
+    return await fetchAllPages<T>(async (offset, limit) => await fetchPage(offset, limit));
+  } catch (error) {
+    handleSupabaseError(error, context);
+  }
+}
+
 const attendanceService = {
   getDailyAttendanceBase: async () => {
-    const PAGE_SIZE = 1000;
-    const allEmployees: AttendanceEmployeeRow[] = [];
-    let offset = 0;
-    let hasMore = true;
-
-    while (hasMore) {
-      const { data, error } = await attendanceEmployees()
-        .order('name')
-        // `id` breaks name ties so paging is deterministic.
-        .order('id')
-        .range(offset, offset + PAGE_SIZE - 1);
-
-      if (error) handleSupabaseError(error, 'attendanceService.getDailyAttendanceBase.employees');
-      const rows = data ?? [];
-      allEmployees.push(...rows);
-      if (rows.length < PAGE_SIZE) hasMore = false;
-      else offset += PAGE_SIZE;
-    }
-
-    const appsRes = await supabase
-      .from('apps')
-      .select('id, name, logo_url')
-      .eq('is_active', true)
-      .order('name');
-
     type EmployeeAppRow = { employee_id: string; app_id: string };
-    const allEmployeeApps: EmployeeAppRow[] = [];
-    let appLinksOffset = 0;
-    let hasMoreLinks = true;
-    while (hasMoreLinks) {
-      const { data, error } = await supabase
-        .from('employee_apps')
-        .select('employee_id, app_id')
-        // `id` is a unique tiebreaker so paging is deterministic — without it,
-        // Postgres gives no stable row order for OFFSET/LIMIT and a row can be
-        // skipped by both pages instead of returned once.
-        .order('id')
-        .range(appLinksOffset, appLinksOffset + PAGE_SIZE - 1);
-      
-      if (error) handleSupabaseError(error, 'attendanceService.getDailyAttendanceBase.employeeApps');
-      const rows = data ?? [];
-      allEmployeeApps.push(...rows);
-      if (rows.length < PAGE_SIZE) hasMoreLinks = false;
-      else appLinksOffset += PAGE_SIZE;
-    }
+    // The three reads are independent, so run them in parallel instead of
+    // one after another.
+    const [allEmployees, appsRes, allEmployeeApps] = await Promise.all([
+      fetchAllPagesOrThrow<AttendanceEmployeeRow>(
+        'attendanceService.getDailyAttendanceBase.employees',
+        async (offset, limit) => await attendanceEmployees()
+          .order('name')
+          // `id` breaks name ties so paging is deterministic.
+          .order('id')
+          .range(offset, offset + limit - 1),
+      ),
+      supabase
+        .from('apps')
+        .select('id, name, logo_url')
+        .eq('is_active', true)
+        .order('name'),
+      fetchAllPagesOrThrow<EmployeeAppRow>(
+        'attendanceService.getDailyAttendanceBase.employeeApps',
+        async (offset, limit) => await supabase
+          .from('employee_apps')
+          .select('employee_id, app_id')
+          // `id` is a unique tiebreaker so paging is deterministic — without it,
+          // Postgres gives no stable row order for OFFSET/LIMIT and a row can be
+          // skipped by both pages instead of returned once.
+          .order('id')
+          .range(offset, offset + limit - 1),
+      ),
+    ]);
 
     const employeeRows = filterOperationallyVisibleEmployees(allEmployees);
 
@@ -212,13 +208,19 @@ const attendanceService = {
 
 
   getMonthlyEmployeesAndAttendance: async (startDate: string, endDate: string) => {
-    const [employeesRes, attendanceRows, ordersRes, appsRes, empAppsRes] = await Promise.all([
+    const [employees, attendanceRows, orderRows, appsRes, employeeApps] = await Promise.all([
       // No `.eq('status', 'active')` here on purpose: an employee whose status
       // was flipped when their escape was recorded must still reach the client
       // so filterEmployeesForAttendanceMonth() can keep them for a month they
       // already have attendance in. The projection carries `status` and
       // `job_title` because that filter needs them to hide everyone else.
-      attendanceEmployees().order('name'),
+      fetchAllPagesOrThrow<AttendanceEmployeeRow>(
+        'attendanceService.getMonthlyEmployeesAndAttendance.employees',
+        async (offset, limit) => await attendanceEmployees()
+          .order('name')
+          .order('id')
+          .range(offset, offset + limit - 1),
+      ),
       fetchAllPages<{
         employee_id: string;
         status: string;
@@ -233,38 +235,45 @@ const attendanceService = {
         .lte('date', endDate)
         .order('id')
         .range(offset, offset + limit - 1)),
-      supabase
-        .from('daily_orders')
-        .select('employee_id')
-        .gte('date', startDate)
-        .lte('date', endDate),
+      fetchAllPagesOrThrow<{ employee_id: string }>(
+        'attendanceService.getMonthlyEmployeesAndAttendance.orders',
+        async (offset, limit) => await supabase
+          .from('daily_orders')
+          .select('employee_id')
+          .gte('date', startDate)
+          .lte('date', endDate)
+          .order('id')
+          .range(offset, offset + limit - 1),
+      ),
       supabase
         .from('apps')
         .select('id, name, logo_url')
         .eq('is_active', true)
         .order('name'),
-      supabase
-        .from('employee_apps')
-        .select('employee_id, app_id'),
+      fetchAllPagesOrThrow<{ employee_id: string; app_id: string }>(
+        'attendanceService.getMonthlyEmployeesAndAttendance.empApps',
+        async (offset, limit) => await supabase
+          .from('employee_apps')
+          .select('employee_id, app_id')
+          .order('id')
+          .range(offset, offset + limit - 1),
+      ),
     ]);
-    if (employeesRes.error) handleSupabaseError(employeesRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.employees');
-    if (ordersRes.error) handleSupabaseError(ordersRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.orders');
     if (appsRes.error) handleSupabaseError(appsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.apps');
-    if (empAppsRes.error) handleSupabaseError(empAppsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.empApps');
     const employeeIdsWithMonthActivity = new Set<string>();
     for (const row of attendanceRows) employeeIdsWithMonthActivity.add(row.employee_id);
-    for (const row of ordersRes.data ?? []) {
+    for (const row of orderRows) {
       if (row.employee_id) employeeIdsWithMonthActivity.add(row.employee_id);
     }
     return {
       employees: filterEmployeesForAttendanceMonth(
-        employeesRes.data ?? [],
+        employees,
         startDate,
         employeeIdsWithMonthActivity,
       ),
       attendanceRows,
       apps: appsRes.data ?? [],
-      employeeApps: empAppsRes.data ?? [],
+      employeeApps,
     };
   },
 

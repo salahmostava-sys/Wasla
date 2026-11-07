@@ -176,14 +176,11 @@ describe('salaryDataService', () => {
       expect(logErrorMock).toHaveBeenCalledTimes(1);
     });
 
-    it('rejects and never issues the optional batch when a required source fails', async () => {
+    it('rejects when a required source fails even though the other sources resolved', async () => {
       employeeServiceMock.getActiveForSalaryContext.mockRejectedValue(new Error('employees down'));
 
       await expect(salaryDataService.getMonthlyContext('2026-03')).rejects.toThrow('employees down');
 
-      expect(externalDeductionServiceMock.getApprovedByMonth).not.toHaveBeenCalled();
-      expect(fuelServiceMock.getMonthlyDailyMileage).not.toHaveBeenCalled();
-      expect(advanceServiceMock.getActiveAndPausedForSalaryContext).not.toHaveBeenCalled();
       expect(logErrorMock).not.toHaveBeenCalled();
     });
 
@@ -201,7 +198,7 @@ describe('salaryDataService', () => {
       expect(logErrorMock).not.toHaveBeenCalled();
     });
 
-    it('waits for the required batch before starting the optional batch', async () => {
+    it('issues every source in one wave without waiting on a slow source', async () => {
       let releaseEmployees: ((rows: Array<{ id: string }>) => void) | undefined;
       const gatedEmployees = new Promise<Array<{ id: string }>>((resolve) => {
         releaseEmployees = resolve;
@@ -212,12 +209,13 @@ describe('salaryDataService', () => {
       await Promise.resolve();
 
       expect(orderServiceMock.getSalaryContextOrdersByMonth).toHaveBeenCalledTimes(1);
-      expect(advanceServiceMock.getActiveAndPausedForSalaryContext).not.toHaveBeenCalled();
+      expect(externalDeductionServiceMock.getApprovedByMonth).toHaveBeenCalledTimes(1);
+      expect(fuelServiceMock.getMonthlyDailyMileage).toHaveBeenCalledTimes(1);
+      expect(advanceServiceMock.getActiveAndPausedForSalaryContext).toHaveBeenCalledTimes(1);
 
       releaseEmployees?.([{ id: 'emp-9' }]);
       const context = await pending;
 
-      expect(advanceServiceMock.getActiveAndPausedForSalaryContext).toHaveBeenCalledTimes(1);
       expect(context.employees).toEqual([{ id: 'emp-9' }]);
     });
 

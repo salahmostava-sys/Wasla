@@ -1,6 +1,6 @@
 import { formatCurrency } from '@shared/lib/formatters';
 
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, UserPlus, AlertTriangle } from 'lucide-react';
@@ -105,6 +105,8 @@ const Advances = () => {
     [refetchAdvancesData, queryClient, uid],
   );
   const [search, setSearch] = useUrlParamState('search');
+  // The input and URL follow `search` immediately; the table filter trails at low priority.
+  const deferredSearch = useDeferredValue(search);
   const [statusFilter, setStatusFilter] = useUrlParamState('status', 'all');
   const [section, setSection] = useUrlParamState('section', 'advances');
   const { filters, setFilter, resetFilters, activeCount } = useAdvancedFilter(ADVANCES_FILTERS);
@@ -140,7 +142,7 @@ const Advances = () => {
   } = useAdvanceTable({
     advances,
     employees,
-    search,
+    search: deferredSearch,
     statusFilter,
     showWrittenOff,
     filters,

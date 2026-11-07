@@ -169,14 +169,19 @@ export const violationService = {
   },
 
   getViolations: async () => {
-    const { data, error } = await supabase
-      .from('external_deductions')
-      .select('id, employee_id, amount, incident_date, apply_month, approval_status, payment_status, payment_date, payroll_note, note, linked_advance_id, violation_number, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand, employees:employee_id(name, national_id)')
-      .eq('type', 'fine')
-      .order('created_at', { ascending: false })
-      .limit(500);
-    if (error) throw toServiceError(error, 'violationService.getViolations');
-    return data ?? [];
+    // A flat `.limit(500)` hid every fine past the newest 500; page them all.
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('external_deductions')
+        .select('id, employee_id, amount, incident_date, apply_month, approval_status, payment_status, payment_date, payroll_note, note, linked_advance_id, violation_number, violation_time, violation_city, violation_description, violation_plate_number, violation_vehicle_brand, employees:employee_id(name, national_id)')
+        .eq('type', 'fine')
+        .order('created_at', { ascending: false })
+        // created_at ties on bulk imports; `id` keeps offset paging deterministic.
+        .order('id', { ascending: false })
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      throw toServiceError(error, 'violationService.getViolations');
+    }
   },
 
   getRentalVehiclePlates: async () => {
@@ -254,15 +259,31 @@ export const violationService = {
     // would just produce a conflict the user cannot act on. Rental charges are
     // included because a violation billed to a lessor never becomes a deduction
     // and would otherwise look unimported forever.
+    // Each table is paged past PostgREST's 1000-row cap — a truncated read
+    // would report already-imported tickets as new.
+    type NumberRow = { violation_number: string | null };
+    const pageNumbers = async (
+      context: string,
+      fetchPage: (offset: number, limit: number) => PromiseLike<{ data: NumberRow[] | null; error: unknown }>,
+    ) => {
+      try {
+        return await fetchAllPages<NumberRow>(async (offset, limit) => await fetchPage(offset, limit));
+      } catch (error) {
+        throw toServiceError(error, context);
+      }
+    };
     const [staged, reviews, rentalCharges] = await Promise.all([
-      supabase.from('external_deductions').select('violation_number').eq('type', 'fine').not('violation_number', 'is', null),
-      supabase.from(VIOLATION_REVIEW_TABLE).select('violation_number').not('violation_number', 'is', null),
-      supabase.from(RENTAL_CHARGE_TABLE).select('violation_number').not('violation_number', 'is', null),
+      pageNumbers('violationService.getExistingViolationNumbers.staged', (offset, limit) => supabase
+        .from('external_deductions').select('violation_number').eq('type', 'fine').not('violation_number', 'is', null)
+        .order('id').range(offset, offset + limit - 1)),
+      pageNumbers('violationService.getExistingViolationNumbers.reviews', (offset, limit) => supabase
+        .from(VIOLATION_REVIEW_TABLE).select('violation_number').not('violation_number', 'is', null)
+        .order('id').range(offset, offset + limit - 1)),
+      pageNumbers('violationService.getExistingViolationNumbers.rentalCharges', (offset, limit) => supabase
+        .from(RENTAL_CHARGE_TABLE).select('violation_number').not('violation_number', 'is', null)
+        .order('id').range(offset, offset + limit - 1)),
     ]);
-    if (staged.error) throw toServiceError(staged.error, 'violationService.getExistingViolationNumbers.staged');
-    if (reviews.error) throw toServiceError(reviews.error, 'violationService.getExistingViolationNumbers.reviews');
-    if (rentalCharges.error) throw toServiceError(rentalCharges.error, 'violationService.getExistingViolationNumbers.rentalCharges');
-    const numbers = [...(staged.data ?? []), ...(reviews.data ?? []), ...(rentalCharges.data ?? [])]
+    const numbers = [...staged, ...reviews, ...rentalCharges]
       .map((row) => row.violation_number)
       .filter((number): number is string => Boolean(number));
     return new Set(numbers);

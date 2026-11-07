@@ -5,12 +5,13 @@
  * Fetches all non-RPC data in parallel (employees, orders, apps, advances…).
  *
  * ── Phase 2 (slow, background, ~2-3s) ────────────────────────────────────
- * Calls the salary-engine preview API after Phase 1 succeeds.
- * When it finishes, fullDataQuery rebuilds rows with preview.
+ * Calls the salary-engine preview API in parallel with Phase 1 (it only
+ * needs the month). When it finishes, fullDataQuery rebuilds rows with it.
  *
  * ── fullDataQuery ─────────────────────────────────────────────────────────
  * Merges phase1 + phase2 data into PreparedSalaryState (rows, schemes, rules).
- * Runs once after phase1, then once more after phase2 finishes.
+ * Runs once after phase1 (already with preview if it landed first), and once
+ * more only if phase2 finishes after phase1.
  * prepareSalaryState is heavy — we avoid calling it more than necessary.
  *
  * ── Month-switch behaviour ────────────────────────────────────────────────
@@ -113,10 +114,12 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
     [phase1.data],
   );
 
-  // ── Phase 2: preview API — runs after phase1, in background ──────────────
+  // ── Phase 2: preview API — runs in parallel with phase1 ──────────────────
+  // The preview RPC only needs selectedMonth (never phase1 data), so it is not
+  // gated on phase1. When it lands before phase1, fullDataQuery builds once.
   const phase2 = useQuery({
     queryKey: phase2Key,
-    enabled: isQueryEnabled && phase1.isSuccess,
+    enabled: isQueryEnabled,
     staleTime: 5 * 60_000,
     retry: 1,
     structuralSharing: false,
@@ -137,8 +140,8 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
   });
 
   // ── Full state: build rows from phase1 + (optionally) phase2 ─────────────
-  // Runs once after phase1 (with previewData=[]).
-  // Runs again after phase2 finishes with real preview data.
+  // Runs once after phase1 (with preview if phase2 already landed, else []).
+  // Runs again only if phase2 finishes after phase1.
   // prepareSalaryState is CPU-heavy — we avoid extra runs by tracking
   // phase2.dataUpdatedAt instead of depending on the previewData array itself.
   const fullDataKey = useMemo(

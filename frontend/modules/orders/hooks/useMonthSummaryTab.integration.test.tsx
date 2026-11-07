@@ -2,8 +2,8 @@
  * INTEGRATION — the orders month-summary hook against React Query.
  *
  * Real hook, real visibility filter, real query wiring. Only the outer edges are
- * mocked: the Supabase-backed orderService, the auth gate, permissions, the
- * temporal month, and the monthly-activity query.
+ * mocked: the Supabase-backed order services, the auth gate, permissions and the
+ * temporal month. The month's order activity is derived from the month rows.
  *
  * What this pins down: marking a rider's escape (هروب) mid-month must not strip
  * their row out of the orders month they still have orders in. That used to
@@ -31,16 +31,13 @@ vi.mock('@shared/components/ui/sonner', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 
-const getBaseEmployees = vi.fn();
-const getActiveApps = vi.fn();
+const getBase = vi.fn();
 const getMonthRaw = vi.fn();
 const getAppTargets = vi.fn();
 const getMonthLockStatus = vi.fn();
 
 vi.mock('@services/orderService', () => ({
   orderService: {
-    getBaseEmployees: () => getBaseEmployees(),
-    getActiveApps: () => getActiveApps(),
     getMonthRaw: (year: number, month: number) => getMonthRaw(year, month),
     getAppTargets: (monthKey: string) => getAppTargets(monthKey),
     getMonthLockStatus: (monthKey: string) => getMonthLockStatus(monthKey),
@@ -48,19 +45,12 @@ vi.mock('@services/orderService', () => ({
   },
 }));
 
-const ordersActivity = vi.fn<() => Set<string>>();
-
-vi.mock('@shared/hooks/useMonthlyActiveEmployeeIds', () => ({
-  useMonthlyActiveEmployeeIds: () => ({
-    data: {
-      monthKey: '2026-05',
-      employeeIds: ordersActivity(),
-      orderEmployeeIds: ordersActivity(),
-    },
-  }),
+vi.mock('@services/ordersSpreadsheetService', () => ({
+  ordersSpreadsheetService: { getBase: (monthKey: string) => getBase(monthKey) },
 }));
 
 import { useMonthSummaryTab } from './useMonthSummaryTab';
+import { useSpreadsheetQueries } from './useSpreadsheetQueries';
 
 const ROSTER = [
   { id: 'active-rider', name: 'مندوب نشط', status: 'active', sponsorship_status: 'active' },
@@ -85,8 +75,11 @@ const renderSummary = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  getBaseEmployees.mockResolvedValue(ROSTER);
-  getActiveApps.mockResolvedValue([{ id: 'app-keeta', name: 'Keeta', work_type: 'orders' }]);
+  getBase.mockResolvedValue({
+    employees: ROSTER,
+    apps: [{ id: 'app-keeta', name: 'Keeta', work_type: 'orders' }],
+    employeeApps: [],
+  });
   // 376 orders on day 12 — before the escape date, which is the whole point.
   getMonthRaw.mockResolvedValue([
     { employee_id: 'escaped-rider', app_id: 'app-keeta', date: '2026-05-12', orders_count: 376 },
@@ -94,7 +87,6 @@ beforeEach(() => {
   ]);
   getAppTargets.mockResolvedValue([]);
   getMonthLockStatus.mockResolvedValue({ locked: false });
-  ordersActivity.mockReturnValue(new Set(['active-rider', 'escaped-rider']));
 });
 
 describe('INTEGRATION: useMonthSummaryTab keeps mid-month escapes that have orders', () => {
@@ -127,12 +119,28 @@ describe('INTEGRATION: useMonthSummaryTab keeps mid-month escapes that have orde
     getMonthRaw.mockResolvedValue([
       { employee_id: 'active-rider', app_id: 'app-keeta', date: '2026-05-12', orders_count: 100 },
     ]);
-    ordersActivity.mockReturnValue(new Set(['active-rider']));
 
     const { result } = renderSummary();
 
     await waitFor(() => expect(result.current.employees).toHaveLength(1));
 
     expect(result.current.employees.map((e) => e.id)).toEqual(['active-rider']);
+  });
+});
+
+describe('INTEGRATION: summary and grid share one month cache', () => {
+  it('loads the month rows, base data, lock and targets once for both tabs', async () => {
+    const { result } = renderHook(
+      () => ({ summary: useMonthSummaryTab(), grid: useSpreadsheetQueries('user-1', true, 2026, 5) }),
+      { wrapper: createQueryClientWrapper() },
+    );
+
+    await waitFor(() => expect(result.current.grid.loading).toBe(false));
+    await waitFor(() => expect(result.current.summary.employees).toHaveLength(2));
+
+    expect(result.current.grid.employees.map((e) => e.id)).toEqual(['active-rider', 'escaped-rider']);
+    expect(getMonthRaw).toHaveBeenCalledTimes(1);
+    expect(getBase).toHaveBeenCalledTimes(1);
+    expect(getMonthLockStatus).toHaveBeenCalledTimes(1);
   });
 });

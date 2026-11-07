@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GlobalDataTableSorting } from './GlobalDataTableSorting';
 
 function AmountHeader({ direction, onSort, label = 'Amount' }: Readonly<{ direction?: 'ascending' | 'descending'; onSort?: () => void; label?: ReactNode }>) {
@@ -89,5 +89,47 @@ describe('GlobalDataTableSorting audit regressions', () => {
 
     expect(within(screen.getByRole('table')).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['10', '20']);
     expect(header).toHaveAttribute('aria-sort', 'ascending');
+  });
+
+  it('sets up a table that mounts after the page has loaded', async () => {
+    function LateTable() {
+      const [shown, setShown] = useState(false);
+      return <><button onClick={() => setShown(true)}>Show table</button>{shown && <AmountTable />}</>;
+    }
+    render(<><GlobalDataTableSorting /><LateTable /></>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show table' }));
+    await act(async () => { await Promise.resolve(); });
+
+    expect(screen.getByRole('columnheader', { name: 'Amount' })).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('sets up a header whose label arrives after the table rendered', async () => {
+    function LateLabel() {
+      const [label, setLabel] = useState<ReactNode>('');
+      return <><button onClick={() => setLabel(<span>Amount</span>)}>Load label</button><AmountTable label={label} /></>;
+    }
+    render(<><GlobalDataTableSorting /><LateLabel /></>);
+    expect(screen.getByRole('columnheader')).not.toHaveAttribute('aria-sort');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load label' }));
+    await act(async () => { await Promise.resolve(); });
+
+    expect(screen.getByRole('columnheader', { name: 'Amount' })).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('does not rescan the document for headers when only table rows change', async () => {
+    function RefreshableTable() {
+      const [values, setValues] = useState([20, 10]);
+      return <><button onClick={() => setValues([30, 20, 5])}>Refresh rows</button><AmountTable values={values} /></>;
+    }
+    render(<><GlobalDataTableSorting /><RefreshableTable /></>);
+    const scan = vi.spyOn(document, 'querySelectorAll');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh rows' }));
+    await act(async () => { await Promise.resolve(); });
+
+    expect(scan).not.toHaveBeenCalledWith('table.data-table thead th');
+    scan.mockRestore();
   });
 });

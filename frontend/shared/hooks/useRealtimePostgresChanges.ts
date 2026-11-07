@@ -15,13 +15,16 @@ export const REALTIME_TABLES_DASHBOARD = [
   'app_targets',
 ] as const;
 
-/** Low-volume sources that affect the global alert summary and alerts page. */
+/**
+ * Low-volume sources of `alerts_page_data_rpc` (the bell and the alerts page). Keep in
+ * step with what that function reads: `app_targets` was listed here but feeds no alert,
+ * so every target edit refetched the whole alerts read model for nothing.
+ */
 export const REALTIME_TABLES_ALERTS = [
   'employees',
   'vehicles',
   'alerts',
   'apps',
-  'app_targets',
 ] as const;
 
 /** Tables that can change the employee list or app labels shown inside it. */

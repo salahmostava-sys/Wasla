@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { ChunkRecoveryBootstrap } from "@app/components/ChunkRecoveryBootstrap";
 import { AuthProvider } from "@app/providers/AuthContext";
 import { LanguageProvider } from "@app/providers/LanguageContext";
@@ -26,31 +26,34 @@ import { GlobalDataTableSorting } from "@shared/components/table/GlobalDataTable
 import { GlobalTableKeyboardNavigation } from "@shared/components/table/GlobalTableKeyboardNavigation";
 import { defaultQueryRetry } from "@shared/lib/query";
 import { guardedTabPermission } from "@app/routeTabPermissions";
+import { dashboardLayoutChunk, lazyRoute, loginChunk, notFoundChunk, pageChunks } from "@app/routeChunks";
 
-const Login = lazy(() => import("@modules/auth/pages/LoginPage"));
-const DashboardLayout = lazy(() => import("@app/layout/DashboardLayout"));
+// The page imports live in routeChunks so boot and sidebar-hover preloading start the
+// very same downloads these lazy components wait on.
+const Login = lazyRoute(loginChunk);
+const DashboardLayout = lazyRoute(dashboardLayoutChunk);
 
-const Dashboard = lazy(() => import("@modules/dashboard/pages/DashboardPage"));
-const Employees = lazy(() => import("@modules/employees/pages/EmployeesPage"));
-const Attendance = lazy(() => import("@modules/attendance/pages/AttendancePage"));
-const Orders = lazy(() => import("@modules/orders/pages/OrdersPage"));
-const Salaries = lazy(() => import("@modules/salaries/pages/SalariesPage"));
-const Advances = lazy(() => import("@modules/advances/pages/AdvancesPage"));
-const Leaves = lazy(() => import("@modules/leaves/pages/LeavesPage"));
-const FuelPage = lazy(() => import("@modules/fuel/pages/FuelPage"));
-const MaintenancePage = lazy(() => import("@modules/maintenance/pages/MaintenancePage"));
-const VehicleReportPage = lazy(() => import("@modules/maintenance/pages/VehicleReportPage"));
-const Apps = lazy(() => import("@modules/apps/pages/AppsPage"));
-const AppSettingsPage = lazy(() => import("@modules/apps/pages/AppSettingsPage").then(m => ({ default: m.AppSettingsPage })));
-const Alerts = lazy(() => import("@modules/alerts/pages/AlertsPage"));
-const SettingsHub = lazy(() => import("@modules/settings/pages/SettingsHubPage"));
-const TelegramPage = lazy(() => import("@modules/settings/pages/TelegramPage"));
-const ViolationResolverPage = lazy(() => import("@modules/violations/pages/ViolationResolverPage"));
-const Motorcycles = lazy(() => import("@modules/vehicles/pages/MotorcyclesPage"));
-const VehicleAssignment = lazy(() => import("@modules/vehicles/pages/VehicleAssignmentPage"));
-const EmployeeTiers = lazy(() => import("@modules/employees/pages/EmployeeTiersPage"));
-const ProfilePage = lazy(() => import("@modules/auth/pages/ProfilePage"));
-const NotFound = lazy(() => import("@app/pages/NotFound"));
+const Dashboard = lazyRoute(pageChunks["/"]);
+const Employees = lazyRoute(pageChunks["/employees"]);
+const Attendance = lazyRoute(pageChunks["/attendance"]);
+const Orders = lazyRoute(pageChunks["/orders"]);
+const Salaries = lazyRoute(pageChunks["/salaries"]);
+const Advances = lazyRoute(pageChunks["/advances"]);
+const Leaves = lazyRoute(pageChunks["/leaves"]);
+const FuelPage = lazyRoute(pageChunks["/fuel"]);
+const MaintenancePage = lazyRoute(pageChunks["/maintenance"]);
+const VehicleReportPage = lazyRoute(pageChunks["/maintenance/vehicle-report"]);
+const Apps = lazyRoute(pageChunks["/apps"]);
+const AppSettingsPage = lazyRoute(pageChunks["/apps/settings"]);
+const Alerts = lazyRoute(pageChunks["/alerts"]);
+const SettingsHub = lazyRoute(pageChunks["/settings"]);
+const TelegramPage = lazyRoute(pageChunks["/telegram"]);
+const ViolationResolverPage = lazyRoute(pageChunks["/violation-resolver"]);
+const Motorcycles = lazyRoute(pageChunks["/motorcycles"]);
+const VehicleAssignment = lazyRoute(pageChunks["/vehicle-assignment"]);
+const EmployeeTiers = lazyRoute(pageChunks["/employee-tiers"]);
+const ProfilePage = lazyRoute(pageChunks["/profile"]);
+const NotFound = lazyRoute(notFoundChunk);
 
 const PageLoader = () => {
   const location = useLocation();

@@ -967,31 +967,49 @@ export async function loadSalaryPreparationData(
   monthlyContext: SalaryBaseContextData['monthlyContext'], selectedMonth: string,
 ) {
   const { allAdvances, appsWithSchemeRes } = monthlyContext;
-  let advInstIds: Record<string, string[]> = {};
-  let deductedInstIds: Record<string, string[]> = {};
-  let advRemainingMap: Record<string, number> = {};
-  let advanceDataUnavailable = false;
-  try {
-    const advResult = await buildAdvanceInstallmentMaps(
-      selectedMonth,
-      (allAdvances as Array<{ id: string; employee_id: string }> | null | undefined) || []
-    );
-    advInstIds = advResult.advInstIds;
-    deductedInstIds = advResult.deductedInstIds;
-    advRemainingMap = advResult.advRemainingMap;
-  } catch (e) {
-    advanceDataUnavailable = true;
-    logError('[Salaries] Failed to load advance installments — salary approval is blocked', e);
-  }
+
+  // The three sources are independent, so they load in one parallel wave.
+  // Failure semantics per source are unchanged: installments and drafts degrade
+  // (logged), a pricing-rules failure rejects the whole preparation.
+  const loadAdvances = async () => {
+    try {
+      const advResult = await buildAdvanceInstallmentMaps(
+        selectedMonth,
+        (allAdvances as Array<{ id: string; employee_id: string }> | null | undefined) || []
+      );
+      return {
+        advInstIds: advResult.advInstIds,
+        deductedInstIds: advResult.deductedInstIds,
+        advRemainingMap: advResult.advRemainingMap,
+        advanceDataUnavailable: false,
+      };
+    } catch (e) {
+      logError('[Salaries] Failed to load advance installments — salary approval is blocked', e);
+      return {
+        advInstIds: {} as Record<string, string[]>,
+        deductedInstIds: {} as Record<string, string[]>,
+        advRemainingMap: {} as Record<string, number>,
+        advanceDataUnavailable: true,
+      };
+    }
+  };
+
+  const loadServerDrafts = async (): Promise<Record<string, SalaryDraftPatch> | null> => {
+    try {
+      return await salaryDraftService.getDraftsForMonth(selectedMonth);
+    } catch (error) {
+      logError('[Salaries] Failed to load drafts from server', error, { level: 'warn' });
+      return null;
+    }
+  };
 
   const { appNameToId } = buildAppMaps((appsWithSchemeRes as AppWithSchemeRow[] | null) ?? []);
-  const rulesMap = await fetchPricingRulesMap(appNameToId);
-  let serverDraftMap: Record<string, SalaryDraftPatch> | null = null;
-  try {
-    serverDraftMap = await salaryDraftService.getDraftsForMonth(selectedMonth);
-  } catch (error) {
-    logError('[Salaries] Failed to load drafts from server', error, { level: 'warn' });
-  }
+  const [advances, rulesMap, serverDraftMap] = await Promise.all([
+    loadAdvances(),
+    fetchPricingRulesMap(appNameToId),
+    loadServerDrafts(),
+  ]);
+  const { advInstIds, deductedInstIds, advRemainingMap, advanceDataUnavailable } = advances;
   return { advInstIds, deductedInstIds, advRemainingMap, advanceDataUnavailable, rulesMap, serverDraftMap };
 }
 

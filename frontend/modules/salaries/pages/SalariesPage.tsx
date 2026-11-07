@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type React from 'react';
-import { Suspense, lazy, useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { Suspense, lazy, useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } from 'react';
 import { AlertTriangle, Clock } from 'lucide-react';
 import { useToast } from '@shared/hooks/use-toast';
 import { useAppColors } from '@shared/hooks/useAppColors';
@@ -284,8 +284,11 @@ const Salaries = () => {
   );
 
   // ── Filtered rows + computed columns ─────────────────────────────────────
+  // The search input stays bound to `search` (instant typing); filtering, the
+  // table and totals follow a deferred copy so keystrokes are never blocked.
+  const deferredSearch = useDeferredValue(search);
   const { filtered, computeRow } = useSalaryFilteredRows(
-    rows, search, statusFilter, cityFilter, sortField, sortDir, platforms,
+    rows, deferredSearch, statusFilter, cityFilter, sortField, sortDir, platforms,
   );
 
   // ── Actions ───────────────────────────────────────────────────────────────
