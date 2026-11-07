@@ -41,6 +41,7 @@ describe('OrdersSummaryTable', () => {
     expect(screen.getByText('Ahmed Ali')).toBeInTheDocument();
     expect(screen.getAllByText('12').length).toBeGreaterThan(0);
 
+    expect(screen.getByRole('button', { name: /المندوب/ })).toBeInTheDocument();
     fireEvent.click(screen.getByText(/المندوب/i));
     expect(onSort).toHaveBeenCalled();
   });

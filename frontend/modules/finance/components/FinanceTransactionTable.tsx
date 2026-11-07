@@ -55,7 +55,7 @@ export function TransactionTable(props: Readonly<TransactionTableProps>) {
     return (
       <thead>
         <tr className="bg-muted/30">
-          <th className="ta-th text-xs w-36">{tr('pageUiAmountSar')}</th>
+          <th className="table-col-compact ta-th text-center text-xs whitespace-nowrap">{tr('pageUiAmountSar')}</th>
           <th className="ta-th text-start text-xs">{tr('pageUiDescription')}</th>
           <th className="ta-th w-10"></th>
         </tr>
@@ -120,7 +120,7 @@ export function TransactionTable(props: Readonly<TransactionTableProps>) {
 
   return (
     <div className="w-full overflow-x-auto">
-      <table className="data-table w-full min-w-[300px] text-sm">
+      <table className="data-table w-full text-sm">
         {renderFinanceTableHeader()}
         <tbody>
           {renderStoredTransactions()}

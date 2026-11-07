@@ -253,18 +253,18 @@ function RequestsTableBody({
       <table className="w-full text-start text-sm border-collapse">
         <thead>
           <tr className="border-b bg-muted text-muted-foreground font-semibold">
-            <th className="py-3 px-4">{tl('المندوب')}</th>
-            <th className="py-3 px-4">{tl('نوع الطلب')}</th>
-            <th className="py-3 px-4">{tl('تفاصيل الطلب')}</th>
-            <th className="py-3 px-4">{tl('تاريخ الطلب')}</th>
-            <th className="py-3 px-4">{tl('الحالة')}</th>
-            <th className="py-3 px-4 text-center">{tl('القرارات والتنفيذ')}</th>
+            <th className="py-3 px-1.5">{tl('المندوب')}</th>
+            <th className="py-3 px-1.5">{tl('نوع الطلب')}</th>
+            <th className="py-3 px-1.5">{tl('تفاصيل الطلب')}</th>
+            <th className="py-3 px-1.5">{tl('تاريخ الطلب')}</th>
+            <th className="table-col-compact py-3 px-1.5">{tl('الحالة')}</th>
+            <th className="py-3 px-1.5 text-center">{tl('القرارات والتنفيذ')}</th>
           </tr>
         </thead>
         <tbody className="divide-y">
           {filteredRequests.map((req) => (
             <tr key={req.id} className="hover:bg-muted/50 transition-colors">
-              <td className="py-3.5 px-4 font-medium">
+              <td className="py-3.5 px-1.5 font-medium">
                 <div className="flex items-center gap-2">
                   <div className="p-2 bg-muted rounded-full text-foreground">
                     <User className="h-4 w-4" />
@@ -277,15 +277,15 @@ function RequestsTableBody({
                   </div>
                 </div>
               </td>
-              <td className="py-3.5 px-4">{renderRequestBadge(req.request_type)}</td>
-              <td className="py-3.5 px-4 max-w-xs dir-rtl">
+              <td className="py-3.5 px-1.5">{renderRequestBadge(req.request_type)}</td>
+              <td className="py-3.5 px-1.5 max-w-xs dir-rtl">
                 <RequestDetailsCell req={req} onPreview={onPreview} />
               </td>
-              <td className="py-3.5 px-4 text-xs text-muted-foreground whitespace-nowrap">
+              <td className="py-3.5 px-1.5 text-xs text-muted-foreground whitespace-nowrap">
                 {new Date(req.created_at).toLocaleString(ARABIC_LOCALE, { dateStyle: 'short', timeStyle: 'short' })}
               </td>
-              <td className="py-3.5 px-4">{renderStatusBadge(req.status)}</td>
-              <td className="py-3.5 px-4 text-center whitespace-nowrap">
+              <td className="py-3.5 px-1.5">{renderStatusBadge(req.status)}</td>
+              <td className="py-3.5 px-1.5 text-center whitespace-nowrap">
                 <RequestActionsCell req={req} canEdit={canEdit} resolvingId={resolvingId} onResolve={onResolve} />
               </td>
             </tr>

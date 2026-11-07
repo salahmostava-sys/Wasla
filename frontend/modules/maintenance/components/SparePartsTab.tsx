@@ -446,96 +446,7 @@ export function SparePartsTab() {
           )}
         </div>
       ) : (
-        <div className="border border-border/60 rounded-xl overflow-x-auto">
-          <table className="data-table w-full min-w-[640px] text-sm">
-            <thead className="bg-muted/50">
-              <tr className="text-start">
-                <th className="p-3 font-semibold text-muted-foreground">{tl('اسم القطعة')}</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">{tl('الكمية')}</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">{tl('سعر الوحدة')}</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center hidden sm:table-cell">{tl('المورد')}</th>
-                <th className="p-3 font-semibold text-muted-foreground text-center">{tl('الحالة')}</th>
-                {(permissions.can_edit || permissions.can_delete) && (
-                  <th className="p-3 w-20" />
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {filtered.map(part => {
-                const isLow = Number(part.stock_quantity) < Number(part.min_stock_alert ?? 5);
-                return (
-                  <tr key={part.id} className={`hover:bg-muted/20 transition-colors ${isLow ? 'bg-warning/30 ' : ''}`}>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
-                        {isLow && <AlertTriangle size={14} className="text-warning shrink-0" />}
-                        <div>
-                          <p className="font-medium text-foreground">{part.name_ar}</p>
-                          {part.part_number && (
-                            <p className="text-xs text-muted-foreground font-mono">{part.part_number}</p>
-                          )}
-                          {part.invoice_number && (
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {tl('فاتورة #{{invoice_number}}', { invoice_number: part.invoice_number })}
-                              {part.invoice_date && ` · ${formatStandardDateTime(part.invoice_date)}`}
-                              {part.invoice_attachment_url && (
-                                <Button variant="ghost"
-                                  type="button"
-                                  onClick={() => viewInvoice(part)}
-                                  className="inline-flex items-center gap-0.5 text-primary hover:underline ms-1"
-                                  title={tl('عرض صورة الفاتورة')}
-                                >
-                                  <Paperclip size={11} />{' '}{tl('عرض')}
-                                </Button>
-                              )}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="p-3 text-center">
-                      <span className="font-bold text-foreground">{Number(part.stock_quantity).toLocaleString('en-US')}</span>
-                      <span className="text-xs text-muted-foreground ms-1">{part.unit}</span>
-                    </td>
-                    <td className="p-3 text-center">
-                      <span className="font-semibold text-foreground">{Number(part.unit_cost).toLocaleString('en-US')}</span>
-                      <span className="text-xs text-muted-foreground ms-1">{tl('ر.س')}</span>
-                    </td>
-                    <td className="p-3 text-center hidden sm:table-cell text-muted-foreground text-xs">
-                      {part.supplier ?? '—'}
-                    </td>
-                    <td className="p-3 text-center">
-                      <StockBadge qty={Number(part.stock_quantity)} minAlert={Number(part.min_stock_alert ?? 5)} />
-                    </td>
-                    {(permissions.can_edit || permissions.can_delete) && (
-                      <td className="p-3">
-                        <div className="flex items-center justify-center gap-1">
-                          {permissions.can_edit && (
-                            <Button variant="ghost" type="button"
-                              onClick={() => openEdit(part)}
-                              className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded hover:bg-muted"
-                              title={tl('تعديل')}
-                            >
-                              <Edit size={13} />
-                            </Button>
-                          )}
-                          {permissions.can_delete && (
-                            <Button variant="ghost" type="button"
-                              onClick={() => setDeleteTarget(part)}
-                              className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded hover:bg-muted"
-                              title={tl('حذف')}
-                            >
-                              <Trash2 size={13} className="text-destructive" />
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <SparePartsTable parts={filtered} permissions={permissions} onViewInvoice={viewInvoice} onEdit={openEdit} onDelete={setDeleteTarget} />
       )}
 
       {/* Purchase Modal */}
@@ -554,7 +465,7 @@ export function SparePartsTab() {
       />
 
       {/* Delete Confirm */}
-      <AlertDialog open={!!deleteTarget} onOpenChange={v => !v && setDeleteTarget(null)}>
+      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={v => !v && setDeleteTarget(null)}>
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
             <AlertDialogTitle>{tl('حذف قطعة الغيار')}</AlertDialogTitle>
@@ -575,5 +486,134 @@ export function SparePartsTab() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function SparePartsTableHeader({ showActions }: Readonly<{ showActions: boolean }>) {
+  const tl = useTl();
+  return (
+            <thead className="bg-muted/50">
+              <tr className="text-start">
+                <th className="min-w-[220px] py-3 px-1.5 font-semibold text-muted-foreground">{tl('اسم القطعة')}</th>
+                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('الكمية')}</th>
+                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('سعر الوحدة')}</th>
+                <th className="py-3 px-1.5 font-semibold text-muted-foreground text-center hidden sm:table-cell">{tl('المورد')}</th>
+                <th className="table-col-compact py-3 px-1.5 font-semibold text-muted-foreground text-center">{tl('الحالة')}</th>
+                {showActions && (
+                  <th className="py-3 px-1.5 w-20" />
+                )}
+              </tr>
+            </thead>
+  );
+}
+
+type StockTableActions = Readonly<{
+  permissions: Pick<ReturnType<typeof usePermissions>['permissions'], 'can_edit' | 'can_delete'>;
+  onViewInvoice: (part: SparePart) => void;
+  onEdit: (part: SparePart) => void;
+  onDelete: (part: SparePart) => void;
+}>;
+
+type StockRowProps = StockTableActions & Readonly<{ part: SparePart }>;
+
+function SparePartsTable({ parts, ...actions }: StockTableActions & Readonly<{ parts: SparePart[] }>) {
+  const tl = useTl();
+  return (
+    <div className="border border-border/60 rounded-xl overflow-x-auto" role="region" aria-label={tl('المخزون')} tabIndex={0}>
+      <table className="data-table w-full min-w-[640px] text-sm">
+        <SparePartsTableHeader showActions={actions.permissions.can_edit || actions.permissions.can_delete} />
+        <tbody className="divide-y divide-border/50">
+          {parts.map(part => <SparePartRow key={part.id} part={part} {...actions} />)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function SparePartRow({ part, ...actions }: StockRowProps) {
+  const tl = useTl();
+  const isLow = Number(part.stock_quantity) < Number(part.min_stock_alert ?? 5);
+  return (
+    <tr className={`hover:bg-muted/20 transition-colors ${isLow ? 'bg-warning/30 ' : ''}`}>
+      <SparePartNameCell part={part} isLow={isLow} onViewInvoice={actions.onViewInvoice} />
+      <td className="py-3 px-1.5 text-center">
+        <span className="font-bold text-foreground">{Number(part.stock_quantity).toLocaleString('en-US')}</span>
+        <span className="text-xs text-muted-foreground ms-1">{part.unit}</span>
+      </td>
+      <td className="py-3 px-1.5 text-center">
+        <span className="font-semibold text-foreground">{Number(part.unit_cost).toLocaleString('en-US')}</span>
+        <span className="text-xs text-muted-foreground ms-1">{tl('ر.س')}</span>
+      </td>
+      <td className="py-3 px-1.5 text-center hidden sm:table-cell text-muted-foreground text-xs">{part.supplier ?? '—'}</td>
+      <td className="py-3 px-1.5 text-center">
+        <StockBadge qty={Number(part.stock_quantity)} minAlert={Number(part.min_stock_alert ?? 5)} />
+      </td>
+      <SparePartActionsCell part={part} {...actions} />
+    </tr>
+  );
+}
+
+function SparePartNameCell({ part, isLow, onViewInvoice }: Readonly<{
+  part: SparePart;
+  isLow: boolean;
+  onViewInvoice: StockTableActions['onViewInvoice'];
+}>) {
+  return (
+    <td className="py-3 px-1.5">
+      <div className="flex w-[260px] items-center gap-2 whitespace-normal break-words sm:w-auto sm:min-w-[220px]">
+        {isLow && <AlertTriangle size={14} className="text-warning shrink-0" />}
+        <SparePartNameDetails part={part} onViewInvoice={onViewInvoice} />
+      </div>
+    </td>
+  );
+}
+
+function SparePartNameDetails({ part, onViewInvoice }: Readonly<Pick<StockRowProps, 'part' | 'onViewInvoice'>>) {
+  return (
+    <div>
+      <p className="font-medium text-foreground">{part.name_ar}</p>
+      {part.part_number && <p className="text-xs text-muted-foreground font-mono">{part.part_number}</p>}
+      <SparePartInvoiceMeta part={part} onViewInvoice={onViewInvoice} />
+    </div>
+  );
+}
+
+function SparePartInvoiceMeta({ part, onViewInvoice }: Readonly<Pick<StockRowProps, 'part' | 'onViewInvoice'>>) {
+  const tl = useTl();
+  if (!part.invoice_number) return null;
+  return (
+    <p className="text-xs text-muted-foreground mt-0.5">
+      {tl('فاتورة #{{invoice_number}}', { invoice_number: part.invoice_number })}
+      {part.invoice_date && ` · ${formatStandardDateTime(part.invoice_date)}`}
+      {part.invoice_attachment_url && (
+        <Button variant="ghost" type="button" onClick={() => onViewInvoice(part)}
+          className="inline-flex items-center gap-0.5 text-primary hover:underline ms-1" title={tl('عرض صورة الفاتورة')}>
+          <Paperclip size={11} />{' '}{tl('عرض')}
+        </Button>
+      )}
+    </p>
+  );
+}
+
+function SparePartActionsCell({ part, permissions, onEdit, onDelete }: StockRowProps) {
+  const tl = useTl();
+  if (!permissions.can_edit && !permissions.can_delete) return null;
+  return (
+    <td className="py-3 px-1.5">
+      <div className="flex items-center justify-center gap-1">
+        {permissions.can_edit && (
+          <Button variant="ghost" type="button" onClick={() => onEdit(part)}
+            className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded hover:bg-muted" title={tl('تعديل')}>
+            <Edit size={13} />
+          </Button>
+        )}
+        {permissions.can_delete && (
+          <Button variant="ghost" type="button" onClick={() => onDelete(part)}
+            className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded hover:bg-muted" title={tl('حذف')}>
+            <Trash2 size={13} className="text-destructive" />
+          </Button>
+        )}
+      </div>
+    </td>
   );
 }

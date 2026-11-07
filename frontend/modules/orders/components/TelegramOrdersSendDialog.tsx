@@ -147,26 +147,26 @@ function PreviewTable({ rows }: Readonly<{ rows: RiderDailyPreviewRow[] }>) {
   return (
     <div className="overflow-hidden rounded-lg border">
       <ScrollArea className="h-[250px]">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="w-full text-sm">
           <thead className="sticky top-0 z-10 bg-muted/95 text-xs text-muted-foreground backdrop-blur-sm">
             <tr>
-              <th scope="col" className="px-3 py-2 text-start font-medium">{tl('المندوب')}</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">{tl('طلبات اليوم')}</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">{tl('إجمالي الشهر')}</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">{tl('التارجت')}</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">{tl('المتبقي')}</th>
-              <th scope="col" className="px-3 py-2 text-start font-medium">{tl('الحالة')}</th>
+              <th scope="col" className="px-1.5 py-2 text-start font-medium">{tl('المندوب')}</th>
+              <th scope="col" className="px-1.5 py-2 text-center font-medium">{tl('طلبات اليوم')}</th>
+              <th scope="col" className="px-1.5 py-2 text-center font-medium">{tl('إجمالي الشهر')}</th>
+              <th scope="col" className="px-1.5 py-2 text-center font-medium">{tl('التارجت')}</th>
+              <th scope="col" className="px-1.5 py-2 text-center font-medium">{tl('المتبقي')}</th>
+              <th scope="col" className="table-col-compact px-1.5 py-2 text-start font-medium">{tl('الحالة')}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {rows.map((row) => (
               <tr key={row.employee_id} className={cn(row.status === 'ready' && row.daily_orders === 0 && 'bg-warning/5')}>
-                <td className="px-3 py-2 font-medium">{row.employee_name}</td>
-                <td className="px-3 py-2 text-center font-mono tabular-nums">{row.daily_orders}</td>
-                <td className="px-3 py-2 text-center font-mono tabular-nums">{row.month_total}</td>
-                <td className="px-3 py-2 text-center font-mono tabular-nums">{row.target_orders}</td>
-                <td className="px-3 py-2 text-center font-mono tabular-nums">{row.remaining_orders}</td>
-                <td className="px-3 py-2">
+                <td className="px-1.5 py-2 font-medium">{row.employee_name}</td>
+                <td className="px-1.5 py-2 text-center font-mono tabular-nums">{row.daily_orders}</td>
+                <td className="px-1.5 py-2 text-center font-mono tabular-nums">{row.month_total}</td>
+                <td className="px-1.5 py-2 text-center font-mono tabular-nums">{row.target_orders}</td>
+                <td className="px-1.5 py-2 text-center font-mono tabular-nums">{row.remaining_orders}</td>
+                <td className="px-1.5 py-2">
                   <Badge variant="outline" className={cn('whitespace-nowrap', statusClassName(row.status))}>
                     {STATUS_LABELS[row.status]}
                   </Badge>

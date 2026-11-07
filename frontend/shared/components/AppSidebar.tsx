@@ -171,7 +171,7 @@ const AppSidebar = () => {
     ];
     return groupsOrder.map((groupKey) => {
       const items = routesManifest
-        .filter((route) => route.group === groupKey && route.sidebar)
+        .filter((route) => route.group === groupKey && (route.sidebar || (route.id === 'wallet' && !routesManifest.some((item) => item.id === 'orders' && canViewRoute(item.permission)))))
         .filter((route) => canViewRoute(route.permission))
         .map((route) => ({
           label: getRouteTitle(route, lang),

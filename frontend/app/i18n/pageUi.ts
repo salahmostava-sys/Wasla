@@ -228,6 +228,8 @@ export const PAGE_UI_TRANSLATIONS = [
   ["pageUiClearFilters","مسح الفلاتر","Clear filters"],
   ["pageUiActions","الإجراءات","Actions"],
   ["pageUiChipPresentSaved","تم تسجيل وجود الشريحة","Fuel chip marked as present"],
+  ["pageUiChipPresent","بشريحة","With fuel chip"],
+  ["pageUiChipAbsent","بدون شريحة","Without fuel chip"],
   ["pageUiChipAbsentSaved","تم تسجيل عدم وجود الشريحة","Fuel chip marked as absent"],
   ["pageUiNoRider","بدون مندوب","No rider"],
   ["pageUiPerMonth","/شهر","/month"],

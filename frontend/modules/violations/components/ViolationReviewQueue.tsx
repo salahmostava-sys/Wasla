@@ -208,7 +208,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
         </div>
       )}
       <div className="max-h-[58vh] overflow-auto">
-        <table className="data-table data-table-compact w-full min-w-[1400px]">
+        <table className="data-table data-table-compact w-full ">
           <thead className="sticky top-0 z-20"><tr>
             <th><Checkbox checked={allSelected} onCheckedChange={(value) => toggleAll(value === true)} aria-label={tl('تحديد كل المخالفات الظاهرة')} /></th>
             {REVIEW_FILTER_COLUMNS.filter((column) => column.key !== 'lessor').map((column) => <th key={column.key}>

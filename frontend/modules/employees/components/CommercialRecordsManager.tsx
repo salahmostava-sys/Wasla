@@ -326,17 +326,17 @@ export function CommercialRecordsManager({
             )}
             {!isLoading && managedRecords.length > 0 && (
               <div className="max-h-[430px] overflow-auto">
-                <table className="data-table w-full min-w-[980px] text-sm">
+                <table className="data-table w-full text-sm">
                   <thead className="sticky top-0 z-10 bg-muted/95 text-xs text-muted-foreground">
                     <tr className="border-b border-border/60">
-                      <th className="px-3 py-2 text-start">{tl('اسم السجل')}</th>
-                      <th className="px-3 py-2 text-center data-table-numeric">{tl('رقم السجل')}</th>
-                      <th className="px-3 py-2 text-center data-table-numeric">{tl('تكلفة الفرد')}</th>
-                      <th className="px-3 py-2 text-center">{tl('الدورية')}</th>
-                      <th className="px-3 py-2 text-center data-table-numeric">{tl('الحد الأدنى للفرد')}</th>
-                      <th className="px-3 py-2 text-center data-table-numeric">{tl('الموظفون')}</th>
-                      <th className="px-3 py-2 text-center data-table-numeric">{tl('الحد الأدنى للجميع')}</th>
-                      <th className="px-3 py-2 text-center">{tl('الإجراءات')}</th>
+                      <th className="px-1.5 py-2 text-start">{tl('اسم السجل')}</th>
+                      <th className="px-1.5 py-2 text-center data-table-numeric">{tl('رقم السجل')}</th>
+                      <th className="px-1.5 py-2 text-center data-table-numeric">{tl('تكلفة الفرد')}</th>
+                      <th className="px-1.5 py-2 text-center">{tl('الدورية')}</th>
+                      <th className="px-1.5 py-2 text-center data-table-numeric">{tl('الحد الأدنى للفرد')}</th>
+                      <th className="px-1.5 py-2 text-center data-table-numeric">{tl('الموظفون')}</th>
+                      <th className="px-1.5 py-2 text-center data-table-numeric">{tl('الحد الأدنى للجميع')}</th>
+                      <th className="table-col-compact px-1.5 py-2 text-center">{tl('الإجراءات')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/50">
@@ -347,7 +347,7 @@ export function CommercialRecordsManager({
                       const renewalCostPerEmployee = calculateMinimumRenewalCostPerEmployee(record);
                       return (
                         <tr key={`${record.id ?? 'legacy'}-${record.name}`} className="hover:bg-muted/20">
-                          <td className="px-3 py-2 font-semibold text-foreground">
+                          <td className="px-1.5 py-2 font-semibold text-foreground">
                             {isEditing ? (
                               <div>
                                 <Input value={editingForm.name ?? ''} onChange={(event) => setEditField('name', event.target.value)} disabled={rowBusy} autoFocus className="h-9" />
@@ -355,12 +355,12 @@ export function CommercialRecordsManager({
                               </div>
                             ) : record.name}
                           </td>
-                          <td className="px-3 py-2 text-center data-table-numeric">
+                          <td className="px-1.5 py-2 text-center data-table-numeric">
                             {isEditing ? (
                               <Input value={editingForm.registrationNumber ?? ''} onChange={(event) => setEditField('registrationNumber', event.target.value)} disabled={rowBusy} dir="ltr" className="h-9 text-center data-table-numeric" />
                             ) : (record.registration_number || tl('غير محدد'))}
                           </td>
-                          <td className="px-3 py-2 text-center font-medium data-table-numeric">
+                          <td className="px-1.5 py-2 text-center font-medium data-table-numeric">
                             {isEditing ? (
                               <div>
                                 <Input value={editingForm.residencyRenewalMonthlyCost ?? ''} onChange={(event) => setEditField('residencyRenewalMonthlyCost', event.target.value)} disabled={rowBusy} inputMode="decimal" min="0" step="0.01" type="number" dir="ltr" className="h-9 text-center data-table-numeric" />
@@ -368,7 +368,7 @@ export function CommercialRecordsManager({
                               </div>
                             ) : formatOptionalMoney(record.residency_renewal_monthly_cost)}
                           </td>
-                          <td className="px-3 py-2 text-center">
+                          <td className="px-1.5 py-2 text-center">
                             {isEditing ? (
                               <Select value={editingForm.residencyRenewalCostPeriod} onValueChange={(value) => setEditField('residencyRenewalCostPeriod', value === 'yearly' ? 'yearly' : 'monthly')} disabled={rowBusy}>
                                 <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
@@ -376,10 +376,10 @@ export function CommercialRecordsManager({
                               </Select>
                             ) : renewalPeriodLabel(record.residency_renewal_cost_period)}
                           </td>
-                          <td className="px-3 py-2 text-center font-semibold data-table-numeric">{formatOptionalMoney(renewalCostPerEmployee)}</td>
-                          <td className="px-3 py-2 text-center data-table-numeric">{fmtNum(record.usage_count)}</td>
-                          <td className="px-3 py-2 text-center font-semibold data-table-numeric">{formatOptionalMoney(renewalTotal)}</td>
-                          <td className="px-3 py-2">
+                          <td className="px-1.5 py-2 text-center font-semibold data-table-numeric">{formatOptionalMoney(renewalCostPerEmployee)}</td>
+                          <td className="px-1.5 py-2 text-center data-table-numeric">{fmtNum(record.usage_count)}</td>
+                          <td className="px-1.5 py-2 text-center font-semibold data-table-numeric">{formatOptionalMoney(renewalTotal)}</td>
+                          <td className="px-1.5 py-2">
                             <div className="flex items-center justify-center gap-1">
                               {isEditing ? (
                                 <>

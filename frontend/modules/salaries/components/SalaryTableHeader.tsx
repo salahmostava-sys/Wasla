@@ -1,3 +1,4 @@
+import { Button } from '@shared/components/ui/button';
 import type { CSSProperties } from 'react';
 import { isCustomColumnAddition, isCustomColumnDeduction } from '@shared/lib/customColumns';
 import { SalarySortIcon } from './SalarySortIcon';
@@ -91,9 +92,9 @@ export function SalaryTableHeader({
     SALARY_COLUMN_IDS.nationalId,
   ]));
   const sortableHeader = (field: string, label: string, className = salaryTableHeaderClass, style?: CSSProperties) => (
-    <th className={`${className} cursor-pointer select-none hover:brightness-95`} style={style} onClick={() => onSort(field)}>
+    <th className={`${className} cursor-pointer select-none hover:brightness-95`} style={style} aria-sort={sortField === field && sortDir ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}><Button variant="ghost" type="button" className="h-auto w-full rounded-sm p-0 text-[inherit] font-[inherit] text-inherit hover:bg-transparent" onClick={() => onSort(field)}>
       <SortableHeaderLabel label={label} field={field} sortField={sortField} sortDir={sortDir} centered={field !== 'employeeName'} />
-    </th>
+    </Button></th>
   );
 
   return (
@@ -109,7 +110,7 @@ export function SalaryTableHeader({
         {isVisible(SALARY_COLUMN_IDS.netSalary) && <th className="ta-th border-b border-border/40 border-e">{tl('المستحق')}</th>}
         {paymentInfoCount > 0 && <th colSpan={paymentInfoCount} className="ta-th border-b border-border/40 border-e">{tl('معلومات الصرف')}</th>}
         {isVisible(SALARY_COLUMN_IDS.paymentMethod) && <th className="ta-th border-b border-border/40 border-e">{tl('طريقة الصرف')}</th>}
-        {isVisible(SALARY_COLUMN_IDS.actions) && <th className="ta-th border-b border-border/40 border-e">{tl('الإجراءات')}</th>}
+        {isVisible(SALARY_COLUMN_IDS.actions) && <th className="table-col-compact ta-th border-b border-border/40 border-e">{tl('الإجراءات')}</th>}
       </tr>
       <tr style={{ backgroundColor: 'hsl(var(--card))' }}>
         {isVisible(SALARY_COLUMN_IDS.index) && <th className={`${salaryTableHeaderFrozenClass} text-center`} style={{ ...fixedSalaryColumnWidth(salaryTableFrozenWidth.index), insetInlineStart: stickyOffsets.index }} aria-hidden="true" />}
@@ -127,8 +128,8 @@ export function SalaryTableHeader({
               key={`${platform}-col`}
               className="ta-th salary-platform-th cursor-pointer select-none border-b border-e border-border/30 transition-opacity hover:opacity-90"
               style={{ '--salary-platform-header-bg': color?.header, '--salary-platform-header-text': color?.headerText } as CSSProperties}
-              onClick={() => onSort(platform)}
-            >
+              aria-sort={sortField === platform && sortDir ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
+            ><Button variant="ghost" type="button" className="h-auto w-full rounded-sm p-0 text-[inherit] font-[inherit] text-inherit hover:bg-transparent" onClick={() => onSort(platform)}>
               <div className="flex flex-col items-center gap-0">
                 <span>{platform}</span>
                 <span className="th-centered-control th-centered-control-icon text-xs font-medium opacity-90">
@@ -136,7 +137,7 @@ export function SalaryTableHeader({
                   <SalarySortIcon field={platform} sortField={sortField} sortDir={sortDir} />
                 </span>
               </div>
-            </th>
+            </Button></th>
           );
         })}
         {isVisible(SALARY_COLUMN_IDS.totalPlatformOrders) && sortableHeader('totalPlatformOrders', tl('إجمالي الطلبات'), 'ta-th border border-border/30')}
@@ -144,17 +145,17 @@ export function SalaryTableHeader({
         {isVisible(SALARY_COLUMN_IDS.incentives) && sortableHeader('incentives', tl('حوافز'), `${salaryTableHeaderClass} ${getPayrollColumnTone('addition').headerClass}`)}
         {isVisible(SALARY_COLUMN_IDS.sickAllowance) && sortableHeader('sickAllowance', tl('إجازة مرضية'), `${salaryTableHeaderClass} ${getPayrollColumnTone('allowance').headerClass}`)}
         {visibleAdditionColumns.map((column) => (
-          <th key={column.fullKey} className={`${salaryTableHeaderClass} ${getPayrollColumnTone(column.columnType).headerClass} cursor-pointer select-none hover:brightness-95`} onClick={() => onSort(column.fullKey)}>
+          <th key={column.fullKey} className={`${salaryTableHeaderClass} ${getPayrollColumnTone(column.columnType).headerClass} cursor-pointer select-none hover:brightness-95`} aria-sort={sortField === column.fullKey && sortDir ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}><Button variant="ghost" type="button" className="h-auto w-full rounded-sm p-0 text-[inherit] font-[inherit] text-inherit hover:bg-transparent" onClick={() => onSort(column.fullKey)}>
             <SortableHeaderLabel label={column.label} field={column.fullKey} sortField={sortField} sortDir={sortDir} centered />
-          </th>
+          </Button></th>
         ))}
         {isVisible(SALARY_COLUMN_IDS.totalWithSalary) && sortableHeader('totalWithSalary', tl('الإجمالي مع الراتب'), `${salaryTableHeaderClass} ${getPayrollColumnTone('addition').headerClass} border-e border-border/40`)}
         {isVisible(SALARY_COLUMN_IDS.advanceDeduction) && sortableHeader('advanceDeduction', tl('سلف'), `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass}`)}
         {isVisible(SALARY_COLUMN_IDS.violationDeduction) && sortableHeader('violationDeduction', tl('مخالفات'), `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass}`)}
         {visibleDeductionColumns.map((column) => (
-          <th key={column.fullKey} className={`${salaryTableHeaderClass} ${getPayrollColumnTone(column.columnType).headerClass} cursor-pointer select-none hover:brightness-95`} onClick={() => onSort(column.fullKey)}>
+          <th key={column.fullKey} className={`${salaryTableHeaderClass} ${getPayrollColumnTone(column.columnType).headerClass} cursor-pointer select-none hover:brightness-95`} aria-sort={sortField === column.fullKey && sortDir ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}><Button variant="ghost" type="button" className="h-auto w-full rounded-sm p-0 text-[inherit] font-[inherit] text-inherit hover:bg-transparent" onClick={() => onSort(column.fullKey)}>
             <SortableHeaderLabel label={column.label} field={column.fullKey} sortField={sortField} sortDir={sortDir} centered />
-          </th>
+          </Button></th>
         ))}
         {isVisible(SALARY_COLUMN_IDS.totalDeductions) && sortableHeader('totalDeductions', tl('إجمالي المستقطعات'), `${salaryTableHeaderClass} ${getPayrollColumnTone('deduction').headerClass} border-e border-border/40`)}
         {isVisible(SALARY_COLUMN_IDS.netSalary) && sortableHeader('netSalary', tl('المستحق'))}

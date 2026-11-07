@@ -288,28 +288,28 @@ function SlipPreviewSection({
       </div>
 
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[560px] text-sm">
+        <table className="w-full text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
-              <th scope="col" className="px-3 py-2 text-start font-medium">{t('salarySlipEmployeeColumn')}</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">{t('salarySlipLinkedColumn')}</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">{t('salarySlipAvailableColumn')}</th>
-              <th scope="col" className="px-3 py-2 text-start font-medium">{t('salarySlipStatusColumn')}</th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">{t('salarySlipActionColumn')}</th>
+              <th scope="col" className="px-1.5 py-2 text-start font-medium">{t('salarySlipEmployeeColumn')}</th>
+              <th scope="col" className="px-1.5 py-2 text-center font-medium">{t('salarySlipLinkedColumn')}</th>
+              <th scope="col" className="px-1.5 py-2 text-center font-medium">{t('salarySlipAvailableColumn')}</th>
+              <th scope="col" className="px-1.5 py-2 text-start font-medium">{t('salarySlipStatusColumn')}</th>
+              <th scope="col" className="px-1.5 py-2 text-center font-medium">{t('salarySlipActionColumn')}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {preview.rows.map((row) => (
               <tr key={row.employee_id}>
-                <td className="px-3 py-2 font-medium">{row.employee_name}</td>
-                <td className="px-3 py-2 text-center">{row.telegram_linked ? <CheckCircle2 size={16} className="mx-auto text-success" aria-hidden="true" /> : '—'}</td>
-                <td className="px-3 py-2 text-center">{row.slip_available ? <CheckCircle2 size={16} className="mx-auto text-success" aria-hidden="true" /> : '—'}</td>
-                <td className="px-3 py-2">
+                <td className="px-1.5 py-2 font-medium">{row.employee_name}</td>
+                <td className="px-1.5 py-2 text-center">{row.telegram_linked ? <CheckCircle2 size={16} className="mx-auto text-success" aria-hidden="true" /> : '—'}</td>
+                <td className="px-1.5 py-2 text-center">{row.slip_available ? <CheckCircle2 size={16} className="mx-auto text-success" aria-hidden="true" /> : '—'}</td>
+                <td className="px-1.5 py-2">
                   <Badge variant="outline" className={cn('whitespace-nowrap', PREVIEW_STATUS_CLASS[row.status])}>
                     {t(PREVIEW_STATUS_KEY[row.status])}
                   </Badge>
                 </td>
-                <td className="px-3 py-2 text-center">
+                <td className="px-1.5 py-2 text-center">
                   {row.status === 'already_sent' && (
                     <Button
                       type="button"
