@@ -246,7 +246,7 @@ describe('AuthContext', () => {
   });
 
   it('looks up the role while the active check is still in flight, and applies it once active', async () => {
-    let resolveActive: (active: boolean) => void = () => {};
+    let resolveActive: ((active: boolean) => void) | undefined;
     vi.mocked(authService.getSession).mockResolvedValue({ user: { id: 'user-123' }, access_token: 'token' } as never);
     vi.mocked(authService.fetchIsActive).mockReturnValue(new Promise((resolve) => { resolveActive = resolve; }));
     vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
@@ -257,7 +257,7 @@ describe('AuthContext', () => {
     await waitFor(() => expect(authService.fetchUserRole).toHaveBeenCalledWith('user-123'));
     expect(screen.getByTestId('loading')).toBeInTheDocument();
 
-    resolveActive(true);
+    resolveActive?.(true);
     await waitFor(() => expect(screen.getByTestId('role')).toHaveTextContent('admin'));
     expect(screen.getByTestId('user-id')).toHaveTextContent('user-123');
   });

@@ -1,7 +1,7 @@
 import { BaseInput } from '@shared/components/ui/base-input';
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { Edit, Trash2, Search, Package, AlertTriangle, ShoppingCart, FileText, Paperclip, X, Save } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import { Input } from '@shared/components/ui/input';
@@ -83,6 +83,75 @@ function StockBadge({ qty, minAlert }: Readonly<{ qty: number; minAlert: number 
 
 // ── Add/Edit Purchase Modal ───────────────────────────────────────────────────
 
+/**
+ * Form state that resets whenever the dialog opens or switches part. This used to call
+ * setForm inside useMemo (a state update hidden in a memo); React's supported form of
+ * "adjust state when a prop changes" compares against the last-seen props during render.
+ */
+function usePurchaseForm(open: boolean, editing: SparePart | null) {
+  const [form, setForm] = useState<PurchaseForm>(emptyPurchase);
+  const [formSource, setFormSource] = useState<{ open: boolean; editing: SparePart | null }>({ open: false, editing: null });
+  if (formSource.open !== open || formSource.editing !== editing) {
+    setFormSource({ open, editing });
+    if (open) setForm(editing ? purchaseFormFrom(editing) : emptyPurchase());
+  }
+  return [form, setForm] as const;
+}
+
+type Translate = ReturnType<typeof useTl>;
+
+type PurchaseValidation =
+  | { error: string }
+  | { payload: Parameters<typeof maintenanceService.createSparePart>[0] };
+
+/** A trimmed optional text field, or null when it is blank. */
+const trimmedOrNull = (value: string) => value.trim() || null;
+
+/** A parsed non-negative amount, or null when the input is not one. */
+function parseAmount(value: string): number | null {
+  const amount = Number.parseFloat(value);
+  return Number.isNaN(amount) || amount < 0 ? null : amount;
+}
+
+/** Validates the form and builds the spare-part payload, or returns the error to show. */
+function validatePurchase(form: PurchaseForm, tl: Translate): PurchaseValidation {
+  if (!form.name_ar.trim()) return { error: tl('أدخل اسم القطعة') };
+  const qty = parseAmount(form.quantity);
+  if (qty === null) return { error: tl('أدخل كمية صحيحة') };
+  const cost = parseAmount(form.unit_cost);
+  if (cost === null) return { error: tl('أدخل سعر شراء صحيح') };
+  return {
+    payload: {
+      name_ar: form.name_ar.trim(),
+      part_number: trimmedOrNull(form.part_number),
+      stock_quantity: qty,
+      unit_cost: cost,
+      unit: form.unit || 'قطعة',
+      supplier: trimmedOrNull(form.supplier),
+      notes: trimmedOrNull(form.notes),
+      min_stock_alert: 5,
+    },
+  };
+}
+
+function PurchaseSaveLabel({ saving, isEdit }: Readonly<{ saving: boolean; isEdit: boolean }>) {
+  const tl = useTl();
+  if (saving) return <>{tl('جاري الحفظ…')}</>;
+  return <><Save size={14} aria-hidden />{' '}{isEdit ? tl('حفظ التعديلات') : tl('إضافة للمخزون')}</>;
+}
+
+/** Running total under the price field while recording a new purchase. */
+function PurchaseTotalHint({ quantity, unitCost }: Readonly<{ quantity: string; unitCost: string }>) {
+  const tl = useTl();
+  if (!quantity || !unitCost) return null;
+  const total = Number.parseFloat(quantity) * Number.parseFloat(unitCost);
+  return (
+    <p className="text-xs text-muted-foreground">
+      {tl('الإجمالي: {{value}} ر.س', { value: total.toLocaleString('en-US') })}
+    </p>
+  );
+}
+
 export function PurchaseModal({
   open,
   onOpenChange,
@@ -96,46 +165,23 @@ export function PurchaseModal({
 }>) {
   const tl = useTl();
   const { toast } = useToast();
-  const [form, setForm] = useState<PurchaseForm>(emptyPurchase);
+  const [form, setForm] = usePurchaseForm(open, editing);
   const [saving, setSaving] = useState(false);
-
-  // Reset the form whenever the dialog opens or switches part. This used to call
-  // setForm inside useMemo (a state update hidden in a memo); React's supported form of
-  // "adjust state when a prop changes" compares against the last-seen props during render.
-  const [formSource, setFormSource] = useState<{ open: boolean; editing: SparePart | null }>({ open: false, editing: null });
-  if (formSource.open !== open || formSource.editing !== editing) {
-    setFormSource({ open, editing });
-    if (open) setForm(editing ? purchaseFormFrom(editing) : emptyPurchase());
-  }
 
   const set = (field: keyof PurchaseForm, val: string) =>
     setForm(prev => ({ ...prev, [field]: val }));
 
   const handleSave = async () => {
-    if (!form.name_ar.trim()) { toast({ title: tl('أدخل اسم القطعة'), variant: 'destructive' }); return; }
-    const qty = Number.parseFloat(form.quantity);
-    const cost = Number.parseFloat(form.unit_cost);
-    if (Number.isNaN(qty) || qty < 0) { toast({ title: tl('أدخل كمية صحيحة'), variant: 'destructive' }); return; }
-    if (Number.isNaN(cost) || cost < 0) { toast({ title: tl('أدخل سعر شراء صحيح'), variant: 'destructive' }); return; }
+    const result = validatePurchase(form, tl);
+    if ('error' in result) { toast({ title: result.error, variant: 'destructive' }); return; }
 
     setSaving(true);
     try {
-      const payload = {
-        name_ar: form.name_ar.trim(),
-        part_number: form.part_number.trim() || null,
-        stock_quantity: qty,
-        unit_cost: cost,
-        unit: form.unit || 'قطعة',
-        supplier: form.supplier.trim() || null,
-        notes: form.notes.trim() || null,
-        min_stock_alert: 5,
-      };
-
       if (editing) {
-        await maintenanceService.updateSparePart(editing.id, payload);
+        await maintenanceService.updateSparePart(editing.id, result.payload);
         toast({ title: tl('تم تحديث القطعة') });
       } else {
-        await maintenanceService.createSparePart(payload);
+        await maintenanceService.createSparePart(result.payload);
         toast({ title: tl('تم إضافة القطعة للمخزون') });
       }
       onSaved();
@@ -147,16 +193,7 @@ export function PurchaseModal({
     }
   };
 
-  const isEdit = !!editing;
-
-  let saveButtonLabel: ReactNode;
-  if (saving) {
-    saveButtonLabel = tl('جاري الحفظ…');
-  } else if (isEdit) {
-    saveButtonLabel = <><Save size={14} aria-hidden />{' '}{tl('حفظ التعديلات')}</>;
-  } else {
-    saveButtonLabel = <><Save size={14} aria-hidden />{' '}{tl('إضافة للمخزون')}</>;
-  }
+  const isEdit = Boolean(editing);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -228,11 +265,7 @@ export function PurchaseModal({
                 value={form.unit_cost}
                 onChange={e => set('unit_cost', e.target.value)}
               />
-              {!isEdit && form.quantity && form.unit_cost && (
-                <p className="text-xs text-muted-foreground">
-                  {tl('الإجمالي: {{value}} ر.س', { value: (Number.parseFloat(form.quantity || '0') * Number.parseFloat(form.unit_cost || '0')).toLocaleString('en-US') })}
-                </p>
-              )}
+              {!isEdit && <PurchaseTotalHint quantity={form.quantity} unitCost={form.unit_cost} />}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="spare-part-number">{tl('رقم القطعة (اختياري)')}</Label>
@@ -259,7 +292,7 @@ export function PurchaseModal({
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>{tl('إلغاء')}</Button>
           <Button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5">
-            {saveButtonLabel}
+            <PurchaseSaveLabel saving={saving} isEdit={isEdit} />
           </Button>
         </DialogFooter>
       </DialogContent>
