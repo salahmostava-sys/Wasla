@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-06T23:26:52.616Z",
+  "generatedAt": "2026-11-07T18:10:47.610Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261106100300",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 53,
-  "totalMigrationCount": 337,
+  "forwardAfterCutoffCount": 54,
+  "totalMigrationCount": 338,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261106100300",
+  "latestVersion": "20261107090000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2042,6 +2042,12 @@
       "filename": "20261106100300_replace_daily_shifts_month_rpc.sql",
       "relativePath": "supabase/migrations/20261106100300_replace_daily_shifts_month_rpc.sql",
       "sha256": "646d53153f4355c49face1764ee9a10d3952bf4c4452a0594af8edc88b2a308a"
+    },
+    {
+      "version": "20261107090000",
+      "filename": "20261107090000_remove_finance_page.sql",
+      "relativePath": "supabase/migrations/20261107090000_remove_finance_page.sql",
+      "sha256": "611d9d5111d2e7811add31cec66fc54f7c9e829fddeb92d0f24cd6171a88c5ee"
     }
   ]
 }

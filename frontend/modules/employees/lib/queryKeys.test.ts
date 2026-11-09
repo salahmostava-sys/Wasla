@@ -23,14 +23,8 @@ describe('refreshQueriesAfterEmployeeImport', () => {
 describe('employee import refreshes every root that projects employee data', () => {
   const projectingRoots = [
     'leaves',
-    'finance',
     'wallet',
     'violations',
-    'treasury_balances',
-    'treasury_transactions',
-    'treasury_accounts',
-    'treasury_categories',
-    'treasury_apps',
     'shifts',
     'residency-fines',
   ];
@@ -45,7 +39,6 @@ describe('employee import refreshes every root that projects employee data', () 
       ['wallet', 'u1'],
       ['leaves', 'u1', 'requests'],
       ['shifts'],
-      ['treasury_balances', 'u1'],
     ];
     keys.forEach((key) => queryClient.setQueryData(key, []));
 

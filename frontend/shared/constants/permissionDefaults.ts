@@ -37,7 +37,6 @@ export const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>
     salary_schemes: { can_view: true, can_edit: true, can_delete: true },
     finance: { can_view: true, can_edit: true, can_delete: true },
     wallet: { can_view: true, can_edit: true, can_delete: true },
-    treasury: { can_view: true, can_edit: true, can_delete: true },
   },
   hr: {
     employees: { can_view: true, can_edit: true, can_delete: false },
@@ -62,7 +61,6 @@ export const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>
     salary_schemes: { can_view: true, can_edit: false, can_delete: false },
     finance: { can_view: false, can_edit: false, can_delete: false },
     wallet: { can_view: false, can_edit: false, can_delete: false },
-    treasury: { can_view: false, can_edit: false, can_delete: false },
   },
   finance: {
     employees: { can_view: true, can_edit: false, can_delete: false },
@@ -87,7 +85,6 @@ export const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>
     salary_schemes: { can_view: true, can_edit: true, can_delete: false },
     finance: { can_view: true, can_edit: true, can_delete: true },
     wallet: { can_view: true, can_edit: true, can_delete: false },
-    treasury: { can_view: true, can_edit: true, can_delete: true },
   },
   operations: {
     employees: { can_view: true, can_edit: true, can_delete: false },
@@ -111,7 +108,6 @@ export const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>
     employee_tiers: { can_view: true, can_edit: false, can_delete: false },
     salary_schemes: { can_view: false, can_edit: false, can_delete: false },
     wallet: { can_view: true, can_edit: false, can_delete: false },
-    treasury: { can_view: false, can_edit: false, can_delete: false },
     dashboard: { can_view: true, can_edit: false, can_delete: false },
   },
   viewer: {
@@ -137,6 +133,5 @@ export const DEFAULT_PERMISSIONS: Record<AppRole, Record<string, PagePermission>
     employee_tiers: { can_view: false, can_edit: false, can_delete: false },
     salary_schemes: { can_view: false, can_edit: false, can_delete: false },
     wallet: { can_view: false, can_edit: false, can_delete: false },
-    treasury: { can_view: false, can_edit: false, can_delete: false },
   },
 };

@@ -62,7 +62,6 @@ export const pageChunks = {
   '/settings': routeChunk(() => import('@modules/settings/pages/SettingsHubPage')),
   '/telegram': routeChunk(() => import('@modules/settings/pages/TelegramPage')),
   '/violation-resolver': routeChunk(() => import('@modules/violations/pages/ViolationResolverPage')),
-  '/finance': routeChunk(() => import('@modules/finance/pages/FinancePage')),
   '/motorcycles': routeChunk(() => import('@modules/vehicles/pages/MotorcyclesPage')),
   '/vehicle-assignment': routeChunk(() => import('@modules/vehicles/pages/VehicleAssignmentPage')),
   '/employee-tiers': routeChunk(() => import('@modules/employees/pages/EmployeeTiersPage')),

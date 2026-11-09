@@ -34,7 +34,6 @@ const CAPABILITY_PERMISSIONS = Object.freeze([
   ['executive.compliance', { key: 'alerts', field: 'can_view' }],
   ['executive.requests', { key: 'settings', field: 'can_view' }],
   ['executive.summary', { key: 'dashboard', field: 'can_view' }],
-  ['executive.finance', { key: 'finance', field: 'can_view' }],
 ]);
 
 export function hashTelegramLinkCode(code) {

@@ -49,7 +49,6 @@ const Alerts = lazyRoute(pageChunks["/alerts"]);
 const SettingsHub = lazyRoute(pageChunks["/settings"]);
 const TelegramPage = lazyRoute(pageChunks["/telegram"]);
 const ViolationResolverPage = lazyRoute(pageChunks["/violation-resolver"]);
-const FinancePage = lazyRoute(pageChunks["/finance"]);
 const Motorcycles = lazyRoute(pageChunks["/motorcycles"]);
 const VehicleAssignment = lazyRoute(pageChunks["/vehicle-assignment"]);
 const EmployeeTiers = lazyRoute(pageChunks["/employee-tiers"]);
@@ -155,7 +154,7 @@ const router = createBrowserRouter([
           { path: "salaries", element: <PageGuard pageKey="salaries"><Salaries /></PageGuard> },
           { path: "salary-schemes", element: <Navigate to="/settings?tab=schemes" replace /> },
           { path: "advances", element: <PageGuard pageKey="advances"><Advances /></PageGuard> },
-          { path: "finance", element: <PageGuard pageKey="finance"><FinancePage /></PageGuard> },
+          { path: "finance", element: <Navigate to="/" replace /> },
           { path: "wallet", element: <Navigate to="/orders?tab=wallet" replace /> },
           { path: "motorcycles", element: <PageGuard pageKey="vehicles"><Motorcycles /></PageGuard> },
           {

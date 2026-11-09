@@ -1555,57 +1555,6 @@ export type Database = {
           },
         ]
       }
-      finance_transactions: {
-        Row: {
-          amount: number
-          category: string
-          created_at: string
-          created_by: string | null
-          date: string
-          description: string | null
-          id: string
-          is_auto: boolean
-          month_year: string
-          notes: string | null
-          reference_id: string | null
-          reference_type: string | null
-          type: string
-          updated_at: string
-        }
-        Insert: {
-          amount: number
-          category: string
-          created_at?: string
-          created_by?: string | null
-          date?: string
-          description?: string | null
-          id?: string
-          is_auto?: boolean
-          month_year: string
-          notes?: string | null
-          reference_id?: string | null
-          reference_type?: string | null
-          type: string
-          updated_at?: string
-        }
-        Update: {
-          amount?: number
-          category?: string
-          created_at?: string
-          created_by?: string | null
-          date?: string
-          description?: string | null
-          id?: string
-          is_auto?: boolean
-          month_year?: string
-          notes?: string | null
-          reference_id?: string | null
-          reference_type?: string | null
-          type?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       hr_performance_reviews: {
         Row: {
           attendance_score: number
@@ -2952,140 +2901,6 @@ export type Database = {
         }
         Relationships: []
       }
-      treasury_accounts: {
-        Row: {
-          created_at: string
-          id: string
-          initial_balance: number
-          is_active: boolean
-          name: string
-          type: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          initial_balance?: number
-          is_active?: boolean
-          name: string
-          type: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          initial_balance?: number
-          is_active?: boolean
-          name?: string
-          type?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      treasury_categories: {
-        Row: {
-          created_at: string
-          id: string
-          is_active: boolean
-          name: string
-          type: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name: string
-          type: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name?: string
-          type?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      treasury_transactions: {
-        Row: {
-          account_id: string
-          amount: number
-          app_id: string | null
-          attachment_url: string | null
-          category_id: string | null
-          created_at: string
-          created_by: string | null
-          description: string | null
-          id: string
-          transaction_date: string
-          transfer_to_account_id: string | null
-          type: string
-          updated_at: string
-        }
-        Insert: {
-          account_id: string
-          amount: number
-          app_id?: string | null
-          attachment_url?: string | null
-          category_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          description?: string | null
-          id?: string
-          transaction_date?: string
-          transfer_to_account_id?: string | null
-          type: string
-          updated_at?: string
-        }
-        Update: {
-          account_id?: string
-          amount?: number
-          app_id?: string | null
-          attachment_url?: string | null
-          category_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          description?: string | null
-          id?: string
-          transaction_date?: string
-          transfer_to_account_id?: string | null
-          type?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "treasury_transactions_account_id_fkey"
-            columns: ["account_id"]
-            isOneToOne: false
-            referencedRelation: "treasury_accounts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "treasury_transactions_app_id_fkey"
-            columns: ["app_id"]
-            isOneToOne: false
-            referencedRelation: "apps"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "treasury_transactions_category_id_fkey"
-            columns: ["category_id"]
-            isOneToOne: false
-            referencedRelation: "treasury_categories"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "treasury_transactions_transfer_to_account_id_fkey"
-            columns: ["transfer_to_account_id"]
-            isOneToOne: false
-            referencedRelation: "treasury_accounts"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       user_permissions: {
         Row: {
           can_approve: boolean
@@ -3655,10 +3470,6 @@ export type Database = {
       }
     }
     Functions: {
-      carry_over_finance_expenses: {
-        Args: { p_source_month: string; p_month_label: string }
-        Returns: number
-      }
       create_advance_with_installments: {
         Args: { p_request_id: string; p_payload: Json }
         Returns: number
@@ -4196,14 +4007,6 @@ export type Database = {
         Returns: Json
       }
       get_my_role: { Args: never; Returns: string }
-      get_treasury_account_totals: {
-        Args: never
-        Returns: {
-          account_id: string
-          total_in: number
-          total_out: number
-        }[]
-      }
       has_permission: {
         Args: { p_action: string; p_resource: string }
         Returns: boolean
