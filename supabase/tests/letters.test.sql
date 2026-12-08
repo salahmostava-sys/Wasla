@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(21);
+select plan(30);
 
 insert into auth.users (id, email)
 values
@@ -92,6 +92,14 @@ select lives_ok(
   $$update public.letters set body = 'B1 edited'
     where id = '1e700000-0000-0000-0000-00000000a001'$$,
   'an unprinted letter can be edited'
+);
+
+select throws_ok(
+  $$update public.letters set letter_date = '2027-02-01'
+    where id = '1e700000-0000-0000-0000-00000000a002'$$,
+  'P0001',
+  'letter_year_mismatch',
+  'a saved letter cannot move to another year than its number'
 );
 
 select throws_ok(
@@ -195,6 +203,19 @@ select results_eq(
   'a letters viewer can read the letterhead'
 );
 
+select lives_ok(
+  $$update public.letters set body = 'viewer edit'
+    where id = '1e700000-0000-0000-0000-00000000a002'$$,
+  'a letters viewer update runs but matches no rows'
+);
+
+select throws_ok(
+  $$insert into public.company_letterhead (id, manager_name) values (true, 'Viewer')$$,
+  '42501',
+  null,
+  'a user without settings edit cannot write the letterhead'
+);
+
 -- ---------------------------------------------------------------------------
 -- No permission row: nothing visible
 -- ---------------------------------------------------------------------------
@@ -214,6 +235,67 @@ select is(
 );
 
 reset role;
+
+select is(
+  (select body from public.letters where id = '1e700000-0000-0000-0000-00000000a002'),
+  'B2',
+  'the viewer update changed nothing'
+);
+
+-- ---------------------------------------------------------------------------
+-- Referential actions: deleting the employee or user behind a locked letter
+-- ---------------------------------------------------------------------------
+
+insert into public.employees (id, name, status)
+values ('1e700000-0000-0000-0000-0000000e0001', 'Letters rider', 'active');
+insert into auth.users (id, email)
+values ('1e700000-0000-0000-0000-000000000004', 'letters-printer@example.test');
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"1e700000-0000-0000-0000-000000000004","role":"authenticated"}',
+  true
+);
+insert into public.letters (id, template_key, employee_id, letter_date, subject, body, fields, printed_at)
+values
+  ('1e700000-0000-0000-0000-00000000b001', 'return_to_work', '1e700000-0000-0000-0000-0000000e0001',
+   '2026-07-01', 'S', 'B', '{"employee":{"name":"Letters rider"}}', now()),
+  ('1e700000-0000-0000-0000-00000000b002', 'blank', null, '2026-07-02', 'S', 'B', '{}', null);
+-- Admin deletions arrive without a user session.
+select set_config('request.jwt.claims', '', true);
+
+select throws_ok(
+  $$update public.letters set employee_id = null
+    where id = '1e700000-0000-0000-0000-00000000b001'$$,
+  'P0001',
+  'letter_locked',
+  'a printed letter keeps its employee link while the employee exists'
+);
+
+select lives_ok(
+  $$delete from public.employees where id = '1e700000-0000-0000-0000-0000000e0001'$$,
+  'deleting the employee behind a printed letter succeeds'
+);
+
+select results_eq(
+  $$select employee_id, fields->'employee'->>'name' from public.letters
+    where id = '1e700000-0000-0000-0000-00000000b001'$$,
+  $$values (null::uuid, 'Letters rider'::text)$$,
+  'the printed letter keeps its employee snapshot'
+);
+
+select lives_ok(
+  $$delete from auth.users where id = '1e700000-0000-0000-0000-000000000004'$$,
+  'deleting a user who printed and drafted letters succeeds'
+);
+
+select results_eq(
+  $$select printed_by, created_by from public.letters
+    where id in ('1e700000-0000-0000-0000-00000000b001', '1e700000-0000-0000-0000-00000000b002')
+    order by id$$,
+  $$values (null::uuid, null::uuid), (null::uuid, null::uuid)$$,
+  'printer and creator links are cleared, not left pointing at a deleted user'
+);
 
 select * from finish();
 rollback;

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T09:11:48.857Z",
+  "generatedAt": "2026-12-08T13:37:39.163Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -2053,7 +2053,7 @@
       "version": "20261208100000",
       "filename": "20261208100000_letters.sql",
       "relativePath": "supabase/migrations/20261208100000_letters.sql",
-      "sha256": "60947bd095466d89548a33bc037d81b1fa3fc527a2e85db1efd83bdb5d6c8b61"
+      "sha256": "2e19a4433e0dd119857ec07498a9c4e2ad4f25780dc8f2c8c5e5edc4033c9c32"
     }
   ]
 }

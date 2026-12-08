@@ -124,12 +124,23 @@ BEGIN
 END;
 $$;
 
+-- SECURITY DEFINER so the "referenced row is gone" checks below see employees
+-- and auth.users regardless of the caller's RLS / grants. ON DELETE SET NULL
+-- actions arrive here as UPDATEs; a link may only be cleared once the row it
+-- pointed at no longer exists, so clients still cannot unlink a locked letter.
 CREATE OR REPLACE FUNCTION private.guard_letter_update()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $$
+DECLARE
+  v_employee_cleared boolean := NEW.employee_id IS NULL AND OLD.employee_id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM public.employees AS e WHERE e.id = OLD.employee_id);
+  v_printer_cleared boolean := NEW.printed_by IS NULL AND OLD.printed_by IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM auth.users AS u WHERE u.id = OLD.printed_by);
+  v_creator_cleared boolean := NEW.created_by IS NULL AND OLD.created_by IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM auth.users AS u WHERE u.id = OLD.created_by);
 BEGIN
   IF NEW.letter_number IS DISTINCT FROM OLD.letter_number
      OR NEW.letter_year IS DISTINCT FROM OLD.letter_year
@@ -144,9 +155,9 @@ BEGIN
 
   IF OLD.printed_at IS NOT NULL OR OLD.status = 'cancelled' THEN
     IF NEW.printed_at IS DISTINCT FROM OLD.printed_at
-       OR NEW.printed_by IS DISTINCT FROM OLD.printed_by
+       OR (NEW.printed_by IS DISTINCT FROM OLD.printed_by AND NOT v_printer_cleared)
        OR NEW.template_key IS DISTINCT FROM OLD.template_key
-       OR NEW.employee_id IS DISTINCT FROM OLD.employee_id
+       OR (NEW.employee_id IS DISTINCT FROM OLD.employee_id AND NOT v_employee_cleared)
        OR NEW.letter_date IS DISTINCT FROM OLD.letter_date
        OR NEW.recipient IS DISTINCT FROM OLD.recipient
        OR NEW.salutation IS DISTINCT FROM OLD.salutation
@@ -171,7 +182,7 @@ BEGIN
   END IF;
 
   NEW.created_at := OLD.created_at;
-  NEW.created_by := OLD.created_by;
+  NEW.created_by := CASE WHEN v_creator_cleared THEN NULL ELSE OLD.created_by END;
   NEW.updated_at := now();
   NEW.updated_by := auth.uid();
   RETURN NEW;
