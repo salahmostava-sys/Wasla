@@ -555,3 +555,26 @@ describe('attendanceService paging and parallel reads', () => {
     }
   });
 });
+
+describe('attendanceService.getAttendanceForEmployees', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fromMock.mockImplementation((table: string) => createQueryBuilder(tableResults[table] ?? { data: null, error: null }));
+    resetMockTableResults(tableResults);
+  });
+
+  it('skips the query when there are no riders to check', async () => {
+    await expect(attendanceService.getAttendanceForEmployees([], '2026-12-01', '2026-12-08')).resolves.toEqual([]);
+    expect(fromMock).not.toHaveBeenCalled();
+  });
+
+  it('returns employee, date and status marks', async () => {
+    tableResults.attendance = {
+      data: [{ employee_id: 'e1', date: '2026-12-07', status: 'present' }],
+      error: null,
+    };
+    await expect(attendanceService.getAttendanceForEmployees(['e1'], '2026-12-01', '2026-12-08')).resolves.toEqual([
+      { employee_id: 'e1', date: '2026-12-07', status: 'present' },
+    ]);
+  });
+});

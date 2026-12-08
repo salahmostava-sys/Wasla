@@ -10,6 +10,7 @@ export type {
   LeaveRequestRow,
   OpeningBalanceInput,
   LeaveRequestInput,
+  LeaveTravelDetailsInput,
 } from '@services/types/leave';
 
 /** Pure presentation callback; calculations do not depend on the active UI language. */

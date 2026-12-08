@@ -363,3 +363,87 @@ describe('leaveService full reads', () => {
     expect(callsTo(calls, 'range')).toEqual([[0, 999], [1000, 1999]]);
   });
 });
+
+describe('leaveService — absence & travel', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryCalls.length = 0;
+    resetMockTableResults(tableResults);
+    // Earlier paging tests replace the implementation; restore the recording builder.
+    fromMock.mockImplementation((table: string) =>
+      createQueryBuilder(
+        tableResults[table] ?? { data: null, error: null },
+        (method, args) => queryCalls.push({ table, method, args }),
+      ),
+    );
+  });
+
+  it('records a return through record_leave_return', async () => {
+    await leaveService.recordReturn('r1', '2026-12-08', 'ok');
+    expect(rpcMock).toHaveBeenCalledWith('record_leave_return', {
+      p_request_id: 'r1',
+      p_returned_on: '2026-12-08',
+      p_note: 'ok',
+    });
+  });
+
+  it('undoes a return by sending a null date and note', async () => {
+    await leaveService.recordReturn('r1', null);
+    expect(rpcMock).toHaveBeenCalledWith('record_leave_return', {
+      p_request_id: 'r1',
+      p_returned_on: null,
+      p_note: null,
+    });
+  });
+
+  it('clears the visa fields when the request is no longer travel', async () => {
+    tableResults.leave_requests = { data: null, error: null };
+    await leaveService.updateTravelDetails('r1', {
+      is_travel: false,
+      exit_reentry_visa_no: 'X',
+      exit_reentry_visa_expiry: '2027-01-01',
+    });
+    expect(queryCalls).toContainEqual({
+      table: 'leave_requests',
+      method: 'update',
+      args: [{ is_travel: false, exit_reentry_visa_no: null, exit_reentry_visa_expiry: null }],
+    });
+    expect(queryCalls).toContainEqual({ table: 'leave_requests', method: 'eq', args: ['id', 'r1'] });
+  });
+
+  it('loads approved absence rows with the rider name flattened', async () => {
+    tableResults.leave_requests = {
+      data: [{
+        id: 'r1', employee_id: 'e1', leave_type_id: 't1', status: 'approved',
+        start_date: '2026-12-01', end_date: '2026-12-10', returned_on: null,
+        is_travel: true, exit_reentry_visa_no: 'V1', exit_reentry_visa_expiry: '2027-01-01',
+        return_note: null, employees: { name: 'سعيد' },
+      }],
+      error: null,
+    };
+
+    const rows = await leaveService.getApprovedAbsenceRequests('2026-12-08');
+
+    expect(rows).toEqual([expect.objectContaining({
+      id: 'r1', employee_name: 'سعيد', is_travel: true, exit_reentry_visa_expiry: '2027-01-01',
+    })]);
+    expect(queryCalls).toContainEqual({ table: 'leave_requests', method: 'eq', args: ['status', 'approved'] });
+    expect(queryCalls).toContainEqual({ table: 'leave_requests', method: 'lte', args: ['start_date', '2027-01-07'] });
+    expect(queryCalls).toContainEqual({
+      table: 'leave_requests', method: 'or', args: ['returned_on.is.null,end_date.gte.2026-11-08'],
+    });
+  });
+
+  it('sends the travel fields when creating a request', async () => {
+    tableResults.leave_requests = { data: null, error: null };
+    await leaveService.createRequest({
+      employee_id: 'e1', leave_type_id: 't1', start_date: '2026-12-01', end_date: '2026-12-10',
+      calendar_days: 10, holiday_extension_days: 0, deducted_days: 10,
+      is_travel: true, exit_reentry_visa_no: ' V-7 ', exit_reentry_visa_expiry: '2027-01-01',
+    });
+    const insert = queryCalls.find((c) => c.table === 'leave_requests' && c.method === 'insert');
+    expect(insert?.args[0]).toMatchObject({
+      is_travel: true, exit_reentry_visa_no: 'V-7', exit_reentry_visa_expiry: '2027-01-01',
+    });
+  });
+});
