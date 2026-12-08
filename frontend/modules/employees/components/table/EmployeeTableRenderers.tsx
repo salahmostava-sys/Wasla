@@ -87,7 +87,7 @@ function renderNameCell(ctx: CellContext): React.ReactNode {
         className="flex items-center justify-start gap-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:text-primary text-start px-2 w-full"
       >
         <EmployeeAvatar path={emp.personal_photo_url} name={emp.name} />
-        <span className="whitespace-nowrap truncate max-w-[135px]">{emp.name}</span>
+        <span dir="auto" className="whitespace-nowrap truncate max-w-[135px]">{emp.name}</span>
       </Button>
     </td>
   );
