@@ -121,3 +121,40 @@ Overview:
 - Whether a hand-rolled KPI site that does not fit `SummaryMetricCard` gets a variant
   or stays bespoke with the tile tokens.
 - Activity-log query shape for "latest activity" (reuse `auditService`).
+
+---
+
+## Revision 2 (2026-12-08): the competitor's system, in blue
+
+The owner widened the scope: adopt the competitor's whole design system, swapping its
+green brand for Wasla blue. This **supersedes** the anti-goal "must not read as a copy"
+(the owner accepted the resemblance), the "fonts unchanged" and "sidebar unchanged"
+non-goals, and the token values above where they differ. Still excluded: the
+competitor's wordmark/logo and Poppins (their logo face), and any feature work.
+
+| Area | Value |
+|---|---|
+| Primary | Wasla blue `#1e40af`, white label (dark-on-green does not carry to deep blue) |
+| Pale primary / primary ink | `#e6eefc` / `#1e3a8a` (their green-50 / green-ink roles) |
+| Canvas · surface | `#f2f4f7` · `#ffffff` (their `#F2F5F3` without the green cast) |
+| Ink · ink-2 · ink-3 | `#0e1116` · `#5c6470` · `#98a0ab` (ink-3 for non-text only: < 4.5:1) |
+| Hairline · soft fill | `#e8ebf0` · `#f0f2f5` |
+| Tiles | primary `#e6eefc`, success `#e6f6ea`, warning `#fff1d0`, destructive `#ffe6e6`, info `#e4effc`, neutral `#f0f2f5` |
+| Dark | canvas `#0d0f13`, surface `#161a20`, ink `#eef1f5`, ink-2 `#a3aab4`, hairline `#252a32`; tiles: primary `#172447`, success `#16301a`, warning `#2d2512`, destructive `#34191a`, info `#15243a`, neutral `#1e2229` |
+| Radius | chip 8 (`--radius-sm`), control 12 (`--radius-md`), card 20 (`--radius-lg`), panel 20 (`--radius-xl`), dialog 24 (`--radius-2xl`) |
+| Shadow | unchanged card/hover tokens (already the competitor's two-layer recipe, navy-tinted) |
+| Fonts | **Alexandria** (text + headings, `--font-sans`, `--font-display`), **Inter Tight** (figures, `--font-numeric`, `.kpi-value` 800) from Google Fonts; Noto retired |
+| Sidebar | white rail 250px, hairline edge; items 38px, radius 12, ink-2 500; active = pale primary fill + primary ink 600; group labels ink-2 12px; collapsed 64px stays |
+| Header | white-less (canvas), 56px; search pill white, hairline, radius 999, `Ctrl K` hint |
+| Buttons | 42px, radius 12, 600; primary blue; outline white + hairline + card shadow |
+| Segmented control | soft-fill track, white active pill radius 9 + 1px shadow |
+| Filter chips | radius 8, soft fill, ink-2 500; active pale primary + primary ink 700; label + count |
+| KPI tiles | tinted by tone, no icon, label 13px ink-2, figure 38px/800 Inter Tight, caption 12px |
+| Tables (standard) | white header, ink-2 12.5px/500, hairline rules, no stripes, rows 52px |
+| Tables (dense grids) | orders grid, salaries, employees table keep their compact rows; header restyled the same |
+| Empty state | 56px round pale-tone icon, 15px/700 title, 13.5px ink-2 line, CTA button |
+| Login side panel | pale primary panel (`--ds-tile-primary`) with ink text, since the rail is no longer blue |
+
+Rollout (replaces "Rollout order" steps 3–4): tokens + fonts + contracts → sidebar/header/
+buttons/inputs/chips → tables/KPI tiles/empty states → profile overview + employees list
+(filter chips with counts) → page sweep → browser check light/dark, ar/en.

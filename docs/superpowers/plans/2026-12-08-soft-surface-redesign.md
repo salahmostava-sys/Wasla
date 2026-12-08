@@ -162,3 +162,28 @@
 - [ ] **Step 3:** `npx vitest run`, `npm run lint`, `npx tsc --noEmit -p .` from `frontend/` → all green.
 - [ ] **Step 4:** Browser pass (preview `wasla-frontend`, user signs in): dashboard, employees list, rider profile (each tab), salaries, alerts, vehicles — light + dark, Arabic + English; screenshots for the PR.
 - [ ] **Step 5: Commit** `feat(design): move KPI cards onto tinted summary tiles`.
+
+---
+
+## Revision 2 tasks (supersede Task 7–8 order; spec "Revision 2" values are binding)
+
+### Task 9: Palette, radius and fonts
+**Files:** `frontend/app/styles/index.css` (`:root`, `.dark`), `frontend/index.html` (font link), `frontend/tailwind.config.js` (`fontFamily`), tests `app/styles/{surfaceTokensContract,contrastContract,typographyContract,colorSemanticsContract}.test.ts`.
+- [ ] RED: surface contract asserts `--radius-lg: 1.25rem`, `--ds-canvas: #f2f4f7`, tile hexes from the spec; typography contract asserts the Google link has `family=Alexandria` and `family=Inter+Tight`, `--font-sans`/`--font-display` lead with `'Alexandria'`, `--font-numeric` and `.kpi-value` with `'Inter Tight'`, and Noto is gone; contrast contract unchanged in intent (ink/ink-2 on surface, canvas, every tile ≥ 4.5 both themes).
+- [ ] GREEN: set HSL + hex tokens per spec; replace font link; update tailwind `fontFamily`.
+- [ ] Run `npx vitest run app/styles` → PASS. Commit `feat(design): blue palette, 20px cards, Alexandria + Inter Tight`.
+
+### Task 10: White sidebar, header, buttons, segmented, chips
+**Files:** `index.css` sidebar tokens (+ new `--sidebar-active-foreground`), `shared/components/sidebar/SidebarNav.tsx`, `shared/components/AppSidebar.tsx` (drop `colorScheme: 'dark'`, width 250px), `modules/auth/components/LoginVisual.tsx`, `shared/components/ui/button.tsx` (default `h-[42px]`), `shared/components/ui/tabs.tsx`, create `shared/components/ui/filter-chips.tsx` (`FilterChips({ items: { value: string; label: string; count: number }[]; value: string; onChange(value: string): void; label: string })`, `role="group"`, `aria-pressed`).
+- [ ] RED: contrast contract — sidebar fg/muted on rail ≥ 4.5, `--sidebar-active-foreground` on `--sidebar-active` and `--sidebar-accent` ≥ 4.5 (replaces the WHITE assertions); `navLinkClassName({active:true})` contains `text-sidebar-active-foreground` and not `text-white`; Button default has `h-[42px]`; FilterChips renders `label count`, marks the selected chip `aria-pressed="true"`, calls `onChange`.
+- [ ] GREEN, run `npx vitest run app/styles shared`, commit `feat(design): white sidebar, 42px buttons, filter chips`.
+
+### Task 11: Tables, KPI tiles, empty states
+**Files:** `index.css` table tokens (`--table-row-height: 3.25rem`, `--table-header-height: 3rem`, header bg `#ffffff`, header text ink-2, rule hairline, stripe transparent), `components.css` (dense grids keep 2.25–2.5rem), `tableDensityContract.test.ts`, `SummaryMetricCard.tsx` (icon not rendered, label → figure → caption, figure `text-[2.375rem] font-extrabold`), `.kpi-value`, `shared/components/ui/table-status-panel.tsx` (56px round icon on `--ds-tile-primary`).
+- [ ] RED → GREEN → `npx vitest run app/styles shared` → commit `feat(design): airy tables, big-figure tiles, round empty states`.
+
+### Task 12: Profile overview grid + employees list
+Task 7 as written, plus on `EmployeesPage.tsx`: four tiles (active success, inactive neutral, residency ≤ 30 days warning, expired destructive) and a `FilterChips` row (all / active / inactive / documents) filtering the table. Tests in `EmployeeProfileSections.test.tsx` and an EmployeesPage test. Commit per part.
+
+### Task 13: Sweep + verification
+Task 8 steps 2–4 (LeavesPage excluded — leaves session owns it), plus a check that no component still hard-codes `text-white` on sidebar fills or `font-['Noto…` classes.
