@@ -1,0 +1,386 @@
+{
+  "results": [
+    {
+      "slug": "vehicles",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "vehicles-table table-fixed text-sm",
+          "width": 1612,
+          "layout": "fixed",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "رقم اللوحة",
+              "width": 132,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أ ب ج 1234\n\nABC 1234"
+            },
+            {
+              "title": "حالة الشريحة",
+              "width": 88,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "المندوب",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "حالة الدباب",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متاح\n \nمتاح\nعاطل\nصيانة\nتشليح\nإيجار"
+            },
+            {
+              "title": "الماركة والموديل",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "هوندا / Wave"
+            },
+            {
+              "title": "سنة الصنع",
+              "width": 80,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2024"
+            },
+            {
+              "title": "الرقم التسلسلي",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "رقم الهيكل",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "التأمين",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-10"
+            },
+            {
+              "title": "التسجيل (الاستمارة)",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-13"
+            },
+            {
+              "title": "التفويض",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-18"
+            },
+            {
+              "title": "تكلفة الصيانة",
+              "width": 96,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "90.00 ر.س"
+            },
+            {
+              "title": "الإيجار",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 56,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "vehicles",
+      "width": 768,
+      "tables": [
+        {
+          "class": "vehicles-table table-fixed text-sm",
+          "width": 1612,
+          "layout": "fixed",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "رقم اللوحة",
+              "width": 132,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أ ب ج 1234\n\nABC 1234"
+            },
+            {
+              "title": "حالة الشريحة",
+              "width": 88,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "المندوب",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "حالة الدباب",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متاح\n \nمتاح\nعاطل\nصيانة\nتشليح\nإيجار"
+            },
+            {
+              "title": "الماركة والموديل",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "هوندا / Wave"
+            },
+            {
+              "title": "سنة الصنع",
+              "width": 80,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2024"
+            },
+            {
+              "title": "الرقم التسلسلي",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "رقم الهيكل",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "التأمين",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-10"
+            },
+            {
+              "title": "التسجيل (الاستمارة)",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-13"
+            },
+            {
+              "title": "التفويض",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-18"
+            },
+            {
+              "title": "تكلفة الصيانة",
+              "width": 96,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "90.00 ر.س"
+            },
+            {
+              "title": "الإيجار",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 56,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "vehicles",
+      "width": 375,
+      "tables": [
+        {
+          "class": "vehicles-table table-fixed text-sm",
+          "width": 1612,
+          "layout": "fixed",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "رقم اللوحة",
+              "width": 132,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أ ب ج 1234\n\nABC 1234"
+            },
+            {
+              "title": "حالة الشريحة",
+              "width": 88,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "المندوب",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "حالة الدباب",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متاح\n \nمتاح\nعاطل\nصيانة\nتشليح\nإيجار"
+            },
+            {
+              "title": "الماركة والموديل",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "هوندا / Wave"
+            },
+            {
+              "title": "سنة الصنع",
+              "width": 80,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2024"
+            },
+            {
+              "title": "الرقم التسلسلي",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "رقم الهيكل",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "التأمين",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-10"
+            },
+            {
+              "title": "التسجيل (الاستمارة)",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-13"
+            },
+            {
+              "title": "التفويض",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-18"
+            },
+            {
+              "title": "تكلفة الصيانة",
+              "width": 96,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "90.00 ر.س"
+            },
+            {
+              "title": "الإيجار",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 56,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

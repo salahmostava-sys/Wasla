@@ -1,0 +1,1907 @@
+{
+  "results": [
+    {
+      "slug": "vehicles",
+      "width": 1280,
+      "audit": {
+        "findings": [],
+        "counts": {}
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 871.8999999761581,
+            "start": 0,
+            "load": 877.7999999523163,
+            "transfer": 2195
+          }
+        ],
+        "resources": 200,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "vehicles-table table-fixed text-sm",
+          "width": 1636,
+          "layout": "fixed",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "رقم اللوحة",
+              "width": 132,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أ ب ج 1234\n\nABC 1234"
+            },
+            {
+              "title": "المندوب",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "حالة الشريحة",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "بشريحة\n \nبشريحة\nبدون شريحة"
+            },
+            {
+              "title": "حالة الدباب",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متاح\n \nمتاح\nعاطل\nصيانة\nتشليح\nإيجار"
+            },
+            {
+              "title": "الماركة والموديل",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "هوندا / Wave"
+            },
+            {
+              "title": "سنة الصنع",
+              "width": 80,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2024"
+            },
+            {
+              "title": "الرقم التسلسلي",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "رقم الهيكل",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "التأمين",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-10"
+            },
+            {
+              "title": "التسجيل (الاستمارة)",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-13"
+            },
+            {
+              "title": "التفويض",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-18"
+            },
+            {
+              "title": "تكلفة الصيانة",
+              "width": 96,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "90.00 ر.س"
+            },
+            {
+              "title": "الإيجار",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 56,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "vehicles",
+      "width": 768,
+      "audit": {
+        "findings": [
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+            "text": "وصلةإدارة المناديب",
+            "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.relative.w-full > div.flex.items-center > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "508×25px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.shrink-0 > div.inline-flex.h-11 > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "28×28px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.ms-auto.flex > div.relative.inline-flex > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "36×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "36×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.justify-center.whitespace-nowrap",
+            "text": "ففحص الجداول المحليمدير النظام",
+            "detail": "40×40px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.w-full > div.relative.inline-flex > button.inline-flex.items-center",
+            "text": "ملفات",
+            "detail": "86×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.page-header.flex > div.flex.w-full > button.inline-flex.items-center",
+            "text": "إضافة مركبة",
+            "detail": "127×38px — أقل من 44×44 على شاشة لمس"
+          }
+        ],
+        "counts": {
+          "touch-target": 38
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 871.8999999761581,
+            "start": 0,
+            "load": 877.7999999523163,
+            "transfer": 2195
+          }
+        ],
+        "resources": 200,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "vehicles-table table-fixed text-sm",
+          "width": 1636,
+          "layout": "fixed",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "رقم اللوحة",
+              "width": 132,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أ ب ج 1234\n\nABC 1234"
+            },
+            {
+              "title": "المندوب",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "حالة الشريحة",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "بشريحة\n \nبشريحة\nبدون شريحة"
+            },
+            {
+              "title": "حالة الدباب",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متاح\n \nمتاح\nعاطل\nصيانة\nتشليح\nإيجار"
+            },
+            {
+              "title": "الماركة والموديل",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "هوندا / Wave"
+            },
+            {
+              "title": "سنة الصنع",
+              "width": 80,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2024"
+            },
+            {
+              "title": "الرقم التسلسلي",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "رقم الهيكل",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "التأمين",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-10"
+            },
+            {
+              "title": "التسجيل (الاستمارة)",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-13"
+            },
+            {
+              "title": "التفويض",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-18"
+            },
+            {
+              "title": "تكلفة الصيانة",
+              "width": 96,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "90.00 ر.س"
+            },
+            {
+              "title": "الإيجار",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 56,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "vehicles",
+      "width": 375,
+      "audit": {
+        "findings": [
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+            "text": "وصلةإدارة المناديب",
+            "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+            "text": "وصلة",
+            "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.relative.w-full > div.flex.items-center > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "119×25px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.shrink-0 > div.inline-flex.h-11 > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "40×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.justify-center.whitespace-nowrap",
+            "text": "ففحص الجداول المحليمدير النظام",
+            "detail": "40×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.w-full > div.relative.inline-flex > button.inline-flex.items-center",
+            "text": "ملفات",
+            "detail": "86×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.page-header.flex > div.flex.w-full > button.inline-flex.items-center",
+            "text": "إضافة مركبة",
+            "detail": "127×38px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "section.flex.flex-col > div.min-w-0.flex-1 > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "343×36px — أقل من 44×44 على شاشة لمس"
+          }
+        ],
+        "counts": {
+          "touch-target": 17
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 871.8999999761581,
+            "start": 0,
+            "load": 877.7999999523163,
+            "transfer": 2195
+          }
+        ],
+        "resources": 200,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "vehicles-table table-fixed text-sm",
+          "width": 1636,
+          "layout": "fixed",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "رقم اللوحة",
+              "width": 132,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أ ب ج 1234\n\nABC 1234"
+            },
+            {
+              "title": "المندوب",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "حالة الشريحة",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "بشريحة\n \nبشريحة\nبدون شريحة"
+            },
+            {
+              "title": "حالة الدباب",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متاح\n \nمتاح\nعاطل\nصيانة\nتشليح\nإيجار"
+            },
+            {
+              "title": "الماركة والموديل",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "هوندا / Wave"
+            },
+            {
+              "title": "سنة الصنع",
+              "width": 80,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2024"
+            },
+            {
+              "title": "الرقم التسلسلي",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "رقم الهيكل",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "التأمين",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-10"
+            },
+            {
+              "title": "التسجيل (الاستمارة)",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-13"
+            },
+            {
+              "title": "التفويض",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-18"
+            },
+            {
+              "title": "تكلفة الصيانة",
+              "width": 96,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "90.00 ر.س"
+            },
+            {
+              "title": "الإيجار",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 56,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "salaries",
+      "width": 1280,
+      "audit": {
+        "findings": [
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "td.ta-td.text-center > span.inline-flex.h-7 > span",
+            "text": "0",
+            "detail": "2.38:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.4) على rgb(26,36,48))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "td.px-2.text-xs > span.inline-flex.h-7 > span",
+            "text": "0",
+            "detail": "2.37:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.4) على rgb(26,37,44))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "tr.border-b.border-border > td.px-2.text-xs > span",
+            "text": "—",
+            "detail": "1.92:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.3) على rgb(35,32,42))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "td.px-2.text-xs > span.inline-flex.h-7 > span",
+            "text": "0",
+            "detail": "2.42:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.4) على rgb(23,28,38))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "tr.border-b.border-border > td.ta-td.text-center > span",
+            "text": "—",
+            "detail": "1.92:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.3) على rgb(26,36,48))"
+          }
+        ],
+        "counts": {
+          "contrast": 16
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 874.7000000476837,
+            "start": 0,
+            "load": 881.6000000238419,
+            "transfer": 2195
+          }
+        ],
+        "resources": 250,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "salary-table border-collapse w-max min-w-max",
+          "width": 1943,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "#",
+              "width": 29,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "بيانات المندوب",
+              "width": 362,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن"
+            },
+            {
+              "title": "بيانات المندوب الشهرية",
+              "width": 282,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مندوب"
+            },
+            {
+              "title": "المنصات: النشاط والراتب",
+              "width": 121,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2000000000"
+            },
+            {
+              "title": "إجمالي الطلبات + الراتب الأساسي",
+              "width": 196,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "0"
+            },
+            {
+              "title": "الإضافات",
+              "width": 258,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "المستقطعات",
+              "width": 253,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "25"
+            },
+            {
+              "title": "المستحق",
+              "width": 73,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "150"
+            },
+            {
+              "title": "معلومات الصرف",
+              "width": 130,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "40\n200.00 ر.س"
+            },
+            {
+              "title": "طريقة الصرف",
+              "width": 97,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "40\nنشاط"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 142,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "200"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "salaries",
+      "width": 768,
+      "audit": {
+        "findings": [
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+            "text": "وصلةإدارة المناديب",
+            "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.relative.w-full > div.flex.items-center > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "508×25px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.shrink-0 > div.inline-flex.h-11 > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "28×28px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.ms-auto.flex > div.relative.inline-flex > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "36×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "36×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.justify-center.whitespace-nowrap",
+            "text": "ففحص الجداول المحليمدير النظام",
+            "detail": "40×40px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.items-center > div.flex.items-center > a.inline-flex.h-8",
+            "text": "الطلبات اليومية",
+            "detail": "126×32px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.items-center > div.flex.items-center > a.inline-flex.h-8",
+            "text": "الدوام",
+            "detail": "75×32px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "td.ta-td.text-center > span.inline-flex.h-7 > span",
+            "text": "0",
+            "detail": "2.38:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.4) على rgb(26,36,48))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "td.px-2.text-xs > span.inline-flex.h-7 > span",
+            "text": "0",
+            "detail": "2.37:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.4) على rgb(26,37,44))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "tr.border-b.border-border > td.px-2.text-xs > span",
+            "text": "—",
+            "detail": "1.92:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.3) على rgb(35,32,42))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "td.px-2.text-xs > span.inline-flex.h-7 > span",
+            "text": "0",
+            "detail": "2.42:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.4) على rgb(23,28,38))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "tr.border-b.border-border > td.ta-td.text-center > span",
+            "text": "—",
+            "detail": "1.92:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.3) على rgb(26,36,48))"
+          }
+        ],
+        "counts": {
+          "touch-target": 73,
+          "contrast": 16
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 874.7000000476837,
+            "start": 0,
+            "load": 881.6000000238419,
+            "transfer": 2195
+          }
+        ],
+        "resources": 250,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "salary-table border-collapse w-max min-w-max",
+          "width": 1943,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "#",
+              "width": 29,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "بيانات المندوب",
+              "width": 362,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن"
+            },
+            {
+              "title": "بيانات المندوب الشهرية",
+              "width": 282,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مندوب"
+            },
+            {
+              "title": "المنصات: النشاط والراتب",
+              "width": 121,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2000000000"
+            },
+            {
+              "title": "إجمالي الطلبات + الراتب الأساسي",
+              "width": 196,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "0"
+            },
+            {
+              "title": "الإضافات",
+              "width": 258,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "المستقطعات",
+              "width": 253,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "25"
+            },
+            {
+              "title": "المستحق",
+              "width": 73,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "150"
+            },
+            {
+              "title": "معلومات الصرف",
+              "width": 130,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "40\n200.00 ر.س"
+            },
+            {
+              "title": "طريقة الصرف",
+              "width": 97,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "40\nنشاط"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 142,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "200"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "salaries",
+      "width": 375,
+      "audit": {
+        "findings": [
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+            "text": "وصلةإدارة المناديب",
+            "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+            "text": "وصلة",
+            "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.relative.w-full > div.flex.items-center > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "119×25px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.shrink-0 > div.inline-flex.h-11 > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "40×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.justify-center.whitespace-nowrap",
+            "text": "ففحص الجداول المحليمدير النظام",
+            "detail": "40×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.items-center > div.flex.items-center > a.inline-flex.h-8",
+            "text": "الطلبات اليومية",
+            "detail": "126×32px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.items-center > div.flex.items-center > a.inline-flex.h-8",
+            "text": "الدوام",
+            "detail": "75×32px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.min-w-0 > div.relative.flex-1 > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "189×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "td.ta-td.text-center > span.inline-flex.h-7 > span",
+            "text": "0",
+            "detail": "2.38:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.4) على rgb(26,36,48))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "td.px-2.text-xs > span.inline-flex.h-7 > span",
+            "text": "0",
+            "detail": "2.37:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.4) على rgb(26,37,44))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "tr.border-b.border-border > td.px-2.text-xs > span",
+            "text": "—",
+            "detail": "1.92:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.3) على rgb(35,32,42))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "td.px-2.text-xs > span.inline-flex.h-7 > span",
+            "text": "0",
+            "detail": "2.42:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.4) على rgb(23,28,38))"
+          },
+          {
+            "rule": "contrast",
+            "severity": "error",
+            "selector": "tr.border-b.border-border > td.ta-td.text-center > span",
+            "text": "—",
+            "detail": "1.92:1 < 4.5:1 (oklab(0.771206 -0.00441545 -0.0215963 / 0.3) على rgb(26,36,48))"
+          }
+        ],
+        "counts": {
+          "touch-target": 18,
+          "contrast": 16
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 874.7000000476837,
+            "start": 0,
+            "load": 881.6000000238419,
+            "transfer": 2195
+          }
+        ],
+        "resources": 250,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "salary-table border-collapse w-max min-w-max",
+          "width": 2423,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "#",
+              "width": 36,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "بيانات المندوب",
+              "width": 452,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن"
+            },
+            {
+              "title": "بيانات المندوب الشهرية",
+              "width": 351,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مندوب"
+            },
+            {
+              "title": "المنصات: النشاط والراتب",
+              "width": 151,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2000000000"
+            },
+            {
+              "title": "إجمالي الطلبات + الراتب الأساسي",
+              "width": 245,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "0"
+            },
+            {
+              "title": "الإضافات",
+              "width": 322,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "المستقطعات",
+              "width": 316,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "25"
+            },
+            {
+              "title": "المستحق",
+              "width": 91,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "150"
+            },
+            {
+              "title": "معلومات الصرف",
+              "width": 162,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "40\n200.00 ر.س"
+            },
+            {
+              "title": "طريقة الصرف",
+              "width": 121,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "40\nنشاط"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 176,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "200"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "orders-summary",
+      "width": 1280,
+      "audit": {
+        "findings": [],
+        "counts": {}
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 1147,
+            "start": 0,
+            "load": 1152.199999988079,
+            "transfer": 2195
+          }
+        ],
+        "resources": 196,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "dense-grid-table w-full",
+          "width": 961,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "#",
+              "width": 40,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "المندوب ↑",
+              "width": 179,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد"
+            },
+            {
+              "title": "تطبيق التوصيل الرئيسي",
+              "width": 278,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "36"
+            },
+            {
+              "title": "الإجمالي",
+              "width": 130,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "36"
+            },
+            {
+              "title": "متوسط يومي",
+              "width": 147,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "12"
+            },
+            {
+              "title": "المستوى",
+              "width": 187,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "جيد"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "orders-summary",
+      "width": 768,
+      "audit": {
+        "findings": [
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+            "text": "وصلةإدارة المناديب",
+            "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.relative.w-full > div.flex.items-center > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "508×25px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.shrink-0 > div.inline-flex.h-11 > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "28×28px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.ms-auto.flex > div.relative.inline-flex > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "36×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "36×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.justify-center.whitespace-nowrap",
+            "text": "ففحص الجداول المحليمدير النظام",
+            "detail": "40×40px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.flex-wrap > div.justify-center.gap-1 > button.relative.inline-flex",
+            "text": "الطلبات اليومية",
+            "detail": "117×40px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.flex-wrap > div.justify-center.gap-1 > button.relative.inline-flex",
+            "text": "الدوام",
+            "detail": "59×40px — أقل من 44×44 على شاشة لمس"
+          }
+        ],
+        "counts": {
+          "touch-target": 19
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 1147,
+            "start": 0,
+            "load": 1152.199999988079,
+            "transfer": 2195
+          }
+        ],
+        "resources": 196,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "dense-grid-table w-full",
+          "width": 716,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "#",
+              "width": 40,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "المندوب ↑",
+              "width": 132,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد"
+            },
+            {
+              "title": "تطبيق التوصيل الرئيسي",
+              "width": 204,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "36"
+            },
+            {
+              "title": "الإجمالي",
+              "width": 96,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "36"
+            },
+            {
+              "title": "متوسط يومي",
+              "width": 108,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "12"
+            },
+            {
+              "title": "المستوى",
+              "width": 138,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "جيد"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "orders-summary",
+      "width": 375,
+      "audit": {
+        "findings": [
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+            "text": "وصلةإدارة المناديب",
+            "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+            "text": "وصلة",
+            "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.relative.w-full > div.flex.items-center > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "119×25px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.shrink-0 > div.inline-flex.h-11 > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "40×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.justify-center.whitespace-nowrap",
+            "text": "ففحص الجداول المحليمدير النظام",
+            "detail": "40×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.items-center > div.flex.items-center > input.min-h-0.border",
+            "text": "",
+            "detail": "56×24px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.items-center > div.flex.items-center > input.min-h-0.border",
+            "text": "",
+            "detail": "48×24px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "tr.border-b-2.border-border > th.ta-th.py-3 > button.w-full.rounded-sm",
+            "text": "المندوب ↑",
+            "detail": "98×22px — أقل من 44×44 على شاشة لمس"
+          }
+        ],
+        "counts": {
+          "touch-target": 12
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 1147,
+            "start": 0,
+            "load": 1152.199999988079,
+            "transfer": 2195
+          }
+        ],
+        "resources": 196,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "dense-grid-table w-full",
+          "width": 595,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "#",
+              "width": 30,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "المندوب ↑",
+              "width": 110,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد"
+            },
+            {
+              "title": "تطبيق التوصيل الرئيسي",
+              "width": 170,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "36"
+            },
+            {
+              "title": "الإجمالي",
+              "width": 80,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "36"
+            },
+            {
+              "title": "متوسط يومي",
+              "width": 90,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "12"
+            },
+            {
+              "title": "المستوى",
+              "width": 115,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "جيد"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "inventory",
+      "width": 1280,
+      "audit": {
+        "findings": [],
+        "counts": {}
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 1504.8999999761581,
+            "start": 0,
+            "load": 1510.8999999761581,
+            "transfer": 2195
+          }
+        ],
+        "resources": 194,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "data-table w-full min-w-[640px] text-sm",
+          "width": 927,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "اسم القطعة",
+              "width": 546,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "فلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدو"
+            },
+            {
+              "title": "الكمية",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "12قطعة"
+            },
+            {
+              "title": "سعر الوحدة",
+              "width": 69,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "45ر.س"
+            },
+            {
+              "title": "المورد",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مورد قطع الغيار"
+            },
+            {
+              "title": "الحالة",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متوفر"
+            },
+            {
+              "title": "",
+              "width": 80,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "inventory",
+      "width": 768,
+      "audit": {
+        "findings": [
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+            "text": "وصلةإدارة المناديب",
+            "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.relative.w-full > div.flex.items-center > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "508×25px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.shrink-0 > div.inline-flex.h-11 > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "28×28px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.ms-auto.flex > div.relative.inline-flex > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "36×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "36×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.justify-center.whitespace-nowrap",
+            "text": "ففحص الجداول المحليمدير النظام",
+            "detail": "40×40px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.w-full > div.items-center.justify-center > button.relative.inline-flex",
+            "text": "سجل الصيانة",
+            "detail": "125×32px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.w-full > div.items-center.justify-center > button.relative.inline-flex",
+            "text": "المخزون وقطع الغيار",
+            "detail": "163×32px — أقل من 44×44 على شاشة لمس"
+          }
+        ],
+        "counts": {
+          "touch-target": 17
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 1504.8999999761581,
+            "start": 0,
+            "load": 1510.8999999761581,
+            "transfer": 2195
+          }
+        ],
+        "resources": 194,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "data-table w-full min-w-[640px] text-sm",
+          "width": 682,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "اسم القطعة",
+              "width": 346,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "فلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدو"
+            },
+            {
+              "title": "الكمية",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "12قطعة"
+            },
+            {
+              "title": "سعر الوحدة",
+              "width": 69,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "45ر.س"
+            },
+            {
+              "title": "المورد",
+              "width": 71,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مورد قطع الغيار"
+            },
+            {
+              "title": "الحالة",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متوفر"
+            },
+            {
+              "title": "",
+              "width": 80,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "inventory",
+      "width": 375,
+      "audit": {
+        "findings": [
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+            "text": "وصلةإدارة المناديب",
+            "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+            "text": "وصلة",
+            "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.relative.w-full > div.flex.items-center > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "119×25px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.shrink-0 > div.inline-flex.h-11 > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "40×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.justify-center.whitespace-nowrap",
+            "text": "ففحص الجداول المحليمدير النظام",
+            "detail": "40×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.w-full > div.relative.w-full > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "325×38px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.flex-col > div.flex.gap-2 > button.inline-flex.items-center",
+            "text": "إضافة فاتورة وقطع غيار",
+            "detail": "189×38px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "td.py-3 > div.flex.items-center > button.inline-flex.items-center",
+            "text": "",
+            "detail": "28×38px — أقل من 44×44 على شاشة لمس"
+          }
+        ],
+        "counts": {
+          "touch-target": 10
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 1504.8999999761581,
+            "start": 0,
+            "load": 1510.8999999761581,
+            "transfer": 2195
+          }
+        ],
+        "resources": 194,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "data-table w-full min-w-[640px] text-sm",
+          "width": 640,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "اسم القطعة",
+              "width": 375,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "فلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدو"
+            },
+            {
+              "title": "الكمية",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "12قطعة"
+            },
+            {
+              "title": "سعر الوحدة",
+              "width": 69,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "45ر.س"
+            },
+            {
+              "title": "المورد",
+              "width": 0,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مورد قطع الغيار"
+            },
+            {
+              "title": "الحالة",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متوفر"
+            },
+            {
+              "title": "",
+              "width": 80,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

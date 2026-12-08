@@ -1,0 +1,375 @@
+{
+  "results": [
+    {
+      "slug": "inventory",
+      "width": 1280,
+      "audit": {
+        "findings": [],
+        "counts": {}
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 778.2000000476837,
+            "start": 0,
+            "load": 784.7000000476837,
+            "transfer": 2195
+          }
+        ],
+        "resources": 194,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "data-table w-full min-w-[640px] text-sm",
+          "width": 927,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "اسم القطعة",
+              "width": 546,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "فلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدو"
+            },
+            {
+              "title": "الكمية",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "12قطعة"
+            },
+            {
+              "title": "سعر الوحدة",
+              "width": 69,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "45ر.س"
+            },
+            {
+              "title": "المورد",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مورد قطع الغيار"
+            },
+            {
+              "title": "الحالة",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متوفر"
+            },
+            {
+              "title": "",
+              "width": 80,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "inventory",
+      "width": 768,
+      "audit": {
+        "findings": [
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+            "text": "وصلةإدارة المناديب",
+            "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.relative.w-full > div.flex.items-center > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "508×25px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.shrink-0 > div.inline-flex.h-11 > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "28×28px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.ms-auto.flex > div.relative.inline-flex > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "36×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "36×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.justify-center.whitespace-nowrap",
+            "text": "ففحص الجداول المحليمدير النظام",
+            "detail": "40×40px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.w-full > div.items-center.justify-center > button.relative.inline-flex",
+            "text": "سجل الصيانة",
+            "detail": "125×32px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.w-full > div.items-center.justify-center > button.relative.inline-flex",
+            "text": "المخزون وقطع الغيار",
+            "detail": "163×32px — أقل من 44×44 على شاشة لمس"
+          }
+        ],
+        "counts": {
+          "touch-target": 17
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 778.2000000476837,
+            "start": 0,
+            "load": 784.7000000476837,
+            "transfer": 2195
+          }
+        ],
+        "resources": 194,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "data-table w-full min-w-[640px] text-sm",
+          "width": 682,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "اسم القطعة",
+              "width": 348,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "فلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدو"
+            },
+            {
+              "title": "الكمية",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "12قطعة"
+            },
+            {
+              "title": "سعر الوحدة",
+              "width": 69,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "45ر.س"
+            },
+            {
+              "title": "المورد",
+              "width": 69,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مورد قطع الغيار"
+            },
+            {
+              "title": "الحالة",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متوفر"
+            },
+            {
+              "title": "",
+              "width": 80,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "inventory",
+      "width": 375,
+      "audit": {
+        "findings": [
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "aside#app-sidebar > div.h-16.flex > a.flex.items-center",
+            "text": "وصلةإدارة المناديب",
+            "detail": "114×36px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.flex.items-center > a.flex.min-w-0",
+            "text": "وصلة",
+            "detail": "36×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.relative.w-full > div.flex.items-center > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "119×25px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.shrink-0 > div.inline-flex.h-11 > button.gap-2.whitespace-nowrap",
+            "text": "",
+            "detail": "40×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "header.sticky.top-0 > div.ms-auto.flex > button.justify-center.whitespace-nowrap",
+            "text": "ففحص الجداول المحليمدير النظام",
+            "detail": "40×44px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.w-full > div.relative.w-full > input.min-h-0.rounded-lg",
+            "text": "",
+            "detail": "325×38px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "div.flex.flex-col > div.flex.gap-2 > button.inline-flex.items-center",
+            "text": "إضافة فاتورة وقطع غيار",
+            "detail": "189×38px — أقل من 44×44 على شاشة لمس"
+          },
+          {
+            "rule": "touch-target",
+            "severity": "error",
+            "selector": "td.py-3 > div.flex.items-center > button.inline-flex.items-center",
+            "text": "",
+            "detail": "28×38px — أقل من 44×44 على شاشة لمس"
+          }
+        ],
+        "counts": {
+          "touch-target": 10
+        }
+      },
+      "runtime": {
+        "fonts": "loaded",
+        "language": "ar",
+        "dir": "rtl",
+        "navigation": [
+          {
+            "domContentLoaded": 778.2000000476837,
+            "start": 0,
+            "load": 784.7000000476837,
+            "transfer": 2195
+          }
+        ],
+        "resources": 194,
+        "mainOverflow": [
+          0
+        ]
+      },
+      "tables": [
+        {
+          "class": "data-table w-full min-w-[640px] text-sm",
+          "width": 640,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "اسم القطعة",
+              "width": 375,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "فلتر زيت أصلي مع عبوة زيت المحرك وقطع الصيانة الدو"
+            },
+            {
+              "title": "الكمية",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "12قطعة"
+            },
+            {
+              "title": "سعر الوحدة",
+              "width": 69,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "45ر.س"
+            },
+            {
+              "title": "المورد",
+              "width": 0,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مورد قطع الغيار"
+            },
+            {
+              "title": "الحالة",
+              "width": 58,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "متوفر"
+            },
+            {
+              "title": "",
+              "width": 80,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

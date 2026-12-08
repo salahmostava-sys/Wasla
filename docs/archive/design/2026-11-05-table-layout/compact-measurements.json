@@ -1,0 +1,602 @@
+{
+  "results": [
+    {
+      "slug": "employees",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "employees-table text-start align-middle whitespace-nowrap",
+          "width": 2640,
+          "layout": "fixed",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "م",
+              "width": 40,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "اسم الموظف",
+              "width": 168,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "KT\nKhaled Hassan Rider – long name for responsive "
+            },
+            {
+              "title": "الاسم (إنجليزي)",
+              "width": 144,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "Rider 1"
+            },
+            {
+              "title": "رقم الهوية الوطنية",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2000000001"
+            },
+            {
+              "title": "المسمى الوظيفي",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مندوب توصيل"
+            },
+            {
+              "title": "المدن",
+              "width": 80,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "الرياض"
+            },
+            {
+              "title": "رقم الجوال",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "0500000001"
+            },
+            {
+              "title": "الجنسية",
+              "width": 88,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مصر"
+            },
+            {
+              "title": "المنصة",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "تطبيق التوصيل الرئيسي"
+            },
+            {
+              "title": "السجل التجاري",
+              "width": 144,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مؤسسة وصلة لخدمات النقل والتوصيل"
+            },
+            {
+              "title": "قيمة عقد قوى",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "الكفالة",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "حالة الموظف",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "نشط"
+            },
+            {
+              "title": "تاريخ الانضمام",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2024-01-01"
+            },
+            {
+              "title": "تاريخ الميلاد",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "انتهاء فترة التجربة",
+              "width": 128,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "الإقامة",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-12\nمنتهية منذ 24 يوم"
+            },
+            {
+              "title": "انتهاء التأمين الصحي",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-15\nمنتهي منذ 21 يوم"
+            },
+            {
+              "title": "الرخصة",
+              "width": 96,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "انتهاء الرخصة",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-18\nمنتهية منذ 18 يوم"
+            },
+            {
+              "title": "رقم الحساب البنكي",
+              "width": 150,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "000000000"
+            },
+            {
+              "title": "البريد الإلكتروني",
+              "width": 190,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "FIXTURE1@EXAMPLE.INVALID"
+            },
+            {
+              "title": "إجراءات",
+              "width": 56,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "employees",
+      "width": 768,
+      "tables": [
+        {
+          "class": "employees-table text-start align-middle whitespace-nowrap",
+          "width": 2640,
+          "layout": "fixed",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "م",
+              "width": 40,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "اسم الموظف",
+              "width": 168,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "KT\nKhaled Hassan Rider – long name for responsive "
+            },
+            {
+              "title": "الاسم (إنجليزي)",
+              "width": 144,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "Rider 1"
+            },
+            {
+              "title": "رقم الهوية الوطنية",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2000000001"
+            },
+            {
+              "title": "المسمى الوظيفي",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مندوب توصيل"
+            },
+            {
+              "title": "المدن",
+              "width": 80,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "الرياض"
+            },
+            {
+              "title": "رقم الجوال",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "0500000001"
+            },
+            {
+              "title": "الجنسية",
+              "width": 88,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مصر"
+            },
+            {
+              "title": "المنصة",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "تطبيق التوصيل الرئيسي"
+            },
+            {
+              "title": "السجل التجاري",
+              "width": 144,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مؤسسة وصلة لخدمات النقل والتوصيل"
+            },
+            {
+              "title": "قيمة عقد قوى",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "الكفالة",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "حالة الموظف",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "نشط"
+            },
+            {
+              "title": "تاريخ الانضمام",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2024-01-01"
+            },
+            {
+              "title": "تاريخ الميلاد",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "انتهاء فترة التجربة",
+              "width": 128,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "الإقامة",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-12\nمنتهية منذ 24 يوم"
+            },
+            {
+              "title": "انتهاء التأمين الصحي",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-15\nمنتهي منذ 21 يوم"
+            },
+            {
+              "title": "الرخصة",
+              "width": 96,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "انتهاء الرخصة",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-18\nمنتهية منذ 18 يوم"
+            },
+            {
+              "title": "رقم الحساب البنكي",
+              "width": 150,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "000000000"
+            },
+            {
+              "title": "البريد الإلكتروني",
+              "width": 190,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "FIXTURE1@EXAMPLE.INVALID"
+            },
+            {
+              "title": "إجراءات",
+              "width": 56,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "employees",
+      "width": 375,
+      "tables": [
+        {
+          "class": "employees-table text-start align-middle whitespace-nowrap",
+          "width": 2640,
+          "layout": "fixed",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "م",
+              "width": 40,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "اسم الموظف",
+              "width": 168,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "KT\nKhaled Hassan Rider – long name for responsive "
+            },
+            {
+              "title": "الاسم (إنجليزي)",
+              "width": 144,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "Rider 1"
+            },
+            {
+              "title": "رقم الهوية الوطنية",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2000000001"
+            },
+            {
+              "title": "المسمى الوظيفي",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مندوب توصيل"
+            },
+            {
+              "title": "المدن",
+              "width": 80,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "الرياض"
+            },
+            {
+              "title": "رقم الجوال",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "0500000001"
+            },
+            {
+              "title": "الجنسية",
+              "width": 88,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مصر"
+            },
+            {
+              "title": "المنصة",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "تطبيق التوصيل الرئيسي"
+            },
+            {
+              "title": "السجل التجاري",
+              "width": 144,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مؤسسة وصلة لخدمات النقل والتوصيل"
+            },
+            {
+              "title": "قيمة عقد قوى",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "الكفالة",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "حالة الموظف",
+              "width": 104,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "نشط"
+            },
+            {
+              "title": "تاريخ الانضمام",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2024-01-01"
+            },
+            {
+              "title": "تاريخ الميلاد",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "انتهاء فترة التجربة",
+              "width": 128,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "الإقامة",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-12\nمنتهية منذ 24 يوم"
+            },
+            {
+              "title": "انتهاء التأمين الصحي",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-15\nمنتهي منذ 21 يوم"
+            },
+            {
+              "title": "الرخصة",
+              "width": 96,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "انتهاء الرخصة",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2026-10-18\nمنتهية منذ 18 يوم"
+            },
+            {
+              "title": "رقم الحساب البنكي",
+              "width": 150,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "000000000"
+            },
+            {
+              "title": "البريد الإلكتروني",
+              "width": 190,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "FIXTURE1@EXAMPLE.INVALID"
+            },
+            {
+              "title": "إجراءات",
+              "width": 56,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

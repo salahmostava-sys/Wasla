@@ -1,0 +1,170 @@
+{
+  "results": [
+    {
+      "slug": "activity",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "data-table block w-full [&>tbody>tr>td]:!h-auto md:table",
+          "width": 681,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "التوقيت",
+              "width": 77,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-11-05\n\n11:00:00"
+            },
+            {
+              "title": "بواسطة",
+              "width": 168,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "ف\n\nفحص الجداول المحلي\n\nlayout@example.invalid"
+            },
+            {
+              "title": "العملية",
+              "width": 73,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "CREATE"
+            },
+            {
+              "title": "القسم",
+              "width": 60,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "الموظفون"
+            },
+            {
+              "title": "ما الذي تغيّر؟",
+              "width": 303,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "الموظفون"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "activity",
+      "width": 768,
+      "tables": [
+        {
+          "class": "data-table block w-full [&>tbody>tr>td]:!h-auto md:table",
+          "width": 455,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "التوقيت",
+              "width": 77,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-11-05\n\n11:00:00"
+            },
+            {
+              "title": "بواسطة",
+              "width": 168,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "ف\n\nفحص الجداول المحلي\n\nlayout@example.invalid"
+            },
+            {
+              "title": "العملية",
+              "width": 73,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "CREATE"
+            },
+            {
+              "title": "القسم",
+              "width": 60,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "الموظفون"
+            },
+            {
+              "title": "ما الذي تغيّر؟",
+              "width": 78,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "الموظفون"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "activity",
+      "width": 375,
+      "tables": [
+        {
+          "class": "data-table block w-full [&>tbody>tr>td]:!h-auto md:table",
+          "width": 307,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "التوقيت",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-11-05\n\n11:00:00"
+            },
+            {
+              "title": "بواسطة",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "ف\n\nفحص الجداول المحلي\n\nlayout@example.invalid"
+            },
+            {
+              "title": "العملية",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "CREATE"
+            },
+            {
+              "title": "القسم",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "الموظفون"
+            },
+            {
+              "title": "ما الذي تغيّر؟",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "الموظفون"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    }
+  ],
+  "errors": []
+}
