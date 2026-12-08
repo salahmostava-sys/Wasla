@@ -26,6 +26,9 @@ SELECT ok(NOT has_function_privilege('service_role', 'public.backfill_leave_retu
 -- Fixtures: one employee per request (the overlap trigger rejects overlapping
 -- requests of the same employee).
 -- ---------------------------------------------------------------------------
+INSERT INTO public.leave_types (id, code, name_ar, affects_balance)
+VALUES ('1eaf3000-0000-4000-8000-0000000000a1', 'return-test', 'اختبار العودة', false);
+
 INSERT INTO public.employees (id, name, status) VALUES
   ('1eaf0000-0000-4000-8000-000000000001', 'Return ended', 'active'),
   ('1eaf0000-0000-4000-8000-000000000002', 'Return ends today', 'active'),
@@ -39,7 +42,7 @@ INSERT INTO public.employees (id, name, status) VALUES
 INSERT INTO public.leave_requests
   (id, employee_id, leave_type_id, start_date, end_date, calendar_days, deducted_days, status,
    is_travel, exit_reentry_visa_no, exit_reentry_visa_expiry)
-SELECT r.id::uuid, r.employee_id::uuid, (SELECT id FROM public.leave_types WHERE code = 'emergency'),
+SELECT r.id::uuid, r.employee_id::uuid, '1eaf3000-0000-4000-8000-0000000000a1'::uuid,
        r.start_date, r.end_date, (r.end_date - r.start_date + 1), 0, r.status,
        r.is_travel, r.visa_no, r.visa_expiry
 FROM (VALUES
@@ -172,6 +175,28 @@ SELECT is(
    FROM jsonb_array_elements(public.alerts_page_data_rpc('2099-01-01') -> 'leave_returns') AS elem
    WHERE elem ->> 'id' = '1eaf1000-0000-4000-8000-000000000006'),
   'Return traveller', 'leave_returns rows carry the employee name');
+
+-- ---------------------------------------------------------------------------
+-- Deleting the recorder: the FK sets return_recorded_by to NULL; the guard
+-- trigger must not block that cascade (it runs as the table owner).
+-- ---------------------------------------------------------------------------
+SELECT set_config('request.jwt.claims', '{"sub":"1eaf2000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claim.sub', '1eaf2000-0000-4000-8000-000000000001', true);
+SET LOCAL ROLE authenticated;
+SELECT lives_ok(
+  $$SELECT public.record_leave_return('1eaf1000-0000-4000-8000-000000000005', current_date - 1, NULL)$$,
+  'hr records the late rider return');
+RESET ROLE;
+-- the deletion comes from another actor, not the deleted user's own session
+SELECT set_config('request.jwt.claims', '', true);
+SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT lives_ok(
+  $$DELETE FROM auth.users WHERE id = '1eaf2000-0000-4000-8000-000000000001'$$,
+  'deleting the user who recorded a return is not blocked by the guard');
+SELECT ok(
+  (SELECT returned_on = current_date - 1 AND return_recorded_by IS NULL
+   FROM public.leave_requests WHERE id = '1eaf1000-0000-4000-8000-000000000005'),
+  'the return survives with its recorder cleared');
 
 SELECT * FROM finish();
 ROLLBACK;
