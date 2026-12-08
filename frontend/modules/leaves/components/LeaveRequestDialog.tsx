@@ -29,6 +29,7 @@ import type { LeavePolicy } from '@modules/leaves/lib/leaveCalculations';
 import { useLeaveRequestData } from '@modules/leaves/hooks/useLeaveRequestData';
 import { useLeaveRequestCalculation } from '@modules/leaves/hooks/useLeaveRequestCalculation';
 import { leaveRequestPayload } from '@modules/leaves/lib/leaveRequestForm';
+import { LeaveTravelFields, type LeaveTravelValue } from '@modules/leaves/components/LeaveTravelFields';
 import {
   LeaveContractSummary,
   LeaveTicketFields,
@@ -48,6 +49,8 @@ const DEFAULT_POLICY: LeavePolicy = {
   extend_on_holiday: true,
   flight_ticket_cycle_years: 2,
 };
+
+const NO_TRAVEL: LeaveTravelValue = { isTravel: false, visaNo: '', visaExpiry: '' };
 
 type Props = Readonly<{
   open: boolean;
@@ -79,6 +82,7 @@ export function LeaveRequestDialog({
   const [reason, setReason] = useState('');
   const [includesFlightTicket, setIncludesFlightTicket] = useState(false);
   const [flightTicketNotes, setFlightTicketNotes] = useState('');
+  const [travel, setTravel] = useState<LeaveTravelValue>(NO_TRAVEL);
   const [busy, setBusy] = useState(false);
 
   const activePolicy = policy ?? DEFAULT_POLICY;
@@ -127,6 +131,13 @@ export function LeaveRequestDialog({
     setReason('');
     setIncludesFlightTicket(false);
     setFlightTicketNotes('');
+    setTravel(NO_TRAVEL);
+  };
+
+  // التذكرة تعني السفر عادةً، فتُعلِّم «مسافر» — ويبقى إلغاؤه وحده ممكناً.
+  const handleTicketChange = (value: boolean) => {
+    setIncludesFlightTicket(value);
+    if (value) setTravel((prev) => ({ ...prev, isTravel: true }));
   };
 
   const handleSubmit = async () => {
@@ -144,6 +155,9 @@ export function LeaveRequestDialog({
           reason,
           includesFlightTicket,
           flightTicketNotes,
+          isTravel: travel.isTravel,
+          visaNo: travel.visaNo,
+          visaExpiry: travel.visaExpiry,
         }),
       );
       toast.success(t('leaveRequestSaved'), { description: t('leaveAwaitingApproval') });
@@ -228,11 +242,13 @@ export function LeaveRequestDialog({
         {/* خيار تذكرة الطيران */}
         <LeaveTicketFields
           includesFlightTicket={includesFlightTicket}
-          setIncludesFlightTicket={setIncludesFlightTicket}
+          setIncludesFlightTicket={handleTicketChange}
           ticketEligibility={ticketEligibility}
           flightTicketNotes={flightTicketNotes}
           setFlightTicketNotes={setFlightTicketNotes}
         />
+
+        <LeaveTravelFields value={travel} onChange={setTravel} endDate={endDate} idPrefix="leave-request" />
 
         <ResizableTextarea
           label={t('leaveReason')}

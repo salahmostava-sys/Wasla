@@ -8,4 +8,7 @@ export const leaveQueryKeys = {
   holidays: (uid: string) => ['leaves', uid, 'holidays'] as const,
   balances: (uid: string) => ['leaves', uid, 'balances'] as const,
   activePolicy: (uid: string) => ['leaves', uid, 'active-policy'] as const,
+  absence: (uid: string) => ['leaves', uid, 'absence'] as const,
+  attendanceHints: (uid: string, key: string) => ['leaves', uid, 'attendance-hints', key] as const,
+  activeRiders: (uid: string) => ['leaves', uid, 'active-riders'] as const,
 };

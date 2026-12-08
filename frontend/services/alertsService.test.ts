@@ -46,6 +46,7 @@ describe('alertsService', () => {
         alerts: [{ id: 'alert-1', type: 'residency' }],
         commercial_records: [{ name: 'Company' }],
         rental_vehicles: [{ id: 'vehicle-2', status: 'rental' }],
+        leave_returns: [{ id: 'leave-1', employee_name: 'R' }],
       },
       error: null,
     });
@@ -66,6 +67,7 @@ describe('alertsService', () => {
       [],
       [{ name: 'Company' }],
       [{ id: 'vehicle-2', status: 'rental' }],
+      [{ id: 'leave-1', employee_name: 'R' }],
     ]);
   });
 

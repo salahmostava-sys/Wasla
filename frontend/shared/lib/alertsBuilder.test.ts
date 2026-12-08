@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAlertsFromResponses } from './alertsBuilder';
+import { buildAlertsFromResponses, type LeaveReturnAlertRow, type PersistedAlertRow } from './alertsBuilder';
 import { LEFT_COMPANY_SPONSORSHIP_STATUSES } from './employeeVisibility';
 
 describe('buildAlertsFromResponses', () => {
@@ -634,5 +634,103 @@ describe('buildAlertsFromResponses', () => {
     it.each(['sponsored', 'valid'])('still raises the residency alert for sponsorship status %s', (status) => {
       expect(alertsFor(status).map((alert) => alert.type)).toContain('residency');
     });
+  });
+});
+
+describe('leave return alerts', () => {
+  const TODAY = new Date(2026, 11, 8);
+  const emptySources = {
+    employeesRes: { data: [] },
+    vehiclesRes: { data: [] },
+    platformAccountsRes: { data: [] },
+    dbAlertsRes: { data: [] },
+    sparePartsRes: { data: [] },
+    abscondedRes: { data: [] },
+    commercialRecordsRes: { data: [] },
+    rentalVehiclesRes: { data: [] },
+  };
+  const row = (overrides: Partial<LeaveReturnAlertRow> = {}): LeaveReturnAlertRow => ({
+    id: 'lr-1',
+    employee_id: 'emp-9',
+    employee_name: 'سعيد',
+    start_date: '2026-11-20',
+    end_date: '2026-12-03',
+    is_travel: false,
+    exit_reentry_visa_expiry: null,
+    ...overrides,
+  });
+  const build = (rows: LeaveReturnAlertRow[], dbAlerts: PersistedAlertRow[] = []) =>
+    buildAlertsFromResponses(
+      { ...emptySources, dbAlertsRes: { data: dbAlerts }, leaveReturnsRes: { data: rows } },
+      '2027-03-01',
+      TODAY,
+    );
+
+  it('flags a rider 4 days late as an urgent overdue return', () => {
+    expect(build([row()])).toEqual([
+      expect.objectContaining({
+        id: 'leave-late-lr-1',
+        sourceKey: 'leave-late-lr-1',
+        type: 'leave_return_overdue',
+        severity: 'urgent',
+        daysLeft: -4,
+        dueDate: '2026-12-04',
+        entityType: 'employee',
+        entityId: 'emp-9',
+        entityName: 'سعيد',
+      }),
+    ]);
+  });
+
+  it('warns about a return 2 days away and informs about one 4 days away', () => {
+    const alerts = build([
+      row({ id: 'lr-2', end_date: '2026-12-09' }),
+      row({ id: 'lr-4', employee_id: 'emp-4', end_date: '2026-12-11' }),
+    ]);
+    expect(alerts.find((a) => a.id === 'leave-due-lr-2')).toMatchObject({
+      type: 'leave_return_due', severity: 'warning', daysLeft: 2, dueDate: '2026-12-10',
+    });
+    expect(alerts.find((a) => a.id === 'leave-due-lr-4')).toMatchObject({
+      type: 'leave_return_due', severity: 'info', daysLeft: 4,
+    });
+  });
+
+  it('treats a rider due back today as a due return, not overdue', () => {
+    expect(build([row({ end_date: '2026-12-07' })])).toEqual([
+      expect.objectContaining({ id: 'leave-due-lr-1', type: 'leave_return_due', severity: 'warning', daysLeft: 0 }),
+    ]);
+  });
+
+  it('raises exit/re-entry visa alerts for riders abroad', () => {
+    const alerts = build([
+      row({ id: 'lr-v5', end_date: '2027-01-10', is_travel: true, exit_reentry_visa_expiry: '2026-12-13' }),
+      row({ id: 'lr-v12', employee_id: 'emp-12', end_date: '2027-01-10', is_travel: true, exit_reentry_visa_expiry: '2026-12-20' }),
+    ]);
+    expect(alerts.find((a) => a.id === 'leave-visa-lr-v5')).toMatchObject({
+      type: 'exit_reentry_visa', severity: 'urgent', daysLeft: 5, dueDate: '2026-12-13',
+    });
+    expect(alerts.find((a) => a.id === 'leave-visa-lr-v12')).toMatchObject({
+      type: 'exit_reentry_visa', severity: 'warning', daysLeft: 12,
+    });
+    expect(alerts.some((a) => a.type === 'leave_return_due' || a.type === 'leave_return_overdue')).toBe(false);
+  });
+
+  it('merges a persisted workflow row into the generated overdue alert', () => {
+    const alerts = build([row()], [{
+      id: 'db-leave-1',
+      source_key: 'leave-late-lr-1',
+      type: 'leave_return_overdue',
+      due_date: '2026-12-04',
+      is_resolved: false,
+      message: 'سعيد',
+      details: null,
+      status: 'in_progress',
+    }]);
+    expect(alerts.filter((a) => a.id === 'leave-late-lr-1')).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({ persistedId: 'db-leave-1', workflowStatus: 'in_progress' });
+  });
+
+  it('builds nothing when the slice is missing', () => {
+    expect(buildAlertsFromResponses(emptySources, '2027-03-01', TODAY)).toEqual([]);
   });
 });

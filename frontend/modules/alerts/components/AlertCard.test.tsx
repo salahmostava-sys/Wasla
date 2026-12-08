@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { AlertCard, AlertTypeIcon } from './AlertCard';
 
 describe('AlertTypeIcon', () => {
-  it.each(['residency', 'vehicle_rental', 'unknown-alert-type'])(
+  it.each(['residency', 'vehicle_rental', 'leave_return_overdue', 'exit_reentry_visa', 'unknown-alert-type'])(
     'renders the shared icon resolver for %s alerts',
     (type) => {
       const { container } = render(<AlertTypeIcon type={type} size={16} />);

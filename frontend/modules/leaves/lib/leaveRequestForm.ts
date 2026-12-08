@@ -10,6 +10,9 @@ export function leaveRequestPayload({
   reason,
   includesFlightTicket,
   flightTicketNotes,
+  isTravel,
+  visaNo,
+  visaExpiry,
 }: Readonly<{
   employeeId: string;
   leaveTypeId: string;
@@ -20,6 +23,9 @@ export function leaveRequestPayload({
   reason: string;
   includesFlightTicket: boolean;
   flightTicketNotes: string;
+  isTravel: boolean;
+  visaNo: string;
+  visaExpiry: string;
 }>) {
   return {
     employee_id: employeeId,
@@ -32,5 +38,9 @@ export function leaveRequestPayload({
     reason: reason.trim() || null,
     includes_flight_ticket: includesFlightTicket,
     flight_ticket_notes: flightTicketNotes.trim() || null,
+    // التأشيرة تخص المسافر وحده: إلغاء «مسافر» يُسقط ما كُتب فيها.
+    is_travel: isTravel,
+    exit_reentry_visa_no: (isTravel && visaNo.trim()) || null,
+    exit_reentry_visa_expiry: (isTravel && visaExpiry) || null,
   };
 }

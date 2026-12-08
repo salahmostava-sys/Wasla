@@ -1,6 +1,6 @@
 import {
-  Bell, Car, CheckCircle, ClipboardList, Clock, ExternalLink, HeartPulse,
-  Hourglass, IdCard, ShieldCheck, Smartphone, TriangleAlert, UserRoundCog,
+  Bell, CalendarClock, CalendarX, Car, CheckCircle, ClipboardList, Clock, ExternalLink, HeartPulse,
+  Hourglass, IdCard, Plane, ShieldCheck, Smartphone, TriangleAlert, UserRoundCog,
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ const typeIcons: Record<string, LucideIcon> = {
   residency: IdCard, insurance: ShieldCheck, authorization: ClipboardList, probation: Hourglass,
   health_insurance: HeartPulse, driving_license: IdCard, platform_account: Smartphone,
   employee_absconded: TriangleAlert, vehicle_rental: Car,
+  leave_return_due: CalendarClock, leave_return_overdue: CalendarX, exit_reentry_visa: Plane,
 };
 
 export function AlertTypeIcon({ type, size = 18 }: Readonly<{ type: string; size?: number }>) {

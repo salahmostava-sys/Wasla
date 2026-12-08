@@ -22,6 +22,8 @@ type Props = Readonly<{
   canApprove: boolean;
   canEdit: boolean;
   onChanged: () => void;
+  /** بعد اعتماد ناجح — الصفحة تسأل عن المباشرة إن كانت الإجازة قد انتهت. */
+  onApproved?: (row: LeaveRequestRow) => void;
 }>;
 
 const STATUS_VARIANT: Record<LeaveRequestStatus, string> = {
@@ -39,7 +41,7 @@ const TICKET_STATUS_STYLE: Record<FlightTicketRequestStatus, string> = {
   cancelled: 'bg-muted text-muted-foreground border-border',
 };
 
-export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
+export function LeaveRequestsTable({ canApprove, canEdit, onChanged, onApproved }: Props) {
   const { t, i18n } = useTranslation();
   const [actingOn, setActingOn] = useState<string | null>(null);
   const uid = authQueryUserId(useAuthQueryGate().userId);
@@ -56,13 +58,19 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
     staleTime: 5 * 60_000,
   });
 
-  const runAction = async (id: string, action: () => Promise<void>, successMessage: string) => {
+  const runAction = async (
+    id: string,
+    action: () => Promise<void>,
+    successMessage: string,
+    afterSuccess?: () => void,
+  ) => {
     setActingOn(id);
     try {
       await action();
       toast.success(successMessage);
       await refetch();
       onChanged();
+      afterSuccess?.();
     } catch (err) {
       logError('[Leaves] request action failed', err);
       toast.error(t('leaveActionFailed'), { description: getErrorMessage(err), duration: 8000 });
@@ -143,6 +151,7 @@ export function LeaveRequestsTable({ canApprove, canEdit, onChanged }: Props) {
                         row.id,
                         () => leaveService.approveRequest(row.id),
                         t('leaveRequestApproved'),
+                        () => onApproved?.({ ...row, status: 'approved' }),
                       )
                     }
                   >

@@ -15,6 +15,7 @@ import {
   type AbscondedEmployeeAlertRow,
   type CommercialRecordRenewalCostRow,
   type VehicleRentalAlertRow,
+  type LeaveReturnAlertRow,
   type Alert,
 } from '@shared/lib/alertsBuilder';
 import { defaultQueryRetry } from '@shared/lib/query';
@@ -79,7 +80,7 @@ export const useAlerts = (options: { enabled?: boolean; minHorizonDate?: string 
        */
       const defaultHorizon = format(addDays(today, iqamaAlertDays), ISO_DATE_FORMAT);
       const expiryHorizon = minHorizonDate && minHorizonDate > defaultHorizon ? minHorizonDate : defaultHorizon;
-      const [employeesRes, vehiclesRes, platformAccountsRes, dbAlertsRes, sparePartsRes, abscondedRes, commercialRecordsRes, rentalVehiclesRes] =
+      const [employeesRes, vehiclesRes, platformAccountsRes, dbAlertsRes, sparePartsRes, abscondedRes, commercialRecordsRes, rentalVehiclesRes, leaveReturnsRes] =
         await alertsService.fetchAlertsDataWithTimeout(expiryHorizon, FETCH_ALERTS_TIMEOUT_MS);
       // Supabase responses are { data, error } — buildAlertsFromResponses reads only .data
       return buildAlertsFromResponses(
@@ -92,6 +93,7 @@ export const useAlerts = (options: { enabled?: boolean; minHorizonDate?: string 
           abscondedRes: abscondedRes as { data: AbscondedEmployeeAlertRow[] | null },
           commercialRecordsRes: commercialRecordsRes as { data: CommercialRecordRenewalCostRow[] | null },
           rentalVehiclesRes: rentalVehiclesRes as { data: VehicleRentalAlertRow[] | null },
+          leaveReturnsRes: leaveReturnsRes as { data: LeaveReturnAlertRow[] | null },
         },
         expiryHorizon, today,
       );
