@@ -56,8 +56,12 @@
     --text-xl: 1.25rem;
     --text-line: 1.65;
     --control-height: 2.375rem;
-    --table-header-height: 2.5rem;
-    --table-row-height: 2.5rem;
+    /* Standard tables breathe (52px rows); the dense operational grids (orders,
+       salaries, employees) keep their compact rows through the -dense pair. */
+    --table-header-height: 3rem;
+    --table-row-height: 3.25rem;
+    --table-header-height-dense: 2.5rem;
+    --table-row-height-dense: 2.5rem;
     --page-gutter: clamp(1rem, 2vw, 2rem);
 
     /* ── Dispatch board — light ───────────────────────────────────
@@ -148,10 +152,10 @@
     --ds-info:              #0284c7;
     --ds-field-bg:          #ffffff;
     --ds-field-border:      #7b89a3;
-    --ds-table-header-bg: #e6edfb;
-    --ds-table-header-text: #1e3a8a;   /* 9.4:1 on the header fill */
-    --ds-table-header-rule: #c5d3f0;   /* a hairline one step darker than the header fill */
-    --ds-table-stripe:      #f8fafd;   /* even rows; lighter than --ds-hover-surface */
+    --ds-table-header-bg:   #ffffff;   /* headers sit on the card itself */
+    --ds-table-header-text: #5c6470;   /* secondary ink, 6:1 */
+    --ds-table-header-rule: #e8ebf0;   /* the card hairline */
+    --ds-table-stripe:      #f8f9fb;   /* dense grids only; lighter than --ds-hover-surface */
     --ds-badge-error-text:   #b01e1e;
     --ds-badge-warning-text: #8a4b00;
     --ds-badge-success-text: #0c6b3c;
@@ -258,10 +262,10 @@
     --ds-info:               #45aeeb;
     --ds-field-bg:           #111620;
     --ds-field-border:       #65758b;
-    --ds-table-header-bg:    #1c2740;
-    --ds-table-header-text:  #c3d3f5;
-    --ds-table-header-rule:  #2c3b5c;
-    --ds-table-stripe:       #1a1f2a;
+    --ds-table-header-bg:    #161a20;
+    --ds-table-header-text:  #a3aab4;
+    --ds-table-header-rule:  #252a32;
+    --ds-table-stripe:       #1a1e25;
     --ds-badge-error-text:   #f0a3a3;
     --ds-badge-warning-text: #ffcd8a;
     --ds-badge-success-text: #79e0ac;

@@ -17,8 +17,8 @@ interface TableStatusPanelProps {
 }
 
 const statusIcons: Record<Exclude<TableStatus, 'loading'>, ReactNode> = {
-  empty: <Inbox aria-hidden="true" className="size-5" />,
-  error: <AlertCircle aria-hidden="true" className="size-5" />,
+  empty: <Inbox aria-hidden="true" className="size-6" />,
+  error: <AlertCircle aria-hidden="true" className="size-6" />,
 };
 
 const LOADING_ROW_KEYS = ['status-sk-1', 'status-sk-2', 'status-sk-3', 'status-sk-4', 'status-sk-5'] as const;
@@ -62,21 +62,22 @@ export function TableStatusPanel({
   const resolvedIcon = icon ?? (status === 'loading' ? null : statusIcons[status]);
   return (
     <div
-      className={cn('flex min-h-48 w-full flex-col items-center justify-center gap-2 px-5 py-10 text-center', className)}
+      className={cn('flex min-h-56 w-full flex-col items-center justify-center gap-2 px-5 py-12 text-center', className)}
       role={isError ? 'alert' : 'status'}
       aria-live={isError ? 'assertive' : 'polite'}
       data-status={status}
     >
+      {/* A 56px round icon on the pale tone (DESIGN.md §4 empty state). */}
       <span className={cn(
-        'grid size-10 place-items-center rounded-lg bg-muted text-muted-foreground',
-        isError && 'bg-destructive/10 text-destructive',
+        'mb-1 grid size-14 place-items-center rounded-full',
+        isError ? 'bg-[var(--ds-tile-destructive)] text-destructive' : 'bg-[var(--ds-tile-primary)] text-primary',
       )}>
         {resolvedIcon}
       </span>
-      <p className="text-sm font-medium text-foreground">{title}</p>
-      {description && <p className="max-w-md text-xs leading-5 text-muted-foreground">{description}</p>}
+      <p className="text-[15px] font-bold text-foreground">{title}</p>
+      {description && <p className="max-w-md text-[13.5px] leading-6 text-muted-foreground">{description}</p>}
       {actionLabel && onAction && (
-        <Button type="button" variant="outline" size="sm" className="mt-1" onClick={onAction}>
+        <Button type="button" variant={isError ? 'outline' : 'default'} className="mt-2" onClick={onAction}>
           {actionLabel}
         </Button>
       )}

@@ -127,7 +127,9 @@
     background: var(--ds-table-header-bg);
   }
 .ta-th {
-    @apply px-1.5 py-1.5 text-xs font-semibold normal-case tracking-normal whitespace-nowrap text-start;
+    @apply px-2.5 py-1.5 normal-case tracking-normal whitespace-nowrap text-start;
+    font-size: 0.78125rem;
+    font-weight: 500;
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
@@ -213,7 +215,7 @@
     background: var(--ds-hover-surface);
   }
 .ta-td {
-    @apply px-1.5 py-1.5 text-sm text-start whitespace-nowrap;
+    @apply px-2.5 py-1.5 text-[13.5px] text-start whitespace-nowrap;
     height: var(--table-row-height);
     color: var(--ds-on-surface);
   }
@@ -243,7 +245,9 @@
     -webkit-overflow-scrolling: touch;
   }
 .employees-table .ta-th {
-    @apply px-2 py-2 text-xs font-semibold leading-4 normal-case tracking-normal;
+    @apply px-2 py-2 leading-4 normal-case tracking-normal;
+    font-size: 0.78125rem;
+    font-weight: 500;
     height: 2.25rem;
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
@@ -335,7 +339,9 @@
     text-align: start;
   }
 .data-table thead th {
-    @apply px-1.5 py-1.5 text-xs font-semibold whitespace-nowrap;
+    @apply px-2.5 py-1.5 whitespace-nowrap;
+    font-size: 0.78125rem;
+    font-weight: 500;
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
@@ -353,7 +359,7 @@
   }
 .data-table tbody tr:last-child { border-bottom: none; }
 .data-table tbody td {
-    @apply px-1.5 py-1.5 text-sm;
+    @apply px-2.5 py-1.5 text-[13.5px];
     height: var(--table-row-height);
     color: var(--ds-on-surface);
   }
@@ -408,12 +414,12 @@
     font-variant-numeric: tabular-nums;
   }
 .dense-grid-table thead th {
-    height: var(--table-header-height);
+    height: var(--table-header-height-dense);
     padding: 0.375rem 0.375rem;
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: 0.78125rem;
+    font-weight: 500;
     line-height: 1.25;
     white-space: nowrap;
     position: sticky;
@@ -425,7 +431,7 @@
     z-index: 5;
   }
 .dense-grid-table tbody td {
-    height: var(--table-row-height);
+    height: var(--table-row-height-dense);
     padding: 0.375rem 0.375rem;
     color: var(--ds-on-surface);
     font-size: 0.8125rem;
@@ -434,10 +440,11 @@
 .dense-grid-table tbody tr:hover {
     background: var(--ds-hover-surface);
   }
-/* Even rows are striped so a long row stays traceable; hover still wins. Sticky cells
-   paint their own fill (bg-card) to cover scrolled content, so they take the stripe too. */
-:is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(.grid-row-detail, :hover),
-  :is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(.grid-row-detail, :hover) > .sticky,
+/* Dense grids stripe even rows so a long row stays traceable; hover still wins. Standard
+   tables separate rows by hairline alone. Sticky cells paint their own fill (bg-card) to
+   cover scrolled content, so they take the stripe too. */
+:is(.dense-grid-table, .employees-table) tbody tr:nth-child(even):not(.grid-row-detail, :hover),
+  :is(.dense-grid-table, .employees-table) tbody tr:nth-child(even):not(.grid-row-detail, :hover) > .sticky,
   .dense-grid-table tbody tr.grid-row-even:not(:hover),
   .dense-grid-table tbody tr.grid-row-even:not(:hover) > .sticky {
     background: var(--ds-table-stripe);

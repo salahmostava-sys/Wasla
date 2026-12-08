@@ -38,7 +38,7 @@ system; every token below is re-tuned to still clear the ratios in §2's Contras
 | `--ds-on-surface-faint` | `#98a0ab` | Ink-3: icons and rules only, never text (< 4.5:1) |
 | `--placeholder-foreground` | ~`#667085` | Hints and placeholders (4.7:1) |
 | `--primary` | `#1e40af` | Primary actions, focus rings, links |
-| `--sidebar-background` | `#2b4c9b` | The royal-blue rail (a deeper blue in dark mode, not near-black); `--sidebar-active` `#3a5cae` marks the current page, `--sidebar-primary` `#bcd0ff` its indicator bar. The login screen's side panel uses the same tokens |
+| `--sidebar-background` | `#ffffff` | The white rail (the dark surface in dark mode); rows in secondary ink, `--sidebar-active` `#e6eefc` + `--sidebar-active-foreground` `#1e3a8a` mark the current page |
 
 Legacy `text-gray-*` / `bg-gray-*` map onto these ink steps and surfaces (tailwind.config.js),
 so secondary text and quiet fills are no longer flattened to black and white.
@@ -104,29 +104,38 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   Clickable cards swap to `--shadow-card-hover` and `--ds-border-strong` on hover — the
   shadow deepens, the card never moves.
 - **KPI / summary tiles:** the tile is tinted by its tone (`--ds-tile-*`), borderless and
-  shadowless; a light icon chip (`bg-card/70`) + secondary label on one line, the figure
-  below in `.kpi-value` (24px, 28px from `sm`). A tile that is a filter shows its selected
+  shadowless, padded 18px × 20px; no icon. Read top to bottom: a 13px secondary label, the
+  figure in `.kpi-value` (Inter Tight 800, 38px; 32px below `sm`), then a 12px caption. A tile that is a filter shows its selected
   state as a 2px inset ring in the tone colour. A tile with no semantic tone (a platform
   colour) stays a white card. No coloured top bars.
-- **Buttons:** primary = solid blue; outline = white with a `--ds-border-strong` hairline
-  (a button is identified by its label, so it does not need the field outline); ghost =
+- **Buttons:** 42px, 12px corners, 600. Primary = solid blue; outline = white with a
+  `--border` hairline and the card shadow (a button is identified by its label, so it does
+  not need the field outline); ghost =
   no chrome. Semibold labels. Pressed state moves 1px; nothing scales. In dark mode the
   filled primary and destructive buttons carry a navy label (`222 47% 11%`), not white:
   their fills stay light enough to read as links and rings on dark surfaces, and white on
   them is only ~3.3:1 where navy clears 5.3:1. `contrastContract.test.ts` holds both themes to 4.5:1.
-- **Segmented tabs:** a `--ds-surface-container` track with no border; the active tab is a
-  white pill with a 1px soft shadow.
-- **Inputs:** label above, error below; `--ds-field-border` outline; search fields are a
-  quiet filled pill that turns white with a blue ring on focus.
-- **Tables:** header row on `--ds-table-header-bg` (`#e6edfb`, a pale blue) in
-  `--ds-table-header-text` (`#1e3a8a`, 9.4:1), semibold 12px, ruled by a 1px
-  `--ds-table-header-rule` hairline (`#c5d3f0`) — a heavy rail-blue rule was tried and read as
-  too loud. Column filter triggers sit beside their label, never pinned to the cell edge; cells **start-aligned** by default (figures/actions
+- **Segmented tabs:** a `--muted` soft-fill track with no border; the active tab is a
+  white 9px pill with a 1px soft shadow, 13px, full ink 600; the rest secondary ink 500.
+- **Filter chips (`FilterChips`):** 8px corners, label + count; selected = `--accent` fill
+  with `--accent-foreground` 700, the rest `--muted` with secondary ink 500.
+- **Inputs:** text fields 42px, select triggers 38px; label above, error below;
+  `--ds-field-border` outline. The header search is a white pill with a hairline and a
+  `Ctrl K` hint.
+- **Empty states (`TableStatusPanel`):** a 56px round icon on the pale tone
+  (`--ds-tile-primary`, or `--ds-tile-destructive` for errors), a 15px bold title, one
+  13.5px secondary line, and a primary call to action (an outline retry for errors).
+- **Tables:** a white header row (`--ds-table-header-bg`) in secondary ink
+  (`--ds-table-header-text`, `#5c6470`), 12.5px / 500, ruled by the card hairline
+  (`--ds-table-header-rule`); cells 13.5px. Column filter triggers sit beside their label, never pinned to the cell edge; cells **start-aligned** by default (figures/actions
   opt into `text-center` / `.data-table-numeric`, on the `th` and its `td`s alike — a header always
   takes its column's alignment; a centred header with a sort/filter control wraps label + control in
   `.th-centered-control` so the control does not pull the label off-centre; `dir="ltr"` goes on the
-  value's span, never the cell, or it flips the cell's start edge); even rows striped `--ds-table-stripe`,
-  row hover `--ds-hover-surface`. 40px rows.
+  value's span, never the cell, or it flips the cell's start edge); row hover `--ds-hover-surface`.
+  Standard tables: 52px rows (`--table-row-height`), 48px header, no stripes. Dense grids
+  (`.dense-grid-table`, the employees table, salaries) keep compact rows
+  (`--table-row-height-dense` 40px, employees 36px, salaries 42px) and stripe even rows
+  `--ds-table-stripe` so a long row stays traceable.
 - **Table geometry:** each table owns its layout, minimum width, and column widths; shell
   selectors must not override these. Employee and vehicle inventories and communications
   use fixed column layouts. Compact numeric columns size to their content instead of
@@ -151,13 +160,14 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 - **Badges:** tinted fill, darker text, 6px radius, semibold.
 
 ## 4a. App shell
-- **Rail:** royal blue, 248px (64px collapsed). The fallback brand mark is a white tile with
-  the blue route mark (`RouteMark`), since a primary-blue tile would vanish on the rail. Group headers are quiet secondary labels; the
-  current page is a lighter band with a light-blue bar on its start edge.
+- **Rail:** white, 250px (64px collapsed), edged by a hairline on the content side. Rows are
+  38px with 12px corners in secondary ink 500; the current page is a pale-primary pill with
+  primary ink 600, no edge bar. The fallback brand mark is a primary-blue tile. Group
+  headers are quiet secondary labels.
 - **Login:** split screen from `lg` — a white form column (600px) on the start side and a
-  rail-coloured panel listing the workspace's modules. The panel never shows live figures:
+  pale-primary panel (`--ds-tile-primary`) listing the workspace's modules on a white card. The panel never shows live figures:
   nothing on the page may expose data before sign-in. Below `lg` the form stands alone.
-- **Header:** one 56px white row on desktop over a `--border` hairline — search on the start side; month, alerts,
+- **Header:** one 56px canvas-coloured row on desktop over a `--border` hairline — search on the start side; month, alerts,
   theme, language and user on the end side. Below `lg`: brand row, then search and month
   side by side. Pages title themselves; the header carries no breadcrumb.
 
