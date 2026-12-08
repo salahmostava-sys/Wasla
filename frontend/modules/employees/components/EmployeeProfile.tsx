@@ -78,6 +78,13 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
     staleTime: 5 * 60_000,
     queryFn: () => employeeProfileService.getVehicleAssignments(employee.id),
   });
+  // Admin-only under RLS: the service turns a permission error into an empty list.
+  const activityQuery = useQuery({
+    queryKey: ['employee-activity', uid, employee.id] as const,
+    enabled,
+    staleTime: 60_000,
+    queryFn: () => employeeProfileService.getRecentActivity(employee.id),
+  });
 
   useQueryErrorToast(relatedDataQuery.isError, relatedDataQuery.error, undefined, relatedDataQuery.refetch);
 
@@ -153,6 +160,10 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
             employeeApps={employeeApps}
             dailyOrders={dailyOrders}
             loading={loading}
+            vehicleAssignments={vehicleAssignments}
+            activity={activityQuery.data ?? []}
+            activityLoading={activityQuery.isLoading}
+            onOpenTab={setActiveTab}
           />
         </TabsContent>
 
