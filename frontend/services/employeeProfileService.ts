@@ -61,7 +61,57 @@ export interface EmployeeProfileRelatedData {
   dailyOrders: EmployeeProfileDailyOrder[];
 }
 
+const PROFILE_ASSIGNMENTS_LIMIT = 10;
+const PROFILE_ACTIVITY_LIMIT = 5;
+
+export interface ProfileVehicleAssignment {
+  id: string;
+  start_date: string;
+  end_date: string | null;
+  returned_at: string | null;
+  vehicles: { plate_number: string | null; brand: string | null } | null;
+}
+
+export interface ProfileActivity {
+  id: string;
+  action: string;
+  created_at: string;
+  user_id: string | null;
+}
+
+type QueryError = { code?: string; message?: string };
+
+/** The audit log is admin-only under RLS; other readers simply see no activity. */
+const isPermissionDenied = (error: QueryError) =>
+  error.code === '42501' || error.code === 'PGRST301' || /permission denied/i.test(error.message ?? '');
+
 export const employeeProfileService = {
+  getVehicleAssignments: async (employeeId: string): Promise<ProfileVehicleAssignment[]> => {
+    const { data, error } = await supabase
+      .from('vehicle_assignments')
+      .select('id, start_date, end_date, returned_at, vehicles(plate_number, brand)')
+      .eq('employee_id', employeeId)
+      .order('start_date', { ascending: false })
+      .limit(PROFILE_ASSIGNMENTS_LIMIT);
+    if (error) handleSupabaseError(error, 'employeeProfileService.getVehicleAssignments');
+    return (data ?? []);
+  },
+
+  getRecentActivity: async (employeeId: string): Promise<ProfileActivity[]> => {
+    const { data, error } = await supabase
+      .from('audit_log')
+      .select('id, action, created_at, user_id')
+      .eq('table_name', 'employees')
+      .eq('record_id', employeeId)
+      .order('created_at', { ascending: false })
+      .limit(PROFILE_ACTIVITY_LIMIT);
+    if (error) {
+      if (isPermissionDenied(error)) return [];
+      handleSupabaseError(error, 'employeeProfileService.getRecentActivity');
+    }
+    return (data ?? []);
+  },
+
   getRelatedData: async (employeeId: string): Promise<EmployeeProfileRelatedData> => {
     const [advancesRes, salariesRes, appsRes, ordersRes] = await Promise.all([
       supabase

@@ -357,3 +357,67 @@ describe('employeeProfileService.getRelatedData', () => {
     });
   });
 });
+
+describe('employeeProfileService.getVehicleAssignments', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetMockTableResults(tableResults);
+    chainCalls.length = 0;
+  });
+
+  const assignmentRows = [
+    { id: 'va-1', start_date: '2026-11-01', end_date: null, returned_at: null, vehicles: { plate_number: 'ABC 123', brand: 'Honda' } },
+  ];
+
+  it('returns the employee assignments newest first, capped at 10', async () => {
+    tableResults.vehicle_assignments = { data: assignmentRows, error: null };
+
+    await expect(employeeProfileService.getVehicleAssignments(EMPLOYEE_ID)).resolves.toBe(assignmentRows);
+    expect(argsOf('vehicle_assignments', 'eq')).toEqual(['employee_id', EMPLOYEE_ID]);
+    expect(argsOf('vehicle_assignments', 'order')).toEqual(['start_date', { ascending: false }]);
+    expect(argsOf('vehicle_assignments', 'limit')).toEqual([10]);
+    expect(selectOf('vehicle_assignments')).toContain('vehicles(plate_number, brand)');
+  });
+
+  it('returns an empty list when there are none', async () => {
+    await expect(employeeProfileService.getVehicleAssignments(EMPLOYEE_ID)).resolves.toEqual([]);
+  });
+
+  it('rejects on a query error', async () => {
+    tableResults.vehicle_assignments = { data: null, error: new Error('down') };
+    await expect(employeeProfileService.getVehicleAssignments(EMPLOYEE_ID)).rejects.toThrow('down');
+  });
+});
+
+describe('employeeProfileService.getRecentActivity', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetMockTableResults(tableResults);
+    chainCalls.length = 0;
+  });
+
+  const activityRows = [{ id: 'a-1', action: 'UPDATE', created_at: '2026-12-08T05:18:00Z', user_id: 'u-1' }];
+
+  it('reads the five latest audit rows for this employee record', async () => {
+    tableResults.audit_log = { data: activityRows, error: null };
+
+    await expect(employeeProfileService.getRecentActivity(EMPLOYEE_ID)).resolves.toBe(activityRows);
+    const eqCalls = chainCalls.filter((call) => call.table === 'audit_log' && call.method === 'eq').map((call) => call.args);
+    expect(eqCalls).toEqual([['table_name', 'employees'], ['record_id', EMPLOYEE_ID]]);
+    expect(argsOf('audit_log', 'order')).toEqual(['created_at', { ascending: false }]);
+    expect(argsOf('audit_log', 'limit')).toEqual([5]);
+  });
+
+  it.each([{ code: '42501' }, { code: 'PGRST301' }, { message: 'permission denied for table audit_log' }])(
+    'resolves an empty list when the reader may not see the audit log (%o)',
+    async (error) => {
+      tableResults.audit_log = { data: null, error };
+      await expect(employeeProfileService.getRecentActivity(EMPLOYEE_ID)).resolves.toEqual([]);
+    },
+  );
+
+  it('rejects on any other error', async () => {
+    tableResults.audit_log = { data: null, error: { code: '500', message: 'boom' } };
+    await expect(employeeProfileService.getRecentActivity(EMPLOYEE_ID)).rejects.toThrow();
+  });
+});
