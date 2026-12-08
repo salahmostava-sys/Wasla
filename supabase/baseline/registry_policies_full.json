@@ -1132,5 +1132,17 @@
     "table": "storage.objects",
     "full_text": "CREATE POLICY \"unified_update_policy\" ON storage.objects FOR UPDATE\n  USING ((((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)) OR ((bucket_id = 'employee-documents'::text) AND is_internal_user() AND has_permission('employees'::text, 'write'::text))))\n  WITH CHECK ((((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)) OR ((bucket_id = 'employee-documents'::text) AND is_internal_user() AND has_permission('employees'::text, 'write'::text))));",
     "created_in": "20260606000007_unified_rls_policies.sql"
+  },
+  "\"company_letterhead_objects_insert\"@storage.objects": {
+    "name": "company_letterhead_objects_insert",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY company_letterhead_objects_insert ON storage.objects FOR INSERT TO authenticated\n  WITH CHECK (\n    bucket_id = 'company-letterhead'\n    AND (SELECT public.is_active_user(auth.uid()))\n    AND (SELECT public.has_permission('settings', 'edit'))\n  );",
+    "created_in": "20261208100000_letters.sql"
+  },
+  "\"company_letterhead_objects_select\"@storage.objects": {
+    "name": "company_letterhead_objects_select",
+    "table": "storage.objects",
+    "full_text": "CREATE POLICY company_letterhead_objects_select ON storage.objects FOR SELECT TO authenticated\n  USING (\n    bucket_id = 'company-letterhead'\n    AND (SELECT public.is_active_user(auth.uid()))\n    AND ((SELECT public.has_permission('letters', 'view')) OR (SELECT public.has_permission('settings', 'view')))\n  );",
+    "created_in": "20261208100000_letters.sql"
   }
 }
