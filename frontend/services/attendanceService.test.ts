@@ -573,8 +573,14 @@ describe('attendanceService.getAttendanceForEmployees', () => {
       data: [{ employee_id: 'e1', date: '2026-12-07', status: 'present' }],
       error: null,
     };
+    const calls: Array<[string, unknown[]]> = [];
+    fromMock.mockImplementation((table: string) =>
+      createQueryBuilder(tableResults[table] ?? { data: null, error: null }, (method, args) => calls.push([method, args])));
     await expect(attendanceService.getAttendanceForEmployees(['e1'], '2026-12-01', '2026-12-08')).resolves.toEqual([
       { employee_id: 'e1', date: '2026-12-07', status: 'present' },
     ]);
+    // Only marks that can prove a return, paged so a long late streak is never cut at 1000 rows.
+    expect(calls).toContainEqual(['in', ['status', ['present', 'late']]]);
+    expect(calls.some(([method]) => method === 'range')).toBe(true);
   });
 });

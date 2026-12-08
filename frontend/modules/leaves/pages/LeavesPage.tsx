@@ -100,6 +100,11 @@ export default function LeavesPage() {
       (leaveTypesQuery.data ?? []).map((type) => [type.id, (english && type.name_en) || type.name_ar]),
     );
   }, [leaveTypesQuery.data, i18n.language]);
+  // بحث الترويسة يصفّي المندوبين في تبويب الغياب أيضاً (البطاقات تبقى أرقام التشغيل كله).
+  const absenceSearch = search.trim().toLowerCase();
+  const matchesSearch = (name: string) => !absenceSearch || name.toLowerCase().includes(absenceSearch);
+  const visibleAbsence = absence.requests.filter((request) => matchesSearch(request.employee_name));
+  const visibleFollowUps = absence.followUps.filter((item) => matchesSearch(item.request.employee_name));
   const refreshAbsence = () => {
     invalidateAbsence().catch((error) => logError('[Leaves] absence refresh failed', error));
   };
@@ -130,7 +135,7 @@ export default function LeavesPage() {
       <TabsContent value="absence" className="flex flex-col gap-4">
         <AbsenceOverview
           summary={absence.summary}
-          followUps={absence.followUps}
+          followUps={visibleFollowUps}
           hintsByRequest={absence.hintsByRequest}
           activeRiders={absence.activeRiders}
           loading={absence.loading}
@@ -140,7 +145,7 @@ export default function LeavesPage() {
         <Card className="border-border/60 shadow-sm overflow-hidden">
           <CardContent className="p-0">
             <AbsenceRegister
-              requests={absence.requests}
+              requests={visibleAbsence}
               today={absence.today}
               leaveTypeNames={leaveTypeNames}
               canRecord={permissions.can_edit}
@@ -213,6 +218,8 @@ export default function LeavesPage() {
               canEdit={permissions.can_edit}
               onChanged={() => {
                 refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
+                // الاعتماد والإلغاء يغيّران من غائب ومن له تنبيه عودة.
+                refreshAbsence();
               }}
             />
           </CardContent>

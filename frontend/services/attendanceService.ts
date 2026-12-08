@@ -133,14 +133,19 @@ const attendanceService = {
     to: string,
   ): Promise<AttendanceMark[]> => {
     if (employeeIds.length === 0) return [];
-    const { data, error } = await supabase
-      .from('attendance')
-      .select('employee_id, date, status')
-      .in('employee_id', employeeIds)
-      .gte('date', from)
-      .lte('date', to);
-    if (error) handleSupabaseError(error, 'attendanceService.getAttendanceForEmployees');
-    return (data ?? []);
+    // المتأخر لا يُغلق تلقائياً فيتسع المدى: نجلب صفوف الحضور فقط وعلى صفحات.
+    return fetchAllPagesOrThrow<AttendanceMark>('attendanceService.getAttendanceForEmployees', (offset, limit) =>
+      supabase
+        .from('attendance')
+        .select('employee_id, date, status')
+        .in('employee_id', employeeIds)
+        .in('status', ['present', 'late'])
+        .gte('date', from)
+        .lte('date', to)
+        .order('date', { ascending: true })
+        .order('employee_id', { ascending: true })
+        .range(offset, offset + limit - 1),
+    );
   },
 
   getActiveEmployeesCount: async () => {

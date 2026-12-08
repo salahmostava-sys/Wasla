@@ -74,7 +74,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.backfill_leave_returns(date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.backfill_leave_returns(date) FROM PUBLIC, anon, authenticated, service_role;
 
 SELECT public.backfill_leave_returns(current_date);
 
@@ -144,6 +144,8 @@ SET search_path = public
 AS $$
 DECLARE
   v_req public.leave_requests%ROWTYPE;
+  -- يوم الرياض لا يوم UTC: مشرف الوردية الليلية يسجّل «اليوم» بعد منتصف الليل.
+  v_today date := (now() AT TIME ZONE 'Asia/Riyadh')::date;
 BEGIN
   IF NOT public.has_permission('leaves', 'write') THEN
     RAISE EXCEPTION 'لا تملك صلاحية تسجيل المباشرة'
@@ -158,7 +160,7 @@ BEGIN
     RAISE EXCEPTION 'لا تُسجَّل المباشرة إلا لإجازة معتمدة';
   END IF;
   IF p_returned_on IS NOT NULL
-     AND (p_returned_on < v_req.start_date OR p_returned_on > current_date) THEN
+     AND (p_returned_on < v_req.start_date OR p_returned_on > v_today) THEN
     RAISE EXCEPTION 'تاريخ المباشرة يجب أن يكون بين بداية الإجازة واليوم';
   END IF;
 
@@ -308,8 +310,9 @@ AS $$
           AND lr.returned_on IS NULL
           AND e.status = 'active'
           AND (
-            lr.end_date < current_date + 7
-            OR (lr.is_travel AND lr.exit_reentry_visa_expiry < current_date + 14)
+            -- مرشّح تقريبي بيوم الرياض؛ القواعد الدقيقة في alertsBuilder/leaveAbsence.
+            lr.end_date < (now() AT TIME ZONE 'Asia/Riyadh')::date + 7
+            OR (lr.is_travel AND lr.exit_reentry_visa_expiry <= (now() AT TIME ZONE 'Asia/Riyadh')::date + 14)
           )
       ) AS leave_rows
     ), '[]'::jsonb)

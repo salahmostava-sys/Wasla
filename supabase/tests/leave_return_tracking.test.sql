@@ -20,6 +20,7 @@ SELECT has_function('public', 'record_leave_return', ARRAY['uuid', 'date', 'text
 SELECT ok(NOT has_function_privilege('anon', 'public.record_leave_return(uuid,date,text)', 'EXECUTE'), 'anon cannot record returns');
 SELECT ok(has_function_privilege('authenticated', 'public.record_leave_return(uuid,date,text)', 'EXECUTE'), 'signed-in users may call record_leave_return');
 SELECT ok(NOT has_function_privilege('authenticated', 'public.backfill_leave_returns(date)', 'EXECUTE'), 'the backfill is internal');
+SELECT ok(NOT has_function_privilege('service_role', 'public.backfill_leave_returns(date)', 'EXECUTE'), 'the backfill is internal to service_role too');
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: one employee per request (the overlap trigger rejects overlapping
@@ -113,7 +114,7 @@ SELECT throws_like(
   $$SELECT public.record_leave_return('1eaf1000-0000-4000-8000-000000000004', current_date, NULL)$$,
   '%معتمدة%', 'a cancelled request cannot get a return');
 SELECT throws_like(
-  $$SELECT public.record_leave_return('1eaf1000-0000-4000-8000-000000000005', current_date + 1, NULL)$$,
+  $$SELECT public.record_leave_return('1eaf1000-0000-4000-8000-000000000005', (now() AT TIME ZONE 'Asia/Riyadh')::date + 1, NULL)$$,
   '%بين بداية الإجازة واليوم%', 'a future return date is refused');
 SELECT throws_like(
   $$SELECT public.record_leave_return('1eaf1000-0000-4000-8000-000000000005', current_date - 11, NULL)$$,

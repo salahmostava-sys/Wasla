@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CalendarCheck } from 'lucide-react';
 import {
   Dialog,
@@ -37,10 +37,13 @@ export function RecordReturnDialog({ request, hintDate, onClose, onSaved }: Prop
   const [busy, setBusy] = useState(false);
   const recorded = Boolean(request?.returned_on);
 
-  useEffect(() => {
+  // يُعاد الضبط حين يُفتح طلب آخر فقط، لا حين يُعاد جلب التلميح.
+  const [openedId, setOpenedId] = useState<string | undefined>(undefined);
+  if (request?.id !== openedId) {
+    setOpenedId(request?.id);
     setReturnedOn(hintDate ?? today);
     setNote('');
-  }, [request?.id, hintDate, today]);
+  }
 
   const save = async (date: string | null) => {
     if (!request) return;

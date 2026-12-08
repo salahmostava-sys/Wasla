@@ -34,6 +34,15 @@ describe('TravelDetailsDialog', () => {
     expect(screen.getByRole('button', { name: 'حفظ' })).toBeEnabled();
   });
 
+  it('keeps typed edits when the rows are refetched', () => {
+    const { rerender } = render(<TravelDetailsDialog request={traveller} onClose={vi.fn()} onSaved={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('رقم تأشيرة الخروج والعودة'), { target: { value: 'V-2' } });
+
+    rerender(<TravelDetailsDialog request={{ ...traveller }} onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    expect(screen.getByLabelText('رقم تأشيرة الخروج والعودة')).toHaveValue('V-2');
+  });
+
   it('saves the edited visa number', async () => {
     const onSaved = vi.fn();
     render(<TravelDetailsDialog request={traveller} onClose={vi.fn()} onSaved={onSaved} />);

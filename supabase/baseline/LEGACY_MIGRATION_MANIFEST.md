@@ -18,7 +18,7 @@ metadata for audit and baseline bootstrap seeding only.
 | **Forward after cutoff** | 55 |
 | **Earliest version** | `20260106000000` |
 | **Immutable through (Production)** | `20261106100300` |
-| **Generated** | 2026-12-08T03:02:45.573Z |
+| **Generated** | 2026-12-08T09:20:41.211Z |
 
 ---
 

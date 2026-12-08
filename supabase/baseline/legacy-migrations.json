@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T03:02:45.573Z",
+  "generatedAt": "2026-12-08T09:20:41.211Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -2053,7 +2053,7 @@
       "version": "20261208090000",
       "filename": "20261208090000_leave_travel_and_return.sql",
       "relativePath": "supabase/migrations/20261208090000_leave_travel_and_return.sql",
-      "sha256": "1b7a1f769afe1f8fb7f04b95ba9c07b46f96c6410d8a1bd120779b33f68ec127"
+      "sha256": "79a45e6cac7ce25b0476a0084789921f6a427d7b3c39b947d3b66283846f953c"
     }
   ]
 }

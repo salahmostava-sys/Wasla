@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,9 +31,15 @@ const absence = vi.hoisted(() => ({
   },
 }));
 
+const page = vi.hoisted(() => ({
+  search: '',
+  invalidateAbsence: vi.fn(() => Promise.resolve()),
+  onRequestsChanged: undefined as undefined | (() => void),
+}));
+
 vi.mock('@modules/leaves/hooks/useLeaveAbsence', () => ({
   useLeaveAbsence: () => absence.value,
-  useInvalidateAbsence: () => () => Promise.resolve(),
+  useInvalidateAbsence: () => page.invalidateAbsence,
 }));
 vi.mock('@services/leaveService', () => ({ leaveService: { getLeaveTypes: () => Promise.resolve([]) } }));
 vi.mock('@shared/hooks/useAuthQueryGate', () => ({
@@ -44,7 +50,7 @@ vi.mock('@app/providers/LanguageContext', () => ({ useLanguage: () => ({ isRTL: 
 vi.mock('@modules/leaves/hooks/useLeaveBalances', () => ({
   useLeaveBalances: () => ({
     balances: [], totals: { settled: 12, pending: 3, available: 9 }, policy: null,
-    loading: false, error: null, search: '', setSearch: vi.fn(),
+    loading: false, error: null, search: page.search, setSearch: vi.fn(),
     permissions: { can_view: true, can_edit: true, can_approve: true },
     refetch: () => Promise.resolve([]),
   }),
@@ -53,7 +59,12 @@ vi.mock('@modules/leaves/components/LeaveRequestDialog', () => ({ LeaveRequestDi
 vi.mock('@modules/leaves/components/LeaveBalanceTable', () => ({ LeaveBalanceTable: () => null }));
 vi.mock('@modules/leaves/components/LeaveLedgerDrawer', () => ({ LeaveLedgerDrawer: () => null }));
 vi.mock('@modules/leaves/components/OpeningBalanceImport', () => ({ OpeningBalanceImport: () => null }));
-vi.mock('@modules/leaves/components/LeaveRequestsTable', () => ({ LeaveRequestsTable: () => null }));
+vi.mock('@modules/leaves/components/LeaveRequestsTable', () => ({
+  LeaveRequestsTable: ({ onChanged }: { onChanged: () => void }) => {
+    page.onRequestsChanged = onChanged;
+    return null;
+  },
+}));
 vi.mock('@modules/leaves/components/LeaveSettlementDialog', () => ({ LeaveSettlementDialog: () => null }));
 
 const renderPage = (path = '/leaves') =>
@@ -65,6 +76,8 @@ const renderPage = (path = '/leaves') =>
 
 describe('LeavesPage — absence & travel', () => {
   beforeEach(() => {
+    page.search = '';
+    page.invalidateAbsence.mockClear();
     absence.value = {
       ...absence.value,
       requests: [],
@@ -102,6 +115,30 @@ describe('LeavesPage — absence & travel', () => {
 
     fireEvent.click(within(followUps).getByRole('button', { name: 'سجّل المباشرة' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('محمد أحمد');
+  });
+
+  it('offers to record an early return for a rider coming back soon', () => {
+    const onLeave: AbsenceRequest = { ...late, end_date: '2026-12-10' };
+    absence.value = { ...absence.value, requests: [onLeave], followUps: [{ request: onLeave, kind: 'returning_soon', days: 3 }] };
+    renderPage();
+    const followUps = screen.getByRole('region', { name: 'يحتاج متابعتك' });
+    expect(within(followUps).getByRole('button', { name: 'سجّل المباشرة' })).toBeInTheDocument();
+  });
+
+  it('filters the absence register by the header search', () => {
+    const other: AbsenceRequest = { ...late, id: 'r2', employee_id: 'e2', employee_name: 'خالد سالم' };
+    absence.value = { ...absence.value, requests: [late, other] };
+    page.search = 'محمد';
+    renderPage();
+    const register = screen.getByRole('table', { name: 'السجل' });
+    expect(within(register).getByText('محمد أحمد')).toBeInTheDocument();
+    expect(within(register).queryByText('خالد سالم')).not.toBeInTheDocument();
+  });
+
+  it('refreshes absence and alerts after a request is approved or cancelled', () => {
+    renderPage('/leaves?tab=requests');
+    act(() => page.onRequestsChanged?.());
+    expect(page.invalidateAbsence).toHaveBeenCalledOnce();
   });
 
   it('keeps the balances tab reachable by URL with its balance cards', () => {

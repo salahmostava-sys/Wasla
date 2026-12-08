@@ -389,8 +389,10 @@ export const leaveService = {
   getApprovedAbsenceRequests: async (today: string): Promise<AbsenceRequest[]> => {
     const rows = await fetchAllPagesOrThrow('leaveService.getApprovedAbsenceRequests', (offset, limit) => sb
       .from('leave_requests')
-      .select('id, employee_id, leave_type_id, status, start_date, end_date, returned_on, is_travel, exit_reentry_visa_no, exit_reentry_visa_expiry, return_note, employees(name)')
+      .select('id, employee_id, leave_type_id, status, start_date, end_date, returned_on, is_travel, exit_reentry_visa_no, exit_reentry_visa_expiry, return_note, employees!inner(name, status)')
       .eq('status', 'approved')
+      // مثل شريحة التنبيهات: مندوب انتهت خدمته أثناء إجازته لا يبقى «متأخراً» للأبد.
+      .eq('employees.status', 'active')
       .lte('start_date', shiftDays(today, ABSENCE_WINDOW_DAYS))
       .or(`returned_on.is.null,end_date.gte.${shiftDays(today, -ABSENCE_WINDOW_DAYS)}`)
       .order('start_date', { ascending: true })

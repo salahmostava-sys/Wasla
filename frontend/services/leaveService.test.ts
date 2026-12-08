@@ -428,6 +428,7 @@ describe('leaveService — absence & travel', () => {
       id: 'r1', employee_name: 'سعيد', is_travel: true, exit_reentry_visa_expiry: '2027-01-01',
     })]);
     expect(queryCalls).toContainEqual({ table: 'leave_requests', method: 'eq', args: ['status', 'approved'] });
+    expect(queryCalls).toContainEqual({ table: 'leave_requests', method: 'eq', args: ['employees.status', 'active'] });
     expect(queryCalls).toContainEqual({ table: 'leave_requests', method: 'lte', args: ['start_date', '2027-01-07'] });
     expect(queryCalls).toContainEqual({
       table: 'leave_requests', method: 'or', args: ['returned_on.is.null,end_date.gte.2026-11-08'],

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Plane } from 'lucide-react';
 import {
   Dialog,
@@ -35,9 +35,12 @@ export function TravelDetailsDialog({ request, onClose, onSaved }: Props) {
   const [value, setValue] = useState<LeaveTravelValue>(() => toValue(request));
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  // يُعاد ضبط النموذج حين يُفتح طلب آخر فقط؛ إعادة جلب الصفوف (عودة التركيز) لا تمسح ما كُتب.
+  const [openedId, setOpenedId] = useState(request?.id);
+  if (request?.id !== openedId) {
+    setOpenedId(request?.id);
     setValue(toValue(request));
-  }, [request]);
+  }
 
   const handleSave = async () => {
     if (!request) return;

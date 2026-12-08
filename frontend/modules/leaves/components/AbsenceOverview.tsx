@@ -96,7 +96,8 @@ export function AbsenceOverview({
           <ul className="flex flex-col divide-y divide-border/60">
             {followUps.map((item) => {
               const hint = hintsByRequest.get(item.request.id);
-              const recordable = canRecord && (item.kind === 'late' || item.kind === 'due_today');
+              // كل من بدأت إجازته يمكن تسجيل مباشرته — حتى من رجع قبل موعده.
+              const recordable = canRecord && item.kind !== 'departing_soon';
               return (
                 <li key={item.request.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <div className="min-w-0">

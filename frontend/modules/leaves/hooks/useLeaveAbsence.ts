@@ -25,7 +25,8 @@ export function useAbsenceRequestsQuery(enabledOverride = true) {
   const uid = authQueryUserId(userId);
   const today = todayISO();
   const query = useQuery({
-    queryKey: leaveQueryKeys.absence(uid),
+    // The window moves with the day; invalidation still matches by the absence(uid) prefix.
+    queryKey: [...leaveQueryKeys.absence(uid), today],
     enabled: enabled && enabledOverride,
     queryFn: () => leaveService.getApprovedAbsenceRequests(today),
     retry: defaultQueryRetry,
