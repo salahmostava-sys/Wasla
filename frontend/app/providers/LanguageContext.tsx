@@ -29,11 +29,10 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
     document.documentElement.lang = language;
-    // Both languages get the same stack. Noto Sans Arabic covers Latin as well as
-    // Arabic, so switching to English is a change of content, not of typeface
-    // (see app/styles/index.css).
-    document.documentElement.style.fontFamily =
-      "'Noto Sans Arabic', system-ui, -apple-system, sans-serif";
+    // Both languages get the same stack. Alexandria covers Latin as well as Arabic,
+    // so switching to English is a change of content, not of typeface. The family
+    // itself lives in one place: --font-sans in app/styles/index.css.
+    document.documentElement.style.fontFamily = 'var(--font-sans)';
     void i18n.changeLanguage(language);
   }, [language, isRTL]);
 

@@ -44,6 +44,7 @@ export type Advance = EmployeeProfileAdvance;
 export type SalaryRecord = EmployeeProfileSalaryRecord;
 export type EmployeeApp = EmployeeProfileApp;
 export type DailyOrder = EmployeeProfileDailyOrder;
+export type { ProfileActivity, ProfileVehicleAssignment } from '@services/employeeProfileService';
 
 export interface MonthlyOrders {
   month: string;           // YYYY-MM

@@ -39,18 +39,18 @@ const config = {
     },
     extend: {
       /**
-       * Noto Sans Arabic draws all text and digits; Noto Kufi Arabic is the display face
-       * for page titles and headline figures (`font-display`). See index.css.
+       * Alexandria draws all text and headings; Inter Tight draws figures
+       * (`font-numeric`, `font-mono`, `.kpi-value`), with Alexandria behind it for any
+       * Arabic in the same run. See index.css.
        */
       fontFamily: {
-        sans: ['"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
-        arabic: ['"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
-        numeric: ['"Noto Sans Arabic"', 'ui-sans-serif', 'sans-serif'],
-        display: ['"Noto Kufi Arabic"', '"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
-        // `font-mono` is used across the app for figures, not code. Noto's tabular
-        // figures already align in columns, so figures keep the text face instead of
-        // switching to a Latin monospace next to Arabic labels.
-        mono: ['"Noto Sans Arabic"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+        sans: ['Alexandria', 'system-ui', 'sans-serif'],
+        arabic: ['Alexandria', 'system-ui', 'sans-serif'],
+        numeric: ['"Inter Tight"', 'Alexandria', 'ui-sans-serif', 'sans-serif'],
+        display: ['Alexandria', 'system-ui', 'sans-serif'],
+        // `font-mono` is used across the app for figures, not code: Inter Tight's
+        // tabular figures align in columns without a Latin monospace.
+        mono: ['"Inter Tight"', 'Alexandria', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       fontSize: {
         xs: ['0.75rem', { lineHeight: '1.35rem' }],
@@ -140,6 +140,7 @@ const config = {
           ring: "hsl(var(--sidebar-ring))",
           muted: "hsl(var(--sidebar-muted))",
           active: "hsl(var(--sidebar-active))",
+          "active-foreground": "hsl(var(--sidebar-active-foreground))",
         },
         surface: {
           DEFAULT: "var(--ds-surface)",
@@ -178,11 +179,11 @@ const config = {
         "3xl": "var(--radius-2xl)",
         "4xl": "2rem",
       },
-      // Cards sit flat on the canvas; these names survive for existing call sites but
-      // only `float` (menus, dialogs, popovers) actually casts a shadow.
+      // Cards carry the soft `card` shadow (deeper on hover); `float` is for menus,
+      // dialogs and popovers. The legacy brand/sidebar names stay flat.
       boxShadow: {
-        'card':       'none',
-        'card-hover': 'none',
+        'card':       'var(--shadow-card)',
+        'card-hover': 'var(--shadow-card-hover)',
         'brand':      'none',
         'brand-sm':   'none',
         'sidebar':    'none',

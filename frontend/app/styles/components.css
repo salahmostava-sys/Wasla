@@ -9,24 +9,46 @@
     background: var(--ds-surface-lowest);
     border: 1px solid var(--ds-outline-variant);
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
   }
-/* Metric summaries stay white. Tone lives in the icon chip and, when the card is a
-   filter, in its selected border — never in a washed background. */
+/* Clickable surfaces deepen their shadow on hover; nothing lifts or scales. */
+:is(.ds-section, .stat-card):is(button, a, [role='button']) {
+    transition: box-shadow 150ms ease-out, border-color 150ms ease-out;
+  }
+:is(.ds-section, .stat-card):is(button, a, [role='button']):is(:hover, [data-hover='true']) {
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--ds-border-strong);
+  }
+/* Summary tiles: a semantic tone tints the whole tile (DESIGN.md §4). A tile with no
+   semantic tone (e.g. a platform colour) stays a white card. */
 .summary-tone-card[data-summary-tone] {
     --card-accent-color: hsl(var(--primary));
     background-color: var(--ds-surface-lowest);
     border-color: var(--ds-outline-variant);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    transition: box-shadow 150ms ease-out;
   }
-.summary-tone-card[data-summary-tone='success'] { --card-accent-color: hsl(var(--success)); }
-.summary-tone-card[data-summary-tone='warning'] { --card-accent-color: hsl(var(--warning)); }
-.summary-tone-card[data-summary-tone='destructive'] { --card-accent-color: hsl(var(--destructive)); }
-.summary-tone-card[data-summary-tone='info'] { --card-accent-color: hsl(var(--info)); }
+.summary-tone-card[data-summary-tone='primary'],
+.summary-tone-card[data-summary-tone='success'],
+.summary-tone-card[data-summary-tone='warning'],
+.summary-tone-card[data-summary-tone='destructive'],
+.summary-tone-card[data-summary-tone='info'],
+.summary-tone-card[data-summary-tone='neutral'] {
+    border-color: transparent;
+    box-shadow: none;
+  }
+.summary-tone-card[data-summary-tone='primary'] { background-color: var(--ds-tile-primary); }
+.summary-tone-card[data-summary-tone='success'] { --card-accent-color: hsl(var(--success)); background-color: var(--ds-tile-success); }
+.summary-tone-card[data-summary-tone='warning'] { --card-accent-color: hsl(var(--warning)); background-color: var(--ds-tile-warning); }
+.summary-tone-card[data-summary-tone='destructive'] { --card-accent-color: hsl(var(--destructive)); background-color: var(--ds-tile-destructive); }
+.summary-tone-card[data-summary-tone='info'] { --card-accent-color: hsl(var(--info)); background-color: var(--ds-tile-info); }
+.summary-tone-card[data-summary-tone='neutral'] { --card-accent-color: hsl(var(--muted-foreground)); background-color: var(--ds-tile-neutral); }
 .summary-tone-card[data-summary-tone]:is(button, [role='button']):is(:hover, [data-hover='true']) {
-    border-color: var(--ds-border-strong);
+    box-shadow: var(--shadow-card-hover);
   }
 .summary-tone-card[data-summary-tone][aria-pressed='true'] {
-    border-color: var(--card-accent-color);
-    box-shadow: inset 0 0 0 1px var(--card-accent-color);
+    box-shadow: inset 0 0 0 2px var(--card-accent-color);
   }
 @media (max-width: 639px) {
     .alerts-page :is(button, input, [role='button'], [data-slot='input-wrapper']) {
@@ -48,9 +70,13 @@
 .app-content-shell > * {
     width: 100%;
   }
-/* Cards are flat: neutralise the shadow utilities older pages still carry. */
-.app-content-shell :is(.shadow-sm, .shadow, .shadow-md, .shadow-lg, .shadow-xl, .shadow-card, .shadow-card-hover, .hover\:shadow-md:hover, .hover\:shadow-lg:hover, .hover\:shadow-xl:hover, .hover\:shadow-card-hover:hover) {
+/* Cards carry only the soft card shadow: heavier ad-hoc shadow utilities older pages
+   still use are flattened, and `shadow-sm` resolves to the card shadow. */
+.app-content-shell :is(.shadow, .shadow-md, .shadow-lg, .shadow-xl, .hover\:shadow-md:hover, .hover\:shadow-lg:hover, .hover\:shadow-xl:hover) {
     box-shadow: none;
+  }
+.app-content-shell .shadow-sm {
+    box-shadow: var(--shadow-card);
   }
 .app-content-shell :is(p, span, label, input, select, textarea, button, td, th) {
     letter-spacing: 0;
@@ -81,11 +107,12 @@
     scrollbar-gutter: stable;
   }
 /* ─── Cards ─────────────────────────────────────────────────────
-   One recipe: white, hairline border, 12px corners, no shadow, no hover lift. */
+   One recipe: white, hairline border, 16px corners, soft card shadow, no hover lift. */
 .stat-card {
     background: var(--ds-surface-lowest);
     border: 1px solid var(--ds-outline-variant);
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
   }
 .stat-card { padding: 1rem 1.25rem; }
 /* ─── Table style ─────────────────────────────────────────────── */
@@ -94,12 +121,15 @@
     border: 1px solid var(--ds-outline-variant);
     border-radius: var(--radius-lg);
     background: var(--ds-surface-lowest);
+    box-shadow: var(--shadow-card);
   }
 .ta-thead {
     background: var(--ds-table-header-bg);
   }
 .ta-th {
-    @apply px-1.5 py-1.5 text-xs font-semibold normal-case tracking-normal whitespace-nowrap text-start;
+    @apply px-2.5 py-1.5 normal-case tracking-normal whitespace-nowrap text-start;
+    font-size: 0.78125rem;
+    font-weight: 500;
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
@@ -185,7 +215,7 @@
     background: var(--ds-hover-surface);
   }
 .ta-td {
-    @apply px-1.5 py-1.5 text-sm text-start whitespace-nowrap;
+    @apply px-2.5 py-1.5 text-[13.5px] text-start whitespace-nowrap;
     height: var(--table-row-height);
     color: var(--ds-on-surface);
   }
@@ -215,7 +245,9 @@
     -webkit-overflow-scrolling: touch;
   }
 .employees-table .ta-th {
-    @apply px-2 py-2 text-xs font-semibold leading-4 normal-case tracking-normal;
+    @apply px-2 py-2 leading-4 normal-case tracking-normal;
+    font-size: 0.78125rem;
+    font-weight: 500;
     height: 2.25rem;
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
@@ -307,7 +339,9 @@
     text-align: start;
   }
 .data-table thead th {
-    @apply px-1.5 py-1.5 text-xs font-semibold whitespace-nowrap;
+    @apply px-2.5 py-1.5 whitespace-nowrap;
+    font-size: 0.78125rem;
+    font-weight: 500;
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
@@ -325,7 +359,7 @@
   }
 .data-table tbody tr:last-child { border-bottom: none; }
 .data-table tbody td {
-    @apply px-1.5 py-1.5 text-sm;
+    @apply px-2.5 py-1.5 text-[13.5px];
     height: var(--table-row-height);
     color: var(--ds-on-surface);
   }
@@ -380,12 +414,12 @@
     font-variant-numeric: tabular-nums;
   }
 .dense-grid-table thead th {
-    height: var(--table-header-height);
+    height: var(--table-header-height-dense);
     padding: 0.375rem 0.375rem;
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: 0.78125rem;
+    font-weight: 500;
     line-height: 1.25;
     white-space: nowrap;
     position: sticky;
@@ -397,7 +431,7 @@
     z-index: 5;
   }
 .dense-grid-table tbody td {
-    height: var(--table-row-height);
+    height: var(--table-row-height-dense);
     padding: 0.375rem 0.375rem;
     color: var(--ds-on-surface);
     font-size: 0.8125rem;
@@ -406,10 +440,11 @@
 .dense-grid-table tbody tr:hover {
     background: var(--ds-hover-surface);
   }
-/* Even rows are striped so a long row stays traceable; hover still wins. Sticky cells
-   paint their own fill (bg-card) to cover scrolled content, so they take the stripe too. */
-:is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(.grid-row-detail, :hover),
-  :is(.ta-table-wrap, .data-table, .dense-grid-table, .employees-table) tbody tr:nth-child(even):not(.grid-row-detail, :hover) > .sticky,
+/* Dense grids stripe even rows so a long row stays traceable; hover still wins. Standard
+   tables separate rows by hairline alone. Sticky cells paint their own fill (bg-card) to
+   cover scrolled content, so they take the stripe too. */
+:is(.dense-grid-table, .employees-table) tbody tr:nth-child(even):not(.grid-row-detail, :hover),
+  :is(.dense-grid-table, .employees-table) tbody tr:nth-child(even):not(.grid-row-detail, :hover) > .sticky,
   .dense-grid-table tbody tr.grid-row-even:not(:hover),
   .dense-grid-table tbody tr.grid-row-even:not(:hover) > .sticky {
     background: var(--ds-table-stripe);
@@ -469,7 +504,7 @@
 .page-title {
     font-family: var(--font-display);
     font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.625rem);
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.25;
     color: var(--ds-on-surface);
   }
@@ -486,8 +521,8 @@
   }
 /* Headline figure: KPI values and other numbers a page is read for. */
 .kpi-value {
-    font-family: var(--font-display);
-    font-weight: 600;
+    font-family: var(--font-numeric);
+    font-weight: 800;
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: -0.01em;
     line-height: 1.15;

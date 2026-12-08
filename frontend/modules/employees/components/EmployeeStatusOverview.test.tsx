@@ -1,0 +1,37 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { addDays, format } from 'date-fns';
+import { describe, expect, it, vi } from 'vitest';
+import type { Employee } from '@modules/employees/types/employee.types';
+import { EmployeeStatusOverview } from './EmployeeStatusOverview';
+
+const inDays = (days: number) => format(addDays(new Date(), days), 'yyyy-MM-dd');
+const rider = (id: string, status: string, residency_expiry: string | null = null) =>
+  ({ id, name: id, status, residency_expiry }) as unknown as Employee;
+
+const employees = [
+  rider('a', 'active', inDays(10)),
+  rider('b', 'active', inDays(-5)),
+  rider('c', 'active', inDays(200)),
+  rider('d', 'inactive'),
+  rider('e', 'ended'),
+];
+
+describe('EmployeeStatusOverview', () => {
+  it('shows four tinted tiles: active, suspended, residency expiring in 30 days, residency expired', () => {
+    const { container } = render(<EmployeeStatusOverview employees={employees} statusFilter="all" onStatusChange={vi.fn()} />);
+    const tiles = [...container.querySelectorAll('[data-summary-tone]')];
+    expect(tiles.map((tile) => tile.getAttribute('data-summary-tone'))).toEqual(['success', 'neutral', 'warning', 'destructive']);
+    expect(tiles.map((tile) => tile.querySelector('.kpi-value')?.textContent)).toEqual(['3', '1', '1', '1']);
+  });
+
+  it('filters by status with counted chips', () => {
+    const onStatusChange = vi.fn();
+    render(<EmployeeStatusOverview employees={employees} statusFilter="active" onStatusChange={onStatusChange} />);
+    const group = screen.getByRole('group', { name: 'تصفية حسب الحالة' });
+    const chips = within(group).getAllByRole('button');
+    expect(chips.map((chip) => chip.textContent)).toEqual(['الكل5', 'نشط3', 'موقوف1', 'منتهي1']);
+    expect(within(group).getByRole('button', { name: /نشط/ })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(within(group).getByRole('button', { name: /منتهي/ }));
+    expect(onStatusChange).toHaveBeenCalledWith('ended');
+  });
+});

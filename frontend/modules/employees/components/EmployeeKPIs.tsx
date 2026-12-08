@@ -262,79 +262,64 @@ function Section({ title, icon, children }: Readonly<{ title: string; icon: Reac
   );
 }
 
-const COLOR_MAP = {
-  blue:   { bg: 'bg-primary/10',   icon: 'text-primary',   val: 'text-primary'   },
-  green:  { bg: 'bg-success/10',  icon: 'text-success',  val: 'text-success'  },
-  red:    { bg: 'bg-destructive/10',      icon: 'text-destructive',    val: 'text-destructive'      },
-  yellow: { bg: 'bg-warning/10',icon: 'text-warning', val: 'text-warning' },
-  orange: { bg: 'bg-warning/10',icon: 'text-warning', val: 'text-warning' },
-  gray:   { bg: 'bg-muted/40',                       icon: 'text-muted-foreground', val: 'text-foreground'               },
-  purple: { bg: 'bg-primary/10',icon: 'text-primary', val: 'text-primary' },
-};
+/** Legacy colour names → the summary-tile tones (DESIGN.md §2): one tint per meaning. */
+const COLOR_TONE = {
+  blue: 'primary',
+  green: 'success',
+  red: 'destructive',
+  yellow: 'warning',
+  orange: 'warning',
+  gray: 'neutral',
+  purple: 'primary',
+} as const;
 
-function KpiCard({
-  icon, label, value, color = 'blue', onClick,
-}: Readonly<{
-  icon: React.ReactNode;
-  label: string;
-  value: number | string;
-  color?: keyof typeof COLOR_MAP;
-  onClick?: () => void;
-}>) {
-  const c = COLOR_MAP[color];
+const TILE = 'summary-tone-card flex min-h-[96px] w-full min-w-0 flex-col items-stretch justify-start gap-1.5 px-5 py-4 text-start';
+
+/**
+ * One indicator tile: label above a big figure, tinted by tone, no icon. Clickable
+ * tiles open the matching list; `icon` is accepted for the call sites and ignored.
+ */
+function IndicatorTile({ label, value, tone, onClick }: Readonly<{ label: string; value: number | string; tone: string; onClick?: () => void }>) {
+  const content = (
+    <>
+      <span className="text-[13px] font-medium leading-5 text-muted-foreground">{label}</span>
+      <span className="kpi-value text-[1.75rem] leading-none text-foreground">{value}</span>
+    </>
+  );
   if (onClick) {
     return (
-      <Button
-        variant="ghost"
-        type="button"
-        onClick={onClick}
-        className={`w-full h-auto min-h-[84px] text-start rounded-xl p-3.5 flex flex-col items-start justify-between gap-1.5 whitespace-normal font-normal ${c.bg} cursor-pointer hover:opacity-85 transition-opacity border border-transparent hover:border-border/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/50`}
-      >
-        <div className={`${c.icon}`}>{icon}</div>
-        <div className={`text-2xl font-bold tabular-nums ${c.val}`}>{value}</div>
-        <div className="text-xs text-muted-foreground leading-snug">{label}</div>
+      <Button variant="ghost" type="button" onClick={onClick} data-summary-tone={tone} className={`${TILE} h-auto whitespace-normal font-normal`}>
+        {content}
       </Button>
     );
   }
-
-  return (
-    <div className={`rounded-xl min-h-[84px] p-3.5 flex flex-col items-start justify-between gap-1.5 ${c.bg}`}>
-      <div className={`${c.icon}`}>{icon}</div>
-      <div className={`text-2xl font-bold tabular-nums ${c.val}`}>{value}</div>
-      <div className="text-xs text-muted-foreground leading-snug">{label}</div>
-    </div>
-  );
+  return <div data-summary-tone={tone} className={`${TILE} rounded-xl`}>{content}</div>;
 }
 
-const SEVERITY = {
-  danger:  { bg: 'bg-destructive/10',      border: 'border-destructive/30',    val: 'text-destructive',    label: 'text-destructive'    },
-  warning: { bg: 'bg-warning/10', border: 'border-warning/30', val: 'text-warning', label: 'text-warning' },
-  info:    { bg: 'bg-primary/10',     border: 'border-primary/30',  val: 'text-primary',  label: 'text-primary'  },
-};
+function KpiCard({
+  label, value, color = 'blue', onClick,
+}: Readonly<{
+  icon?: React.ReactNode;
+  label: string;
+  value: number | string;
+  color?: keyof typeof COLOR_TONE;
+  onClick?: () => void;
+}>) {
+  return <IndicatorTile label={label} value={value} tone={COLOR_TONE[color]} onClick={onClick} />;
+}
 
-function AlertCard({ label, value, severity, onClick }: Readonly<{ label: string; value: number; severity: keyof typeof SEVERITY; onClick?: () => void }>) {
-  const s = SEVERITY[severity];
+const SEVERITY_TONE = { danger: 'destructive', warning: 'warning', info: 'info' } as const;
+
+/** A document alert; with nothing to show it drops to the neutral tile and is not clickable. */
+function AlertCard({ label, value, severity, onClick }: Readonly<{ label: string; value: number; severity: keyof typeof SEVERITY_TONE; onClick?: () => void }>) {
   const isEmpty = value === 0;
-  
-  if (!isEmpty && onClick) {
-    return (
-      <Button
-        variant="ghost"
-        type="button"
-        onClick={onClick}
-        className={`w-full h-auto min-h-[84px] text-start rounded-xl border p-3.5 flex flex-col items-start justify-between gap-1 whitespace-normal font-normal ${s.bg} ${s.border} cursor-pointer hover:opacity-85 transition-opacity focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/50`}
-      >
-        <div className={`text-2xl font-bold tabular-nums ${s.val}`}>{value}</div>
-        <div className={`text-xs leading-snug ${s.label}`}>{label}</div>
-      </Button>
-    );
-  }
-
   return (
-    <div className={`rounded-xl border min-h-[84px] p-3.5 flex flex-col items-start justify-between gap-1 ${isEmpty ? 'bg-muted/20 border-border opacity-60' : s.bg + ' ' + s.border}`}>
-      <div className={`text-2xl font-bold tabular-nums ${isEmpty ? 'text-muted-foreground' : s.val}`}>{value}</div>
-      <div className={`text-xs leading-snug ${isEmpty ? 'text-muted-foreground' : s.label}`}>{label}</div>
-    </div>
+    <IndicatorTile
+      label={label}
+      value={value}
+      tone={isEmpty ? 'neutral' : SEVERITY_TONE[severity]}
+      onClick={isEmpty ? undefined : onClick}
+    />
   );
 }
 

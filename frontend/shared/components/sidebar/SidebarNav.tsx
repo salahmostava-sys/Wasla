@@ -26,14 +26,15 @@ export const navLinkClassName = ({
   active,
 }: Readonly<{ collapsed: boolean; nested: boolean; active: boolean }>) =>
   cn(
-    // One row recipe for every link on the dark rail. The selected row is a lighter
-    // band with a light-blue bar on its start edge; nothing else is coloured.
-    'relative flex h-10 min-h-11 items-center gap-3 rounded-lg px-3 text-sm motion-safe:transition-[background-color,color] motion-safe:duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:min-h-0 pointer-coarse:min-h-11',
+    // One 38px row recipe for every link on the white rail. The selected row is a
+    // pale-primary pill with primary ink; nothing else is coloured. `nested` is kept
+    // for callers but no longer changes the row: every link is the same height.
+    'relative flex h-[38px] min-h-11 items-center gap-3 rounded-lg px-3 text-sm motion-safe:transition-[background-color,color] motion-safe:duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:min-h-0 pointer-coarse:min-h-11',
     collapsed && 'justify-center px-0',
-    nested && 'h-9',
+    nested && 'ps-4',
     active
-      ? 'bg-sidebar-active font-semibold text-white'
-      : 'font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-white',
+      ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground'
+      : 'font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
   );
 
 export const SidebarNavLink = memo(function SidebarNavLink({
@@ -69,14 +70,7 @@ export const SidebarNavLink = memo(function SidebarNavLink({
       onPointerEnter={() => preloadRouteChunk(item.path)}
       onFocus={() => preloadRouteChunk(item.path)}
     >
-      {active && (
-        <span
-          aria-hidden
-          className="absolute top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-sidebar-primary"
-          style={{ [isRTL ? 'right' : 'left']: '0' }}
-        />
-      )}
-      <Icon size={nested ? 16 : 18} className={cn('flex-shrink-0', active ? 'text-sidebar-primary' : 'opacity-80')} />
+      <Icon size={nested ? 16 : 18} className={cn('flex-shrink-0', !active && 'opacity-80')} />
       {!collapsed && <span className="min-w-0 truncate">{item.label}</span>}
     </Link>
   );
@@ -234,9 +228,8 @@ export function SidebarLogo({ logoSrc }: Readonly<{ logoSrc?: string }>) {
       />
     );
   }
-  // A white tile, not a primary-blue one: blue on the royal-blue rail would vanish.
   return (
-    <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-white text-primary">
+    <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-primary text-primary-foreground">
       <RouteMark size={22} />
     </div>
   );

@@ -66,4 +66,12 @@ describe('EnrichedStatCard', () => {
     expect(card).toHaveAttribute('data-summary-tone', 'success');
     expect(card.getAttribute('style') ?? '').not.toContain('#10b981');
   });
+
+  it('reads as a summary tile: no icon, label above a big figure', () => {
+    const { container } = render(<EnrichedStatCard label="الطلبات" value="320" icon={Activity} />);
+    const card = container.firstChild as HTMLElement;
+    expect(card.querySelector('svg')).toBeNull();
+    expect(screen.getByText('320')).toHaveClass('kpi-value', 'sm:text-[2.375rem]');
+    expect(screen.getByText('الطلبات')).toHaveClass('text-[13px]');
+  });
 });
