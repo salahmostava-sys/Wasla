@@ -10,11 +10,12 @@
 
 ## 1. Visual Theme & Atmosphere — "Dispatch board"
 A dense operations back-office for a delivery company, read for numbers and exceptions.
-A **cool grey canvas** carries **soft white working surfaces** — 16px corners, a hairline
-and a light navy-tinted shadow — framed by a **royal-blue rail** (the sidebar). Colour is
-reserved for actions (blue) and status; the one place status tints a whole surface is the
-**summary tile**, so a row of figures reads at a glance. Page titles and headline figures
-are set in a display face.
+A **neutral grey canvas** carries **soft white working surfaces** — 20px corners, a hairline
+and a light navy-tinted shadow — beside a **white rail** (the sidebar) whose current page is
+marked by a pale-blue pill. Colour is reserved for actions (Wasla blue) and status; the one
+place status tints a whole surface is the **summary tile**, so a row of big figures reads at
+a glance. Text is set in Alexandria, figures in Inter Tight. (Revision 2 of the
+2026-12-08 redesign: the competitor's system, in Wasla blue.)
 
 ## 2. Color Palette & Roles
 Colour is **semantic, not decorative** (§8). Values live in `frontend/app/styles/index.css`.
@@ -24,15 +25,17 @@ system; every token below is re-tuned to still clear the ratios in §2's Contras
 ### Structure (light)
 | Token | Value | Role |
 |---|---|---|
-| `--background` / `--ds-canvas` | `#f3f5f9` | Page canvas behind every surface |
-| `--card` / `--ds-surface-lowest` | `#ffffff` | Cards, tables, dialogs, inputs |
-| `--muted` / `--ds-surface-low` | `#f6f7fa` / `#f7f8fb` | Quiet fills: table headers, search field, toolbars |
-| `--ds-surface-container` | `#eef1f6` | Segmented-control track, chips |
-| `--border` | `#e3e7ee` | Hairline dividers and card edges |
+| `--ds-canvas` | `#f2f4f7` | Page canvas behind every surface |
+| `--card` / `--background` / `--ds-surface` | `#ffffff` | Cards, tables, dialogs, inputs |
+| `--muted` / `--ds-surface-container` | `#f0f2f5` | Soft fill: segmented-control track, chips, quiet toolbars |
+| `--accent` / `--ds-tile-primary` | `#e6eefc` | Pale primary: hover, selected rows, active rail item, active chip |
+| `--accent-foreground` | `#1e3a8a` | Primary ink on the pale primary fill |
+| `--border` / `--ds-border` | `#e8ebf0` | Hairline dividers and card edges |
 | `--ds-border-strong` | `#cdd4df` | Outline buttons, table header rule, hover edges |
 | `--input` / `--ds-field-border` | `#7b89a3` | Empty-field outlines only (3.53:1, WCAG 1.4.11) |
-| `--foreground` | `#121a2b` | Primary ink (17.4:1) — never pure black |
-| `--muted-foreground` | `#4c5668` | Secondary ink: labels, meta, descriptions (7.4:1) |
+| `--foreground` | `#0e1116` | Primary ink (18.9:1) — never pure black |
+| `--muted-foreground` | `#5c6470` | Secondary ink: labels, meta, descriptions (6:1 on white, 5:1 on tiles) |
+| `--ds-on-surface-faint` | `#98a0ab` | Ink-3: icons and rules only, never text (< 4.5:1) |
 | `--placeholder-foreground` | ~`#667085` | Hints and placeholders (4.7:1) |
 | `--primary` | `#1e40af` | Primary actions, focus rings, links |
 | `--sidebar-background` | `#2b4c9b` | The royal-blue rail (a deeper blue in dark mode, not near-black); `--sidebar-active` `#3a5cae` marks the current page, `--sidebar-primary` `#bcd0ff` its indicator bar. The login screen's side panel uses the same tokens |
@@ -55,12 +58,15 @@ background; every other card stays white.
 
 | Tile token | Light | Dark |
 |---|---|---|
-| `--ds-tile-primary` | `#eaf0fd` | `#1b2742` |
-| `--ds-tile-success` | `#e5f5eb` | `#16302a` |
-| `--ds-tile-warning` | `#fdf1df` | `#33281a` |
-| `--ds-tile-destructive` | `#fdeaea` | `#3a1d20` |
-| `--ds-tile-info` | `#e3f2fa` | `#14303f` |
-| `--ds-tile-neutral` | `#eef1f6` | `#1f2633` |
+| `--ds-tile-primary` | `#e6eefc` | `#172447` |
+| `--ds-tile-success` | `#e6f6ea` | `#16301a` |
+| `--ds-tile-warning` | `#fff1d0` | `#2d2512` |
+| `--ds-tile-destructive` | `#ffe6e6` | `#34191a` |
+| `--ds-tile-info` | `#e4effc` | `#15243a` |
+| `--ds-tile-neutral` | `#f0f2f5` | `#1e2229` |
+
+Dark structure: canvas `#0d0f13`, surface `#161a20`, ink `#eef1f5`, secondary ink
+`#a3aab4`, hairline `#252a32`.
 
 Primary and secondary ink clear 4.5:1 on every tile in both themes (`contrastContract.test.ts`).
 
@@ -74,23 +80,26 @@ Text-on-colour pairs clear WCAG AA (4.5:1); `contrastContract.test.ts` checks th
 steps on cards and canvas in both themes, and the rail labels on the rail.
 
 ## 3. Typography Rules
-- **Text face: Noto Sans Arabic** (300–700). Every letter and digit — prose, labels,
-  table cells, inputs, figures. Its digits are drawn by the same family, so `tabular-nums`
-  aligns columns without a second digit face. `font-mono` and `font-numeric` lead with it too.
-- **Display face: Noto Kufi Arabic** (500–700), via `.page-title`, `.kpi-value` or
-  `font-display`. Page titles and headline figures only — never body text, never table cells.
-- Scale: 12 (meta) · 13–14 (tables, labels) · 15 (body) · 22–26 (page title, `clamp`) · 28 (KPI).
-  Hierarchy comes from the ink step and weight (500/600), not from size jumps.
-- Retired: IBM Plex Sans Arabic and Readex Pro (the previous system), Tajawal, and the Inter
-  digit subset before that (`interNumerals.test.ts` and `typographyContract.test.ts` guard
-  against any of them returning).
+- **Text face: Alexandria** (400–800). Every letter — prose, labels, table cells, inputs,
+  headings. `--font-sans`, `--font-display` (`.page-title`, `font-display`) and the inline
+  stack `LanguageContext` sets on `<html>` (`var(--font-sans)`) all lead with it.
+- **Figure face: Inter Tight** (500–800), via `--font-numeric`, `font-numeric`, `font-mono`,
+  `.tabular-nums`, `.data-table-numeric` and `.kpi-value` (800). Alexandria sits directly
+  behind it, so Arabic inside a figure run still renders.
+- Scale: 12 (meta) · 12.5 (table headers) · 13.5–14 (cells, labels) · 15 (body, card titles
+  700) · 22–26 (page title 700, `clamp`) · 38 (KPI figure 800).
+- Print documents (salary slips, statements, reports) keep their own Noto print stack for
+  now; they load fonts into a separate document.
+- Retired: Noto Sans Arabic / Noto Kufi Arabic in the app shell, IBM Plex Sans Arabic,
+  Readex Pro, Tajawal, the Inter digit subset, and Poppins (`interNumerals.test.ts` and
+  `typographyContract.test.ts` guard against any of them returning).
 - **Banned:** serif faces.
 
 ## 4. Component Stylings
-- **Corners:** 8px chips (`--radius-sm`), 12px controls (`--radius-md`, `rounded-lg`), 16px
+- **Corners:** 8px chips (`--radius-sm`), 12px controls (`--radius-md`, `rounded-lg`), 20px
   cards (`--radius-lg`, `rounded-xl`), 20px large panels (`--radius-xl`), 24px dialogs
   (`--radius-2xl`). `surfaceTokensContract.test.ts` pins the scale.
-- **Cards:** white, 1px `--border`, 16px radius, `--shadow-card` (`shadow-card`): a soft
+- **Cards:** white, 1px `--border`, 20px radius, `--shadow-card` (`shadow-card`): a soft
   navy-tinted shadow in light mode, none in dark mode (dark surfaces separate by hairline).
   Clickable cards swap to `--shadow-card-hover` and `--ds-border-strong` on hover — the
   shadow deepens, the card never moves.
@@ -176,7 +185,7 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 
 ## 8. Anti-Patterns (Strictly Banned)
 - **NO emojis anywhere.** Use clean SVGs (e.g., Lucide icons) instead.
-- **NO extra typefaces.** Noto Sans Arabic for text, Noto Kufi Arabic for display — see §3.
+- **NO extra typefaces.** Alexandria for text, Inter Tight for figures — see §3.
 - **NO shadows beyond the token set** (`--shadow-card`, `--shadow-card-hover`, `--shadow-float`,
   and the orders-grid pinned-column edge, §4). **NO tinted backgrounds except summary tiles**
   mapped to a semantic tone (§2). **NO gradient washes.**

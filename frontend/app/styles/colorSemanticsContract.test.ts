@@ -12,8 +12,8 @@ describe('semantic color contract', () => {
   it('gives secondary text its own ink step without overriding semantic utilities', () => {
     // Secondary copy is a distinct, lighter ink than primary copy — never the same
     // value, and never pure black (DESIGN.md §2).
-    expect(styles).toContain('--muted-foreground: 219 16% 35%');
-    expect(styles).toContain('--ds-on-surface-variant: #4c5668');
+    expect(styles).toContain('--muted-foreground: 216 10% 40%');
+    expect(styles).toContain('--ds-on-surface-variant: #5c6470');
     expect(styles).not.toContain('--foreground: 0 0% 0%');
 
     stylesheet.walkRules((rule) => {

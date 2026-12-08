@@ -497,7 +497,7 @@
 .page-title {
     font-family: var(--font-display);
     font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.625rem);
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.25;
     color: var(--ds-on-surface);
   }
@@ -514,8 +514,8 @@
   }
 /* Headline figure: KPI values and other numbers a page is read for. */
 .kpi-value {
-    font-family: var(--font-display);
-    font-weight: 600;
+    font-family: var(--font-numeric);
+    font-weight: 800;
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: -0.01em;
     line-height: 1.15;
