@@ -1,0 +1,58 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Soft-surface tokens (DESIGN.md §2 / §4): the corner scale, the navy-tinted card
+ * shadow and the Tailwind names that resolve to them. Values come from index.css as
+ * declared, so a token edit that drifts from the spec fails here.
+ */
+const stylesDirectory = path.dirname(fileURLToPath(import.meta.url));
+const indexCss = readFileSync(path.join(stylesDirectory, 'index.css'), 'utf8');
+const tailwindConfig = readFileSync(path.join(stylesDirectory, '../../tailwind.config.js'), 'utf8');
+const stylesheet = postcss.parse(indexCss);
+
+const tokens = (selector: string) => {
+  const values: Record<string, string> = {};
+  stylesheet.walkRules((rule) => {
+    if (rule.selector.trim() !== selector) return;
+    rule.walkDecls((decl) => {
+      if (decl.prop.startsWith('--')) values[decl.prop] = decl.value.trim();
+    });
+  });
+  return values;
+};
+
+const light = tokens(':root');
+const dark = tokens('.dark');
+const NAVY_TINT = /rgba\(\s*14,\s*24,\s*48/;
+const BLACK = /rgba\(\s*0,\s*0,\s*0/;
+
+describe('soft surface tokens', () => {
+  it('sets the soft radius scale', () => {
+    expect(light['--radius-sm']).toBe('0.5rem');
+    expect(light['--radius-md']).toBe('0.75rem');
+    expect(light['--radius-lg']).toBe('1rem');
+    expect(light['--radius-xl']).toBe('1.25rem');
+    expect(light['--radius-2xl']).toBe('1.5rem');
+  });
+
+  it('defines the light card shadows navy-tinted, never black', () => {
+    for (const token of ['--shadow-card', '--shadow-card-hover']) {
+      expect(light[token]).toMatch(NAVY_TINT);
+      expect(light[token]).not.toMatch(BLACK);
+    }
+  });
+
+  it('separates dark surfaces by hairline, not shadow', () => {
+    expect(dark['--shadow-card']).toBe('none');
+    expect(dark['--shadow-card-hover']).toBe('0 0 0 1px var(--ds-border-strong)');
+  });
+
+  it('maps the tailwind card shadows to the tokens', () => {
+    expect(tailwindConfig).toContain("'card':       'var(--shadow-card)'");
+    expect(tailwindConfig).toContain("'card-hover': 'var(--shadow-card-hover)'");
+  });
+});

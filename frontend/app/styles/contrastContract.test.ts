@@ -127,6 +127,21 @@ describe('contrast contract (WCAG 2.x)', () => {
     expect(contrast(fromHsl(theme['--sidebar-primary']), fromHsl(theme['--sidebar-active']))).toBeGreaterThanOrEqual(3);
   });
 
+  const TILE_TONES = ['primary', 'success', 'warning', 'destructive', 'info', 'neutral'] as const;
+
+  it.each([
+    ['light', ':root'],
+    ['dark', '.dark'],
+  ] as const)('keeps primary and secondary ink readable on every %s summary tile', (_name, selector) => {
+    const theme = tokens(selector);
+    for (const tone of TILE_TONES) {
+      const tile = fromHex(theme[`--ds-tile-${tone}`]);
+      for (const ink of ['--foreground', '--muted-foreground']) {
+        expect(contrast(fromHsl(theme[ink]), tile), `${ink} on ${tone}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it('draws field borders at 3:1 or more against their surface in both themes (WCAG 1.4.11)', () => {
     expect(contrast(fromHsl(light['--input']), WHITE)).toBeGreaterThanOrEqual(3);
     expect(contrast(fromHex(light['--ds-field-border']), fromHex(light['--ds-field-bg']))).toBeGreaterThanOrEqual(3);

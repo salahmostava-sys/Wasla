@@ -178,11 +178,11 @@ const config = {
         "3xl": "var(--radius-2xl)",
         "4xl": "2rem",
       },
-      // Cards sit flat on the canvas; these names survive for existing call sites but
-      // only `float` (menus, dialogs, popovers) actually casts a shadow.
+      // Cards carry the soft `card` shadow (deeper on hover); `float` is for menus,
+      // dialogs and popovers. The legacy brand/sidebar names stay flat.
       boxShadow: {
-        'card':       'none',
-        'card-hover': 'none',
+        'card':       'var(--shadow-card)',
+        'card-hover': 'var(--shadow-card-hover)',
         'brand':      'none',
         'brand-sm':   'none',
         'sidebar':    'none',
