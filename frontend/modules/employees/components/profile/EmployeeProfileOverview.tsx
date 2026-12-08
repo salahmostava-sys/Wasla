@@ -22,6 +22,7 @@ import type {
   SalaryRecord,
 } from './employeeProfile.types';
 import { groupOrdersByMonth, monthLabel } from './employeeProfile.utils';
+import { activeAdvanceRemaining } from '@modules/employees/lib/advanceRemaining';
 import { useTl } from '@app/i18n/literals';
 
 type EmployeeProfileOverviewProps = Readonly<{
@@ -43,17 +44,6 @@ type ExpiryStatusInfo = {
   badgeClass: string;
   icon: LucideIcon | null;
 };
-
-function activeAdvanceRemaining(advances: Advance[]): number {
-  return advances
-    .filter((advance) => advance.status === 'active')
-    .reduce((total, advance) => {
-      const paid = (advance.advance_installments ?? [])
-        .filter((installment) => installment.status === 'deducted')
-        .reduce((sum, installment) => sum + installment.amount, 0);
-      return total + Math.max(advance.amount - paid, 0);
-    }, 0);
-}
 
 function expiryStatus(date: string | null | undefined, t: (key: string, options?: Record<string, unknown>) => string): ExpiryStatusInfo {
   if (!date) {
