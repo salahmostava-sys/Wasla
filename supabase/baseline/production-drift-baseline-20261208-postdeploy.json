@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261208100000",
   "drift_count": 178,
@@ -1432,7 +1432,7 @@
     }
   ],
   "generated_at": "2026-12-08T21:01:11.893Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-12-08T23:05:36.556Z",
+  "approved_by": "اسمك",
+  "approval_reason": "Post-deploy baseline after 20261107090000 and 20261208100000: 178 historical entries, finance index dropped"
 }
