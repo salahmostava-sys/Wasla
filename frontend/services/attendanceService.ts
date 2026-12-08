@@ -3,6 +3,7 @@ import { handleSupabaseError } from '@services/serviceError';
 import { filterEmployeesForAttendanceMonth, filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { monthEndISO } from '@shared/lib/formatters';
+import type { AttendanceMark } from '@shared/lib/leaveAbsence';
 
 /** Row of the `get_attendance_employees` projection (no identity, banking or salary columns). */
 type AttendanceEmployeeRow = {
@@ -123,6 +124,28 @@ const attendanceService = {
       .lte('date', to);
     if (error) handleSupabaseError(error, 'attendanceService.getAttendanceStatusRange');
     return data ?? [];
+  },
+
+  /** حضور مناديب بعينهم في فترة — لتلميح «الحضور سجّله حاضراً بعد موعد عودته». */
+  getAttendanceForEmployees: async (
+    employeeIds: string[],
+    from: string,
+    to: string,
+  ): Promise<AttendanceMark[]> => {
+    if (employeeIds.length === 0) return [];
+    // المتأخر لا يُغلق تلقائياً فيتسع المدى: نجلب صفوف الحضور فقط وعلى صفحات.
+    return fetchAllPagesOrThrow<AttendanceMark>('attendanceService.getAttendanceForEmployees', (offset, limit) =>
+      supabase
+        .from('attendance')
+        .select('employee_id, date, status')
+        .in('employee_id', employeeIds)
+        .in('status', ['present', 'late'])
+        .gte('date', from)
+        .lte('date', to)
+        .order('date', { ascending: true })
+        .order('employee_id', { ascending: true })
+        .range(offset, offset + limit - 1),
+    );
   },
 
   getActiveEmployeesCount: async () => {

@@ -127,8 +127,9 @@ export default function GlobalSearch() {
   return (
     <div className="relative w-full" ref={containerRef}>
       <div className={cn(
-        'flex items-center gap-2 h-11 md:h-9 px-3 rounded-lg border border-transparent bg-muted text-sm transition-[border-color,background-color] w-full',
-        'hover:border-border focus-within:bg-card focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-ring/20',
+        // A white pill with a hairline on the canvas-coloured header.
+        'flex items-center gap-2 h-11 md:h-10 px-4 rounded-full border border-border bg-card text-sm transition-[border-color,box-shadow] w-full',
+        'hover:border-[var(--ds-border-strong)] focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-ring/20',
       )}>
         <Search size={15} className="text-muted-foreground flex-shrink-0" aria-hidden />
         <Input
@@ -145,6 +146,9 @@ export default function GlobalSearch() {
           inputClassName="text-sm text-foreground placeholder:text-muted-foreground truncate"
           dir={isRTL ? 'rtl' : 'ltr'}
         />
+        {!query && (
+          <kbd aria-hidden="true" className="hidden md:inline-flex shrink-0 items-center rounded-md border border-border bg-muted px-1.5 py-0.5 font-numeric text-[11px] font-semibold text-muted-foreground" dir="ltr">Ctrl K</kbd>
+        )}
         {query && (
           <Button type="button" variant="ghost" size="icon" aria-label={t('clearSearch')} onClick={() => { updateQuery(''); inputRef.current?.focus(); }} className="h-11 w-11 md:h-7 md:w-7 text-muted-foreground hover:text-foreground flex-shrink-0">
             <X size={12} />

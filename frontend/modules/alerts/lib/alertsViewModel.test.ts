@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import i18n from '@app/i18n';
 import type { Alert } from '@shared/lib/alertsBuilder';
 import {
+  ALERT_TYPE_FILTERS,
   calculateAlertStats,
   calculateResidencyRenewalCost,
   compareAlerts,
@@ -267,6 +268,15 @@ describe('alerts view model', () => {
     // Unknown types fall through to the raw key rather than rendering an i18n miss.
     expect(getAlertTypeLabel('made_up_type')).toBe('made_up_type');
     expect(getSeverityLabel('made_up')).toBe('made_up');
+  });
+
+  it('labels and filters the leave return alert types', () => {
+    expect(getAlertTypeLabel('leave_return_due')).toBe('عودة من إجازة');
+    expect(getAlertTypeLabel('leave_return_overdue')).toBe('متأخر عن العودة');
+    expect(getAlertTypeLabel('exit_reentry_visa')).toBe('تأشيرة خروج وعودة');
+    expect(ALERT_TYPE_FILTERS).toEqual(
+      expect.arrayContaining(['leave_return_due', 'leave_return_overdue', 'exit_reentry_visa']),
+    );
   });
 
   it('follows the UI language when it switches to English', async () => {

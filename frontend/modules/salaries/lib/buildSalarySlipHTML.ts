@@ -183,7 +183,7 @@ const TEMPLATE_COLUMN_ALIASES: Record<string, string> = {
 const SLIP_CSS = `
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{min-height:100%;direction:rtl;font-family:'Noto Sans Arabic',system-ui,sans-serif;font-size:12px;color:#172033;background:#edf2f7;padding:0}
+html,body{min-height:100%;direction:rtl;font-family:'Alexandria',system-ui,sans-serif;font-size:12px;color:#172033;background:#edf2f7;padding:0}
 .slip-container{min-height:100vh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:28px 32px 24px;background:#fff;box-shadow:0 18px 55px rgba(15,23,42,.08)}
 .slip-body{flex:1 0 auto}
 .document-heading{margin:4px 0 18px;padding:15px 18px 16px;border:1px solid #dbe4ee;border-right:4px solid #0f766e;background:linear-gradient(90deg,#fff 0%,#f8fbfc 100%)}

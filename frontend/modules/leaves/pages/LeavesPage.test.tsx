@@ -10,6 +10,15 @@ const mocks = vi.hoisted(() => ({
   onCreated: undefined as undefined | (() => void),
 }));
 
+vi.mock('@services/leaveService', () => ({ leaveService: { getLeaveTypes: () => Promise.resolve([]) } }));
+vi.mock('@modules/leaves/hooks/useLeaveAbsence', () => ({
+  useLeaveAbsence: () => ({
+    requests: [], summary: { awayNow: 0, late: 0, returningSoon: 0, travellingAbroad: 0 },
+    followUps: [], hintsByRequest: new Map(), activeRiders: null, today: '2026-12-08',
+    loading: false, error: null, refetch: () => Promise.resolve(),
+  }),
+  useInvalidateAbsence: () => () => Promise.resolve(),
+}));
 vi.mock('@shared/hooks/useAuthQueryGate', () => ({
   useAuthQueryGate: () => ({ enabled: true, authReady: true, userId: 'u1', authLoading: false }),
   authQueryUserId: (id: string | null | undefined) => id ?? '__none__',

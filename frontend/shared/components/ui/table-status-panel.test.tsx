@@ -37,4 +37,21 @@ describe('TableStatusPanel', () => {
     expect(container.querySelector('.animate-spin')).toBeNull();
     expect(container.querySelector('.lucide-loader-circle, .lucide-loader2')).toBeNull();
   });
+
+  it('draws the empty state as a 56px round pale-primary icon, a 15px bold title and a primary call to action', () => {
+    const onAction = vi.fn();
+    render(<TableStatusPanel status="empty" title="لا يوجد مناديب" description="أضف أول مندوب" actionLabel="إضافة مندوب" onAction={onAction} />);
+    const panel = screen.getByRole('status');
+    const icon = panel.querySelector('span');
+    expect(icon).toHaveClass('size-14', 'rounded-full', 'bg-[var(--ds-tile-primary)]', 'text-primary');
+    expect(screen.getByText('لا يوجد مناديب')).toHaveClass('text-[15px]', 'font-bold');
+    expect(screen.getByText('أضف أول مندوب')).toHaveClass('text-[13.5px]', 'text-muted-foreground');
+    expect(screen.getByRole('button', { name: 'إضافة مندوب' })).toHaveClass('bg-primary');
+  });
+
+  it('keeps the error state on the destructive tile with an outline retry', () => {
+    render(<TableStatusPanel status="error" title="تعذر التحميل" actionLabel="إعادة المحاولة" onAction={() => {}} />);
+    expect(screen.getByRole('alert').querySelector('span')).toHaveClass('rounded-full', 'bg-[var(--ds-tile-destructive)]', 'text-destructive');
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toHaveClass('bg-card');
+  });
 });

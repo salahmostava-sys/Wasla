@@ -168,10 +168,10 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
   }
 
   // ── §6 font-size floor / §3 typeface ─────────────────────────────────────
-  // Noto Sans Arabic is the text face; Noto Kufi Arabic is allowed as the display face
-  // (page titles, headline figures) as long as Noto Sans sits directly behind it.
-  const TEXT_FACE = 'noto sans arabic';
-  const allowedFamilies = /^(noto sans arabic|noto kufi arabic|ui-monospace|sfmono-regular|menlo|consolas|monospace|sans-serif|ui-sans-serif|system-ui|-apple-system|segoe ui)$/;
+  // Alexandria is the text face; Inter Tight is allowed in front of it for figures
+  // (KPI numbers, numeric columns, font-mono) as long as Alexandria sits behind it.
+  const TEXT_FACE = 'alexandria';
+  const allowedFamilies = /^(alexandria|inter tight|ui-monospace|sfmono-regular|menlo|consolas|monospace|sans-serif|ui-sans-serif|system-ui|-apple-system|segoe ui)$/;
   for (const el of textElements) {
     const cs = getComputedStyle(el);
     const size = parseFloat(cs.fontSize);
@@ -183,17 +183,17 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     if (families.some(isSerifFamily) || /georgia|times/.test(cs.fontFamily.toLowerCase())) {
       report('serif-font', 'error', el, `font-family: ${cs.fontFamily}`);
     } else if (!families.includes(TEXT_FACE)) {
-      report('font-family', 'warning', el, `لا يمر بـ Noto Sans Arabic: ${cs.fontFamily}`);
+      report('font-family', 'warning', el, `لا يمر بـ Alexandria: ${cs.fontFamily}`);
     } else if (foreign && families.indexOf(foreign) < families.indexOf(TEXT_FACE)) {
-      report('font-family', 'warning', el, `"${foreign}" قبل Noto Sans Arabic في: ${cs.fontFamily}`);
+      report('font-family', 'warning', el, `"${foreign}" قبل Alexandria في: ${cs.fontFamily}`);
     }
   }
   // fonts.check() returns true when *no* face is declared, so look for a loaded face explicitly.
-  const textFaces = [...document.fonts].filter((f) => /noto sans arabic/i.test(f.family));
+  const textFaces = [...document.fonts].filter((f) => /alexandria/i.test(f.family));
   if (!textFaces.some((f) => f.status === 'loaded')) {
     report('font-not-loaded', 'error', null, textFaces.length
-      ? 'خط Noto Sans Arabic معرّف لكنه لم يُحمَّل — النص العربي يظهر بخط النظام.'
-      : 'لا يوجد @font-face لـ Noto Sans Arabic في الصفحة.');
+      ? 'خط Alexandria معرّف لكنه لم يُحمَّل — النص العربي يظهر بخط النظام.'
+      : 'لا يوجد @font-face لـ Alexandria في الصفحة.');
   }
 
   // ── WCAG AA contrast ─────────────────────────────────────────────────────

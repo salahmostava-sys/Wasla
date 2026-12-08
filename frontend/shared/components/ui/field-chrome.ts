@@ -8,8 +8,8 @@
  *
  * Each control IS its own focusable element (React Aria Components renders no wrapper),
  * so focus and disabled are expressed with native variants on the element itself. What
- * differs per control is real rather than accidental: single-line fields are 38px and
- * `rounded-lg`; the textarea grows from an 80px floor and uses the tighter `rounded-md`.
+ * differs per control is real rather than accidental: text fields are 42px, select
+ * triggers 38px, both `rounded-lg`; the textarea grows from an 80px floor and uses the tighter `rounded-md`.
  * `min-h-0` appears in every single-line variant on purpose so the `h-7`, `h-8` and
  * `h-9` that compact table and toolbar fields ask for are not floored.
  */
@@ -43,7 +43,7 @@ const NATIVE_FIELD = [
 ].join(" ");
 
 /** Single-line field that is itself the input: `Input`. */
-export const INPUT_CHROME = `h-[38px] min-h-0 ${TOUCH_FLOOR} rounded-lg text-base md:text-sm ${NATIVE_FIELD}`;
+export const INPUT_CHROME = `h-[42px] min-h-0 ${TOUCH_FLOOR} rounded-lg text-base md:text-sm ${NATIVE_FIELD}`;
 
 /** Multi-line field that is itself the textarea: `Textarea`. */
 export const TEXTAREA_NATIVE_CHROME = `min-h-[80px] rounded-md text-base md:text-sm ${NATIVE_FIELD}`;

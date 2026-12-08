@@ -33,6 +33,7 @@ import {
   type EmployeeStatusDateDialog,
 } from '@modules/employees/components/EmployeePageDialogs';
 import { EmployeeKPIs } from '@modules/employees/components/EmployeeKPIs';
+import { EmployeeStatusOverview } from '@modules/employees/components/EmployeeStatusOverview';
 import {
   type Employee,
 } from '@modules/employees/types/employee.types';
@@ -345,6 +346,11 @@ const Employees = () => {
 
       {/* ── Table tab ── */}
       <TabsContent value="table" className="mt-0 space-y-2">
+      <EmployeeStatusOverview
+        employees={data}
+        statusFilter={colFilters.status ?? 'all'}
+        onStatusChange={(status) => setColFilterWithPageReset('status', status)}
+      />
       <EmployeeActionsBar
         actionLoading={actionLoading || isUploading}
         permissions={permissions}

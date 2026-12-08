@@ -20,7 +20,7 @@
 > |---|---|---|
 > | Typography: Fira Code / Fira Sans | **Noto Kufi Arabic / Noto Sans Arabic** (§3) | This catalog entry has no Arabic coverage; the Arabic pairing was sourced from this same tool's `--domain typography` / `--domain google-fonts` search instead. |
 > | `Accent/CTA` `#D97706` used as the primary button fill | **Primary `#1E40AF` is the only button color**; `#D97706` is the `warning` status role, never decorative (§2, §8) | An amber "Save" button next to amber "pending" badges breaks the semantic-color rule this app enforces everywhere else — colour must map to one role only. |
-> | Cards: `box-shadow` + `translateY(-2px)` hover-lift | **Flat, no shadow, no hover-lift** (§4, §7: "Surfaces never move") | Deliberate "dispatch board" visual language, enforced by `controlIsolation.test.ts` / the component review discipline — not a gap, a decision. |
+> | Cards: `box-shadow` + `translateY(-2px)` hover-lift | **Soft card shadow (`--shadow-card`), deepens on hover, no hover-lift** (§4, §7: "Surfaces never move") | Adopted 2026-12-08 (soft-surface redesign): the shadow is token-defined and navy-tinted; the translate lift stays rejected. |
 > | Scroll-reveal GSAP motion on page sections | **140ms cross-fade route transition, no slide/scroll-triggered reveals** (§7) | This is a dense data back-office, not a marketing page; content must be available immediately, not animated into view. |
 > | Modal overlay with `backdrop-filter: blur(4px)` | Plain dimmed overlay, no blur (§4a / existing dialog components) | Keeps focus on data, avoids the glassmorphism look `DESIGN.md` explicitly never adopted. |
 >

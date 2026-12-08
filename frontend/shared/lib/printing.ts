@@ -14,7 +14,7 @@
  * The webfont stylesheet every print document needs.
  *
  * `@font-face` rules do not cross document boundaries: the iframe below is a fresh
- * about:blank document, so the `font-family: 'Noto Sans Arabic'` that BASE_PRINT_CSS and every
+ * about:blank document, so the `font-family: 'Alexandria'` that BASE_PRINT_CSS and every
  * caller's own stylesheet declare resolved to a system font — the family was simply
  * unknown inside the frame. Loading it here fixes all print paths at once instead of
  * each caller remembering to.
@@ -24,7 +24,7 @@
  * hit and the faces are in place well inside `printDelayMs`.
  */
 export const PRINT_FONT_STYLESHEET_HREF =
-  'https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@500;600;700&display=swap';
+  'https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=Inter+Tight:wght@500;600;700;800&display=swap';
 
 /**
  * Print palette — the DESIGN.md §2 tokens as literal colours, because a print
@@ -57,7 +57,7 @@ export function buildPrintCss({ dir = 'rtl', dense = false, extra = '' }: PrintC
   const cell = dense ? '3px 4px' : '5px 8px';
   return `
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Noto Sans Arabic', system-ui, sans-serif; font-size: ${body}px; direction: ${dir}; color: ${PRINT_COLORS.ink}; background: white; }
+    body { font-family: 'Alexandria', system-ui, sans-serif; font-size: ${body}px; direction: ${dir}; color: ${PRINT_COLORS.ink}; background: white; }
     h1, h2 { text-align: center; margin-bottom: 8px; font-size: ${dense ? 14 : 15}px; }
     p.subtitle, p.sub { text-align: center; color: ${PRINT_COLORS.muted}; font-size: ${body}px; margin-bottom: 12px; }
     table { width: 100%; border-collapse: collapse; }

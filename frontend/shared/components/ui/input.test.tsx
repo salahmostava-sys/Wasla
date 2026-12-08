@@ -32,7 +32,7 @@ describe('Input component', () => {
     const input = screen.getByRole('textbox', { name: 'Plain' });
     expect(input).toHaveClass('data-[focused]:ring-0', 'focus:ring-0', 'h-9', 'font-mono');
     expect(input).not.toHaveClass('data-[focused]:ring-2', 'focus:ring-2');
-    expect(input).not.toHaveClass('h-[38px]');
+    expect(input).not.toHaveClass('h-[42px]');
   });
 
   it('announces a required field', () => {

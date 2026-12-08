@@ -249,15 +249,18 @@ const AppSidebar = () => {
           MOBILE_DRAWER_Z,
           DESKTOP_RAIL_Z,
           'transition-transform duration-200 ease-out',
-          // The drawer is sized for the viewport on mobile; the 64/260px rail is a
+          // The drawer is sized for the viewport on mobile; the 64/250px rail is a
           // desktop concern, so both widths are lg:-scoped.
           'w-[min(86vw,320px)]',
-          collapsed ? 'lg:w-[64px]' : 'lg:w-[248px]',
+          collapsed ? 'lg:w-[64px]' : 'lg:w-[250px]',
+          // A white rail beside a grey canvas: the hairline is its edge.
+          'border-sidebar-border',
+          isRTL ? 'border-l' : 'border-r',
           mobileTranslateClass,
           isRTL ? 'right-0' : 'left-0',
           'lg:translate-x-0',
         )}
-        style={{ background: 'hsl(var(--sidebar-background))', colorScheme: 'dark' }}
+        style={{ background: 'hsl(var(--sidebar-background))' }}
       >
 
         {/* ── Logo / Brand ───────────────────────────────────── */}
@@ -270,7 +273,7 @@ const AppSidebar = () => {
             {!collapsed && (
               <div className="min-w-0">
                 <span
-                  className="text-sm font-semibold leading-tight block truncate text-white"
+                  className="text-sm font-bold leading-tight block truncate text-sidebar-accent-foreground"
                 >
                   {projectName || tl('شركة مهمة التوصيل')}
                 </span>
@@ -286,7 +289,7 @@ const AppSidebar = () => {
             <Button type="button" variant="ghost" size="icon"
               onClick={close}
               aria-label={t('close')}
-              className="lg:hidden h-11 w-11 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-white"
+              className="lg:hidden h-11 w-11 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             >
               <X size={15} />
             </Button>
@@ -343,7 +346,7 @@ const AppSidebar = () => {
             onClick={toggleCollapse}
             title={collapsed ? t('expandSidebar') : t('collapseSidebar')}
             aria-label={collapsed ? t('expandSidebar') : t('collapseSidebar')}
-            className="w-10 h-10 rounded-lg flex items-center justify-center transition-colors text-sidebar-muted hover:bg-sidebar-accent hover:text-white"
+            className="w-10 h-10 rounded-lg flex items-center justify-center transition-colors text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <CollapseChevronIcon size={16} />
           </Button>

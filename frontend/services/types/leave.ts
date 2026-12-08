@@ -127,6 +127,22 @@ export type LeaveRequestRow = {
   flight_ticket_issued_at?: string | null;
   /** تفاصيل أو ملاحظات تذكرة السفر. */
   flight_ticket_notes?: string | null;
+  /** مسافر خارج المملكة بتأشيرة خروج وعودة. */
+  is_travel?: boolean;
+  exit_reentry_visa_no?: string | null;
+  exit_reentry_visa_expiry?: string | null;
+  /** تاريخ المباشرة الفعلي؛ لا يُكتب إلا عبر record_leave_return. */
+  returned_on?: string | null;
+  return_recorded_by?: string | null;
+  return_recorded_at?: string | null;
+  return_note?: string | null;
+};
+
+/** بيانات السفر القابلة للتعديل على طلب معتمد. */
+export type LeaveTravelDetailsInput = {
+  is_travel: boolean;
+  exit_reentry_visa_no: string | null;
+  exit_reentry_visa_expiry: string | null;
 };
 
 export type OpeningBalanceInput = {
@@ -148,4 +164,8 @@ export type LeaveRequestInput = {
   includes_flight_ticket?: boolean;
   /** تفاصيل أو ملاحظات تذكرة السفر. */
   flight_ticket_notes?: string | null;
+  /** مسافر خارج المملكة (خروج وعودة) ورقم تأشيرته وتاريخ انتهائها. */
+  is_travel?: boolean;
+  exit_reentry_visa_no?: string | null;
+  exit_reentry_visa_expiry?: string | null;
 };

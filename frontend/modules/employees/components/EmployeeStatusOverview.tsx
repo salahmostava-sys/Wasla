@@ -1,0 +1,42 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Employee } from '@modules/employees/types/employee.types';
+import { buildEmployeeKpiStats } from '@modules/employees/lib/employeeKpiViewModel';
+import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
+import { FilterChips } from '@shared/components/ui/filter-chips';
+
+type EmployeeStatusOverviewProps = Readonly<{
+  employees: Employee[];
+  /** The table's `status` column filter; `all` when none is set. */
+  statusFilter: string;
+  onStatusChange: (status: string) => void;
+}>;
+
+/**
+ * The summary strip above the employees table: four tinted tiles (active, suspended,
+ * residency expiring within 30 days, residency expired) and a row of counted status
+ * chips that drive the table's existing `status` filter.
+ */
+export function EmployeeStatusOverview({ employees, statusFilter, onStatusChange }: EmployeeStatusOverviewProps) {
+  const { t } = useTranslation();
+  const stats = useMemo(() => buildEmployeeKpiStats(employees), [employees]);
+
+  const chips = [
+    { value: 'all', label: t('all'), count: employees.length },
+    { value: 'active', label: t('active'), count: stats.active },
+    { value: 'inactive', label: t('inactive'), count: stats.inactive },
+    { value: 'ended', label: t('ended'), count: stats.ended },
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <SummaryMetricCard label={t('active')} value={stats.active} tone="success" />
+        <SummaryMetricCard label={t('inactive')} value={stats.inactive} tone="neutral" />
+        <SummaryMetricCard label={t('residencyExpiresIn30')} value={stats.residencyExpiring30} tone="warning" />
+        <SummaryMetricCard label={t('expiredResidency')} value={stats.residencyExpired} tone="destructive" />
+      </div>
+      <FilterChips items={chips} value={statusFilter} onChange={onStatusChange} label={t('filterByStatus')} />
+    </div>
+  );
+}

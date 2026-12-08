@@ -13,6 +13,16 @@ import {
 import i18n from "@app/i18n";
 import { LEFT_COMPANY_SPONSORSHIP_STATUSES } from "./employeeVisibility";
 import { getNextMonthlyRentalDueDate } from "@shared/lib/vehicleRental";
+import {
+  absenceState,
+  daysLate,
+  daysUntilReturn,
+  daysUntilVisaExpiry,
+  expectedReturnDate,
+  isReturningSoon,
+  isVisaWarning,
+  type AbsenceRequest,
+} from "@shared/lib/leaveAbsence";
 
 const ISO_DATE_FORMAT = "yyyy-MM-dd";
 
@@ -120,6 +130,17 @@ export type PersistedAlertRow = {
   resolution_note?: string | null;
   snoozed_until?: string | null;
   assigned_profile?: { name?: string | null; email?: string | null } | null;
+};
+
+/** صف من جزء `leave_returns` في alerts_page_data_rpc: إجازة معتمدة لم تُسجَّل مباشرتها. */
+export type LeaveReturnAlertRow = {
+  id: string;
+  employee_id: string;
+  employee_name: string;
+  start_date: string;
+  end_date: string;
+  is_travel: boolean;
+  exit_reentry_visa_expiry: string | null;
 };
 
 export type LowStockSparePartAlertRow = {
@@ -560,6 +581,63 @@ export type AlertSourceResponses = {
   abscondedRes: { data: AbscondedEmployeeAlertRow[] | null };
   commercialRecordsRes: { data: CommercialRecordRenewalCostRow[] | null };
   rentalVehiclesRes: { data: VehicleRentalAlertRow[] | null };
+  /** اختياري: مصادر قديمة/اختبارات لا تحمل الجزء تعني «لا إجازات للمتابعة». */
+  leaveReturnsRes?: { data: LeaveReturnAlertRow[] | null };
+};
+
+const leaveAlertBase = (row: LeaveReturnAlertRow, id: string) => ({
+  id,
+  sourceKey: id,
+  entityId: row.employee_id,
+  entityType: "employee",
+  entityName: row.employee_name,
+  resolved: false,
+});
+
+/**
+ * «راجع قريباً» و«متأخر عن العودة» و«تأشيرة خروج وعودة قاربت الانتهاء» — القواعد
+ * نفسها التي تعرضها صفحة الإجازات (leaveAbsence). المعرّفات ثابتة لكل طلب حتى تندمج
+ * فيها متابعة محفوظة (إسناد/تأجيل/حسم) بدل أن تتكرر.
+ */
+const pushLeaveReturnAlerts = (
+  alerts: Alert[],
+  rows: LeaveReturnAlertRow[] | null | undefined,
+  today: Date,
+) => {
+  const todayIso = format(today, ISO_DATE_FORMAT);
+  for (const row of rows ?? []) {
+    const request: AbsenceRequest = { ...row, status: "approved", returned_on: null };
+    const state = absenceState(request, todayIso);
+    const dueDate = expectedReturnDate(row.end_date);
+    if (state === "late") {
+      alerts.push({
+        ...leaveAlertBase(row, `leave-late-${row.id}`),
+        type: "leave_return_overdue",
+        dueDate,
+        daysLeft: -daysLate(request, todayIso),
+        severity: "urgent",
+      });
+    } else if (isReturningSoon(request, todayIso)) {
+      const daysLeft = daysUntilReturn(request, todayIso);
+      alerts.push({
+        ...leaveAlertBase(row, `leave-due-${row.id}`),
+        type: "leave_return_due",
+        dueDate,
+        daysLeft,
+        severity: daysLeft <= 2 ? "warning" : "info",
+      });
+    }
+    if (state && isVisaWarning(request, todayIso) && row.exit_reentry_visa_expiry) {
+      const daysLeft = daysUntilVisaExpiry(request, todayIso) ?? 0;
+      alerts.push({
+        ...leaveAlertBase(row, `leave-visa-${row.id}`),
+        type: "exit_reentry_visa",
+        dueDate: row.exit_reentry_visa_expiry,
+        daysLeft,
+        severity: daysLeft <= 7 ? "urgent" : "warning",
+      });
+    }
+  }
 };
 
 export function buildAlertsFromResponses(
@@ -586,6 +664,7 @@ export function buildAlertsFromResponses(
   pushVehicleRentalAlerts(generatedAlerts, rentalVehiclesRes.data, today);
   pushPlatformAccountAlerts(generatedAlerts, platformAccounts, today);
   pushAbscondedSummaryAlerts(generatedAlerts, absconded, today);
+  pushLeaveReturnAlerts(generatedAlerts, responses.leaveReturnsRes?.data, today);
   // Inventory alerts disabled per user request
   pushPersistedDbAlerts(generatedAlerts, dbAlerts, today);
   const deduped = dedupeAlertsById(generatedAlerts)

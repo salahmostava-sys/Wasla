@@ -254,19 +254,22 @@ describe('AppSidebar — direction', () => {
     expect(sidebar().className).not.toContain('translate-x-full');
   });
 
-  it('places the active-item marker on the inline-start edge for each direction', () => {
-    // Dashboard is the one single-item group, so its link is the top-level (non-nested)
-    // variant that carries the marker.
-    const { unmount } = renderAt('/');
-    const ltrMarker = screen.getByRole('link', { name: 'Dashboard' }).querySelector('span[style]');
-    expect(ltrMarker).toHaveStyle({ left: '0px' });
-    unmount();
+  it('marks the current page with the pale pill alone, no edge bar', () => {
+    renderAt('/');
+    const current = screen.getByRole('link', { name: 'Dashboard' });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current).toHaveClass('bg-sidebar-active', 'text-sidebar-active-foreground');
+    expect(current.querySelector('span[style]')).toBeNull();
+  });
 
+  it('edges the white rail with a hairline on the content side', () => {
+    const { unmount } = renderAt('/');
+    expect(sidebar()).toHaveClass('border-r');
+    unmount();
     language.isRTL = true;
     language.lang = 'ar';
     renderAt('/');
-    const rtlMarker = screen.getByRole('link', { name: 'لوحة التحكم' }).querySelector('span[style]');
-    expect(rtlMarker).toHaveStyle({ right: '0px' });
+    expect(sidebar()).toHaveClass('border-l');
   });
 
   it('carries direction onto the nav', () => {

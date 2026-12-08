@@ -22,6 +22,9 @@ export const alertTypeKeys: Record<string, string> = {
   platform_account: 'alertTypePlatformAccount',
   employee_absconded: 'alertTypeEmployeeAbsconded',
   vehicle_rental: 'alertTypeVehicleRental',
+  leave_return_due: 'alertTypeLeaveReturnDue',
+  leave_return_overdue: 'alertTypeLeaveReturnOverdue',
+  exit_reentry_visa: 'alertTypeExitReentryVisa',
 };
 
 export const getAlertTypeLabel = (type: string): string => {
@@ -79,6 +82,9 @@ export const ALERT_TYPE_FILTERS = [
   'vehicle_rental',
   'platform_account',
   'employee_absconded',
+  'leave_return_overdue',
+  'leave_return_due',
+  'exit_reentry_visa',
 ] as const;
 
 const ALERT_SEVERITY_FILTERS = ['all', 'urgent', 'warning', 'info'] as const;
