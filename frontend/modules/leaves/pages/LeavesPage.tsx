@@ -1,9 +1,9 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUrlTab } from '@shared/hooks/useUrlTab';
-import { CalendarDays, CalendarPlus, Search, UploadCloud } from 'lucide-react';
+import { CalendarCheck, CalendarDays, CalendarPlus, Hourglass, Search, UploadCloud, Wallet } from 'lucide-react';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { Card, CardContent } from '@shared/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
@@ -11,12 +11,18 @@ import { Input } from '@shared/components/ui/input';
 import { Button } from '@shared/components/ui/button';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
+import { defaultQueryRetry } from '@shared/lib/query';
+import type { AbsenceRequest } from '@shared/lib/leaveAbsence';
+import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
+import { getErrorMessage } from '@services/serviceError';
+import { leaveService } from '@services/leaveService';
 import { downloadAoaWorkbook } from '@shared/lib/xlsx';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { PageAccessDeniedState } from '@shared/components/PageAccessState';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useLeaveBalances } from '@modules/leaves/hooks/useLeaveBalances';
+import { useInvalidateAbsence, useLeaveAbsence } from '@modules/leaves/hooks/useLeaveAbsence';
 import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
 import { LeaveBalanceTable } from '@modules/leaves/components/LeaveBalanceTable';
 import { LeaveLedgerDrawer } from '@modules/leaves/components/LeaveLedgerDrawer';
@@ -24,11 +30,15 @@ import { OpeningBalanceImport } from '@modules/leaves/components/OpeningBalanceI
 import { LeaveRequestDialog } from '@modules/leaves/components/LeaveRequestDialog';
 import { LeaveRequestsTable } from '@modules/leaves/components/LeaveRequestsTable';
 import { LeaveSettlementDialog } from '@modules/leaves/components/LeaveSettlementDialog';
+import { AbsenceOverview } from '@modules/leaves/components/AbsenceOverview';
+import { AbsenceRegister } from '@modules/leaves/components/AbsenceRegister';
+import { RecordReturnDialog } from '@modules/leaves/components/RecordReturnDialog';
+import { TravelDetailsDialog } from '@modules/leaves/components/TravelDetailsDialog';
 import type { LeaveBalance } from '@modules/leaves/types/leave.types';
-import type { SummaryMetricTone } from '@shared/components/SummaryMetricCard';
 
-type PageTab = 'balances' | 'requests';
-const isLeaveTab = (value: string | null): value is PageTab => value === 'balances' || value === 'requests';
+type PageTab = 'absence' | 'requests' | 'balances';
+const isLeaveTab = (value: string | null): value is PageTab =>
+  value === 'absence' || value === 'requests' || value === 'balances';
 
 const exportHeaders = (t: TFunction) => [
   t('leaveRepresentative'),
@@ -61,25 +71,8 @@ function buildExportRows(balances: LeaveBalance[], t: TFunction): Array<Array<st
   ];
 }
 
-function SummaryCard({
-  label,
-  value,
-  hint,
-  tone,
-}: Readonly<{ label: string; value: string; hint?: string; tone: SummaryMetricTone }>) {
-  return (
-    <Card className="summary-tone-card border-border/60" data-summary-tone={tone}>
-      <CardContent className="p-4">
-        <p className="truncate text-sm text-muted-foreground">{label}</p>
-        <p className="kpi-value mt-1 text-xl text-foreground sm:text-2xl">{value}</p>
-        {hint ? <p className="text-xs text-muted-foreground mt-0.5">{hint}</p> : null}
-      </CardContent>
-    </Card>
-  );
-}
-
 export default function LeavesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isRTL } = useLanguage();
   const { authLoading, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
@@ -89,8 +82,27 @@ export default function LeavesPage() {
   const [ledgerFor, setLedgerFor] = useState<LeaveBalance | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
-  const { tab, onTabChange } = useUrlTab(isLeaveTab, 'balances', { replace: false });
+  const { tab, onTabChange } = useUrlTab(isLeaveTab, 'absence', { replace: false });
   const [settleFor, setSettleFor] = useState<LeaveBalance | null>(null);
+  const absence = useLeaveAbsence();
+  const invalidateAbsence = useInvalidateAbsence();
+  const [recordFor, setRecordFor] = useState<AbsenceRequest | null>(null);
+  const [travelFor, setTravelFor] = useState<AbsenceRequest | null>(null);
+  const leaveTypesQuery = useQuery({
+    queryKey: leaveQueryKeys.types(uid),
+    queryFn: () => leaveService.getLeaveTypes(),
+    retry: defaultQueryRetry,
+    staleTime: 300_000,
+  });
+  const leaveTypeNames = useMemo(() => {
+    const english = i18n.language.startsWith('en');
+    return new Map(
+      (leaveTypesQuery.data ?? []).map((type) => [type.id, (english && type.name_en) || type.name_ar]),
+    );
+  }, [leaveTypesQuery.data, i18n.language]);
+  const refreshAbsence = () => {
+    invalidateAbsence().catch((error) => logError('[Leaves] absence refresh failed', error));
+  };
 
   const handleExport = async () => {
     try {
@@ -113,9 +125,65 @@ export default function LeavesPage() {
     return <PageAccessDeniedState message={t('leaveAccessDenied')} />;
   }
 
+  function renderAbsenceTab() {
+    return (
+      <TabsContent value="absence" className="flex flex-col gap-4">
+        <AbsenceOverview
+          summary={absence.summary}
+          followUps={absence.followUps}
+          hintsByRequest={absence.hintsByRequest}
+          activeRiders={absence.activeRiders}
+          loading={absence.loading}
+          canRecord={permissions.can_edit}
+          onRecordReturn={setRecordFor}
+        />
+        <Card className="border-border/60 shadow-sm overflow-hidden">
+          <CardContent className="p-0">
+            <AbsenceRegister
+              requests={absence.requests}
+              today={absence.today}
+              leaveTypeNames={leaveTypeNames}
+              canRecord={permissions.can_edit}
+              onRecordReturn={setRecordFor}
+              onEditTravel={setTravelFor}
+              loading={absence.loading}
+              errorMessage={absence.error ? getErrorMessage(absence.error) : undefined}
+              onRetry={() => {
+                absence.refetch().catch((error) => logError('[Leaves] absence refresh failed', error));
+              }}
+            />
+          </CardContent>
+        </Card>
+      </TabsContent>
+    );
+  }
+
   function renderBalancesTab() {
     return (
-      <TabsContent value="balances">
+      <TabsContent value="balances" className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <SummaryMetricCard
+            icon={Wallet}
+            label={t('leaveSettledTotal')}
+            value={formatDays(totals.settled)}
+            description={t('leaveSettledHint')}
+            tone="primary"
+          />
+          <SummaryMetricCard
+            icon={Hourglass}
+            label={t('leavePendingTotal')}
+            value={formatDays(totals.pending)}
+            description={t('leavePendingHint')}
+            tone="warning"
+          />
+          <SummaryMetricCard
+            icon={CalendarCheck}
+            label={t('leaveAvailableRequest')}
+            value={formatDays(totals.available)}
+            description={t('leaveAvailableHint')}
+            tone="success"
+          />
+        </div>
         <Card className="border-border/60 shadow-sm overflow-hidden">
           <CardContent className="p-0">
             <LeaveBalanceTable
@@ -167,32 +235,14 @@ export default function LeavesPage() {
         handleExport={handleExport}
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <SummaryCard
-          label={t('leaveSettledTotal')}
-          value={formatDays(totals.settled)}
-          hint={t('leaveSettledHint')}
-          tone="primary"
-        />
-        <SummaryCard
-          label={t('leavePendingTotal')}
-          value={formatDays(totals.pending)}
-          hint={t('leavePendingHint')}
-          tone="warning"
-        />
-        <SummaryCard
-          label={t('leaveAvailableRequest')}
-          value={formatDays(totals.available)}
-          hint={t('leaveAvailableHint')}
-          tone="success"
-        />
-      </div>
-
       <Tabs value={tab} onValueChange={onTabChange}>
         <TabsList>
-          <TabsTrigger value="balances">{t('leaveBalancesTab')}</TabsTrigger>
+          <TabsTrigger value="absence">{t('leaveAbsenceTab')}</TabsTrigger>
           <TabsTrigger value="requests">{t('leaveRequestsTab')}</TabsTrigger>
+          <TabsTrigger value="balances">{t('leaveBalancesTab')}</TabsTrigger>
         </TabsList>
+
+        {renderAbsenceTab()}
 
         {renderRequestsTab()}
 
@@ -200,6 +250,15 @@ export default function LeavesPage() {
       </Tabs>
 
       <LeavePageLedger ledgerFor={ledgerFor} setLedgerFor={setLedgerFor} />
+
+      <RecordReturnDialog
+        request={recordFor}
+        hintDate={recordFor ? absence.hintsByRequest.get(recordFor.id) ?? null : null}
+        onClose={() => setRecordFor(null)}
+        onSaved={refreshAbsence}
+      />
+
+      <TravelDetailsDialog request={travelFor} onClose={() => setTravelFor(null)} onSaved={refreshAbsence} />
 
       <LeaveSettlementDialog
         balance={settleFor}
@@ -330,6 +389,7 @@ function LeavePageHeader({
         </div>
         <div>
           <h1 className="page-title">{t('leaveTitle')}</h1>
+          <p className="page-subtitle">{t('leaveTravelSubtitle')}</p>
           <p className="page-subtitle">
             {policy
               ? t('leavePolicySummary', {

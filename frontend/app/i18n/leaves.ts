@@ -23,7 +23,7 @@ export const LEAVE_TRANSLATIONS: readonly (readonly [string, string, string])[] 
   ["leaveExportFailed","حدث خطأ أثناء تصدير ملف Excel","Unable to export the Excel file"],
   ["leaveAccessDenied","ليس لديك صلاحية الوصول لصفحة الإجازات","You do not have permission to access the leave page"],
   ["leaveHome","الرئيسية","Home"],
-  ["leaveTitle","الإجازات","Leave"],
+  ["leaveTitle","الإجازات والسفر","Leave & travel"],
   ["leavePolicyDefault","رصيد الإجازة السنوية وفق نظام العمل السعودي","Annual leave balance under Saudi Labor Law"],
   ["leaveSearchLabel","البحث باسم المندوب","Search by representative name"],
   ["leaveSearchPlaceholder","بحث باسم المندوب…","Search by representative name…"],
