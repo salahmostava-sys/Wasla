@@ -1,0 +1,104 @@
+/**
+ * buildLetterHTML — the one A4 document used for the live preview, printing and
+ * the PDF. Standalone HTML with inline styles (print frames never see the app
+ * stylesheet). Every interpolated value goes through `escapeHtml`; stamp and
+ * signature are accepted only as base64 `data:` images.
+ */
+
+import { escapeHtml } from '@shared/lib/security';
+import { buildCompanyFooterHtml, buildCompanyHeaderHtml, type CompanyBranding } from '@shared/lib/documentBranding';
+import { PRINT_COLORS, PRINT_FONT_STYLESHEET_HREF } from '@shared/lib/printing';
+import { formatLetterDates } from './letterDates';
+import { LETTER_NUMBER_PENDING } from './letterNumber';
+import type { LetterDocument, LetterheadSnapshot, LetterImages } from '../types/letter.types';
+
+export const LETTER_CONTAINER_CLASS = 'letter-page';
+
+const SAFE_IMAGE_SRC = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+const safeImage = (src: string | null | undefined): string | null => (src && SAFE_IMAGE_SRC.test(src) ? src : null);
+
+/** Escaped text with newlines as `<br>`. */
+const multiline = (text: string): string => escapeHtml(text.trim()).replaceAll(/\r?\n/g, '<br>');
+
+const LETTER_CSS = `
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #ffffff; }
+  body { font-family: 'Noto Sans Arabic', system-ui, sans-serif; color: ${PRINT_COLORS.ink}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .${LETTER_CONTAINER_CLASS} { position: relative; width: 794px; min-height: 1123px; margin: 0 auto; padding: 48px 56px 40px; display: flex; flex-direction: column; direction: rtl; font-size: 15px; line-height: 2; overflow: hidden; }
+  .letter-meta { display: flex; justify-content: flex-end; margin: 4px 0 22px; }
+  .letter-meta table { border-collapse: collapse; font-size: 13px; line-height: 1.8; }
+  .letter-meta th { text-align: start; font-weight: 600; color: ${PRINT_COLORS.muted}; padding-inline-end: 10px; white-space: nowrap; }
+  .letter-meta td { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Noto Sans Arabic', monospace; white-space: nowrap; }
+  .letter-recipient { font-weight: 700; font-size: 16px; }
+  .letter-salutation { margin-top: 6px; }
+  .letter-subject { margin: 18px 0 14px; text-align: center; font-weight: 700; font-size: 16px; }
+  .letter-subject span { border-bottom: 1.5px solid ${PRINT_COLORS.ink}; padding-bottom: 2px; }
+  .letter-body { text-align: justify; overflow-wrap: anywhere; white-space: normal; }
+  .letter-closing { margin-top: 20px; }
+  .letter-sign { margin-top: 28px; margin-inline-start: auto; width: 280px; text-align: center; position: relative; min-height: 150px; }
+  .letter-sign-title { font-weight: 700; }
+  .letter-signature { display: block; max-height: 70px; max-width: 200px; margin: 6px auto 0; object-fit: contain; }
+  .letter-stamp { position: absolute; inset-inline-start: -40px; top: 34px; max-height: 120px; max-width: 120px; object-fit: contain; opacity: 0.9; }
+  .letter-spacer { flex: 1; min-height: 24px; }
+  .letter-cancelled { position: absolute; top: 42%; left: 0; right: 0; text-align: center; transform: rotate(-24deg); font-size: 140px; font-weight: 800; color: rgba(185, 28, 28, 0.16); pointer-events: none; }
+`;
+
+function signatureBlock(letterhead: LetterheadSnapshot | null, images: LetterImages): string {
+  const stamp = safeImage(images.stamp);
+  const signature = safeImage(images.signature);
+  const title = letterhead?.managerTitle?.trim() ?? '';
+  const name = letterhead?.managerName?.trim() ?? '';
+  return `
+    <div class="letter-sign">
+      ${title ? `<div class="letter-sign-title">${escapeHtml(title)}</div>` : ''}
+      ${signature ? `<img class="letter-signature" src="${signature}" alt="" />` : '<div style="height:70px"></div>'}
+      ${name ? `<div>${escapeHtml(name)}</div>` : ''}
+      ${stamp ? `<img class="letter-stamp" src="${stamp}" alt="" />` : ''}
+    </div>`;
+}
+
+export function buildLetterHTML(
+  doc: LetterDocument,
+  branding: CompanyBranding,
+  letterhead: LetterheadSnapshot | null,
+  images: LetterImages,
+): string {
+  const { gregorian, hijri } = formatLetterDates(doc.date);
+  const number = doc.number?.trim() || LETTER_NUMBER_PENDING;
+  const recipient = doc.recipient.trim();
+  const salutation = doc.salutation.trim();
+  const subject = doc.subject.trim();
+
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(subject || number)}</title>
+<link rel="stylesheet" href="${escapeHtml(PRINT_FONT_STYLESHEET_HREF)}" />
+<style>${LETTER_CSS}</style>
+</head>
+<body>
+<div class="${LETTER_CONTAINER_CLASS}">
+  ${buildCompanyHeaderHtml(branding)}
+  <div class="letter-meta">
+    <table>
+      <tr><th>الرقم:</th><td>${escapeHtml(number)}</td></tr>
+      <tr><th>التاريخ:</th><td>${escapeHtml(gregorian)}</td></tr>
+      <tr><th>الموافق:</th><td>${escapeHtml(hijri)}</td></tr>
+    </table>
+  </div>
+  ${recipient ? `<div class="letter-recipient">${multiline(recipient)}</div>` : ''}
+  ${salutation ? `<div class="letter-salutation">${multiline(salutation)}</div>` : ''}
+  ${subject ? `<div class="letter-subject"><span>الموضوع: ${escapeHtml(subject)}</span></div>` : ''}
+  <div class="letter-body">${multiline(doc.body)}</div>
+  <div class="letter-closing">وتقبلوا فائق الاحترام والتقدير،</div>
+  ${signatureBlock(letterhead, images)}
+  <div class="letter-spacer"></div>
+  ${buildCompanyFooterHtml(branding)}
+  ${doc.cancelled ? '<div class="letter-cancelled">ملغى</div>' : ''}
+</div>
+</body>
+</html>`;
+}

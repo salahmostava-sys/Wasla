@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildLetterBody,
+  DEFAULT_SALUTATION,
+  LETTER_PLACEHOLDER,
+  LETTER_TEMPLATES,
+} from './letterTemplates';
+import { LETTER_TEMPLATE_KEYS, type LetterEmployeeData, type LetterTemplateKey } from '../types/letter.types';
+
+const company = { nameAr: 'شركة النخبة للتوصيل' };
+
+const fullEmployee: LetterEmployeeData = {
+  name: 'محمد أحمد علي',
+  idNumber: '2412345678',
+  nationality: 'مصري',
+  jobTitle: 'مندوب توصيل',
+  phone: '0551234567',
+  email: 'rider@example.test',
+  joinDate: '2024-02-01',
+};
+
+/** One distinctive value per field so each can be found in the body. */
+function sampleFields(key: LetterTemplateKey): Record<string, string> {
+  return Object.fromEntries(
+    LETTER_TEMPLATES[key].fields.map((field, index) => [field.key, field.kind === 'date' ? `2026-12-1${index}` : `قيمة-${field.key}`]),
+  );
+}
+
+describe('LETTER_TEMPLATES', () => {
+  it('defines all six templates', () => {
+    expect(Object.keys(LETTER_TEMPLATES).sort()).toEqual([...LETTER_TEMPLATE_KEYS].sort());
+  });
+
+  it('addresses the email approval letter to whom it may concern', () => {
+    expect(LETTER_TEMPLATES.email_approval.defaultRecipient).toBe('لمن يهمه الأمر');
+  });
+
+  it('uses the formal Arabic greeting as the default salutation', () => {
+    expect(DEFAULT_SALUTATION).toBe('السلام عليكم ورحمة الله وبركاته');
+  });
+});
+
+describe('buildLetterBody', () => {
+  const filledKeys = LETTER_TEMPLATE_KEYS.filter((key) => key !== 'blank');
+
+  it.each(filledKeys)('%s puts the employee name, ID and every field value in the body', (key) => {
+    const fields = sampleFields(key);
+    const body = buildLetterBody(key, fullEmployee, fields, company);
+    expect(body).toContain(fullEmployee.name);
+    expect(body).toContain(fullEmployee.idNumber);
+    for (const [fieldKey, value] of Object.entries(fields)) {
+      if (LETTER_TEMPLATES[key].fields.find((f) => f.key === fieldKey)?.kind === 'date') continue;
+      expect(body, `${key}.${fieldKey}`).toContain(value);
+    }
+  });
+
+  it.each(filledKeys)('%s shows a visible placeholder instead of missing values', (key) => {
+    const body = buildLetterBody(key, { name: 'سالم' }, {}, company);
+    expect(body).toContain(LETTER_PLACEHOLDER);
+    expect(body).not.toMatch(/undefined|null|NaN/);
+  });
+
+  it('writes the traffic authorization duration in days', () => {
+    const body = buildLetterBody('traffic_authorization', fullEmployee, { durationDays: '15' }, company);
+    expect(body).toContain('15');
+    expect(body).toContain('يوماً');
+  });
+
+  it('formats date fields as dd/MM/yyyy', () => {
+    const body = buildLetterBody('leave_start', fullEmployee, { leaveStart: '2026-12-20' }, company);
+    expect(body).toContain('20/12/2026');
+  });
+
+  it('names the company in the body', () => {
+    const body = buildLetterBody('email_approval', fullEmployee, { email: 'a@b.test' }, company);
+    expect(body).toContain(company.nameAr);
+  });
+
+  it('returns an empty body for the blank letter', () => {
+    expect(buildLetterBody('blank', fullEmployee, {}, company)).toBe('');
+  });
+
+  it('works with manual entry and no employee ID', () => {
+    const body = buildLetterBody('return_to_work', { name: 'عامل يدوي' }, { returnDate: '2026-12-01' }, company);
+    expect(body).toContain('عامل يدوي');
+    expect(body).toContain('01/12/2026');
+  });
+});
