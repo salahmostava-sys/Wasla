@@ -18,6 +18,7 @@ import type {
 import { isOpenAssignment, vehicleLabel } from './EmployeeVehicleSection';
 import { groupOrdersByMonth, monthLabel } from './employeeProfile.utils';
 import { activeAdvanceRemaining } from '@modules/employees/lib/advanceRemaining';
+import { actionLabels } from '@modules/settings/lib/activityLog';
 import { useTl } from '@app/i18n/literals';
 
 type EmployeeProfileOverviewProps = Readonly<{
@@ -109,8 +110,16 @@ export function EmployeeProfileOverview({
   onOpenTab,
 }: EmployeeProfileOverviewProps) {
   const tl = useTl();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { lang } = useLanguage();
+  // Database triggers log INSERT/UPDATE/DELETE; the app logs its own actions (employees.update, …),
+  // which the settings activity log already names in both languages.
+  const activityLabel = (action: string) => {
+    if (ACTIVITY_KEYS[action]) return t(ACTIVITY_KEYS[action]);
+    const shared = actionLabels[action];
+    if (!shared) return action;
+    return i18n.language.startsWith('en') ? shared.en : shared.ar;
+  };
   const formatCount = (value: number) => new Intl.NumberFormat(lang === 'ar' ? ARABIC_LOCALE : 'en-US').format(value);
   const [latestMonth, previousMonth] = groupOrdersByMonth(dailyOrders);
   const latestSalary = salaries[0];
@@ -190,7 +199,7 @@ export function EmployeeProfileOverview({
             <dd className="kpi-value mt-1 text-[1.75rem] text-foreground">
               {(() => {
                 if (loading) return placeholder;
-                if (latestSalary) return formatCurrency(latestSalary.net_salary);
+                if (latestSalary) return formatCurrency(latestSalary.net_salary, t('currencySar'));
                 return t('unspecified');
               })()}
             </dd>
@@ -198,7 +207,7 @@ export function EmployeeProfileOverview({
           </div>
           <div className="rounded-xl bg-[var(--ds-tile-warning)] px-4 py-3">
             <dt className="text-[13px] text-muted-foreground">{t('outstandingAdvances')}</dt>
-            <dd className="font-numeric text-lg font-bold text-foreground">{loading ? placeholder : formatCurrency(outstandingAdvances)}</dd>
+            <dd className="font-numeric text-lg font-bold text-foreground">{loading ? placeholder : formatCurrency(outstandingAdvances, t('currencySar'))}</dd>
             <dd className="text-xs text-muted-foreground">{t('activeAdvancesCount', { count: activeAdvances })}</dd>
           </div>
         </dl>
@@ -232,7 +241,7 @@ export function EmployeeProfileOverview({
                     <History size={14} />
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                    {ACTIVITY_KEYS[entry.action] ? t(ACTIVITY_KEYS[entry.action]) : entry.action}
+                    {activityLabel(entry.action)}
                   </span>
                   <span className="shrink-0 font-numeric text-xs text-muted-foreground" dir="ltr">{entry.created_at.slice(0, 10)}</span>
                 </li>

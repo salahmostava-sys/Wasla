@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@app/i18n';
 import { EmployeeProfileOverview } from './EmployeeProfileOverview';
-import type { DailyOrder, Employee, ProfileActivity, ProfileVehicleAssignment } from './employeeProfile.types';
+import type { DailyOrder, Employee, ProfileActivity, ProfileVehicleAssignment, SalaryRecord } from './employeeProfile.types';
 
 const employee: Employee = {
   id: 'employee-1',
@@ -45,6 +46,10 @@ function renderOverview(overrides: Partial<{ vehicleAssignments: ProfileVehicleA
     />,
   );
 }
+
+afterEach(async () => {
+  await i18n.changeLanguage('ar');
+});
 
 describe('rider profile overview grid', () => {
   it('lays out the five cards', () => {
@@ -114,6 +119,25 @@ describe('rider profile overview grid', () => {
     const card = screen.getByRole('region', { name: 'آخر النشاط' });
     expect(within(card).getByText('تعديل البيانات')).toBeInTheDocument();
     expect(within(card).getByText('2026-12-05')).toBeInTheDocument();
+  });
+
+  it('names app-logged actions the way the activity log does, never as a raw key', () => {
+    renderOverview({ activity: [{ id: 'log-2', action: 'employees.update', created_at: '2026-11-18T10:00:00Z', user_id: null }] });
+    const card = screen.getByRole('region', { name: 'آخر النشاط' });
+    expect(within(card).getByText('تعديل موظف')).toBeInTheDocument();
+    expect(within(card).queryByText('employees.update')).not.toBeInTheDocument();
+  });
+
+  it('writes amounts with the currency of the interface language', async () => {
+    await i18n.changeLanguage('en');
+    const salary = { id: 'salary-1', month_year: '2026-08', net_salary: 3328 } as SalaryRecord;
+    render(
+      <EmployeeProfileOverview employee={employee} advances={[]} salaries={[salary]} employeeApps={[]} dailyOrders={orders} loading={false}
+        vehicleAssignments={[]} activity={[]} activityLoading={false} onOpenTab={() => {}} />,
+    );
+    const card = screen.getByRole('region', { name: 'Month dues' });
+    expect(within(card).getByText('3,328.00 SAR')).toBeInTheDocument();
+    expect(within(card).queryByText(/ر\.س/)).not.toBeInTheDocument();
   });
 
   it('opens the matching tab from a card header', () => {
