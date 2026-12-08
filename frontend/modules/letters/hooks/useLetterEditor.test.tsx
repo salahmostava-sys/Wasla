@@ -1,0 +1,200 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLetterEditor } from './useLetterEditor';
+
+const { svc, printInIframe, generateLetterPdfBlob } = vi.hoisted(() => ({
+  svc: {
+    create: vi.fn(),
+    update: vi.fn(),
+    markPrinted: vi.fn(),
+    get: vi.fn(),
+    cancel: vi.fn(),
+    getEmployeeAutofill: vi.fn(),
+  },
+  printInIframe: vi.fn(),
+  generateLetterPdfBlob: vi.fn(),
+}));
+
+vi.mock('@services/letterService', () => ({ letterService: svc }));
+vi.mock('@shared/lib/printing', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@shared/lib/printing')>()),
+  printInIframe,
+}));
+vi.mock('../lib/letterPdf', () => ({ generateLetterPdfBlob, downloadBlob: vi.fn() }));
+vi.mock('@shared/hooks/useAuthQueryGate', () => ({ useAuthQueryGate: () => ({ enabled: true, userId: 'u1' }), authQueryUserId: (id: string) => id }));
+vi.mock('./useLetterhead', () => ({
+  useLetterhead: (snapshot?: unknown) => ({
+    branding: { nameAr: 'شركة النخبة', nameEn: 'Elite', unifiedNumber: '', crNumber: '1', taxNumber: '', address: '', logoUrl: null },
+    letterhead: snapshot ?? { managerName: 'خالد', managerTitle: 'المدير العام', stampPath: 's.png', signaturePath: null },
+    images: { stamp: null, signature: null },
+    missing: [],
+    loading: false,
+  }),
+}));
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+const row = (over: Record<string, unknown> = {}) => ({
+  id: 'l1',
+  letter_number: '2026/0007',
+  letter_date: '2026-12-08',
+  template_key: 'email_approval',
+  employee_id: null,
+  recipient: 'لمن يهمه الأمر',
+  salutation: 'تحية',
+  subject: 'اعتماد بريد إلكتروني',
+  body: 'نص محفوظ',
+  fields: { email: 'x@y.test', employee: { name: 'سالم' } },
+  letterhead: { managerName: 'مدير قديم', managerTitle: 'المدير', stampPath: 'old.png', signaturePath: null },
+  status: 'active',
+  printed_at: null,
+  source_letter_id: null,
+  created_at: '2026-12-08T00:00:00Z',
+  created_by: 'u1',
+  ...over,
+});
+
+async function manualEmailLetter() {
+  const hook = renderHook(() => useLetterEditor(), { wrapper });
+  act(() => {
+    hook.result.current.setTemplate('email_approval');
+    hook.result.current.setManual(true);
+    hook.result.current.setEmployeeField('name', 'سالم');
+    hook.result.current.setField('email', 'a@b.test');
+  });
+  return hook;
+}
+
+describe('useLetterEditor', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    svc.create.mockImplementation(async (input: Record<string, unknown>, opts: { printed: boolean }) =>
+      row({ ...input, printed_at: opts.printed ? '2026-12-08T10:00:00Z' : null }));
+    svc.update.mockImplementation(async (_id: string, input: Record<string, unknown>) => row(input));
+    svc.markPrinted.mockResolvedValue(row({ printed_at: '2026-12-08T10:00:00Z' }));
+  });
+
+  it('regenerates the body from the data until the user edits it', async () => {
+    const { result } = await manualEmailLetter();
+    expect(result.current.state.body).toContain('a@b.test');
+    act(() => result.current.setBody('نص خاص'));
+    act(() => result.current.setField('email', 'c@d.test'));
+    expect(result.current.state.body).toBe('نص خاص');
+    act(() => result.current.regenerateBody());
+    expect(result.current.state.body).toContain('c@d.test');
+  });
+
+  it('uses the template defaults for subject and recipient', async () => {
+    const { result } = await manualEmailLetter();
+    expect(result.current.state.recipient).toBe('لمن يهمه الأمر');
+    expect(result.current.state.subject).toBe('اعتماد بريد إلكتروني');
+  });
+
+  it('creates exactly one letter when print is pressed twice quickly', async () => {
+    const { result } = await manualEmailLetter();
+    await act(async () => {
+      await Promise.all([result.current.print(), result.current.print()]);
+    });
+    expect(svc.create).toHaveBeenCalledTimes(1);
+    expect(svc.create.mock.calls[0][1]).toEqual({ printed: true });
+    expect(printInIframe).toHaveBeenCalledTimes(1);
+  });
+
+  it('prints with the number the database allocated', async () => {
+    const { result } = await manualEmailLetter();
+    await act(async () => { await result.current.print(); });
+    expect(printInIframe.mock.calls[0][0].title).toBeTruthy();
+    const doc = document.implementation.createHTMLDocument('');
+    printInIframe.mock.calls[0][0].render(doc);
+    expect(doc.body.innerHTML).toContain('2026/0007');
+    expect(result.current.state.locked).toBe(true);
+  });
+
+  it('saves an unprinted letter and then updates it in place', async () => {
+    const { result } = await manualEmailLetter();
+    await act(async () => { await result.current.save(); });
+    expect(svc.create).toHaveBeenCalledWith(expect.objectContaining({ template_key: 'email_approval' }), { printed: false });
+    act(() => result.current.setMeta({ subject: 'موضوع معدل' }));
+    await act(async () => { await result.current.save(); });
+    expect(svc.update).toHaveBeenCalledWith('l1', expect.objectContaining({ subject: 'موضوع معدل' }));
+    expect(result.current.state.locked).toBe(false);
+  });
+
+  it('marks a saved letter printed on its first print', async () => {
+    const { result } = await manualEmailLetter();
+    await act(async () => { await result.current.save(); });
+    await act(async () => { await result.current.print(); });
+    expect(svc.markPrinted).toHaveBeenCalledWith('l1');
+    expect(svc.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-prints a printed letter without writing anything', async () => {
+    svc.get.mockResolvedValue(row({ printed_at: '2026-12-01T00:00:00Z' }));
+    const { result } = renderHook(() => useLetterEditor({ letterId: 'l1' }), { wrapper });
+    await waitFor(() => expect(result.current.state.saved?.id).toBe('l1'));
+    expect(result.current.state.locked).toBe(true);
+    expect(result.current.state.body).toBe('نص محفوظ');
+    await act(async () => { await result.current.print(); });
+    expect(svc.create).not.toHaveBeenCalled();
+    expect(svc.update).not.toHaveBeenCalled();
+    expect(svc.markPrinted).not.toHaveBeenCalled();
+    expect(printInIframe).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores edits to a locked letter', async () => {
+    svc.get.mockResolvedValue(row({ printed_at: '2026-12-01T00:00:00Z' }));
+    const { result } = renderHook(() => useLetterEditor({ letterId: 'l1' }), { wrapper });
+    await waitFor(() => expect(result.current.state.locked).toBe(true));
+    act(() => result.current.setBody('تعديل'));
+    expect(result.current.state.body).toBe('نص محفوظ');
+  });
+
+  it('prints an old letter with its frozen letterhead', async () => {
+    svc.get.mockResolvedValue(row({ printed_at: '2026-12-01T00:00:00Z' }));
+    const { result } = renderHook(() => useLetterEditor({ letterId: 'l1' }), { wrapper });
+    await waitFor(() => expect(result.current.state.locked).toBe(true));
+    expect(result.current.html).toContain('مدير قديم');
+  });
+
+  it('duplicates a printed letter into an unsaved draft that points back to it', async () => {
+    svc.get.mockResolvedValue(row({ printed_at: '2026-12-01T00:00:00Z' }));
+    const { result } = renderHook(() => useLetterEditor({ letterId: 'l1' }), { wrapper });
+    await waitFor(() => expect(result.current.state.locked).toBe(true));
+    act(() => result.current.duplicateAsNew());
+    expect(result.current.state.saved).toBeNull();
+    expect(result.current.state.locked).toBe(false);
+    expect(result.current.state.body).toBe('نص محفوظ');
+    await act(async () => { await result.current.save(); });
+    expect(svc.create).toHaveBeenCalledWith(expect.objectContaining({ source_letter_id: 'l1' }), { printed: false });
+    expect(svc.create.mock.calls[0][0].letterhead.managerName).toBe('خالد');
+  });
+
+  it('fills template fields from the employee autofill', async () => {
+    svc.getEmployeeAutofill.mockResolvedValue({
+      employee: { name: 'محمد', idNumber: '24' },
+      plate: 'أ ب ج 123',
+      latestApprovedLeave: { start: '2026-11-01', end: '2026-11-20' },
+    });
+    const { result } = renderHook(() => useLetterEditor(), { wrapper });
+    act(() => result.current.setTemplate('traffic_authorization'));
+    await act(async () => { await result.current.selectEmployee('e1'); });
+    expect(result.current.state.fields.plate).toBe('أ ب ج 123');
+    expect(result.current.state.body).toContain('محمد');
+    act(() => result.current.setTemplate('leave_start'));
+    expect(result.current.state.fields).toMatchObject({ leaveStart: '2026-11-01', expectedReturn: '2026-11-20', custody: 'أ ب ج 123' });
+  });
+
+  it('keeps the draft when printing fails to save', async () => {
+    svc.create.mockRejectedValueOnce(new Error('denied'));
+    const { result } = await manualEmailLetter();
+    await act(async () => { await result.current.print(); });
+    expect(printInIframe).not.toHaveBeenCalled();
+    expect(result.current.state.saved).toBeNull();
+    expect(result.current.state.busy).toBe(false);
+  });
+});

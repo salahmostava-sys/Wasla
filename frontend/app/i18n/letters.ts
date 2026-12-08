@@ -14,4 +14,13 @@ export const LETTER_TRANSLATIONS: readonly (readonly [string, string, string])[]
   ['letterheadSaved', 'تم حفظ بيانات الخطابات', 'Letter settings saved'],
   ['letterheadSaveError', 'تعذر حفظ بيانات الخطابات', 'Could not save letter settings'],
   ['letterheadLoadError', 'تعذر تحميل بيانات الخطابات', 'Could not load letter settings'],
+  // Editor feedback
+  ['letterSaved', 'تم حفظ الخطاب', 'Letter saved'],
+  ['letterSaveError', 'تعذر حفظ الخطاب', 'Could not save the letter'],
+  ['letterPrintError', 'تعذرت طباعة الخطاب', 'Could not print the letter'],
+  ['letterPdfError', 'تعذر تنزيل ملف PDF للخطاب', 'Could not download the letter PDF'],
+  ['letterCancelled', 'تم إلغاء الخطاب', 'Letter cancelled'],
+  ['letterCancelError', 'تعذر إلغاء الخطاب', 'Could not cancel the letter'],
+  ['letterLoadError', 'تعذر تحميل الخطاب', 'Could not load the letter'],
+  ['letterAutofillError', 'تعذر جلب بيانات المندوب', 'Could not load the employee details'],
 ];

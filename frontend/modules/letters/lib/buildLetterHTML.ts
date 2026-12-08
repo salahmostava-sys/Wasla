@@ -59,27 +59,27 @@ function signatureBlock(letterhead: LetterheadSnapshot | null, images: LetterIma
     </div>`;
 }
 
-export function buildLetterHTML(
+export interface LetterPrintParts {
+  title: string;
+  css: string;
+  /** Escaped markup for `<body>`: the `.letter-page` container. */
+  bodyHtml: string;
+}
+
+/** The letter split for `printInIframe` (title, stylesheet, body markup). */
+export function buildLetterPrintParts(
   doc: LetterDocument,
   branding: CompanyBranding,
   letterhead: LetterheadSnapshot | null,
   images: LetterImages,
-): string {
+): LetterPrintParts {
   const { gregorian, hijri } = formatLetterDates(doc.date);
   const number = doc.number?.trim() || LETTER_NUMBER_PENDING;
   const recipient = doc.recipient.trim();
   const salutation = doc.salutation.trim();
   const subject = doc.subject.trim();
 
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8" />
-<title>${escapeHtml(subject || number)}</title>
-<link rel="stylesheet" href="${escapeHtml(PRINT_FONT_STYLESHEET_HREF)}" />
-<style>${LETTER_CSS}</style>
-</head>
-<body>
+  const bodyHtml = `
 <div class="${LETTER_CONTAINER_CLASS}">
   ${buildCompanyHeaderHtml(branding)}
   <div class="letter-meta">
@@ -98,7 +98,28 @@ export function buildLetterHTML(
   <div class="letter-spacer"></div>
   ${buildCompanyFooterHtml(branding)}
   ${doc.cancelled ? '<div class="letter-cancelled">ملغى</div>' : ''}
-</div>
+</div>`;
+
+  return { title: subject || number, css: LETTER_CSS, bodyHtml };
+}
+
+/** Standalone HTML document: the preview `srcdoc` and the PDF source. */
+export function buildLetterHTML(
+  doc: LetterDocument,
+  branding: CompanyBranding,
+  letterhead: LetterheadSnapshot | null,
+  images: LetterImages,
+): string {
+  const { title, css, bodyHtml } = buildLetterPrintParts(doc, branding, letterhead, images);
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(title)}</title>
+<link rel="stylesheet" href="${escapeHtml(PRINT_FONT_STYLESHEET_HREF)}" />
+<style>${css}</style>
+</head>
+<body>${bodyHtml}
 </body>
 </html>`;
 }

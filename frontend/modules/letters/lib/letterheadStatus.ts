@@ -30,3 +30,9 @@ export function missingLetterheadPieces(
   if (isBlank(letterhead?.signaturePath)) missing.push('signature');
   return missing;
 }
+
+/** A stored `letterhead` jsonb may be `{}` (column default); treat that as no snapshot. */
+export function asLetterheadSnapshot(value: unknown): LetterheadSnapshot | null {
+  if (!value || typeof value !== 'object' || !('managerName' in value)) return null;
+  return value as LetterheadSnapshot;
+}
