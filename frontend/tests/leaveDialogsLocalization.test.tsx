@@ -153,6 +153,11 @@ describe('localized leave dialogs preserve financial HTTP contracts', () => {
     enterDate('To', '2026-10-13');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Request a flight ticket with leave' }));
     fireEvent.change(screen.getByLabelText('Flight ticket notes'), { target: { value: 'Jeddah return' } });
+    // A ticket implies travel: the traveller box follows it, and the visa fields open.
+    expect(screen.getByRole('checkbox', { name: 'Travelling abroad (exit/re-entry)' })).toBeChecked();
+    fireEvent.change(screen.getByLabelText('Exit/re-entry visa number'), { target: { value: 'ER-1' } });
+    enterDate('Visa expiry date', '2026-10-12');
+    expect(screen.getByText('The visa expires before the expected return (2026-10-14)')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Reason (optional)'), { target: { value: 'Family visit' } });
     const save = screen.getByRole('button', { name: 'Record request' });
     expect(save).toBeEnabled();
@@ -168,8 +173,33 @@ describe('localized leave dialogs preserve financial HTTP contracts', () => {
         reason: '[تذكرة طيران: مطلوبة] (ملاحظة التذكرة: Jeddah return) Family visit',
         includes_flight_ticket: true, flight_ticket_status: 'requested',
         flight_ticket_notes: 'Jeddah return', flight_ticket_issued_at: null,
+        is_travel: true, exit_reentry_visa_no: 'ER-1', exit_reentry_visa_expiry: '2026-10-12',
       },
     }]);
+  });
+
+  it('sends no visa when the traveller box is unticked after choosing a ticket', async () => {
+    await setLanguage('en');
+    const writes: Array<{ path: string | null; body: unknown }> = [];
+    server.use(http.post('*/api/data', async ({ request }) => {
+      writes.push({ path: new URL(request.url).searchParams.get('path'), body: await request.json() });
+      return new HttpResponse(null, { status: 201 });
+    }));
+    const onCreated = vi.fn();
+    renderDialog(<LeaveRequestDialog open onOpenChange={vi.fn()} onCreated={onCreated} policy={null} balances={[balance]} />);
+    await chooseEmployeeAndType('en');
+    enterDate('From', '2026-10-11');
+    enterDate('To', '2026-10-13');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Request a flight ticket with leave' }));
+    fireEvent.change(screen.getByLabelText('Exit/re-entry visa number'), { target: { value: 'ER-1' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Travelling abroad (exit/re-entry)' }));
+    expect(screen.queryByLabelText('Exit/re-entry visa number')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Request a flight ticket with leave' })).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Record request' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+    expect(writes[0]?.body).toMatchObject({
+      includes_flight_ticket: true, is_travel: false, exit_reentry_visa_no: null, exit_reentry_visa_expiry: null,
+    });
   });
 
   it.each([false, true])('blocks recording when holiday data fails, including stale cached holidays: %s', async withStaleHolidays => {
