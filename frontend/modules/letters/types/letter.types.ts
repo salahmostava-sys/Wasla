@@ -1,85 +1,13 @@
-export type LetterTemplateKey =
-  | 'traffic_authorization'
-  | 'dues_receipt'
-  | 'leave_start'
-  | 'return_to_work'
-  | 'email_approval'
-  | 'blank';
-
-export const LETTER_TEMPLATE_KEYS: readonly LetterTemplateKey[] = [
-  'traffic_authorization',
-  'dues_receipt',
-  'leave_start',
-  'return_to_work',
-  'email_approval',
-  'blank',
-];
-
-/** Employee data a letter is filled from: the `employees` row, or typed by hand. */
-export interface LetterEmployeeData {
-  name: string;
-  nameEn?: string;
-  /** Iqama or national ID number (`employees.national_id`). */
-  idNumber?: string;
-  nationality?: string;
-  jobTitle?: string;
-  phone?: string;
-  email?: string;
-  joinDate?: string;
-}
-
-/** Template-specific values, keyed by `LetterFieldDef.key`. */
-export type LetterFieldValues = Record<string, string>;
-
-export interface LetterFieldDef {
-  key: string;
-  /** `t()` key for the field label. */
-  labelKey: string;
-  kind: 'text' | 'date' | 'number' | 'textarea';
-  required?: boolean;
-}
-
-export interface LetterCompanyData {
-  nameAr: string;
-}
-
-export interface LetterTemplateDef {
-  key: LetterTemplateKey;
-  /** `t()` key for the template title shown in the UI. */
-  titleKey: string;
-  /** Arabic subject printed on the letter (editable per letter). */
-  defaultSubject: string;
-  /** Arabic addressee printed on the letter (editable per letter). */
-  defaultRecipient: string;
-  fields: LetterFieldDef[];
-  buildBody(employee: LetterEmployeeData, fields: LetterFieldValues, company: LetterCompanyData): string;
-}
-
-/** Manager and image references frozen into a letter when it is first saved. */
-export interface LetterheadSnapshot {
-  managerName: string;
-  managerTitle: string;
-  stampPath: string | null;
-  signaturePath: string | null;
-}
-
-/** What the printed page shows (besides letterhead and images). */
-export interface LetterDocument {
-  /** `YYYY/NNNN`, or null before the first save. */
-  number: string | null;
-  /** ISO `yyyy-MM-dd`. */
-  date: string;
-  recipient: string;
-  salutation: string;
-  subject: string;
-  body: string;
-  cancelled?: boolean;
-}
-
-/** Stamp and signature as `data:` URLs (never remote URLs). */
-export interface LetterImages {
-  stamp: string | null;
-  signature: string | null;
-}
-
-export type LetterStatus = 'active' | 'cancelled';
+export {
+  LETTER_TEMPLATE_KEYS,
+  type LetterCompanyData,
+  type LetterDocument,
+  type LetterEmployeeData,
+  type LetterFieldDef,
+  type LetterFieldValues,
+  type LetterheadSnapshot,
+  type LetterImages,
+  type LetterStatus,
+  type LetterTemplateDef,
+  type LetterTemplateKey,
+} from '@services/types/letters';
