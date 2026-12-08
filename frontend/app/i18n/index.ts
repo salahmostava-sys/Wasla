@@ -449,6 +449,9 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['alertTypePlatformAccount', 'حساب منصة', 'Platform Account'],
   ['alertTypeEmployeeAbsconded', 'موظف مسجل هروب', 'Absconded Employee'],
   ['alertTypeVehicleRental', 'إيجار مركبة', 'Vehicle Rental'],
+  ['alertTypeLeaveReturnDue', 'عودة من إجازة', 'Return from leave'],
+  ['alertTypeLeaveReturnOverdue', 'متأخر عن العودة', 'Late return from leave'],
+  ['alertTypeExitReentryVisa', 'تأشيرة خروج وعودة', 'Exit/re-entry visa'],
 
   // Alert filters
   ['alertTypeFilterLabel', 'نوع التنبيه', 'Alert type'],

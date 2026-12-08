@@ -45,6 +45,7 @@ type AlertsFetchResult = [
   { data: unknown[] | null; error: QueryError },
   { data: unknown[] | null; error: QueryError },
   { data: unknown[] | null; error: QueryError },
+  { data: unknown[] | null; error: QueryError }, // leave_returns
 ];
 
 type AlertsPageData = {
@@ -54,6 +55,7 @@ type AlertsPageData = {
   alerts?: unknown[];
   commercial_records?: unknown[];
   rental_vehicles?: unknown[];
+  leave_returns?: unknown[];
 };
 
 export const alertsService = {
@@ -113,6 +115,7 @@ export const alertsService = {
       success([]), // Operationally excluded employees must not surface in alerts.
       success(data.commercial_records),
       success(data.rental_vehicles),
+      success(data.leave_returns),
     ];
   },
 
