@@ -102,7 +102,7 @@ export const PERMISSION_GROUPS: { id: string; labelKey: string; keys: string[] }
   {
     id: 'hr',
     labelKey: 'permissionGroupHr',
-    keys: ['employees', 'attendance', 'leaves'],
+    keys: ['employees', 'attendance', 'leaves', 'letters'],
   },
   {
     id: 'operations',

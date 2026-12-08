@@ -38,6 +38,7 @@ export const routesManifest: AppRouteManifestItem[] = [
   { id: 'employees', titleAr: 'الموظفون', titleEn: 'Employees', group: 'hr', path: '/employees', permission: routePermission('employees'), sidebar: true },
   { id: 'attendance', titleAr: 'الحضور والانصراف', titleEn: 'Attendance', group: 'hr', path: '/attendance', permission: routePermission('attendance'), sidebar: true },
   { id: 'leaves', titleAr: 'الإجازات', titleEn: 'Leaves', group: 'hr', path: '/leaves', permission: routePermission('leaves'), sidebar: true },
+  { id: 'letters', titleAr: 'نماذج الخطابات', titleEn: 'Letter templates', group: 'hr', path: '/letters', permission: routePermission('letters'), sidebar: true },
   { id: 'alerts', titleAr: 'التنبيهات', titleEn: 'Alerts', group: 'hr', path: '/alerts', permission: routePermission('alerts'), sidebar: true },
   { id: 'apps', titleAr: 'التطبيقات', titleEn: 'Platforms', group: 'hr', path: '/apps', permission: routePermission('apps'), sidebar: true },
   { id: 'apps_settings', titleAr: 'إعدادات المنصات', titleEn: 'Platform Settings', group: 'hr', path: '/apps/settings', permission: routePermission('app_settings'), sidebar: false },

@@ -1,0 +1,160 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LetterRow } from '@services/letterService';
+import LettersPage from './LettersPage';
+
+const mocks = vi.hoisted(() => ({
+  permissions: { can_view: true, can_edit: true, can_delete: false },
+  letterService: {
+    list: vi.fn(),
+    get: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    markPrinted: vi.fn(),
+    cancel: vi.fn(),
+    stats: vi.fn(),
+    getEmployeeAutofill: vi.fn(),
+  },
+  getLetterhead: vi.fn(),
+  getActiveEmployees: vi.fn(),
+}));
+
+vi.mock('@shared/hooks/useAuthQueryGate', () => ({
+  useAuthQueryGate: () => ({ enabled: true, authReady: true, userId: 'u1', authLoading: false }),
+  authQueryUserId: (id: string | null | undefined) => id ?? '__none__',
+}));
+vi.mock('@app/providers/LanguageContext', () => ({ useLanguage: () => ({ isRTL: true, lang: 'ar' }) }));
+vi.mock('@shared/hooks/usePermissions', () => ({
+  usePermissions: () => ({ permissions: mocks.permissions, loading: false, error: null }),
+}));
+vi.mock('@shared/hooks/useCompanyBranding', () => ({
+  useCompanyBranding: () => ({
+    branding: { nameAr: 'شركة التوصيل السريع', nameEn: '', crNumber: '1010101010', logoUrl: 'data:image/png;base64,AA==' },
+    loading: false,
+  }),
+}));
+vi.mock('@services/letterService', () => ({ letterService: mocks.letterService }));
+vi.mock('@services/letterheadService', () => ({
+  letterheadService: {
+    getLetterhead: mocks.getLetterhead,
+    getLetterheadImageDataUrl: vi.fn(() => Promise.resolve('data:image/png;base64,AA==')),
+  },
+}));
+vi.mock('@services/employeeService', () => ({
+  employeeService: { getActiveEmployees: mocks.getActiveEmployees },
+}));
+
+const COMPLETE_LETTERHEAD = {
+  managerName: 'خالد العتيبي',
+  managerTitle: 'المدير العام',
+  stampPath: 'stamp-1.png',
+  signaturePath: 'signature-1.png',
+};
+
+const printedLetter: LetterRow = {
+  id: 'l1',
+  letter_number: '2026/0007',
+  letter_date: '2026-12-01',
+  template_key: 'return_to_work',
+  employee_id: 'e1',
+  recipient: 'لمن يهمه الأمر',
+  salutation: 'السلام عليكم ورحمة الله وبركاته',
+  subject: 'مباشرة عمل',
+  body: 'نفيدكم بأن الموظف باشر عمله.',
+  fields: { employee: { name: 'أحمد علي' }, returnDate: '2026-12-01' },
+  letterhead: COMPLETE_LETTERHEAD,
+  status: 'active',
+  printed_at: '2026-12-01T09:00:00Z',
+  source_letter_id: null,
+  created_at: '2026-12-01T09:00:00Z',
+  created_by: 'u1',
+};
+
+function renderPage(url = '/letters') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[url]}>
+        <LettersPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe('LettersPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.permissions = { can_view: true, can_edit: true, can_delete: false };
+    mocks.getLetterhead.mockResolvedValue(COMPLETE_LETTERHEAD);
+    mocks.getActiveEmployees.mockResolvedValue([{ id: 'e1', name: 'أحمد علي' }]);
+    mocks.letterService.stats.mockResolvedValue({ thisMonth: 3, total: 12, cancelled: 1 });
+    mocks.letterService.list.mockResolvedValue({ rows: [], total: 0 });
+    mocks.letterService.getEmployeeAutofill.mockResolvedValue({
+      employee: { name: 'أحمد علي', nationality: 'مصري', idNumber: '2123456789' },
+      plate: null,
+      latestApprovedLeave: { start: '2026-12-10', end: '2027-01-09' },
+    });
+    mocks.letterService.get.mockResolvedValue(printedLetter);
+  });
+
+  it('shows the access-denied state without letters view permission', () => {
+    mocks.permissions = { can_view: false, can_edit: false, can_delete: false };
+    renderPage();
+    expect(screen.getByText('غير مصرح بالوصول')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'المحفوظة' })).not.toBeInTheDocument();
+  });
+
+  it('renders the stats, both tabs and the six templates', async () => {
+    renderPage();
+    expect(screen.getByRole('heading', { name: 'نماذج الخطابات' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'خطاب جديد' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'المحفوظة' })).toBeInTheDocument();
+    expect(await screen.findByText('12')).toBeInTheDocument();
+    for (const name of ['تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'خطاب فارغ']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    expect(screen.getByTitle('معاينة الخطاب')).toHaveAttribute('sandbox', '');
+  });
+
+  it('disables print, PDF and save for view-only users and says why', () => {
+    mocks.permissions = { can_view: true, can_edit: false, can_delete: false };
+    renderPage();
+    expect(screen.getByRole('button', { name: 'طباعة' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'تنزيل PDF' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    expect(screen.getByText(/صلاحية عرض فقط/)).toBeInTheDocument();
+  });
+
+  it('preselects the employee and template from the deep link', async () => {
+    renderPage('/letters?employee=e1&template=leave_start');
+    expect(screen.getByRole('button', { name: 'إقرار بدء إجازة' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(mocks.letterService.getEmployeeAutofill).toHaveBeenCalledWith('e1'));
+    expect(screen.getAllByLabelText('تاريخ بدء الإجازة').length).toBeGreaterThan(0);
+    // The autofilled employee and approved leave reach the letter body.
+    await waitFor(() => {
+      const html = screen.getByTitle('معاينة الخطاب').getAttribute('srcdoc') ?? '';
+      expect(html).toContain('أحمد علي');
+      expect(html).toContain('10/12/2026');
+    });
+  });
+
+  it('warns with a settings link when the stamp is missing', async () => {
+    mocks.getLetterhead.mockResolvedValue({ ...COMPLETE_LETTERHEAD, stampPath: null });
+    renderPage();
+    const link = await screen.findByRole('link', { name: 'أكمل بيانات المنشأة' });
+    expect(link).toHaveAttribute('href', '/settings?tab=company#letterhead');
+    expect(screen.getByText(/ختم الشركة/)).toBeInTheDocument();
+  });
+
+  it('opens a printed letter locked, with duplicate and cancel actions', async () => {
+    renderPage('/letters?letter=l1');
+    expect(await screen.findByText('مطبوع — لا يمكن التعديل')).toBeInTheDocument();
+    expect(screen.getByLabelText('الموضوع')).toBeDisabled();
+    expect(screen.getByLabelText('نص الخطاب')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'نسخ كخطاب جديد' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'إلغاء الخطاب' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'طباعة' })).toBeEnabled();
+  });
+});
