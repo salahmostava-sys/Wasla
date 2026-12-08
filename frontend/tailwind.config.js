@@ -140,6 +140,7 @@ const config = {
           ring: "hsl(var(--sidebar-ring))",
           muted: "hsl(var(--sidebar-muted))",
           active: "hsl(var(--sidebar-active))",
+          "active-foreground": "hsl(var(--sidebar-active-foreground))",
         },
         surface: {
           DEFAULT: "var(--ds-surface)",

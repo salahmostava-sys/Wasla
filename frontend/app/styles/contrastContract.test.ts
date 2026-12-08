@@ -117,14 +117,21 @@ describe('contrast contract (WCAG 2.x)', () => {
     ['dark', '.dark'],
   ] as const)('keeps %s sidebar labels readable on the rail and on its hover and selected rows', (_name, selector) => {
     const theme = tokens(selector);
-    for (const ink of ['--sidebar-foreground', '--sidebar-muted', '--sidebar-primary']) {
-      expect(contrast(fromHsl(theme[ink]), fromHsl(theme['--sidebar-background']))).toBeGreaterThanOrEqual(4.5);
+    const rail = fromHsl(theme['--sidebar-background']);
+    for (const ink of ['--sidebar-foreground', '--sidebar-muted']) {
+      expect(contrast(fromHsl(theme[ink]), rail), ink).toBeGreaterThanOrEqual(4.5);
     }
-    // Selected and hovered rows set their label in white over these fills.
-    for (const fill of ['--sidebar-active', '--sidebar-accent']) {
-      expect(contrast(WHITE, fromHsl(theme[fill]))).toBeGreaterThanOrEqual(4.5);
-    }
-    expect(contrast(fromHsl(theme['--sidebar-primary']), fromHsl(theme['--sidebar-active']))).toBeGreaterThanOrEqual(3);
+    // The selected row is a pale-primary pill with primary ink; a hovered row is the
+    // soft fill with full ink. Neither sets its label in white any more.
+    expect(contrast(fromHsl(theme['--sidebar-active-foreground']), fromHsl(theme['--sidebar-active']))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(fromHsl(theme['--sidebar-accent-foreground']), fromHsl(theme['--sidebar-accent']))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(fromHsl(theme['--sidebar-foreground']), fromHsl(theme['--sidebar-accent']))).toBeGreaterThanOrEqual(4.5);
+    // The brand mark and focus ring stay visible against the rail (WCAG 1.4.11).
+    expect(contrast(fromHsl(theme['--sidebar-primary']), rail)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('paints a white rail in light mode', () => {
+    expect(tokens(':root')['--sidebar-background']).toBe('0 0% 100%');
   });
 
   const TILE_TONES = ['primary', 'success', 'warning', 'destructive', 'info', 'neutral'] as const;

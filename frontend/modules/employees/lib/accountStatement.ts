@@ -53,7 +53,7 @@ export function buildAccountStatementHtml({ employee, salaries, advances, labels
 }
 
 const STATEMENT_CSS = `
-  body { font-family: 'Noto Sans Arabic', sans-serif; color: #121a2b; margin: 24px; }
+  body { font-family: 'Alexandria', sans-serif; color: #121a2b; margin: 24px; }
   h1 { font-size: 20px; margin: 0 0 4px; }
   h2 { font-size: 15px; margin: 24px 0 8px; }
   .name { font-size: 16px; font-weight: 600; margin: 0; }

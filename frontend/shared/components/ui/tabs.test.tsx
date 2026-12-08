@@ -26,3 +26,20 @@ describe('Tabs component', () => {
     expect(screen.getByText('محتوى الإعدادات')).toBeVisible();
   });
 });
+
+describe('segmented look', () => {
+  it('draws a soft-fill track with a white 9px pill for the selected tab', () => {
+    render(
+      <Tabs defaultValue="a">
+        <TabsList aria-label="views">
+          <TabsTrigger value="a">A</TabsTrigger>
+          <TabsTrigger value="b">B</TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    expect(screen.getByRole('tablist')).toHaveClass('bg-muted', 'rounded-lg');
+    const selected = screen.getByRole('tab', { name: 'A' });
+    expect(selected).toHaveClass('rounded-[9px]', 'data-[state=active]:bg-card', 'data-[state=active]:shadow-[0_1px_2px_rgba(14,24,48,0.08)]');
+    expect(selected.className).not.toContain('data-[state=active]:border-[var(--ds-border-strong)]');
+  });
+});

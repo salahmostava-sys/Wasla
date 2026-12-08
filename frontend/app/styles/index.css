@@ -112,17 +112,19 @@
 
     --radius: 0.75rem;                /* 12px controls */
 
-    /* Sidebar: a royal-blue rail frames the light workspace. */
-    --sidebar-background: 222 57% 39%;   /* #2b4c9b */
-    --sidebar-foreground: 222 100% 97%;  /* #eef3ff labels, 7:1+ */
-    --sidebar-primary: 222 100% 87%;     /* #bcd0ff active indicator, 5:1+ */
-    --sidebar-primary-foreground: 222 57% 25%;
-    --sidebar-accent: 222 52% 43%;       /* hover */
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 222 45% 50%;
-    --sidebar-ring: 222 100% 87%;
-    --sidebar-muted: 222 79% 91%;        /* #d5e0fa section labels, 6:1 */
-    --sidebar-active: 222 50% 46%;       /* #3a5cae selected row */
+    /* Sidebar: a white rail with a hairline edge. Rows are secondary ink; the current
+       page is a pale-primary pill with primary ink (DESIGN.md §4a). */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 216 10% 40%;          /* #5c6470 rows, 6:1 */
+    --sidebar-primary: 226 71% 40%;             /* #1e40af brand mark, focus */
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 216 20% 95%;              /* #f0f2f5 hover fill */
+    --sidebar-accent-foreground: 218 22% 7%;    /* #0e1116 hovered label */
+    --sidebar-border: 218 21% 93%;              /* #e8ebf0 hairline */
+    --sidebar-ring: 226 71% 40%;
+    --sidebar-muted: 216 10% 40%;               /* group labels */
+    --sidebar-active: 218 79% 95%;              /* #e6eefc selected pill */
+    --sidebar-active-foreground: 224 64% 33%;   /* #1e3a8a selected label, 9:1 */
 
     /* Surface ladder: canvas < surface < raised. */
     --ds-canvas:             #f2f4f7;
@@ -223,17 +225,18 @@
     --border: 217 15% 17%;            /* #252a32 */
     --input: 215 16% 47%;
     --ring: 217 68% 62%;
-    /* A deeper royal blue, so the rail does not glare beside the dark canvas. */
-    --sidebar-background: 222 50% 24%;
-    --sidebar-foreground: 222 100% 97%;
-    --sidebar-primary: 222 100% 87%;
-    --sidebar-primary-foreground: 222 57% 25%;
-    --sidebar-accent: 222 47% 29%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 222 40% 34%;
-    --sidebar-ring: 222 100% 87%;
-    --sidebar-muted: 222 60% 85%;
-    --sidebar-active: 222 45% 33%;
+    /* The rail is the dark surface, edged by a hairline. */
+    --sidebar-background: 216 19% 11%;         /* #161a20 */
+    --sidebar-foreground: 215 10% 67%;
+    --sidebar-primary: 217 68% 62%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 218 15% 14%;
+    --sidebar-accent-foreground: 214 26% 95%;
+    --sidebar-border: 217 15% 17%;
+    --sidebar-ring: 217 68% 62%;
+    --sidebar-muted: 215 10% 67%;
+    --sidebar-active: 224 51% 18%;             /* #172447, the primary tile */
+    --sidebar-active-foreground: 218 85% 82%;
 
     --ds-canvas:             #0d0f13;
     --ds-surface:            #161a20;

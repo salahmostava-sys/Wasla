@@ -37,7 +37,7 @@ describe('44px touch targets on coarse pointers', () => {
       expectTouchFloor(screen.getByRole('button', { name }));
     }
     // Desktop look is unchanged: the compact heights are still the base classes.
-    expect(screen.getByRole('button', { name: 'default' })).toHaveClass('h-[38px]');
+    expect(screen.getByRole('button', { name: 'default' })).toHaveClass('h-[42px]');
     expect(screen.getByRole('button', { name: 'small' })).toHaveClass('h-8');
     expect(screen.getByRole('button', { name: 'tiny' })).toHaveClass('h-7');
   });

@@ -105,7 +105,7 @@ const TabsList = React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef
       ref={ref}
       role="tablist"
       className={cn(
-        "inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg bg-[var(--ds-surface-container)] p-1 text-muted-foreground",
+        "inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground",
         className,
       )}
       onKeyDown={(event) => {
@@ -157,11 +157,10 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
         data-state={isSelected ? "active" : "inactive"}
         className={cn(
           TOUCH_TARGET,
-          // The active pill is `--card` (white) on a `--ds-surface-container` track —
-          // close enough in lightness that the 1px shadow alone didn't read reliably.
-          // A border on the active state, not color, keeps the selection unmistakable
-          // without reaching for an accent colour here.
-          "relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap rounded-md border border-transparent px-3 py-1.5 text-sm font-semibold leading-none ring-offset-background transition-[color,background-color,border-color,box-shadow] duration-150 hover:text-foreground data-[state=active]:border-[var(--ds-border-strong)] data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[0_1px_2px_rgba(14,24,48,0.08)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+          // Segmented control: a white 9px pill with a 1px shadow on the soft-fill
+          // track (#f0f2f5 under #fff), the selected label in full ink and 600; the
+          // rest stay secondary ink 500.
+          "relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap rounded-[9px] border border-transparent px-3.5 py-1.5 text-[13px] font-medium leading-none ring-offset-background transition-[color,background-color,border-color,box-shadow] duration-150 hover:text-foreground data-[state=active]:font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[0_1px_2px_rgba(14,24,48,0.08)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
           className,
         )}
         onClick={(event) => {

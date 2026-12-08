@@ -61,6 +61,12 @@ describe('typography contract', () => {
     expect(styles).toMatch(/\.kpi-value\s*\{[^}]*font-weight:\s*800/s);
   });
 
+  it('prints in the same face: no print template still names Noto', () => {
+    const files = import.meta.glob(['../../shared/lib/*.ts', '../../modules/**/*.{ts,tsx}', '!**/*.test.*'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const offenders = Object.entries(files).filter(([, text]) => /Noto (Sans|Kufi) Arabic/.test(text)).map(([file]) => file);
+    expect(offenders).toEqual([]);
+  });
+
   it('routes numeric utilities through --font-numeric with tabular figures', () => {
     expect(styles).toMatch(/\.tabular-nums\s*\{[^}]*font-family:\s*var\(--font-numeric\)/s);
     expect(styles).toMatch(/\.data-table-numeric\s*\{[^}]*font-family:\s*var\(--font-numeric\)/s);
