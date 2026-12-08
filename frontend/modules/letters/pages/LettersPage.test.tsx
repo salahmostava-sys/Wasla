@@ -186,4 +186,13 @@ describe('LettersPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'خطاب جديد' }));
     expect(screen.getByLabelText('الموضوع')).toHaveValue('موضوع لم يُحفظ');
   });
+
+  it('says the letterhead failed to load instead of loading forever, and blocks printing', async () => {
+    mocks.getLetterhead.mockRejectedValue(new Error('network down'));
+    renderPage();
+    expect(await screen.findByText('تعذر تحميل بيانات الخطابات')).toBeInTheDocument();
+    expect(screen.queryByText(/جارٍ تحميل الترويسة/)).not.toBeInTheDocument();
+    expect(screen.queryByText('بيانات الترويسة غير مكتملة')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'طباعة' })).toBeDisabled();
+  });
 });

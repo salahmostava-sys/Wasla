@@ -55,7 +55,7 @@ function LetterWorkspace({
 
   return (
     <div className="flex flex-col gap-4">
-      {editor.letterhead.loading ? null : (
+      {editor.letterhead.loading || editor.letterhead.error ? null : (
         <LetterheadWarning missing={editor.letterhead.missing} failedImages={editor.letterhead.failedImages} />
       )}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

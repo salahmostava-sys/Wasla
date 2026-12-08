@@ -194,7 +194,10 @@ function OutputActions({ editor, canEdit }: Readonly<{ editor: LetterEditor; can
           {t('letterSave')}
         </Button>
       </div>
-      {editor.letterhead.ready ? null : <p className="text-xs text-muted-foreground">{t('letterheadLoadingHint')}</p>}
+      {editor.letterhead.error ? <p className="text-xs text-destructive">{t('letterheadLoadError')}</p> : null}
+      {editor.letterhead.ready || editor.letterhead.error ? null : (
+        <p className="text-xs text-muted-foreground">{t('letterheadLoadingHint')}</p>
+      )}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );

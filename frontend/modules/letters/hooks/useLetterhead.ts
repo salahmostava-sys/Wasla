@@ -18,6 +18,8 @@ export interface UseLetterheadResult {
   loading: boolean;
   /** Letterhead row and its images are settled: safe to print or to snapshot. */
   ready: boolean;
+  /** The live letterhead could not be loaded: printing stays blocked rather than freezing an empty one. */
+  error: boolean;
 }
 
 function useImage(path: string | null | undefined) {
@@ -70,5 +72,6 @@ export function useLetterhead(snapshot?: LetterheadSnapshot | null): UseLetterhe
     failedImages,
     loading: brandingLoading || (!snapshot && live.isLoading) || stamp.isLoading || signature.isLoading,
     ready,
+    error: !snapshot && live.isError,
   };
 }

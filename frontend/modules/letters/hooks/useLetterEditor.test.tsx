@@ -34,6 +34,7 @@ vi.mock('./useLetterhead', () => ({
     failedImages: [],
     loading: !letterheadState.ready,
     ready: letterheadState.ready,
+    error: false,
   }),
 }));
 
