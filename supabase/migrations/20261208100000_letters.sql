@@ -221,14 +221,14 @@ GRANT ALL ON TABLE public.letters TO service_role;
 ALTER TABLE public.letters ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY letters_select ON public.letters FOR SELECT TO authenticated
-  USING (public.is_active_user(auth.uid()) AND public.has_permission('letters', 'view'));
+  USING ((SELECT public.is_active_user(auth.uid())) AND (SELECT public.has_permission('letters', 'view')));
 
 CREATE POLICY letters_insert ON public.letters FOR INSERT TO authenticated
-  WITH CHECK (public.is_active_user(auth.uid()) AND public.has_permission('letters', 'edit'));
+  WITH CHECK ((SELECT public.is_active_user(auth.uid())) AND (SELECT public.has_permission('letters', 'edit')));
 
 CREATE POLICY letters_update ON public.letters FOR UPDATE TO authenticated
-  USING (public.is_active_user(auth.uid()) AND public.has_permission('letters', 'edit'))
-  WITH CHECK (public.is_active_user(auth.uid()) AND public.has_permission('letters', 'edit'));
+  USING ((SELECT public.is_active_user(auth.uid())) AND (SELECT public.has_permission('letters', 'edit')))
+  WITH CHECK ((SELECT public.is_active_user(auth.uid())) AND (SELECT public.has_permission('letters', 'edit')));
 
 -- No DELETE policy: letters are cancelled, never deleted.
 
@@ -239,16 +239,16 @@ ALTER TABLE public.company_letterhead ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY company_letterhead_select ON public.company_letterhead FOR SELECT TO authenticated
   USING (
-    public.is_active_user(auth.uid())
-    AND (public.has_permission('letters', 'view') OR public.has_permission('settings', 'view'))
+    (SELECT public.is_active_user(auth.uid()))
+    AND ((SELECT public.has_permission('letters', 'view')) OR (SELECT public.has_permission('settings', 'view')))
   );
 
 CREATE POLICY company_letterhead_insert ON public.company_letterhead FOR INSERT TO authenticated
-  WITH CHECK (public.is_active_user(auth.uid()) AND public.has_permission('settings', 'edit'));
+  WITH CHECK ((SELECT public.is_active_user(auth.uid())) AND (SELECT public.has_permission('settings', 'edit')));
 
 CREATE POLICY company_letterhead_update ON public.company_letterhead FOR UPDATE TO authenticated
-  USING (public.is_active_user(auth.uid()) AND public.has_permission('settings', 'edit'))
-  WITH CHECK (public.is_active_user(auth.uid()) AND public.has_permission('settings', 'edit'));
+  USING ((SELECT public.is_active_user(auth.uid())) AND (SELECT public.has_permission('settings', 'edit')))
+  WITH CHECK ((SELECT public.is_active_user(auth.uid())) AND (SELECT public.has_permission('settings', 'edit')));
 
 -- ---------------------------------------------------------------------------
 -- Private bucket for stamp and signature images
@@ -271,16 +271,16 @@ DROP POLICY IF EXISTS company_letterhead_objects_select ON storage.objects;
 CREATE POLICY company_letterhead_objects_select ON storage.objects FOR SELECT TO authenticated
   USING (
     bucket_id = 'company-letterhead'
-    AND public.is_active_user(auth.uid())
-    AND (public.has_permission('letters', 'view') OR public.has_permission('settings', 'view'))
+    AND (SELECT public.is_active_user(auth.uid()))
+    AND ((SELECT public.has_permission('letters', 'view')) OR (SELECT public.has_permission('settings', 'view')))
   );
 
 DROP POLICY IF EXISTS company_letterhead_objects_insert ON storage.objects;
 CREATE POLICY company_letterhead_objects_insert ON storage.objects FOR INSERT TO authenticated
   WITH CHECK (
     bucket_id = 'company-letterhead'
-    AND public.is_active_user(auth.uid())
-    AND public.has_permission('settings', 'edit')
+    AND (SELECT public.is_active_user(auth.uid()))
+    AND (SELECT public.has_permission('settings', 'edit'))
   );
 
 -- No UPDATE/DELETE policies: uploads use new versioned paths and old images
