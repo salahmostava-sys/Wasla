@@ -3,13 +3,14 @@ import { Skeleton } from '@shared/components/ui/skeleton';
 
 export type SummaryMetricTone = 'primary' | 'success' | 'warning' | 'destructive' | 'info' | 'neutral';
 
+// The tile itself carries the tone (.summary-tone-card); the icon sits on a light chip.
 const toneIconStyles: Record<SummaryMetricTone, string> = {
-  primary: 'bg-primary/10 text-primary',
-  success: 'bg-success/10 text-success',
-  warning: 'bg-warning/10 text-warning',
-  destructive: 'bg-destructive/10 text-destructive',
-  info: 'bg-info/10 text-info',
-  neutral: 'bg-primary/10 text-primary',
+  primary: 'bg-card/70 text-primary',
+  success: 'bg-card/70 text-success',
+  warning: 'bg-card/70 text-warning',
+  destructive: 'bg-card/70 text-destructive',
+  info: 'bg-card/70 text-info',
+  neutral: 'bg-card/70 text-muted-foreground',
 };
 
 export function SummaryMetricCard({
@@ -35,8 +36,8 @@ export function SummaryMetricCard({
   return (
     <div className="summary-tone-card ds-section flex min-w-0 flex-col gap-2 px-4 py-3" data-summary-tone={tone}>
       <div className="flex min-w-0 items-center gap-2">
-        <span className={`grid size-7 shrink-0 place-items-center rounded-md ${iconStyle}`} aria-hidden="true">
-          <Icon size={15} />
+        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${iconStyle}`} aria-hidden="true">
+          <Icon size={16} />
         </span>
         <p className="min-w-0 flex-1 break-words text-sm leading-6 text-muted-foreground">{label}</p>
       </div>
@@ -44,7 +45,7 @@ export function SummaryMetricCard({
         {loading ? (
           <Skeleton className="h-7 w-14" aria-label="…" />
         ) : (
-          <p className="kpi-value text-xl text-foreground sm:text-2xl">{value}</p>
+          <p className="kpi-value text-2xl text-foreground sm:text-[1.75rem]">{value}</p>
         )}
         {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
       </div>

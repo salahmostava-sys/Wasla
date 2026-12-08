@@ -30,6 +30,39 @@ const dark = tokens('.dark');
 const NAVY_TINT = /rgba\(\s*14,\s*24,\s*48/;
 const BLACK = /rgba\(\s*0,\s*0,\s*0/;
 
+const componentsCss = postcss.parse(readFileSync(path.join(stylesDirectory, 'components.css'), 'utf8'));
+
+const declarations = (selector: string, prop: string) => {
+  const values: string[] = [];
+  componentsCss.walkRules((rule) => {
+    if (!rule.selectors.map((s) => s.trim()).includes(selector)) return;
+    rule.walkDecls(prop, (decl) => { values.push(decl.value.trim()); });
+  });
+  return values;
+};
+
+describe('soft surface recipes', () => {
+  it.each(['.ds-section', '.stat-card', '.ta-table-wrap'])('lifts %s with the card shadow', (selector) => {
+    expect(declarations(selector, 'box-shadow')).toContain('var(--shadow-card)');
+  });
+
+  it.each(['primary', 'success', 'warning', 'destructive', 'info', 'neutral'])(
+    'tints the %s summary tile from its tile token',
+    (tone) => {
+      expect(declarations(`.summary-tone-card[data-summary-tone='${tone}']`, 'background-color'))
+        .toContain(`var(--ds-tile-${tone})`);
+    },
+  );
+
+  it('no longer flattens the card shadow utilities inside the content shell', () => {
+    componentsCss.walkRules((rule) => {
+      if (!rule.selector.startsWith('.app-content-shell :is(.shadow')) return;
+      expect(rule.selector).not.toContain('.shadow-sm');
+      expect(rule.selector).not.toContain('.shadow-card');
+    });
+  });
+});
+
 describe('soft surface tokens', () => {
   it('sets the soft radius scale', () => {
     expect(light['--radius-sm']).toBe('0.5rem');

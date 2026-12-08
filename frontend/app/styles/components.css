@@ -9,24 +9,46 @@
     background: var(--ds-surface-lowest);
     border: 1px solid var(--ds-outline-variant);
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
   }
-/* Metric summaries stay white. Tone lives in the icon chip and, when the card is a
-   filter, in its selected border — never in a washed background. */
+/* Clickable surfaces deepen their shadow on hover; nothing lifts or scales. */
+:is(.ds-section, .stat-card):is(button, a, [role='button']) {
+    transition: box-shadow 150ms ease-out, border-color 150ms ease-out;
+  }
+:is(.ds-section, .stat-card):is(button, a, [role='button']):is(:hover, [data-hover='true']) {
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--ds-border-strong);
+  }
+/* Summary tiles: a semantic tone tints the whole tile (DESIGN.md §4). A tile with no
+   semantic tone (e.g. a platform colour) stays a white card. */
 .summary-tone-card[data-summary-tone] {
     --card-accent-color: hsl(var(--primary));
     background-color: var(--ds-surface-lowest);
     border-color: var(--ds-outline-variant);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    transition: box-shadow 150ms ease-out;
   }
-.summary-tone-card[data-summary-tone='success'] { --card-accent-color: hsl(var(--success)); }
-.summary-tone-card[data-summary-tone='warning'] { --card-accent-color: hsl(var(--warning)); }
-.summary-tone-card[data-summary-tone='destructive'] { --card-accent-color: hsl(var(--destructive)); }
-.summary-tone-card[data-summary-tone='info'] { --card-accent-color: hsl(var(--info)); }
+.summary-tone-card[data-summary-tone='primary'],
+.summary-tone-card[data-summary-tone='success'],
+.summary-tone-card[data-summary-tone='warning'],
+.summary-tone-card[data-summary-tone='destructive'],
+.summary-tone-card[data-summary-tone='info'],
+.summary-tone-card[data-summary-tone='neutral'] {
+    border-color: transparent;
+    box-shadow: none;
+  }
+.summary-tone-card[data-summary-tone='primary'] { background-color: var(--ds-tile-primary); }
+.summary-tone-card[data-summary-tone='success'] { --card-accent-color: hsl(var(--success)); background-color: var(--ds-tile-success); }
+.summary-tone-card[data-summary-tone='warning'] { --card-accent-color: hsl(var(--warning)); background-color: var(--ds-tile-warning); }
+.summary-tone-card[data-summary-tone='destructive'] { --card-accent-color: hsl(var(--destructive)); background-color: var(--ds-tile-destructive); }
+.summary-tone-card[data-summary-tone='info'] { --card-accent-color: hsl(var(--info)); background-color: var(--ds-tile-info); }
+.summary-tone-card[data-summary-tone='neutral'] { --card-accent-color: hsl(var(--muted-foreground)); background-color: var(--ds-tile-neutral); }
 .summary-tone-card[data-summary-tone]:is(button, [role='button']):is(:hover, [data-hover='true']) {
-    border-color: var(--ds-border-strong);
+    box-shadow: var(--shadow-card-hover);
   }
 .summary-tone-card[data-summary-tone][aria-pressed='true'] {
-    border-color: var(--card-accent-color);
-    box-shadow: inset 0 0 0 1px var(--card-accent-color);
+    box-shadow: inset 0 0 0 2px var(--card-accent-color);
   }
 @media (max-width: 639px) {
     .alerts-page :is(button, input, [role='button'], [data-slot='input-wrapper']) {
@@ -48,9 +70,13 @@
 .app-content-shell > * {
     width: 100%;
   }
-/* Cards are flat: neutralise the shadow utilities older pages still carry. */
-.app-content-shell :is(.shadow-sm, .shadow, .shadow-md, .shadow-lg, .shadow-xl, .shadow-card, .shadow-card-hover, .hover\:shadow-md:hover, .hover\:shadow-lg:hover, .hover\:shadow-xl:hover, .hover\:shadow-card-hover:hover) {
+/* Cards carry only the soft card shadow: heavier ad-hoc shadow utilities older pages
+   still use are flattened, and `shadow-sm` resolves to the card shadow. */
+.app-content-shell :is(.shadow, .shadow-md, .shadow-lg, .shadow-xl, .hover\:shadow-md:hover, .hover\:shadow-lg:hover, .hover\:shadow-xl:hover) {
     box-shadow: none;
+  }
+.app-content-shell .shadow-sm {
+    box-shadow: var(--shadow-card);
   }
 .app-content-shell :is(p, span, label, input, select, textarea, button, td, th) {
     letter-spacing: 0;
@@ -81,11 +107,12 @@
     scrollbar-gutter: stable;
   }
 /* ─── Cards ─────────────────────────────────────────────────────
-   One recipe: white, hairline border, 12px corners, no shadow, no hover lift. */
+   One recipe: white, hairline border, 16px corners, soft card shadow, no hover lift. */
 .stat-card {
     background: var(--ds-surface-lowest);
     border: 1px solid var(--ds-outline-variant);
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
   }
 .stat-card { padding: 1rem 1.25rem; }
 /* ─── Table style ─────────────────────────────────────────────── */
@@ -94,6 +121,7 @@
     border: 1px solid var(--ds-outline-variant);
     border-radius: var(--radius-lg);
     background: var(--ds-surface-lowest);
+    box-shadow: var(--shadow-card);
   }
 .ta-thead {
     background: var(--ds-table-header-bg);

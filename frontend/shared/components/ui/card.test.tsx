@@ -27,4 +27,9 @@ describe('Card component suite', () => {
     expect(screen.getByText('محتوى البطاقة الأساسي')).toBeDefined();
     expect(screen.getByText('تذييل البطاقة')).toBeDefined();
   });
+
+  it('lifts the card with the soft card shadow', () => {
+    render(<Card data-testid="card">x</Card>);
+    expect(screen.getByTestId('card')).toHaveClass('shadow-card');
+  });
 });

@@ -10,10 +10,11 @@
 
 ## 1. Visual Theme & Atmosphere — "Dispatch board"
 A dense operations back-office for a delivery company, read for numbers and exceptions.
-A **cool grey canvas** carries **white working surfaces**, framed by a **royal-blue rail**
-(the sidebar). Surfaces sit flat — separated by tone and a hairline, never by shadow.
-Colour is reserved for actions (blue) and status. The one expressive element is type:
-page titles and headline figures are set in a display face.
+A **cool grey canvas** carries **soft white working surfaces** — 16px corners, a hairline
+and a light navy-tinted shadow — framed by a **royal-blue rail** (the sidebar). Colour is
+reserved for actions (blue) and status; the one place status tints a whole surface is the
+**summary tile**, so a row of figures reads at a glance. Page titles and headline figures
+are set in a display face.
 
 ## 2. Color Palette & Roles
 Colour is **semantic, not decorative** (§8). Values live in `frontend/app/styles/index.css`.
@@ -48,8 +49,20 @@ so secondary text and quiet fills are no longer flattened to black and white.
 | **Error** | `#dc2626` | `#dc2626` | Violation, rejected, overdue, negative delta |
 | **Info** | `#0284c7` | `#0c5a86` | Neutral notice |
 
-Tone appears in **icon chips, badges, deltas and selected borders** — never as a washed
-card background. A summary card is white whatever its tone.
+Tone appears in **icon chips, badges, deltas, selected rings and summary tiles**. A summary
+tile (`.summary-tone-card` / `SummaryMetricCard`) takes its tone's pale tile token as its
+background; every other card stays white.
+
+| Tile token | Light | Dark |
+|---|---|---|
+| `--ds-tile-primary` | `#eaf0fd` | `#1b2742` |
+| `--ds-tile-success` | `#e5f5eb` | `#16302a` |
+| `--ds-tile-warning` | `#fdf1df` | `#33281a` |
+| `--ds-tile-destructive` | `#fdeaea` | `#3a1d20` |
+| `--ds-tile-info` | `#e3f2fa` | `#14303f` |
+| `--ds-tile-neutral` | `#eef1f6` | `#1f2633` |
+
+Primary and secondary ink clear 4.5:1 on every tile in both themes (`contrastContract.test.ts`).
 
 ### Categorical color
 - **Platform identity** — from `apps.brand_color` / `apps.text_color`; never hardcoded.
@@ -74,10 +87,18 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 - **Banned:** serif faces.
 
 ## 4. Component Stylings
-- **Cards:** white, 1px `--border`, 12px radius, no shadow, no hover lift. Clickable cards
-  darken their border to `--ds-border-strong` on hover.
-- **KPI / summary cards:** small tinted icon chip + secondary label on one line, the figure
-  below in `.kpi-value`, delta inline after it. No coloured top bars, no washed fills.
+- **Corners:** 8px chips (`--radius-sm`), 12px controls (`--radius-md`, `rounded-lg`), 16px
+  cards (`--radius-lg`, `rounded-xl`), 20px large panels (`--radius-xl`), 24px dialogs
+  (`--radius-2xl`). `surfaceTokensContract.test.ts` pins the scale.
+- **Cards:** white, 1px `--border`, 16px radius, `--shadow-card` (`shadow-card`): a soft
+  navy-tinted shadow in light mode, none in dark mode (dark surfaces separate by hairline).
+  Clickable cards swap to `--shadow-card-hover` and `--ds-border-strong` on hover — the
+  shadow deepens, the card never moves.
+- **KPI / summary tiles:** the tile is tinted by its tone (`--ds-tile-*`), borderless and
+  shadowless; a light icon chip (`bg-card/70`) + secondary label on one line, the figure
+  below in `.kpi-value` (24px, 28px from `sm`). A tile that is a filter shows its selected
+  state as a 2px inset ring in the tone colour. A tile with no semantic tone (a platform
+  colour) stays a white card. No coloured top bars.
 - **Buttons:** primary = solid blue; outline = white with a `--ds-border-strong` hairline
   (a button is identified by its label, so it does not need the field outline); ghost =
   no chrome. Semibold labels. Pressed state moves 1px; nothing scales. In dark mode the
@@ -108,7 +129,9 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   Long employee column labels may wrap. Activity logs retain columns on wide screens.
   Table headers and rows keep a 16px logical start inset at the outer edge (right in RTL),
   independently of compact spacing between internal columns.
-- **Floating layers** (menus, popovers, dialogs) are the only things with a shadow: `shadow-float`.
+- **Floating layers** (menus, popovers, dialogs) take the deeper `shadow-float`. Ad-hoc
+  `shadow`, `shadow-md|lg|xl` utilities are flattened inside the content shell; `shadow-sm`
+  resolves to the card shadow.
 - **Exception — orders grid pinned columns:** `OrdersGridTable` pins its sequence and rider
   columns (`sticky`, `border-e-2 border-border`) and gives them a soft one-sided edge shadow
   (`shadow-[4px_0_12px_-2px …]`, navy-tinted, never black). It is not a surface shadow: the
@@ -146,14 +169,17 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 ## 7. Motion & Interaction
 - Motion answers an action (open, expand, press) and stays short (100–200ms, ease-out).
 - A route change cross-fades in 140ms; nothing slides in.
-- Surfaces never move: no hover lifts, scale-ups or glows on cards, icons or avatars.
+- Surfaces never move: no hover lifts, scale-ups or glows on cards, icons or avatars. A
+  clickable card answers hover by deepening its shadow (`box-shadow`, 150ms) only.
 - Animate only `transform` / `opacity`; name transitioned properties; `transition-all` is banned.
 - Row hover is a background tint. Reduced-motion collapses everything (index.css).
 
 ## 8. Anti-Patterns (Strictly Banned)
 - **NO emojis anywhere.** Use clean SVGs (e.g., Lucide icons) instead.
 - **NO extra typefaces.** Noto Sans Arabic for text, Noto Kufi Arabic for display — see §3.
-- **NO shadows on surfaces (sole exception: the orders-grid pinned-column edge, §4), NO washed/tinted card backgrounds, NO gradient washes.**
+- **NO shadows beyond the token set** (`--shadow-card`, `--shadow-card-hover`, `--shadow-float`,
+  and the orders-grid pinned-column edge, §4). **NO tinted backgrounds except summary tiles**
+  mapped to a semantic tone (§2). **NO gradient washes.**
 - **NO pure black (`#000000`) surfaces.** Black is allowed only as the text ink defined in §2; it is banned as a background, surface, overlay fill or shadow colour.
 - **NO neon/outer glow shadows.**
 - **NO oversaturated accents.** Fills are tints; text is the darkest shade of the same
