@@ -1,13 +1,9 @@
 /* Type — two families, each with one job.
  *
- * Noto Sans Arabic draws every letter and every digit in the product: prose, labels,
- * table cells, inputs. It is sturdy at 12–14px where dense tables live, and its digits
- * are drawn by the same family, so tabular figures (`tnum`) line up in columns without a
- * second digit face.
- *
- * Noto Kufi Arabic is the display face: page titles and headline figures only
- * (`.font-display`, `.page-title`, `.kpi-value`). Its geometric Kufi forms give the
- * product its voice at sizes where Noto Sans would read as plain body text.
+ * Alexandria draws every letter in the product: prose, labels, table cells, inputs,
+ * page titles (`.page-title`, `.font-display`). Inter Tight draws the figures a page is
+ * read for — KPI numbers (`.kpi-value`, 800), numeric columns, `font-mono` — with
+ * Alexandria behind it, so Arabic inside a figure run still renders.
  */
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/preflight.css' layer(base);
@@ -49,10 +45,10 @@
   }
   :root {
     /* ── Typography ───────────────────────────────────────────── */
-    --font-sans: 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-ar: 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-numeric: 'Noto Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Noto Kufi Arabic', 'Noto Sans Arabic', system-ui, sans-serif;
+    --font-sans: 'Alexandria', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-ar: 'Alexandria', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-numeric: 'Inter Tight', 'Alexandria', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Alexandria', system-ui, sans-serif;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-md: 0.9375rem;
@@ -60,8 +56,12 @@
     --text-xl: 1.25rem;
     --text-line: 1.65;
     --control-height: 2.375rem;
-    --table-header-height: 2.5rem;
-    --table-row-height: 2.5rem;
+    /* Standard tables breathe (52px rows); the dense operational grids (orders,
+       salaries, employees) keep their compact rows through the -dense pair. */
+    --table-header-height: 3rem;
+    --table-row-height: 3.25rem;
+    --table-header-height-dense: 2.5rem;
+    --table-row-height-dense: 2.5rem;
     --page-gutter: clamp(1rem, 2vw, 2rem);
 
     /* ── Dispatch board — light ───────────────────────────────────
@@ -72,13 +72,13 @@
        `bg-background` expecting a white surface. The grey canvas is `--ds-canvas`,
        which the app shell paints behind the page. */
     --background: 0 0% 100%;
-    --foreground: 221 41% 12%;        /* #121a2b ink, 17.4:1 on white */
+    --foreground: 218 22% 7%;         /* #0e1116 ink, 18.9:1 on white */
 
     --card: 0 0% 100%;
-    --card-foreground: 221 41% 12%;
+    --card-foreground: 218 22% 7%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 221 41% 12%;
+    --popover-foreground: 218 22% 7%;
 
     --primary: 226 71% 40%;           /* #1e40af */
     --primary-text: 226 71% 40%;
@@ -87,12 +87,12 @@
     --secondary: 222 47% 11%;         /* #0f172a — the rail */
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 225 33% 97%;             /* #f6f7fa quiet fill */
-    --muted-foreground: 219 16% 35%;  /* #4c5668 secondary ink, 7.4:1 on white */
+    --muted: 216 20% 95%;             /* #f0f2f5 soft fill (chips, segmented track) */
+    --muted-foreground: 216 10% 40%;  /* #5c6470 secondary ink, 6:1 on white, 5:1 on tiles */
     --placeholder-foreground: 220 11% 45%; /* #667085-ish, 4.7:1 on white */
 
-    --accent: 219 68% 95%;            /* #eaf0fb hover / selected tint */
-    --accent-foreground: 218 70% 34%;
+    --accent: 218 79% 95%;            /* #e6eefc pale primary: hover / selected */
+    --accent-foreground: 224 64% 33%; /* #1e3a8a primary ink */
 
     --destructive: 0 72% 51%;         /* #dc2626 */
     --destructive-foreground: 0 0% 100%;
@@ -110,35 +110,38 @@
     --warning-text: 33 100% 27%;      /* #8a4b00 */
     --info-text: 202 84% 29%;         /* #0c5a86 */
 
-    --border: 218 24% 91%;            /* #e3e7ee hairline */
+    --border: 218 21% 93%;            /* #e8ebf0 hairline */
     --input: 218 18% 56%;             /* #7b89a3 field outline, 3.53:1 */
     --ring: 226 71% 40%;
 
-    --radius: 0.625rem;               /* 10px controls */
+    --radius: 0.75rem;                /* 12px controls */
 
-    /* Sidebar: a royal-blue rail frames the light workspace. */
-    --sidebar-background: 222 57% 39%;   /* #2b4c9b */
-    --sidebar-foreground: 222 100% 97%;  /* #eef3ff labels, 7:1+ */
-    --sidebar-primary: 222 100% 87%;     /* #bcd0ff active indicator, 5:1+ */
-    --sidebar-primary-foreground: 222 57% 25%;
-    --sidebar-accent: 222 52% 43%;       /* hover */
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 222 45% 50%;
-    --sidebar-ring: 222 100% 87%;
-    --sidebar-muted: 222 79% 91%;        /* #d5e0fa section labels, 6:1 */
-    --sidebar-active: 222 50% 46%;       /* #3a5cae selected row */
+    /* Sidebar: a white rail with a hairline edge. Rows are secondary ink; the current
+       page is a pale-primary pill with primary ink (DESIGN.md §4a). */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 216 10% 40%;          /* #5c6470 rows, 6:1 */
+    --sidebar-primary: 226 71% 40%;             /* #1e40af brand mark, focus */
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 216 20% 95%;              /* #f0f2f5 hover fill */
+    --sidebar-accent-foreground: 218 22% 7%;    /* #0e1116 hovered label */
+    --sidebar-border: 218 21% 93%;              /* #e8ebf0 hairline */
+    --sidebar-ring: 226 71% 40%;
+    --sidebar-muted: 216 10% 40%;               /* group labels */
+    --sidebar-active: 218 79% 95%;              /* #e6eefc selected pill */
+    --sidebar-active-foreground: 224 64% 33%;   /* #1e3a8a selected label, 9:1 */
 
     /* Surface ladder: canvas < surface < raised. */
-    --ds-canvas: #f3f5f9;
+    --ds-canvas:             #f2f4f7;
     --ds-surface:            #ffffff;
     --ds-surface-lowest:     #ffffff;
-    --ds-surface-low: #f7f8fb;
-    --ds-surface-container: #eef1f6;
-    --ds-surface-high: #e3e7ee;
-    --ds-on-surface: #121a2b;
-    --ds-on-surface-variant: #4c5668;
-    --ds-outline-variant:    #e3e7ee;
-    --ds-border:             #e3e7ee;
+    --ds-surface-low:        #f7f8fa;
+    --ds-surface-container:  #f0f2f5;
+    --ds-surface-high:       #e8ebf0;
+    --ds-on-surface:         #0e1116;
+    --ds-on-surface-variant: #5c6470;
+    --ds-on-surface-faint:   #98a0ab;   /* ink-3: icons and rules only, < 4.5:1 */
+    --ds-outline-variant:    #e8ebf0;
+    --ds-border:             #e8ebf0;
     --ds-border-strong:      #cdd4df;
     --ds-hover-surface: #f1f5fc;
 
@@ -149,10 +152,10 @@
     --ds-info:              #0284c7;
     --ds-field-bg:          #ffffff;
     --ds-field-border:      #7b89a3;
-    --ds-table-header-bg: #e6edfb;
-    --ds-table-header-text: #1e3a8a;   /* 9.4:1 on the header fill */
-    --ds-table-header-rule: #c5d3f0;   /* a hairline one step darker than the header fill */
-    --ds-table-stripe:      #f8fafd;   /* even rows; lighter than --ds-hover-surface */
+    --ds-table-header-bg:   #ffffff;   /* headers sit on the card itself */
+    --ds-table-header-text: #5c6470;   /* secondary ink, 6:1 */
+    --ds-table-header-rule: #e8ebf0;   /* the card hairline */
+    --ds-table-stripe:      #f8f9fb;   /* dense grids only; lighter than --ds-hover-surface */
     --ds-badge-error-text:   #b01e1e;
     --ds-badge-warning-text: #8a4b00;
     --ds-badge-success-text: #0c6b3c;
@@ -173,31 +176,42 @@
     --space-xl:  2rem;
 
     --radius-sm:  0.5rem;    /* 8px  chips, small controls */
-    --radius-md:  0.625rem;  /* 10px controls */
-    --radius-lg:  0.75rem;   /* 12px cards */
-    --radius-xl:  0.875rem;  /* 14px large panels */
-    --radius-2xl: 1rem;      /* 16px dialogs */
+    --radius-md:  0.75rem;   /* 12px controls */
+    --radius-lg:  1.25rem;   /* 20px cards */
+    --radius-xl:  1.25rem;   /* 20px large panels */
+    --radius-2xl: 1.5rem;    /* 24px dialogs */
 
-    /* Surfaces sit flat on the canvas; only things that float get a shadow. */
+    /* Summary tiles: pale tints of each semantic role (DESIGN.md §2). Ink on every
+       tile clears 4.5:1 — contrastContract.test.ts. */
+    --ds-tile-primary:     #e6eefc;
+    --ds-tile-success:     #e6f6ea;
+    --ds-tile-warning:     #fff1d0;
+    --ds-tile-destructive: #ffe6e6;
+    --ds-tile-info:        #e4effc;
+    --ds-tile-neutral:     #f0f2f5;
+
+    /* Cards carry a soft navy-tinted lift; floating layers a deeper one. */
+    --shadow-card:       0 1px 2px rgba(14, 24, 48, 0.04), 0 8px 24px rgba(14, 24, 48, 0.05);
+    --shadow-card-hover: 0 2px 4px rgba(14, 24, 48, 0.05), 0 14px 32px rgba(14, 24, 48, 0.08);
     --shadow-float:   0 12px 32px rgba(14, 24, 48, 0.12), 0 2px 6px rgba(14, 24, 48, 0.06);
     --shadow-focus:   0 0 0 3px rgba(30, 64, 175, 0.25);
   }
 
   .dark {
     color-scheme: dark;
-    --background: 220 24% 12%;        /* same as --card; the canvas is --ds-canvas */
-    --foreground: 214 33% 94%;
-    --card: 220 24% 12%;              /* #171c26 */
-    --card-foreground: 214 33% 94%;
-    --popover: 220 24% 13%;
-    --popover-foreground: 214 33% 94%;
+    --background: 216 19% 11%;        /* same as --card; the canvas is --ds-canvas */
+    --foreground: 214 26% 95%;        /* #eef1f5 */
+    --card: 216 19% 11%;              /* #161a20 */
+    --card-foreground: 214 26% 95%;
+    --popover: 216 19% 13%;
+    --popover-foreground: 214 26% 95%;
     --primary: 217 68% 62%;
     --primary-text: 217 68% 62%;
     --primary-foreground: 222 47% 11%;
     --secondary: 222 42% 6%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 220 22% 15%;
-    --muted-foreground: 216 16% 72%;
+    --muted: 218 15% 14%;             /* #1e2229 */
+    --muted-foreground: 215 10% 67%;  /* #a3aab4 */
     --placeholder-foreground: 216 12% 62%;
     --accent: 218 30% 20%;
     --accent-foreground: 214 33% 94%;
@@ -212,31 +226,33 @@
     --success-text: 150 62% 68%;
     --warning-text: 34 100% 77%;
     --info-text: 201 85% 76%;
-    --border: 218 18% 21%;
+    --border: 217 15% 17%;            /* #252a32 */
     --input: 215 16% 47%;
     --ring: 217 68% 62%;
-    /* A deeper royal blue, so the rail does not glare beside the dark canvas. */
-    --sidebar-background: 222 50% 24%;
-    --sidebar-foreground: 222 100% 97%;
-    --sidebar-primary: 222 100% 87%;
-    --sidebar-primary-foreground: 222 57% 25%;
-    --sidebar-accent: 222 47% 29%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 222 40% 34%;
-    --sidebar-ring: 222 100% 87%;
-    --sidebar-muted: 222 60% 85%;
-    --sidebar-active: 222 45% 33%;
+    /* The rail is the dark surface, edged by a hairline. */
+    --sidebar-background: 216 19% 11%;         /* #161a20 */
+    --sidebar-foreground: 215 10% 67%;
+    --sidebar-primary: 217 68% 62%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 218 15% 14%;
+    --sidebar-accent-foreground: 214 26% 95%;
+    --sidebar-border: 217 15% 17%;
+    --sidebar-ring: 217 68% 62%;
+    --sidebar-muted: 215 10% 67%;
+    --sidebar-active: 224 51% 18%;             /* #172447, the primary tile */
+    --sidebar-active-foreground: 218 85% 82%;
 
-    --ds-canvas:             #0e1219;
-    --ds-surface:            #171c26;
-    --ds-surface-lowest:     #171c26;
-    --ds-surface-low:        #1b212d;
-    --ds-surface-container:  #212836;
-    --ds-surface-high:       #2a3343;
-    --ds-on-surface:         #eef2f8;
-    --ds-on-surface-variant: #b3bccb;
-    --ds-outline-variant:    #2a3240;
-    --ds-border:             #2a3240;
+    --ds-canvas:             #0d0f13;
+    --ds-surface:            #161a20;
+    --ds-surface-lowest:     #161a20;
+    --ds-surface-low:        #1a1e25;
+    --ds-surface-container:  #1e2229;
+    --ds-surface-high:       #262b34;
+    --ds-on-surface:         #eef1f5;
+    --ds-on-surface-variant: #a3aab4;
+    --ds-on-surface-faint:   #6b727d;
+    --ds-outline-variant:    #252a32;
+    --ds-border:             #252a32;
     --ds-border-strong:      #3a4456;
     --ds-hover-surface:      #1e2633;
     --ds-primary:            #5b8fe0;
@@ -246,15 +262,25 @@
     --ds-info:               #45aeeb;
     --ds-field-bg:           #111620;
     --ds-field-border:       #65758b;
-    --ds-table-header-bg:    #1c2740;
-    --ds-table-header-text:  #c3d3f5;
-    --ds-table-header-rule:  #2c3b5c;
-    --ds-table-stripe:       #1a1f2a;
+    --ds-table-header-bg:    #161a20;
+    --ds-table-header-text:  #a3aab4;
+    --ds-table-header-rule:  #252a32;
+    --ds-table-stripe:       #1a1e25;
     --ds-badge-error-text:   #f0a3a3;
     --ds-badge-warning-text: #ffcd8a;
     --ds-badge-success-text: #79e0ac;
     --ds-badge-info-text:    #8fd2f6;
 
+    --ds-tile-primary:     #172447;
+    --ds-tile-success:     #16301a;
+    --ds-tile-warning:     #2d2512;
+    --ds-tile-destructive: #34191a;
+    --ds-tile-info:        #15243a;
+    --ds-tile-neutral:     #1e2229;
+
+    /* Dark surfaces separate by hairline, not shadow. */
+    --shadow-card:       none;
+    --shadow-card-hover: 0 0 0 1px var(--ds-border-strong);
     --shadow-float:   0 12px 32px rgba(0, 0, 0, 0.45);
     --shadow-focus:   0 0 0 3px rgba(91, 143, 224, 0.35);
 

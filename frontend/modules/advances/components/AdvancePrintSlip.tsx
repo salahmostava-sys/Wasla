@@ -20,7 +20,7 @@ export function PrintSlip({ employeeName, nationalId, totalDebt, totalPaid, rema
     printInIframe({
       title: t('advancePrintDocumentTitle', { name: employeeName }),
       css: `
-        body { font-family: 'Noto Sans Arabic', sans-serif; padding: 20px; direction: ${i18n.dir()}; }
+        body { font-family: 'Alexandria', sans-serif; padding: 20px; direction: ${i18n.dir()}; }
         table { width: 100%; border-collapse: collapse; margin-top: 12px; }
         th { background: #f3f4f6; padding: 8px; font-size: 12px; border: 1px solid #d1d5db; }
         td { padding: 7px 8px; font-size: 12px; border: 1px solid #e5e7eb; }

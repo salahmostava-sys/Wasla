@@ -1,5 +1,5 @@
 import type React from 'react';
-import { Loader2, TrendingUp } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import type { App } from '@modules/orders/types';
 import { Input } from '@shared/components/ui/input';
@@ -48,15 +48,11 @@ export function MonthSummaryStats(props: Readonly<Props>) {
   return (
     <div className="flex flex-wrap items-stretch gap-2.5">
       {/* Grand Total Card */}
-      <div data-summary-tone="primary" className="summary-tone-card bg-card border border-primary/30 p-2.5 flex flex-col justify-between rounded-xl shadow-2xs min-w-[130px]">
-        <div className="flex items-center justify-between gap-1.5">
-          <span className="text-xs text-muted-foreground font-medium">{tl('إجمالي الشهر')}</span>
-          <div className="w-6 h-6 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <TrendingUp size={13} className="text-primary" />
-          </div>
-        </div>
+      {/* Compact on purpose: this strip sits on the dense orders grid (DESIGN.md §4). */}
+      <div data-summary-tone="primary" className="summary-tone-card p-3 flex flex-col justify-between min-w-[140px]">
+        <span className="text-xs text-muted-foreground font-medium">{tl('إجمالي الشهر')}</span>
         <div className="mt-1">
-          <p className="text-base font-bold text-foreground leading-tight tabular-nums">
+          <p className="kpi-value text-xl text-foreground leading-tight">
             {grandTotal.toLocaleString('en-US')}{' '}
             <span className="text-xs font-normal text-muted-foreground">{tl('طلب')}</span>
           </p>

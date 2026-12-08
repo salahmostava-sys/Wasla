@@ -1,0 +1,126 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Soft-surface tokens (DESIGN.md §2 / §4): the corner scale, the navy-tinted card
+ * shadow and the Tailwind names that resolve to them. Values come from index.css as
+ * declared, so a token edit that drifts from the spec fails here.
+ */
+const stylesDirectory = path.dirname(fileURLToPath(import.meta.url));
+const indexCss = readFileSync(path.join(stylesDirectory, 'index.css'), 'utf8');
+const tailwindConfig = readFileSync(path.join(stylesDirectory, '../../tailwind.config.js'), 'utf8');
+const stylesheet = postcss.parse(indexCss);
+
+const tokens = (selector: string) => {
+  const values: Record<string, string> = {};
+  stylesheet.walkRules((rule) => {
+    if (rule.selector.trim() !== selector) return;
+    rule.walkDecls((decl) => {
+      if (decl.prop.startsWith('--')) values[decl.prop] = decl.value.trim();
+    });
+  });
+  return values;
+};
+
+const light = tokens(':root');
+const dark = tokens('.dark');
+const NAVY_TINT = /rgba\(\s*14,\s*24,\s*48/;
+const BLACK = /rgba\(\s*0,\s*0,\s*0/;
+
+const componentsCss = postcss.parse(readFileSync(path.join(stylesDirectory, 'components.css'), 'utf8'));
+
+const declarations = (selector: string, prop: string) => {
+  const values: string[] = [];
+  componentsCss.walkRules((rule) => {
+    if (!rule.selectors.map((s) => s.trim()).includes(selector)) return;
+    rule.walkDecls(prop, (decl) => { values.push(decl.value.trim()); });
+  });
+  return values;
+};
+
+describe('soft surface recipes', () => {
+  it.each(['.ds-section', '.stat-card', '.ta-table-wrap'])('lifts %s with the card shadow', (selector) => {
+    expect(declarations(selector, 'box-shadow')).toContain('var(--shadow-card)');
+  });
+
+  it.each(['primary', 'success', 'warning', 'destructive', 'info', 'neutral'])(
+    'tints the %s summary tile from its tile token',
+    (tone) => {
+      expect(declarations(`.summary-tone-card[data-summary-tone='${tone}']`, 'background-color'))
+        .toContain(`var(--ds-tile-${tone})`);
+    },
+  );
+
+  it('no longer flattens the card shadow utilities inside the content shell', () => {
+    componentsCss.walkRules((rule) => {
+      if (!rule.selector.startsWith('.app-content-shell :is(.shadow')) return;
+      expect(rule.selector).not.toContain('.shadow-sm');
+      expect(rule.selector).not.toContain('.shadow-card');
+    });
+  });
+});
+
+describe('soft surface tokens', () => {
+  it('sets the radius scale: chip 8, control 12, card 20, panel 20, dialog 24', () => {
+    expect(light['--radius-sm']).toBe('0.5rem');
+    expect(light['--radius-md']).toBe('0.75rem');
+    expect(light['--radius-lg']).toBe('1.25rem');
+    expect(light['--radius-xl']).toBe('1.25rem');
+    expect(light['--radius-2xl']).toBe('1.5rem');
+  });
+
+  it('defines the light card shadows navy-tinted, never black', () => {
+    for (const token of ['--shadow-card', '--shadow-card-hover']) {
+      expect(light[token]).toMatch(NAVY_TINT);
+      expect(light[token]).not.toMatch(BLACK);
+    }
+  });
+
+  it('separates dark surfaces by hairline, not shadow', () => {
+    expect(dark['--shadow-card']).toBe('none');
+    expect(dark['--shadow-card-hover']).toBe('0 0 0 1px var(--ds-border-strong)');
+  });
+
+  it('maps the tailwind card shadows to the tokens', () => {
+    expect(tailwindConfig).toContain("'card':       'var(--shadow-card)'");
+    expect(tailwindConfig).toContain("'card-hover': 'var(--shadow-card-hover)'");
+  });
+});
+
+describe('palette (revision 2: the competitor system in Wasla blue)', () => {
+  it.each([
+    ['--ds-canvas', '#f2f4f7'],
+    ['--ds-surface', '#ffffff'],
+    ['--ds-on-surface', '#0e1116'],
+    ['--ds-on-surface-variant', '#5c6470'],
+    ['--ds-border', '#e8ebf0'],
+    ['--ds-primary', '#1e40af'],
+    ['--ds-tile-primary', '#e6eefc'],
+    ['--ds-tile-success', '#e6f6ea'],
+    ['--ds-tile-warning', '#fff1d0'],
+    ['--ds-tile-destructive', '#ffe6e6'],
+    ['--ds-tile-info', '#e4effc'],
+    ['--ds-tile-neutral', '#f0f2f5'],
+  ])('light %s is %s', (token, value) => {
+    expect(light[token]).toBe(value);
+  });
+
+  it.each([
+    ['--ds-canvas', '#0d0f13'],
+    ['--ds-surface', '#161a20'],
+    ['--ds-on-surface', '#eef1f5'],
+    ['--ds-on-surface-variant', '#a3aab4'],
+    ['--ds-border', '#252a32'],
+    ['--ds-tile-primary', '#172447'],
+    ['--ds-tile-success', '#16301a'],
+    ['--ds-tile-warning', '#2d2512'],
+    ['--ds-tile-destructive', '#34191a'],
+    ['--ds-tile-info', '#15243a'],
+    ['--ds-tile-neutral', '#1e2229'],
+  ])('dark %s is %s', (token, value) => {
+    expect(dark[token]).toBe(value);
+  });
+});

@@ -18,6 +18,16 @@ function searchRow(name: string) {
 }
 
 describe('global search', () => {
+  it('is a white pill with a hairline and shows its Ctrl K shortcut until you type', () => {
+    const input = renderSearch();
+    const field = input.closest('div.rounded-full');
+    expect(field).not.toBeNull();
+    expect(field).toHaveClass('bg-card', 'border-border');
+    expect(screen.getByText('Ctrl K')).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.change(input, { target: { value: 'x' } });
+    expect(screen.queryByText('Ctrl K')).not.toBeInTheDocument();
+  });
+
   it('links a vehicle result to that selected vehicle instead of the unfiltered inventory (UX-10)', async () => {
     const vehicle = { id: 'vehicle-214', plate_number: 'أ ب ج 2147', brand: 'هوندا', model: 'Wave', status: 'active' };
     server.use(

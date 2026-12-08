@@ -9,14 +9,14 @@ import { cn } from "@shared/lib/utils";
  * retyped back to a div and then un-styled in four places).
  *
  * The card is a flex column so a footer sinks to the bottom of a stretched card, it
- * does not clip (dropdowns, selects and popovers open past its edge), and it is flat:
- * surfaces are separated by tone and a hairline, never by shadow (DESIGN.md §1).
+ * does not clip (dropdowns, selects and popovers open past its edge), and it sits on
+ * the canvas with a hairline and the soft card shadow (DESIGN.md §4).
  */
 
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("flex flex-col overflow-visible rounded-lg border bg-card text-card-foreground", className)}
+    className={cn("flex flex-col overflow-visible rounded-xl border bg-card text-card-foreground shadow-card", className)}
     {...props}
   />
 ));

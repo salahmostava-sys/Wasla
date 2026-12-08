@@ -34,4 +34,11 @@ describe('MonthSummaryStats', () => {
     expect(screen.getByText(/20/i)).toBeInTheDocument();
     expect(screen.getByText('جاهز')).toBeInTheDocument();
   });
+
+  it('shows the month total as a tinted tile without an icon chip', () => {
+    const { container } = render(<MonthSummaryStats {...defaultProps} />);
+    const total = container.querySelector('[data-summary-tone="primary"]') as HTMLElement;
+    expect(total.querySelector('svg')).toBeNull();
+    expect(total.querySelector('.kpi-value')).toHaveTextContent('5,000');
+  });
 });
