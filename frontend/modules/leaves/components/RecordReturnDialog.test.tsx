@@ -42,6 +42,15 @@ describe('RecordReturnDialog', () => {
     expect(recordReturn).toHaveBeenCalledWith('r1', '2026-12-07', undefined);
   });
 
+  it('prefills the expected return for a leave approved after it ended', async () => {
+    render(<RecordReturnDialog request={lateRequest} suggestedDate="2026-12-04" onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    expect(screen.getByText(/انتهت الإجازة قبل اعتمادها — اقترحنا يوم العودة المتوقع 2026-12-04/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'سجّل المباشرة' }));
+
+    await waitFor(() => expect(recordReturn).toHaveBeenCalledWith('r1', '2026-12-04', undefined));
+  });
+
   it('defaults the return date to today without a hint', async () => {
     render(<RecordReturnDialog request={lateRequest} onClose={vi.fn()} onSaved={vi.fn()} />);
 

@@ -35,6 +35,7 @@ const page = vi.hoisted(() => ({
   search: '',
   invalidateAbsence: vi.fn(() => Promise.resolve()),
   onRequestsChanged: undefined as undefined | (() => void),
+  onApproved: undefined as undefined | ((row: Record<string, unknown>) => void),
 }));
 
 vi.mock('@modules/leaves/hooks/useLeaveAbsence', () => ({
@@ -60,8 +61,9 @@ vi.mock('@modules/leaves/components/LeaveBalanceTable', () => ({ LeaveBalanceTab
 vi.mock('@modules/leaves/components/LeaveLedgerDrawer', () => ({ LeaveLedgerDrawer: () => null }));
 vi.mock('@modules/leaves/components/OpeningBalanceImport', () => ({ OpeningBalanceImport: () => null }));
 vi.mock('@modules/leaves/components/LeaveRequestsTable', () => ({
-  LeaveRequestsTable: ({ onChanged }: { onChanged: () => void }) => {
+  LeaveRequestsTable: ({ onChanged, onApproved }: { onChanged: () => void; onApproved: (row: Record<string, unknown>) => void }) => {
     page.onRequestsChanged = onChanged;
+    page.onApproved = onApproved;
     return null;
   },
 }));
@@ -139,6 +141,26 @@ describe('LeavesPage — absence & travel', () => {
     renderPage('/leaves?tab=requests');
     act(() => page.onRequestsChanged?.());
     expect(page.invalidateAbsence).toHaveBeenCalledOnce();
+  });
+
+  it('asks for the return right after approving a leave that already ended', () => {
+    renderPage('/leaves?tab=requests');
+    act(() => page.onApproved?.({
+      id: 'r9', employee_id: 'e9', leave_type_id: 't1', status: 'approved',
+      start_date: '2026-11-25', end_date: '2026-12-03', employees: { name: 'سالم المريض' },
+    }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('سالم المريض');
+    expect(dialog).toHaveTextContent('اقترحنا يوم العودة المتوقع 2026-12-04');
+  });
+
+  it('does not ask for a return when the approved leave is still running', () => {
+    renderPage('/leaves?tab=requests');
+    act(() => page.onApproved?.({
+      id: 'r9', employee_id: 'e9', leave_type_id: 't1', status: 'approved',
+      start_date: '2026-12-01', end_date: '2026-12-08', employees: { name: 'سالم' },
+    }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('keeps the balances tab reachable by URL with its balance cards', () => {

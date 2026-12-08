@@ -24,12 +24,14 @@ type Props = Readonly<{
   request: AbsenceRequest | null;
   /** أول يوم سجّله الحضور حاضراً بعد موعد العودة — يُقترح تاريخاً للمباشرة. */
   hintDate?: string | null;
+  /** موعد العودة المتوقع لإجازة اعتُمدت بعد انتهائها — اقتراح لا تسجيل. */
+  suggestedDate?: string | null;
   onClose: () => void;
   onSaved: () => void;
 }>;
 
 /** «سجّل المباشرة» لإجازة معتمدة، أو التراجع عن مباشرة سُجّلت خطأً. */
-export function RecordReturnDialog({ request, hintDate, onClose, onSaved }: Props) {
+export function RecordReturnDialog({ request, hintDate, suggestedDate, onClose, onSaved }: Props) {
   const { t, i18n } = useTranslation();
   const today = todayISO();
   const [returnedOn, setReturnedOn] = useState('');
@@ -41,7 +43,7 @@ export function RecordReturnDialog({ request, hintDate, onClose, onSaved }: Prop
   const [openedId, setOpenedId] = useState<string | undefined>(undefined);
   if (request?.id !== openedId) {
     setOpenedId(request?.id);
-    setReturnedOn(hintDate ?? today);
+    setReturnedOn(hintDate ?? suggestedDate ?? today);
     setNote('');
   }
 
@@ -88,6 +90,9 @@ export function RecordReturnDialog({ request, hintDate, onClose, onSaved }: Prop
             />
             {hintDate ? (
               <p className="text-xs text-muted-foreground">{t('leaveReturnHintPrefill', { date: hintDate })}</p>
+            ) : null}
+            {!hintDate && suggestedDate ? (
+              <p className="text-xs text-muted-foreground">{t('leaveReturnSuggestedEnded', { date: suggestedDate })}</p>
             ) : null}
             <div className="space-y-1.5">
               <Label htmlFor="leave-return-note">{t('leaveReturnNote')}</Label>

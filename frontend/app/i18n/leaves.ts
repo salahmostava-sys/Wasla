@@ -270,6 +270,7 @@ export const LEAVE_TRANSLATIONS: readonly (readonly [string, string, string])[] 
   ["leaveStateReturned","عاد","Returned"],
   ["leaveReturnDate","تاريخ المباشرة","Return date"],
   ["leaveReturnNote","ملاحظة (اختياري)","Note (optional)"],
+  ["leaveReturnSuggestedEnded","انتهت الإجازة قبل اعتمادها — اقترحنا يوم العودة المتوقع {{date}}، عدّله إن رجع في يوم آخر.","This leave ended before it was approved — we suggested its expected return, {{date}}. Change it if the rider came back on another day."],
   ["leaveReturnHintPrefill","التاريخ مأخوذ من الحضور: سُجّل حاضراً يوم {{date}}","Date taken from attendance: present on {{date}}"],
   ["leaveReturnRecordedOn","سُجّلت المباشرة يوم {{date}}","Return recorded on {{date}}"],
   ["leaveReturnSaved","تم تسجيل المباشرة","Return recorded"],

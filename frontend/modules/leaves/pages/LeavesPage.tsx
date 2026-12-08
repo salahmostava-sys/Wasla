@@ -12,7 +12,7 @@ import { Button } from '@shared/components/ui/button';
 import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { defaultQueryRetry } from '@shared/lib/query';
-import type { AbsenceRequest } from '@shared/lib/leaveAbsence';
+import { expectedReturnDate, type AbsenceRequest } from '@shared/lib/leaveAbsence';
 import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
 import { getErrorMessage } from '@services/serviceError';
 import { leaveService } from '@services/leaveService';
@@ -34,7 +34,7 @@ import { AbsenceOverview } from '@modules/leaves/components/AbsenceOverview';
 import { AbsenceRegister } from '@modules/leaves/components/AbsenceRegister';
 import { RecordReturnDialog } from '@modules/leaves/components/RecordReturnDialog';
 import { TravelDetailsDialog } from '@modules/leaves/components/TravelDetailsDialog';
-import type { LeaveBalance } from '@modules/leaves/types/leave.types';
+import type { LeaveBalance, LeaveRequestRow } from '@modules/leaves/types/leave.types';
 
 type PageTab = 'absence' | 'requests' | 'balances';
 const isLeaveTab = (value: string | null): value is PageTab =>
@@ -87,6 +87,7 @@ export default function LeavesPage() {
   const absence = useLeaveAbsence();
   const invalidateAbsence = useInvalidateAbsence();
   const [recordFor, setRecordFor] = useState<AbsenceRequest | null>(null);
+  const [suggestedReturn, setSuggestedReturn] = useState<string | null>(null);
   const [travelFor, setTravelFor] = useState<AbsenceRequest | null>(null);
   const leaveTypesQuery = useQuery({
     queryKey: leaveQueryKeys.types(uid),
@@ -105,6 +106,13 @@ export default function LeavesPage() {
   const matchesSearch = (name: string) => !absenceSearch || name.toLowerCase().includes(absenceSearch);
   const visibleAbsence = absence.requests.filter((request) => matchesSearch(request.employee_name));
   const visibleFollowUps = absence.followUps.filter((item) => matchesSearch(item.request.employee_name));
+  // إجازة اعتُمدت بعد انتهائها (مرضية تُدخل بعد رجوع المندوب) كانت ستظهر «متأخراً»
+  // فوراً بتنبيه عاجل: نسأل عن المباشرة مباشرة، مقترحين موعد العودة المتوقع.
+  const handleApproved = (row: LeaveRequestRow) => {
+    if (row.end_date >= absence.today) return;
+    setSuggestedReturn(expectedReturnDate(row.end_date));
+    setRecordFor(absenceFromRequest(row));
+  };
   const refreshAbsence = () => {
     invalidateAbsence().catch((error) => logError('[Leaves] absence refresh failed', error));
   };
@@ -216,6 +224,7 @@ export default function LeavesPage() {
             <LeaveRequestsTable
               canApprove={Boolean(permissions.can_approve)}
               canEdit={permissions.can_edit}
+              onApproved={handleApproved}
               onChanged={() => {
                 refetch().catch((error) => logError('[Leaves] balance refresh failed', error));
                 // الاعتماد والإلغاء يغيّران من غائب ومن له تنبيه عودة.
@@ -261,7 +270,11 @@ export default function LeavesPage() {
       <RecordReturnDialog
         request={recordFor}
         hintDate={recordFor ? absence.hintsByRequest.get(recordFor.id) ?? null : null}
-        onClose={() => setRecordFor(null)}
+        suggestedDate={suggestedReturn}
+        onClose={() => {
+          setRecordFor(null);
+          setSuggestedReturn(null);
+        }}
         onSaved={refreshAbsence}
       />
 
@@ -303,6 +316,21 @@ export default function LeavesPage() {
       />
     </div>
   );
+}
+
+function absenceFromRequest(row: LeaveRequestRow): AbsenceRequest {
+  return {
+    id: row.id,
+    employee_id: row.employee_id,
+    employee_name: row.employees?.name ?? '',
+    status: row.status,
+    start_date: row.start_date,
+    end_date: row.end_date,
+    returned_on: row.returned_on ?? null,
+    is_travel: Boolean(row.is_travel),
+    exit_reentry_visa_expiry: row.exit_reentry_visa_expiry ?? null,
+    leave_type_id: row.leave_type_id,
+  };
 }
 
 function formatDays(days: number) {
