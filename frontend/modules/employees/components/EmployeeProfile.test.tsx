@@ -14,9 +14,9 @@ vi.mock('@shared/hooks/useSignedUrl', () => ({
 }));
 vi.mock('@services/employeeProfileService', () => ({
   employeeProfileService: {
-    getRelatedData: vi.fn(async () => ({ advances: [], salaries: [], employeeApps: [], dailyOrders: [] })),
-    getVehicleAssignments: vi.fn(async () => []),
-    getRecentActivity: vi.fn(async () => []),
+    getRelatedData: vi.fn(() => Promise.resolve({ advances: [], salaries: [], employeeApps: [], dailyOrders: [] })),
+    getVehicleAssignments: vi.fn(() => Promise.resolve([])),
+    getRecentActivity: vi.fn(() => Promise.resolve([])),
   },
 }));
 vi.mock('./EmployeePerformanceTab', () => ({ EmployeePerformanceTab: () => null }));

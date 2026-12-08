@@ -18,7 +18,7 @@ const employees = [
 
 describe('EmployeeStatusOverview', () => {
   it('shows four tinted tiles: active, suspended, residency expiring in 30 days, residency expired', () => {
-    const { container } = render(<EmployeeStatusOverview employees={employees} statusFilter="all" onStatusChange={() => {}} />);
+    const { container } = render(<EmployeeStatusOverview employees={employees} statusFilter="all" onStatusChange={vi.fn()} />);
     const tiles = [...container.querySelectorAll('[data-summary-tone]')];
     expect(tiles.map((tile) => tile.getAttribute('data-summary-tone'))).toEqual(['success', 'neutral', 'warning', 'destructive']);
     expect(tiles.map((tile) => tile.querySelector('.kpi-value')?.textContent)).toEqual(['3', '1', '1', '1']);
