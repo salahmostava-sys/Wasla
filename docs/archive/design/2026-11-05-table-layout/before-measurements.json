@@ -1,0 +1,1663 @@
+{
+  "results": [
+    {
+      "slug": "employees",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "employees-table text-start align-middle whitespace-nowrap",
+          "width": 3499,
+          "layout": "fixed",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "م",
+              "width": 44,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "اسم الموظف",
+              "width": 444,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "KT\nKhaled Hassan Rider – long name for responsive "
+            },
+            {
+              "title": "الاسم (إنجليزي)",
+              "width": 150,
+              "headAlign": "center",
+              "cellAlign": "left",
+              "dir": "ltr",
+              "text": "Rider 1"
+            },
+            {
+              "title": "رقم الهوية الوطنية",
+              "width": 164,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "ltr",
+              "text": "2000000001"
+            },
+            {
+              "title": "المسمى الوظيفي",
+              "width": 160,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "مندوب توصيل"
+            },
+            {
+              "title": "المدن",
+              "width": 112,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "الرياض"
+            },
+            {
+              "title": "رقم الجوال",
+              "width": 128,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "ltr",
+              "text": "0500000001"
+            },
+            {
+              "title": "الجنسية",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "مصر"
+            },
+            {
+              "title": "المنصة",
+              "width": 151,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "تطبيق التوصيل الرئيسي"
+            },
+            {
+              "title": "السجل التجاري",
+              "width": 193,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "مؤسسة وصلة لخدمات النقل والتوصيل"
+            },
+            {
+              "title": "قيمة عقد قوى",
+              "width": 144,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "ltr",
+              "text": "•"
+            },
+            {
+              "title": "الكفالة",
+              "width": 124,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "حالة الموظف",
+              "width": 140,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "نشط"
+            },
+            {
+              "title": "تاريخ الانضمام",
+              "width": 144,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2024-01-01"
+            },
+            {
+              "title": "تاريخ الميلاد",
+              "width": 132,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "انتهاء فترة التجربة",
+              "width": 160,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "•"
+            },
+            {
+              "title": "الإقامة",
+              "width": 136,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-10-12\nمنتهية منذ 24 يوم"
+            },
+            {
+              "title": "انتهاء التأمين الصحي",
+              "width": 176,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-10-15\nمنتهي منذ 21 يوم"
+            },
+            {
+              "title": "الرخصة",
+              "width": 116,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "انتهاء الرخصة",
+              "width": 140,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-10-18\nمنتهية منذ 18 يوم"
+            },
+            {
+              "title": "رقم الحساب البنكي",
+              "width": 150,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "ltr",
+              "text": "000000000"
+            },
+            {
+              "title": "البريد الإلكتروني",
+              "width": 203,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "ltr",
+              "text": "FIXTURE1@EXAMPLE.INVALID"
+            },
+            {
+              "title": "إجراءات",
+              "width": 72,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "communications",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "data-table w-full min-w-[1040px] table-fixed text-sm",
+          "width": 1862,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "م",
+              "width": 93,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "رقم الشريحة",
+              "width": 279,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "0500000000"
+            },
+            {
+              "title": "المندوب",
+              "width": 372,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "نوع الباقة",
+              "width": 223,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "مكالمات وبيانات"
+            },
+            {
+              "title": "الحالة",
+              "width": 205,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "مسلّمة"
+            },
+            {
+              "title": "المنصات",
+              "width": 298,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "تطبيق التوصيل الرئيسي"
+            },
+            {
+              "title": "الملاحظات",
+              "width": 298,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "الإجراءات",
+              "width": 93,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "vehicles",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "vehicles-table w-full min-w-[1820px] table-fixed text-sm",
+          "width": 1987,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "رقم اللوحة",
+              "width": 139,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أ ب ج 1234\n\nABC 1234"
+            },
+            {
+              "title": "حالة الشريحة",
+              "width": 129,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            },
+            {
+              "title": "المندوب",
+              "width": 396,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "حالة الدباب",
+              "width": 144,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "متاح\n \nمتاح\nعاطل\nصيانة\nتشليح\nإيجار"
+            },
+            {
+              "title": "الماركة والموديل",
+              "width": 145,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "هوندا / Wave"
+            },
+            {
+              "title": "سنة الصنع",
+              "width": 118,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2024"
+            },
+            {
+              "title": "الرقم التسلسلي",
+              "width": 143,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "رقم الهيكل",
+              "width": 118,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "التأمين",
+              "width": 100,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-10-10"
+            },
+            {
+              "title": "التسجيل (الاستمارة)",
+              "width": 166,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-10-13"
+            },
+            {
+              "title": "التفويض",
+              "width": 108,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-10-18"
+            },
+            {
+              "title": "تكلفة الصيانة",
+              "width": 130,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "90.00 ر.س"
+            },
+            {
+              "title": "الإيجار",
+              "width": 95,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 56,
+              "headAlign": "center",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        },
+        {
+          "class": "w-full min-w-[2200px] table-fixed",
+          "width": 0,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "#",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "رقم اللوحة ar",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أ ب ج 1234"
+            },
+            {
+              "title": "رقم اللوحة en",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "ABC 1234"
+            },
+            {
+              "title": "النوع",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "دباب"
+            },
+            {
+              "title": "الماركة",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "هوندا"
+            },
+            {
+              "title": "الموديل",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "Wave"
+            },
+            {
+              "title": "سنة الصنع",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2024"
+            },
+            {
+              "title": "الرقم التسلسلي",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "رقم الهيكل",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "ملاحظات",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "بيانات اصطناعية للفحص فقط"
+            },
+            {
+              "title": "المندوب الحالي",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "الحالة",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "متاح"
+            },
+            {
+              "title": "شريحة البنزين",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "نعم"
+            },
+            {
+              "title": "انتهاء التأمين",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-10-10"
+            },
+            {
+              "title": "انتهاء التسجيل",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-10-13"
+            },
+            {
+              "title": "انتهاء التفويض",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-10-18"
+            },
+            {
+              "title": "إجراءات",
+              "width": 0,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "—"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "assignments",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "data-table w-full min-w-[800px]",
+          "width": 1089,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "المركبة",
+              "width": 103,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أ ب ج 1234"
+            },
+            {
+              "title": "المندوب",
+              "width": 397,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "تاريخ الاستلام",
+              "width": 97,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-01-01\n11:00"
+            },
+            {
+              "title": "تاريخ الإعادة",
+              "width": 84,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "جارٍ"
+            },
+            {
+              "title": "مدة الاستخدام",
+              "width": 96,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "307 أيام"
+            },
+            {
+              "title": "الحالة",
+              "width": 110,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "قيد الاستخدام"
+            },
+            {
+              "title": "إجراءات",
+              "width": 203,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "تسجيل إعادة"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "violations",
+      "width": 1280,
+      "tables": [],
+      "overflow": false
+    },
+    {
+      "slug": "finance",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "data-table w-full min-w-[300px] text-sm",
+          "width": 468,
+          "layout": "auto",
+          "rows": 2,
+          "columns": [
+            {
+              "title": "المبلغ (ر.س)",
+              "width": 151,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "4,500.00 ر.س"
+            },
+            {
+              "title": "الوصف",
+              "width": 257,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "إيراد تطبيق التوصيل الرئيسي"
+            },
+            {
+              "title": "",
+              "width": 60,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        },
+        {
+          "class": "data-table w-full min-w-[300px] text-sm",
+          "width": 468,
+          "layout": "auto",
+          "rows": 2,
+          "columns": [
+            {
+              "title": "المبلغ (ر.س)",
+              "width": 144,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "500.00 ر.س"
+            },
+            {
+              "title": "الوصف",
+              "width": 264,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "صيانة دورية وقطع غيار"
+            },
+            {
+              "title": "",
+              "width": 60,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "treasury",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "data-table w-full text-sm",
+          "width": 1008,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "م",
+              "width": 40,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "التاريخ",
+              "width": 112,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2026-11-05"
+            },
+            {
+              "title": "البيان",
+              "width": 117,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "حركة خزينة اختبار"
+            },
+            {
+              "title": "الحساب",
+              "width": 144,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "الخزينة الرئيسية"
+            },
+            {
+              "title": "النوع",
+              "width": 96,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "إيراد"
+            },
+            {
+              "title": "البند",
+              "width": 144,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "إيرادات التوصيل"
+            },
+            {
+              "title": "مدين (إيراد)",
+              "width": 112,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "1,000"
+            },
+            {
+              "title": "دائن (مصروف)",
+              "width": 112,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "مرفق",
+              "width": 51,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "—"
+            },
+            {
+              "title": "إجراءات",
+              "width": 80,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "leaves",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "data-table",
+          "width": 1740,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "المندوب",
+              "width": 412,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "مدة الخدمة (نظام العمل)",
+              "width": 146,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "سنتان و 10 أشهر\nالمادة 109: 21 يوم/سنة"
+            },
+            {
+              "title": "حالة الاستحقاق",
+              "width": 203,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "مستحق نظاماً (21 يوم/سنة)"
+            },
+            {
+              "title": "تذكرة السفر",
+              "width": 160,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "مستحق لتذكرة سفر"
+            },
+            {
+              "title": "افتتاحي",
+              "width": 112,
+              "headAlign": "end",
+              "cellAlign": "end",
+              "dir": "ltr",
+              "text": "10"
+            },
+            {
+              "title": "مستحق",
+              "width": 112,
+              "headAlign": "end",
+              "cellAlign": "end",
+              "dir": "ltr",
+              "text": "5"
+            },
+            {
+              "title": "مرحّل",
+              "width": 112,
+              "headAlign": "end",
+              "cellAlign": "end",
+              "dir": "ltr",
+              "text": "0"
+            },
+            {
+              "title": "مستخدم",
+              "width": 112,
+              "headAlign": "end",
+              "cellAlign": "end",
+              "dir": "ltr",
+              "text": "2"
+            },
+            {
+              "title": "محجوز",
+              "width": 112,
+              "headAlign": "end",
+              "cellAlign": "end",
+              "dir": "ltr",
+              "text": "2"
+            },
+            {
+              "title": "المتاح للطلب",
+              "width": 112,
+              "headAlign": "end",
+              "cellAlign": "end",
+              "dir": "ltr",
+              "text": "11 يوم"
+            },
+            {
+              "title": "إجراءات",
+              "width": 147,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "الحركات\nتصفية"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "advances",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "data-table w-full text-sm",
+          "width": 969,
+          "layout": "auto",
+          "rows": 1,
+          "columns": [
+            {
+              "title": "#",
+              "width": 48,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "اسم المندوب",
+              "width": 429,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "رقم الإقامة",
+              "width": 114,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "2000000000"
+            },
+            {
+              "title": "المديونية",
+              "width": 110,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "500.00 ر.س"
+            },
+            {
+              "title": "المسدّد",
+              "width": 92,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "0.00 ر.س"
+            },
+            {
+              "title": "المتبقي",
+              "width": 92,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "0.00 ر.س"
+            },
+            {
+              "title": "إجراءات",
+              "width": 84,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "fuel",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "dense-grid-table w-full",
+          "width": 6263,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "المندوب",
+              "width": 383,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "اليوم 1",
+              "width": 197,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 2",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "11"
+            },
+            {
+              "title": "اليوم 3",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 4",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 5",
+              "width": 195,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "12"
+            },
+            {
+              "title": "اليوم 6",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 7",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 8",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "13"
+            },
+            {
+              "title": "اليوم 9",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 10",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 11",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 12",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 13",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "25"
+            },
+            {
+              "title": "اليوم 14",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 15",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "150"
+            },
+            {
+              "title": "اليوم 16",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 17",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 18",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 19",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 20",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 21",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 22",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 23",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 24",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 25",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 26",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 27",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 28",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 29",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "اليوم 30",
+              "width": 185,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "الإجمالي",
+              "width": 295,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "orders",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "dense-grid-table leading-tight",
+          "width": 1735,
+          "layout": "auto",
+          "rows": 4,
+          "columns": [
+            {
+              "title": "م",
+              "width": 42,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "المندوب / المنصة",
+              "width": 163,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد\nتطبي"
+            },
+            {
+              "title": "1",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "11"
+            },
+            {
+              "title": "2",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "12"
+            },
+            {
+              "title": "3",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "13"
+            },
+            {
+              "title": "4",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "5",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "6",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "7",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "8",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "9",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "10",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "11",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "12",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "13",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "14",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "15",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "16",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "17",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "18",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "19",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "20",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "21",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "22",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "23",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "24",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "25",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "26",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "27",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "28",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "29",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "30",
+              "width": 49,
+              "headAlign": "center",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "·"
+            },
+            {
+              "title": "المجموع",
+              "width": 59,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "36"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "wallet",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "data-table",
+          "width": 969,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "المندوب",
+              "width": 455,
+              "headAlign": "start",
+              "cellAlign": "start",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن حسن – اسم طويل لاختبار عرض الب"
+            },
+            {
+              "title": "الرصيد بالعهدة (كاش)",
+              "width": 149,
+              "headAlign": "end",
+              "cellAlign": "end",
+              "dir": "ltr",
+              "text": "1,000 ريال"
+            },
+            {
+              "title": "إجراءات",
+              "width": 366,
+              "headAlign": "end",
+              "cellAlign": "end",
+              "dir": "rtl",
+              "text": "تسجيل كاش\nشحن المحفظة"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "slug": "salaries",
+      "width": 1280,
+      "tables": [
+        {
+          "class": "salary-table border-collapse w-max min-w-max",
+          "width": 1983,
+          "layout": "auto",
+          "rows": 3,
+          "columns": [
+            {
+              "title": "#",
+              "width": 29,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "بيانات المندوب",
+              "width": 362,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "أحمد محمد عبدالرحمن"
+            },
+            {
+              "title": "بيانات المندوب الشهرية",
+              "width": 282,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "مندوب"
+            },
+            {
+              "title": "المنصات: النشاط والراتب",
+              "width": 121,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "2000000000"
+            },
+            {
+              "title": "إجمالي الطلبات + الراتب الأساسي",
+              "width": 196,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "0"
+            },
+            {
+              "title": "الإضافات",
+              "width": 267,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "1"
+            },
+            {
+              "title": "المستقطعات",
+              "width": 267,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "25"
+            },
+            {
+              "title": "المستحق",
+              "width": 74,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "150"
+            },
+            {
+              "title": "معلومات الصرف",
+              "width": 147,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "40\n200.00 ر.س"
+            },
+            {
+              "title": "طريقة الصرف",
+              "width": 97,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "40\nنشاط"
+            },
+            {
+              "title": "الإجراءات",
+              "width": 142,
+              "headAlign": "start",
+              "cellAlign": "center",
+              "dir": "rtl",
+              "text": "200"
+            }
+          ]
+        }
+      ],
+      "overflow": false
+    }
+  ],
+  "errors": []
+}
