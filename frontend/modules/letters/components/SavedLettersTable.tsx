@@ -17,6 +17,7 @@ import { logError } from '@shared/lib/logger';
 import { getErrorMessage } from '@shared/lib/query';
 import { useLettersList } from '../hooks/useLettersList';
 import { formatIsoDateNumeric } from '../lib/letterDates';
+import { letterErrorKey } from '../lib/letterErrors';
 import { lettersQueryKeys } from '../lib/queryKeys';
 import { LETTER_TEMPLATES } from '../lib/letterTemplates';
 import { LETTER_TEMPLATE_KEYS, type LetterStatus, type LetterTemplateKey } from '../types/letter.types';
@@ -137,7 +138,8 @@ export function SavedLettersTable({
       setToCancel(null);
     } catch (error) {
       logError('[letters] cancel from list', error);
-      toast({ title: t('letterCancelError'), description: getErrorMessage(error), variant: 'destructive' });
+      const known = letterErrorKey(error);
+      toast({ title: t('letterCancelError'), description: known ? t(known) : getErrorMessage(error), variant: 'destructive' });
     } finally {
       setCancelling(false);
     }

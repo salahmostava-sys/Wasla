@@ -15,7 +15,7 @@ import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGat
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { useUrlTab } from '@shared/hooks/useUrlTab';
 import { defaultQueryRetry } from '@shared/lib/query';
-import { LetterEditorForm } from '../components/LetterEditorForm';
+import { LetterEditorForm, type LetterEditor } from '../components/LetterEditorForm';
 import { LetterheadWarning } from '../components/LetterheadWarning';
 import { LetterPreview } from '../components/LetterPreview';
 import { SavedLettersTable } from '../components/SavedLettersTable';
@@ -45,18 +45,19 @@ function useEmployeeOptions(enabled: boolean) {
 }
 
 function LetterWorkspace({
-  init,
+  editor,
   canEdit,
   onNewLetter,
-}: Readonly<{ init: LetterEditorInit; canEdit: boolean; onNewLetter: () => void }>) {
+}: Readonly<{ editor: LetterEditor; canEdit: boolean; onNewLetter: () => void }>) {
   const { t } = useTranslation();
-  const editor = useLetterEditor(init);
   const employeeOptions = useEmployeeOptions(true);
   const [previewOpen, setPreviewOpen] = useState(false);
 
   return (
     <div className="flex flex-col gap-4">
-      {editor.letterhead.loading ? null : <LetterheadWarning missing={editor.letterhead.missing} />}
+      {editor.letterhead.loading ? null : (
+        <LetterheadWarning missing={editor.letterhead.missing} failedImages={editor.letterhead.failedImages} />
+      )}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card className="ds-section">
           <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
@@ -86,6 +87,45 @@ function LetterWorkspace({
         </div>
       </div>
     </div>
+  );
+}
+
+interface LettersTabsProps {
+  init: LetterEditorInit;
+  tab: PageTab;
+  onTabChange: (tab: string) => void;
+  canView: boolean;
+  canEdit: boolean;
+  onNewLetter: () => void;
+  onOpenLetter: (letterId: string) => void;
+}
+
+/**
+ * Owns the editor above the tabs: TabsContent unmounts inactive panels, so a draft
+ * kept inside the «خطاب جديد» panel would be lost on a visit to «المحفوظة».
+ */
+function LettersTabs({ init, tab, onTabChange, canView, canEdit, onNewLetter, onOpenLetter }: Readonly<LettersTabsProps>) {
+  const { t } = useTranslation();
+  const editor = useLetterEditor(init);
+  return (
+    <Tabs value={tab} onValueChange={onTabChange}>
+      <TabsList>
+        <TabsTrigger value="new">{t('lettersTabNew')}</TabsTrigger>
+        <TabsTrigger value="saved">{t('lettersTabSaved')}</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="new">
+        <LetterWorkspace editor={editor} canEdit={canEdit} onNewLetter={onNewLetter} />
+      </TabsContent>
+
+      <TabsContent value="saved">
+        <Card className="ds-section overflow-hidden">
+          <CardContent className="p-0">
+            <SavedLettersTable canView={canView} canEdit={canEdit} onOpen={onOpenLetter} />
+          </CardContent>
+        </Card>
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -157,29 +197,16 @@ export default function LettersPage() {
         <SummaryMetricCard icon={Ban} label={t('lettersStatCancelled')} value={metric(stats.data?.cancelled)} tone="destructive" loading={stats.isLoading} />
       </div>
 
-      <Tabs value={tab} onValueChange={onTabChange}>
-        <TabsList>
-          <TabsTrigger value="new">{t('lettersTabNew')}</TabsTrigger>
-          <TabsTrigger value="saved">{t('lettersTabSaved')}</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="new">
-          <LetterWorkspace
-            key={`${letterId ?? 'draft'}:${resetCount}`}
-            init={init}
-            canEdit={permissions.can_edit}
-            onNewLetter={newLetter}
-          />
-        </TabsContent>
-
-        <TabsContent value="saved">
-          <Card className="ds-section overflow-hidden">
-            <CardContent className="p-0">
-              <SavedLettersTable canView={permissions.can_view} canEdit={permissions.can_edit} onOpen={openLetter} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      <LettersTabs
+        key={`${letterId ?? 'draft'}:${resetCount}`}
+        init={init}
+        tab={tab}
+        onTabChange={onTabChange}
+        canView={permissions.can_view}
+        canEdit={permissions.can_edit}
+        onNewLetter={newLetter}
+        onOpenLetter={openLetter}
+      />
     </div>
   );
 }

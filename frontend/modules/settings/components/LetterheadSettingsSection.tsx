@@ -62,11 +62,11 @@ function ImageField({ kind, label, path, file, disabled, onFile, onRemove }: Rea
         {label}
       </label>
       <div className="flex items-center gap-3">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-border bg-[var(--ds-surface-container)] p-1">
+        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-container p-1">
           {preview ? (
             <img src={preview} alt={label} width={72} height={72} className="max-h-full max-w-full object-contain" />
           ) : (
-            <span className="text-center text-[11px] text-muted-foreground">{t('letterheadNoImage')}</span>
+            <span className="text-center text-xs text-muted-foreground">{t('letterheadNoImage')}</span>
           )}
         </div>
         <div className="min-w-0 flex-1 space-y-1.5">

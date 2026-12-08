@@ -13,7 +13,11 @@ export interface UseLetterheadResult {
   letterhead: LetterheadSnapshot | null;
   images: LetterImages;
   missing: LetterheadPiece[];
+  /** Set up in settings but the image could not be loaded (deleted object, network). */
+  failedImages: Extract<LetterheadPiece, 'stamp' | 'signature'>[];
   loading: boolean;
+  /** Letterhead row and its images are settled: safe to print or to snapshot. */
+  ready: boolean;
 }
 
 function useImage(path: string | null | undefined) {
@@ -46,6 +50,15 @@ export function useLetterhead(snapshot?: LetterheadSnapshot | null): UseLetterhe
   const stampData = stamp.data ?? null;
   const signatureData = signature.data ?? null;
 
+  const failedImages = useMemo(() => {
+    const failed: UseLetterheadResult['failedImages'] = [];
+    if (letterhead?.stampPath && stamp.isSuccess && stamp.data === null) failed.push('stamp');
+    if (letterhead?.signaturePath && signature.isSuccess && signature.data === null) failed.push('signature');
+    return failed;
+  }, [letterhead?.stampPath, letterhead?.signaturePath, stamp.isSuccess, stamp.data, signature.isSuccess, signature.data]);
+  const letterheadSettled = Boolean(snapshot) || live.isSuccess;
+  const ready = !brandingLoading && letterheadSettled && !stamp.isLoading && !signature.isLoading;
+
   const images = useMemo<LetterImages>(() => ({ stamp: stampData, signature: signatureData }), [stampData, signatureData]);
   const missing = useMemo(() => missingLetterheadPieces(branding, letterhead), [branding, letterhead]);
 
@@ -54,6 +67,8 @@ export function useLetterhead(snapshot?: LetterheadSnapshot | null): UseLetterhe
     letterhead,
     images,
     missing,
-    loading: brandingLoading || (!snapshot && live.isLoading),
+    failedImages,
+    loading: brandingLoading || (!snapshot && live.isLoading) || stamp.isLoading || signature.isLoading,
+    ready,
   };
 }

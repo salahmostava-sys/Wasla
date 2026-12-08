@@ -171,24 +171,31 @@ function LockedNotice({ editor, canEdit }: Readonly<{ editor: LetterEditor; canE
 function OutputActions({ editor, canEdit }: Readonly<{ editor: LetterEditor; canEdit: boolean }>) {
   const { t } = useTranslation();
   const { busy, locked } = editor.state;
-  const blocked = !canEdit || busy;
+  const notReady = busy || !editor.letterhead.ready;
+  // Re-printing a locked letter writes nothing, so view-only users may do it (spec §Permissions).
+  const outputBlocked = notReady || (!canEdit && !locked);
+  const saveBlocked = notReady || !canEdit || locked;
+  let hint: string | null = t('letterOutputHint');
+  if (!canEdit) hint = locked ? null : t('letterViewOnlyReason');
+  else if (locked) hint = null;
   return (
     <div className={SECTION}>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" className="gap-1.5" disabled={blocked} onClick={() => void editor.print()}>
+        <Button type="button" className="gap-1.5" disabled={outputBlocked} onClick={() => void editor.print()}>
           <Printer size={16} aria-hidden />
           {t('letterPrint')}
         </Button>
-        <Button type="button" variant="outline" className="gap-1.5" disabled={blocked} onClick={() => void editor.downloadPdf()}>
+        <Button type="button" variant="outline" className="gap-1.5" disabled={outputBlocked} onClick={() => void editor.downloadPdf()}>
           <Download size={16} aria-hidden />
           {t('letterDownloadPdf')}
         </Button>
-        <Button type="button" variant="outline" className="gap-1.5" disabled={blocked || locked} onClick={() => void editor.save()}>
+        <Button type="button" variant="outline" className="gap-1.5" disabled={saveBlocked} onClick={() => void editor.save()}>
           <Save size={16} aria-hidden />
           {t('letterSave')}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">{canEdit ? t('letterOutputHint') : t('letterViewOnlyReason')}</p>
+      {editor.letterhead.ready ? null : <p className="text-xs text-muted-foreground">{t('letterheadLoadingHint')}</p>}
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -199,6 +206,7 @@ export function LetterEditorForm({ editor, canEdit, employeeOptions }: Readonly<
   const { state } = editor;
   const disabled = !canEdit || state.locked;
   const template = LETTER_TEMPLATES[state.templateKey];
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
 
   return (
     <div className="flex flex-col gap-4">
@@ -237,11 +245,23 @@ export function LetterEditorForm({ editor, canEdit, employeeOptions }: Readonly<
         </div>
         <AreaField label={t('letterBody')} value={state.body} onChange={editor.setBody} disabled={disabled} rows={10} />
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" className="gap-1.5" disabled={disabled || !state.bodyEdited} onClick={editor.regenerateBody}>
+          <Button type="button" variant="ghost" size="sm" className="gap-1.5" disabled={disabled || !state.bodyEdited} onClick={() => setConfirmRegenerate(true)}>
             <RefreshCw size={14} aria-hidden />
             {t('letterRegenerate')}
           </Button>
           {state.bodyEdited && !state.locked ? <p className="text-xs text-muted-foreground">{t('letterBodyEditedHint')}</p> : null}
+          <DestructiveConfirmDialog
+            open={confirmRegenerate}
+            title={t('letterRegenerateConfirmTitle')}
+            description={t('letterRegenerateConfirmBody')}
+            confirmLabel={t('letterRegenerate')}
+            pending={false}
+            onOpenChange={setConfirmRegenerate}
+            onConfirm={() => {
+              editor.regenerateBody();
+              setConfirmRegenerate(false);
+            }}
+          />
         </div>
       </section>
 

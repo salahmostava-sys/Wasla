@@ -6,6 +6,10 @@ const FRAME_LOAD_TIMEOUT_MS = 15_000;
 /** A4 at 96 dpi; must match the `.letter-page` width in buildLetterHTML. */
 const PAGE_WIDTH_PX = 794;
 const PAGE_HEIGHT_PX = 1123;
+/** Same top/bottom page margins as the print `@page` rule in buildLetterHTML, in mm. */
+export const LETTER_PDF_MARGIN_MM: [number, number, number, number] = [14, 0, 12, 0];
+/** First page height between those margins (270mm at 96 dpi), so a short letter stays on one page. */
+const FIRST_PAGE_HEIGHT_PX = Math.floor((270 * 96) / 25.4);
 
 /**
  * Renders a letter document to a PDF Blob, with the same hidden-iframe +
@@ -32,7 +36,18 @@ export async function generateLetterPdfBlob(html: string): Promise<Blob> {
 
     const container = iframe.contentDocument?.querySelector(`.${LETTER_CONTAINER_CLASS}`) as HTMLElement | null;
     if (!container) throw new Error('Letter content did not load');
-    await pdf.html(container, { x: 0, y: 0, width: 210, windowWidth: PAGE_WIDTH_PX, autoPaging: 'text' });
+    // The page margins now provide the vertical space on every page; mirror the print rules.
+    container.style.minHeight = `${FIRST_PAGE_HEIGHT_PX}px`;
+    container.style.paddingTop = '0';
+    container.style.paddingBottom = '0';
+    await pdf.html(container, {
+      x: 0,
+      y: 0,
+      margin: LETTER_PDF_MARGIN_MM,
+      width: 210,
+      windowWidth: PAGE_WIDTH_PX,
+      autoPaging: 'text',
+    });
     return pdf.output('blob');
   } finally {
     iframe.remove();

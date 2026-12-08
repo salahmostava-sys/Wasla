@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLetterEditor } from './useLetterEditor';
 
-const { svc, printInIframe, generateLetterPdfBlob } = vi.hoisted(() => ({
+const { svc, printInIframe, generateLetterPdfBlob, letterheadState } = vi.hoisted(() => ({
+  letterheadState: { ready: true },
   svc: {
     create: vi.fn(),
     update: vi.fn(),
@@ -30,7 +31,9 @@ vi.mock('./useLetterhead', () => ({
     letterhead: snapshot ?? { managerName: 'خالد', managerTitle: 'المدير العام', stampPath: 's.png', signaturePath: null },
     images: { stamp: null, signature: null },
     missing: [],
-    loading: false,
+    failedImages: [],
+    loading: !letterheadState.ready,
+    ready: letterheadState.ready,
   }),
 }));
 
@@ -73,6 +76,7 @@ async function manualEmailLetter() {
 describe('useLetterEditor', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    letterheadState.ready = true;
     svc.create.mockImplementation(async (input: Record<string, unknown>, opts: { printed: boolean }) =>
       row({ ...input, printed_at: opts.printed ? '2026-12-08T10:00:00Z' : null }));
     svc.update.mockImplementation(async (_id: string, input: Record<string, unknown>) => row(input));
@@ -196,5 +200,28 @@ describe('useLetterEditor', () => {
     expect(printInIframe).not.toHaveBeenCalled();
     expect(result.current.state.saved).toBeNull();
     expect(result.current.state.busy).toBe(false);
+  });
+
+  it('does not save, print or download while the letterhead is still loading', async () => {
+    letterheadState.ready = false;
+    const { result } = await manualEmailLetter();
+    await act(async () => {
+      await result.current.print();
+      await result.current.downloadPdf();
+      await result.current.save();
+    });
+    expect(svc.create).not.toHaveBeenCalled();
+    expect(printInIframe).not.toHaveBeenCalled();
+    expect(generateLetterPdfBlob).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the letterhead of an unprinted draft on its next save', async () => {
+    svc.create.mockImplementationOnce(async (input: Record<string, unknown>) =>
+      row({ ...input, letterhead: { managerName: 'مدير قديم', managerTitle: 'م', stampPath: null, signaturePath: null } }));
+    const { result } = await manualEmailLetter();
+    await act(async () => { await result.current.save(); });
+    await act(async () => { await result.current.save(); });
+    expect(svc.update.mock.calls[0][1].letterhead.managerName).toBe('خالد');
+    expect(result.current.html).toContain('خالد');
   });
 });

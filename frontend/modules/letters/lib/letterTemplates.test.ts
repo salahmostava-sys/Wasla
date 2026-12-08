@@ -85,4 +85,11 @@ describe('buildLetterBody', () => {
     expect(body).toContain('عامل يدوي');
     expect(body).toContain('01/12/2026');
   });
+
+  it('mentions the vehicle in the traffic authorization only when a plate is given', () => {
+    const fields = { trafficDept: 'الرياض', purpose: 'استلام المركبة', durationDays: '7' };
+    expect(buildLetterBody('traffic_authorization', fullEmployee, fields, company)).not.toContain('اللوحة');
+    expect(buildLetterBody('traffic_authorization', fullEmployee, { ...fields, plate: 'أ ب ج 1234' }, company))
+      .toContain('اللوحة رقم (أ ب ج 1234)');
+  });
 });

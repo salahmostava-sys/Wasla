@@ -104,4 +104,11 @@ describe('buildLetterHTML', () => {
     expect(html).toContain('تفويض');
     expect(html).not.toMatch(/undefined|null/);
   });
+
+  it('keeps a top and bottom margin on every printed page', () => {
+    const html = buildLetterHTML(doc, branding, null, noImages);
+    expect(html).toContain('@page { size: A4; margin: 14mm 0 12mm; }');
+    // The first page must still fit between those margins, or a short letter spills onto page 2.
+    expect(html).toMatch(/@media print {[^}]*min-height: 270mm/);
+  });
 });

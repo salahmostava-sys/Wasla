@@ -21,6 +21,7 @@ import type {
   LetterTemplateKey,
 } from '../types/letter.types';
 import { asLetterheadSnapshot } from '../lib/letterheadStatus';
+import { letterErrorKey } from '../lib/letterErrors';
 import { useLetterhead, type UseLetterheadResult } from './useLetterhead';
 
 export interface LetterEditorInit {
@@ -174,11 +175,12 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   const [autofillLoading, setAutofillLoading] = useState(false);
   const outputInFlight = useRef(false);
 
-  const savedSnapshot = draft.saved ? asLetterheadSnapshot(draft.saved.letterhead) : null;
-  const letterheadInfo: UseLetterheadResult = useLetterhead(savedSnapshot);
-  const { branding, letterhead, images } = letterheadInfo;
-
   const locked = isLocked(draft);
+  // Only a printed/cancelled letter is pinned to the letterhead it was issued with;
+  // an unprinted draft follows the live letterhead until its first print.
+  const lockedSnapshot = locked && draft.saved ? asLetterheadSnapshot(draft.saved.letterhead) : null;
+  const letterheadInfo: UseLetterheadResult = useLetterhead(lockedSnapshot);
+  const { branding, letterhead, images, ready: letterheadReady } = letterheadInfo;
   const employee = draft.manual ? draft.manualEmployee : (draft.autofill?.employee ?? EMPTY_EMPLOYEE);
   const fields = useMemo(
     () => ({ ...prefillFields(draft.templateKey, draft.autofill), ...draft.fieldEdits }),
@@ -220,7 +222,8 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   const fail = useCallback(
     (titleKey: string, error: unknown) => {
       logError(`[letters] ${titleKey}`, error);
-      toast({ title: t(titleKey), description: getErrorMessage(error), variant: 'destructive' });
+      const known = letterErrorKey(error);
+      toast({ title: t(titleKey), description: known ? t(known) : getErrorMessage(error), variant: 'destructive' });
     },
     [t, toast],
   );
@@ -317,7 +320,8 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     subject: draft.subject,
     body,
     fields: { ...fields, employee },
-    letterhead: savedSnapshot ?? letterhead ?? EMPTY_SNAPSHOT,
+    // Only reached once the letterhead query settled; null there means none is set up.
+    letterhead: letterhead ?? EMPTY_SNAPSHOT,
     source_letter_id: draft.sourceLetterId,
   });
 
@@ -327,7 +331,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   };
 
   const save = async () => {
-    if (locked || outputInFlight.current) return;
+    if (locked || !letterheadReady || outputInFlight.current) return;
     outputInFlight.current = true;
     setBusy(true);
     try {
@@ -365,7 +369,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
 
   /** Runs one print/PDF at a time; a second press while one is pending is ignored. */
   const output = async (errorKey: string, run: (row: LetterRow) => Promise<void> | void) => {
-    if (outputInFlight.current) return;
+    if (!letterheadReady || outputInFlight.current) return;
     outputInFlight.current = true;
     setBusy(true);
     try {

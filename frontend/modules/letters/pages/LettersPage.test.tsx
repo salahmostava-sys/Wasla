@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
     getEmployeeAutofill: vi.fn(),
   },
   getLetterhead: vi.fn(),
+  getLetterheadImageDataUrl: vi.fn(),
   getActiveEmployees: vi.fn(),
 }));
 
@@ -39,7 +40,7 @@ vi.mock('@services/letterService', () => ({ letterService: mocks.letterService }
 vi.mock('@services/letterheadService', () => ({
   letterheadService: {
     getLetterhead: mocks.getLetterhead,
-    getLetterheadImageDataUrl: vi.fn(() => Promise.resolve('data:image/png;base64,AA==')),
+    getLetterheadImageDataUrl: mocks.getLetterheadImageDataUrl,
   },
 }));
 vi.mock('@services/employeeService', () => ({
@@ -88,6 +89,7 @@ describe('LettersPage', () => {
     vi.clearAllMocks();
     mocks.permissions = { can_view: true, can_edit: true, can_delete: false };
     mocks.getLetterhead.mockResolvedValue(COMPLETE_LETTERHEAD);
+    mocks.getLetterheadImageDataUrl.mockResolvedValue('data:image/png;base64,AA==');
     mocks.getActiveEmployees.mockResolvedValue([{ id: 'e1', name: 'أحمد علي' }]);
     mocks.letterService.stats.mockResolvedValue({ thisMonth: 3, total: 12, cancelled: 1 });
     mocks.letterService.list.mockResolvedValue({ rows: [], total: 0 });
@@ -156,5 +158,32 @@ describe('LettersPage', () => {
     expect(screen.getByRole('button', { name: 'نسخ كخطاب جديد' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'إلغاء الخطاب' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'طباعة' })).toBeEnabled();
+  });
+
+  it('lets a view-only user re-print and download a printed letter, but not save', async () => {
+    mocks.permissions = { can_view: true, can_edit: false, can_delete: false };
+    renderPage('/letters?letter=l1');
+    expect(await screen.findByText('مطبوع — لا يمكن التعديل')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'طباعة' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'تنزيل PDF' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'نسخ كخطاب جديد' })).toBeDisabled();
+  });
+
+  it('warns when a configured stamp image cannot be loaded', async () => {
+    mocks.getLetterheadImageDataUrl.mockImplementation(async (path: string) =>
+      path === 'stamp-1.png' ? null : 'data:image/png;base64,AA==');
+    renderPage();
+    expect(await screen.findByText(/تعذر تحميل صورة/)).toHaveTextContent('ختم الشركة');
+  });
+
+  it('keeps the draft when switching to the saved tab and back', async () => {
+    renderPage();
+    const subject = screen.getByLabelText('الموضوع');
+    fireEvent.change(subject, { target: { value: 'موضوع لم يُحفظ' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'المحفوظة' }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'خطاب جديد' }));
+    expect(screen.getByLabelText('الموضوع')).toHaveValue('موضوع لم يُحفظ');
   });
 });

@@ -15,11 +15,18 @@ const PIECE_LABEL_KEYS: Record<LetterheadPiece, string> = {
 
 export const LETTERHEAD_SETTINGS_HREF = '/settings?tab=company#letterhead';
 
-/** Lists the letterhead pieces that are not set up yet, with a link to fix them. */
-export function LetterheadWarning({ missing }: Readonly<{ missing: LetterheadPiece[] }>) {
-  const { t } = useTranslation();
-  if (missing.length === 0) return null;
-  const pieces = missing.map((piece) => t(PIECE_LABEL_KEYS[piece])).join('، ');
+/**
+ * Lists the letterhead pieces that are not set up yet, and configured images that
+ * could not be loaded, with a link to fix them.
+ */
+export function LetterheadWarning({
+  missing,
+  failedImages = [],
+}: Readonly<{ missing: LetterheadPiece[]; failedImages?: LetterheadPiece[] }>) {
+  const { t, i18n } = useTranslation();
+  if (missing.length === 0 && failedImages.length === 0) return null;
+  const separator = i18n.language === 'ar' ? '، ' : ', ';
+  const list = (pieces: LetterheadPiece[]) => pieces.map((piece) => t(PIECE_LABEL_KEYS[piece])).join(separator);
 
   return (
     <div
@@ -29,7 +36,12 @@ export function LetterheadWarning({ missing }: Readonly<{ missing: LetterheadPie
       <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-foreground">{t('letterheadMissingTitle')}</p>
-        <p className="text-muted-foreground">{t('letterheadMissingBody', { pieces })}</p>
+        {missing.length > 0 ? (
+          <p className="text-muted-foreground">{t('letterheadMissingBody', { pieces: list(missing) })}</p>
+        ) : null}
+        {failedImages.length > 0 ? (
+          <p className="text-muted-foreground">{t('letterheadImageFailed', { pieces: list(failedImages) })}</p>
+        ) : null}
       </div>
       <Link
         to={LETTERHEAD_SETTINGS_HREF}

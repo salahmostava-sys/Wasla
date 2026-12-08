@@ -59,4 +59,23 @@ describe('useLetterhead', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.missing).toEqual(expect.arrayContaining(['managerName', 'stamp', 'signature']));
   });
+
+  it('is ready only once the letterhead and its images have loaded', async () => {
+    const pending: Array<(value: string) => void> = [];
+    getLetterheadImageDataUrl.mockImplementation(() => new Promise<string>((resolve) => { pending.push(resolve); }));
+    const { result } = renderHook(() => useLetterhead(), { wrapper });
+    await waitFor(() => expect(result.current.letterhead?.stampPath).toBe('stamp-1.png'));
+    expect(result.current.ready).toBe(false);
+    await waitFor(() => expect(pending).toHaveLength(2));
+    for (const resolve of pending) resolve(PNG);
+    await waitFor(() => expect(result.current.ready).toBe(true));
+  });
+
+  it('reports a configured image that could not be loaded', async () => {
+    getLetterheadImageDataUrl.mockImplementation(async (path: string) => (path === 'stamp-1.png' ? null : PNG));
+    const { result } = renderHook(() => useLetterhead(), { wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.failedImages).toEqual(['stamp']);
+    expect(result.current.missing).not.toContain('stamp');
+  });
 });

@@ -40,6 +40,10 @@ const identity = (emp: LetterEmployeeData): string =>
 const selfIdentity = (emp: LetterEmployeeData, company: LetterCompanyData): string =>
   `${v(emp.name)}، ${v(emp.nationality)} الجنسية، بموجب هوية/إقامة رقم (${v(emp.idNumber)})، وأعمل لدى ${companyName(company)} بمهنة ${v(emp.jobTitle)}`;
 
+/** The traffic letter names the vehicle only when a plate was given. */
+const vehicleClause = (plate: string | undefined): string =>
+  plate?.trim() ? '، فيما يخص المركبة ذات اللوحة رقم (' + plate.trim() + ')' : '';
+
 export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   traffic_authorization: {
     key: 'traffic_authorization',
@@ -54,7 +58,7 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
     ],
     buildBody: (emp, f, company) =>
       [
-        `تفوّض ${companyName(company)} بموجب هذا الخطاب ${identity(emp)}، بمراجعة إدارة المرور بمنطقة ${v(f.trafficDept)}، وذلك بغرض ${v(f.purpose)}، فيما يخص المركبة ذات اللوحة رقم (${v(f.plate)}).`,
+        `تفوّض ${companyName(company)} بموجب هذا الخطاب ${identity(emp)}، بمراجعة إدارة المرور بمنطقة ${v(f.trafficDept)}، وذلك بغرض ${v(f.purpose)}${vehicleClause(f.plate)}.`,
         `ويسري هذا التفويض لمدة (${v(f.durationDays)}) يوماً من تاريخه، ويحق له إنهاء الإجراءات اللازمة والتوقيع نيابةً عن المؤسسة في حدود الغرض المذكور أعلاه.`,
         'شاكرين لكم حسن تعاونكم.',
       ].join('\n\n'),
