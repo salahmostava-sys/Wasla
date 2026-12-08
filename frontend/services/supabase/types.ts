@@ -576,6 +576,36 @@ export type Database = {
         }
         Relationships: []
       }
+      company_letterhead: {
+        Row: {
+          id: boolean
+          manager_name: string
+          manager_title: string
+          signature_path: string | null
+          stamp_path: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: boolean
+          manager_name?: string
+          manager_title?: string
+          signature_path?: string | null
+          stamp_path?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: boolean
+          manager_name?: string
+          manager_title?: string
+          signature_path?: string | null
+          stamp_path?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       commercial_records: {
         Row: {
           created_at: string
@@ -1674,6 +1704,93 @@ export type Database = {
             columns: ["employee_id"]
             isOneToOne: false
             referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      letters: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          employee_id: string | null
+          fields: Json
+          id: string
+          letter_date: string
+          letter_number: string
+          letter_seq: number
+          letter_year: number
+          letterhead: Json
+          printed_at: string | null
+          printed_by: string | null
+          recipient: string | null
+          salutation: string | null
+          source_letter_id: string | null
+          status: string
+          subject: string
+          template_key: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string | null
+          fields?: Json
+          id?: string
+          letter_date: string
+          letter_number?: string
+          letter_seq?: number
+          letter_year?: number
+          letterhead?: Json
+          printed_at?: string | null
+          printed_by?: string | null
+          recipient?: string | null
+          salutation?: string | null
+          source_letter_id?: string | null
+          status?: string
+          subject: string
+          template_key: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string | null
+          fields?: Json
+          id?: string
+          letter_date?: string
+          letter_number?: string
+          letter_seq?: number
+          letter_year?: number
+          letterhead?: Json
+          printed_at?: string | null
+          printed_by?: string | null
+          recipient?: string | null
+          salutation?: string | null
+          source_letter_id?: string | null
+          status?: string
+          subject?: string
+          template_key?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "letters_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "letters_source_letter_id_fkey"
+            columns: ["source_letter_id"]
+            isOneToOne: false
+            referencedRelation: "letters"
             referencedColumns: ["id"]
           },
         ]

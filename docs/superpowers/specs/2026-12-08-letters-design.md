@@ -56,7 +56,9 @@ onedashi's `/letters` URL turned out to be a marketing page with no template det
 
 ### Data model (migration `supabase/migrations/20261208100000_letters.sql`)
 
-1. **Letterhead columns on `trade_registers`**: `manager_name text`, `manager_title text`, `stamp_path text`, `signature_path text` (storage object paths, not URLs).
+> **Implementation note (2026-12-08):** items 1 and 3 were replaced by a single-row `public.company_letterhead` table (`manager_name, manager_title, stamp_path, signature_path`), because `trade_registers` has column-level SELECT grants (B7) and is read through dedicated RPCs. `get_company_branding()` is unchanged.
+
+1. ~~Letterhead columns on `trade_registers`~~ (superseded, see note): `manager_name text`, `manager_title text`, `stamp_path text`, `signature_path text` (storage object paths, not URLs).
 2. **Private bucket `company-letterhead`** (public = false, 1 MB, png/jpeg/webp). Storage policies: INSERT/UPDATE/DELETE require `is_active_user` + `has_permission('settings','write')`; SELECT requires `is_active_user` + (`has_permission('letters','view')` OR `has_permission('settings','view')`).
 3. **`get_company_branding()`** recreated (private definer + public invoker wrapper, same grants) to also return `manager_name, manager_title, stamp_path, signature_path`.
 4. **`public.letter_counters`** `(year int primary key, last_value int not null)`. No client grants; written only by the trigger (SECURITY DEFINER in `private`).
