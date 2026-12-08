@@ -60,11 +60,13 @@ export function useLeaveAbsence() {
     [requests, today],
   );
   const hintEmployeeIds = useMemo(
-    () => [...new Set(hintTargets.map((req) => req.employee_id))].sort(),
+    () => [...new Set(hintTargets.map((req) => req.employee_id))].sort((a, b) => a.localeCompare(b)),
     [hintTargets],
   );
   const hintFrom = useMemo(
-    () => hintTargets.map((req) => expectedReturnDate(req.end_date)).sort()[0] ?? today,
+    () => hintTargets
+      .map((req) => expectedReturnDate(req.end_date))
+      .reduce<string | null>((min, date) => (min === null || date < min ? date : min), null) ?? today,
     [hintTargets, today],
   );
 
