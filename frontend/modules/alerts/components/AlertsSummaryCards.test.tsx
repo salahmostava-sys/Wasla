@@ -38,6 +38,16 @@ afterEach(async () => {
 });
 
 describe('AlertsSummaryCards', () => {
+  it('draws each card as a tinted filter tile: no icon, big figure, ring when pressed', () => {
+    renderCards({ attentionFilter: 'overdue' });
+    for (const card of screen.getAllByRole('button')) {
+      expect(card).toHaveClass('summary-tone-card');
+      expect(card.querySelector('svg')).toBeNull();
+      expect(card.className).not.toMatch(/\bshadow-md\b|\bbg-card\b/);
+    }
+    expect(screen.getByText('12')).toHaveClass('kpi-value', 'sm:text-[2.375rem]');
+  });
+
   it('shows each stat against its own card, with thousands separators', () => {
     renderCards();
 

@@ -7,8 +7,6 @@ import type { LucideIcon } from 'lucide-react';
 import {
   type ComparisonResult,
   type PerformanceTier,
-  tierColorClass,
-  tierBgClass,
   tierTone,
 } from '@modules/dashboard/lib/performanceEngine';
 
@@ -20,7 +18,7 @@ interface EnrichedStatCardProps {
   // status marker next to the text instead of splicing an emoji into it
   // (DESIGN.md §8 bans emoji). Keep it inline-level — it renders inside a <p>.
   sub?: ReactNode;
-  icon: LucideIcon;
+  icon?: LucideIcon;
   tier?: PerformanceTier | null;
 }
 
@@ -29,43 +27,30 @@ export function EnrichedStatCard({
   value,
   delta,
   sub,
-  icon: Icon,
   tier,
 }: Readonly<EnrichedStatCardProps>) {
-  // Untiered cards previously fell back to a grey chip, so any metric without a
-  // performance tier (e.g. daily run rate) rendered colourless next to tiered
-  // ones. The brand tint keeps the row visually consistent without implying a
-  // performance judgement the metric does not carry — grading stays the job of
-  // `tier`, which maps to one semantic token per grade (success / primary /
-  // warning / destructive), so two cards with the same grade share one colour.
-  const iconBg = tier ? tierBgClass(tier) : 'bg-primary/10';
-  const iconColor = tier ? tierColorClass(tier) : 'text-primary';
-
   let deltaClass = 'text-muted-foreground';
   if (delta?.direction === '↑') deltaClass = 'text-success';
   else if (delta?.direction === '↓') deltaClass = 'text-destructive';
 
+  // A summary tile (DESIGN.md §4): tinted by its tier's tone — untiered metrics take
+  // primary — read as label, figure (+ delta), caption. No icon: `icon` is accepted
+  // for existing callers and ignored.
   return (
     <div
-      className="summary-tone-card flex min-w-0 flex-col rounded-xl border bg-card p-4"
-      // Tone lives in the icon chip; the card itself stays white (components.css).
+      className="summary-tone-card ds-section flex min-w-0 flex-col gap-1.5 px-5 py-[18px]"
       data-summary-tone={tier ? tierTone(tier) : 'primary'}
     >
-      <div className="flex items-center gap-2.5">
-        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${iconBg} ${iconColor}`} aria-hidden>
-          <Icon size={16} />
-        </span>
-        <p className="min-w-0 flex-1 break-words text-sm font-medium leading-6 text-muted-foreground">{label}</p>
-      </div>
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <p className="kpi-value text-xl text-foreground">{value}</p>
+      <p className="min-w-0 break-words text-[13px] font-medium leading-5 text-muted-foreground">{label}</p>
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <p className="kpi-value text-[2rem] leading-none text-foreground sm:text-[2.375rem]">{value}</p>
         {delta && (
           <span className={`text-xs font-semibold ${deltaClass} whitespace-nowrap`} dir="ltr">
             {delta.formattedDelta}
           </span>
         )}
       </div>
-      {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
+      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
 }

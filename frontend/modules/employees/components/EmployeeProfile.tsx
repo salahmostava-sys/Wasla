@@ -82,7 +82,7 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
   const activityQuery = useQuery({
     queryKey: ['employee-activity', uid, employee.id] as const,
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
     queryFn: () => employeeProfileService.getRecentActivity(employee.id),
   });
 

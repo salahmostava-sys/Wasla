@@ -158,7 +158,7 @@ export function EmployeeProfileOverview({
             </ul>}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{t('noOrdersRecorded')}</p>
+          <p className="text-sm text-muted-foreground">{loading ? placeholder : t('noOrdersRecorded')}</p>
         )}
       </OverviewCard>
 

@@ -73,6 +73,16 @@ describe('rider profile overview grid', () => {
     expect(within(card).getByText('جاهز')).toBeInTheDocument();
   });
 
+  it('shows a placeholder, not "no orders", while orders are loading', () => {
+    render(
+      <EmployeeProfileOverview employee={employee} advances={[]} salaries={[]} employeeApps={[]} dailyOrders={[]} loading
+        vehicleAssignments={[]} activity={[]} activityLoading={false} onOpenTab={() => {}} />,
+    );
+    const card = screen.getByRole('region', { name: 'أداء الشهر' });
+    expect(within(card).queryByText('لا توجد طلبات مسجلة')).not.toBeInTheDocument();
+    expect(within(card).getByText('…')).toBeInTheDocument();
+  });
+
   it('lists the three documents with a status each', () => {
     renderOverview();
     const card = screen.getByRole('region', { name: 'حالة الوثائق' });

@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from 'react';
-import { Wallet, TrendingUp, Users, Building2, Package, Clock } from 'lucide-react';
+import { Wallet, Package, Clock } from 'lucide-react';
+import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { SalaryEngineStatusBadge } from '@modules/salaries/components/SalaryEngineStatusBadge';
@@ -81,51 +82,29 @@ export function SalarySummaryCards(props: Readonly<SalarySummaryCardsProps>) {
     [filtered, computeRow],
   );
 
+  const riyal = t('pageUiSaudiRiyal');
+
+  // Totals are tinted summary tiles; a platform has no semantic tone, so its card stays
+  // white (DESIGN.md §4) and carries the platform colour as a dot beside its name.
   return (
-    <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(160px, 1fr))` }}>
-      <div data-summary-tone="primary" className="summary-tone-card bg-card p-4 shadow-card rounded-lg">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs text-muted-foreground leading-tight">{t('pageUiTotalSalaries')}</p>
-            <p className="text-[22px] font-semibold text-foreground leading-tight mt-1">{totalNet.toLocaleString('en-US')}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{t('pageUiSaudiRiyal')}</p>
-          </div>
-          <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <TrendingUp size={14} className="text-primary" />
-          </div>
-        </div>
-      </div>
+    <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(180px, 1fr))` }}>
+      <SummaryMetricCard label={t('pageUiTotalSalaries')} value={totalNet.toLocaleString('en-US')} description={riyal} tone="primary" />
 
       {platforms.map(p => {
         const pc = platformColors[p];
         return (
-          <div key={p} data-summary-tone="brand" style={{ '--card-accent-color': pc?.header || 'hsl(var(--primary))' } as CSSProperties} className="summary-tone-card bg-card p-4 shadow-card rounded-lg">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground leading-tight truncate">{p}</p>
-                <p className="text-[22px] font-semibold text-foreground leading-tight mt-1">{(platformTotals[p] ?? 0).toLocaleString('en-US')}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{t('pageUiSaudiRiyal')}</p>
-              </div>
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: `${pc?.header}20` }}>
-                <Users size={14} style={{ color: pc?.header || 'hsl(var(--primary))' }} />
-              </div>
-            </div>
+          <div key={p} data-summary-tone="brand" style={{ '--card-accent-color': pc?.header || 'hsl(var(--primary))' } as CSSProperties} className="summary-tone-card ds-section flex min-w-0 flex-col gap-1.5 px-5 py-[18px]">
+            <p className="flex min-w-0 items-center gap-2 text-[13px] font-medium leading-5 text-muted-foreground">
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: pc?.header || 'hsl(var(--primary))' }} />
+              <span className="truncate">{p}</span>
+            </p>
+            <p className="kpi-value text-[2rem] leading-none text-foreground sm:text-[2.375rem]">{(platformTotals[p] ?? 0).toLocaleString('en-US')}</p>
+            <p className="text-xs text-muted-foreground">{riyal}</p>
           </div>
         );
       })}
 
-      <div data-summary-tone="info" className="summary-tone-card bg-card p-4 shadow-card rounded-lg">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs text-muted-foreground leading-tight">{t('pageUiAdministrativeSalaries')}</p>
-            <p className="text-[22px] font-semibold text-foreground leading-tight mt-1">{adminTotal.toLocaleString('en-US')}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{t('pageUiSaudiRiyal')}</p>
-          </div>
-          <div className="w-7 h-7 rounded-lg bg-info/10 flex items-center justify-center flex-shrink-0">
-            <Building2 size={14} className="text-info" />
-          </div>
-        </div>
-      </div>
+      <SummaryMetricCard label={t('pageUiAdministrativeSalaries')} value={adminTotal.toLocaleString('en-US')} description={riyal} tone="info" />
     </div>
   );
 }
