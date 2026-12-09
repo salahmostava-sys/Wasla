@@ -142,6 +142,31 @@ describe('LettersPage', () => {
     });
   });
 
+  it('switches the letter to the template picked in the side panel', () => {
+    renderPage();
+    const traffic = screen.getByRole('button', { name: 'تفويض مراجعة المرور' });
+    expect(traffic).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('إدارة المرور (المنطقة)')).toBeInTheDocument();
+
+    const note = screen.getByRole('button', { name: 'سند لأمر' });
+    fireEvent.click(note);
+
+    expect(note).toHaveAttribute('aria-pressed', 'true');
+    expect(traffic).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByLabelText('المبلغ كتابةً')).toBeInTheDocument();
+    expect(screen.queryByLabelText('إدارة المرور (المنطقة)')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('الموضوع')).toHaveValue('سند لأمر');
+  });
+
+  it('locks the template panel on a printed letter', async () => {
+    renderPage('/letters?letter=l1');
+    expect(await screen.findByText('مطبوع — لا يمكن التعديل')).toBeInTheDocument();
+    const returnToWork = screen.getByRole('button', { name: 'مباشرة عمل' });
+    expect(returnToWork).toHaveAttribute('aria-pressed', 'true');
+    expect(returnToWork).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'خطاب فارغ' })).toBeDisabled();
+  });
+
   it('warns with a settings link when the stamp is missing', async () => {
     mocks.getLetterhead.mockResolvedValue({ ...COMPLETE_LETTERHEAD, stampPath: null });
     renderPage();

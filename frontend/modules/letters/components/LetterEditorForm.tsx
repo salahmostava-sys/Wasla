@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Ban, Copy, Download, Lock, Printer, RefreshCw, Save } from 'lucide-react';
+import { Ban, Copy, Download, FilePlus2, Lock, Printer, RefreshCw, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Combobox, type ComboboxOption } from '@shared/components/ui/combobox';
@@ -13,15 +13,15 @@ import type { useLetterEditor } from '../hooks/useLetterEditor';
 import { LETTER_NUMBER_PENDING } from '../lib/letterNumber';
 import { LETTER_TEMPLATES } from '../lib/letterTemplates';
 import type { LetterEmployeeData, LetterFieldDef } from '../types/letter.types';
-import { TemplatePicker } from './TemplatePicker';
 
 export type LetterEditor = ReturnType<typeof useLetterEditor>;
 
-interface FormProps {
+interface ToolbarProps {
   editor: LetterEditor;
   /** `letters.edit`: may save, print, download, duplicate and cancel. */
   canEdit: boolean;
   employeeOptions: ComboboxOption[];
+  onNewLetter: () => void;
 }
 
 const SECTION = 'flex flex-col gap-3 border-t border-border/60 pt-4';
@@ -85,44 +85,52 @@ const MANUAL_EMPLOYEE_FIELDS: { key: keyof LetterEmployeeData; labelKey: string 
   { key: 'jobTitle', labelKey: 'letterEmpJobTitle' },
 ];
 
-function EmployeeSection({ editor, disabled, employeeOptions }: Readonly<{ editor: LetterEditor; disabled: boolean; employeeOptions: ComboboxOption[] }>) {
+/** The employee combobox and the manual-entry switch, for the toolbar row. */
+function EmployeePicker({ editor, disabled, employeeOptions }: Readonly<{ editor: LetterEditor; disabled: boolean; employeeOptions: ComboboxOption[] }>) {
   const { t } = useTranslation();
   const { state } = editor;
   const comboId = useId();
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
-          <Label htmlFor={comboId}>{t('letterEmployee')}</Label>
-          <Combobox
-            id={comboId}
-            options={employeeOptions}
-            value={state.manual ? '' : (state.employeeId ?? '')}
-            onChange={(value) => void editor.selectEmployee(value || null)}
-            placeholder={t('letterEmployeePlaceholder')}
-            disabled={disabled || state.manual}
-          />
-        </div>
-        <div className="flex h-10 items-center gap-2">
-          <Switch checked={state.manual} onCheckedChange={editor.setManual} disabled={disabled} aria-label={t('letterManualEntry')} />
-          <span className="text-sm text-foreground">{t('letterManualEntry')}</span>
-        </div>
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+      <div className="min-w-[220px] max-w-sm flex-1">
+        <Label htmlFor={comboId} className="sr-only">{t('letterEmployee')}</Label>
+        <Combobox
+          id={comboId}
+          options={employeeOptions}
+          value={state.manual ? '' : (state.employeeId ?? '')}
+          onChange={(value) => void editor.selectEmployee(value || null)}
+          placeholder={t('letterEmployeePlaceholder')}
+          disabled={disabled || state.manual}
+        />
       </div>
-      {state.autofillLoading ? <p className="text-xs text-muted-foreground">{t('letterEmployeeLoading')}</p> : null}
-      {state.manual ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {MANUAL_EMPLOYEE_FIELDS.map((field) => (
-            <TextField
-              key={field.key}
-              label={t(field.labelKey)}
-              value={state.employee[field.key] ?? ''}
-              onChange={(value) => editor.setEmployeeField(field.key, value)}
-              disabled={disabled}
-            />
-          ))}
-        </div>
-      ) : null}
+      <div className="flex items-center gap-2">
+        <Switch checked={state.manual} onCheckedChange={editor.setManual} disabled={disabled} aria-label={t('letterManualEntry')} />
+        <span className="text-sm text-foreground">{t('letterManualEntry')}</span>
+      </div>
     </div>
+  );
+}
+
+/** Name, ID, nationality and job title typed by hand when manual entry is on. */
+function ManualEmployeeFields({ editor, disabled }: Readonly<{ editor: LetterEditor; disabled: boolean }>) {
+  const { t } = useTranslation();
+  const { state } = editor;
+  if (!state.manual) return null;
+  return (
+    <section className={SECTION} aria-label={t('letterEmployee')}>
+      <h3 className={SECTION_TITLE}>{t('letterEmployee')}</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {MANUAL_EMPLOYEE_FIELDS.map((field) => (
+          <TextField
+            key={field.key}
+            label={t(field.labelKey)}
+            value={state.employee[field.key] ?? ''}
+            onChange={(value) => editor.setEmployeeField(field.key, value)}
+            disabled={disabled}
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -168,32 +176,51 @@ function LockedNotice({ editor, canEdit }: Readonly<{ editor: LetterEditor; canE
   );
 }
 
-function OutputActions({ editor, canEdit }: Readonly<{ editor: LetterEditor; canEdit: boolean }>) {
+/** Print, save and the PDF download: the green fill marks the PDF as the main output. */
+function OutputActions({ editor, canEdit, onNewLetter }: Readonly<{ editor: LetterEditor; canEdit: boolean; onNewLetter: () => void }>) {
   const { t } = useTranslation();
   const { busy, locked } = editor.state;
   const notReady = busy || !editor.letterhead.ready;
   // Re-printing a locked letter writes nothing, so view-only users may do it (spec §Permissions).
   const outputBlocked = notReady || (!canEdit && !locked);
   const saveBlocked = notReady || !canEdit || locked;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="button" variant="ghost" className="gap-1.5" onClick={onNewLetter}>
+        <FilePlus2 size={16} aria-hidden />
+        {t('letterNew')}
+      </Button>
+      <Button type="button" variant="outline" className="gap-1.5" disabled={outputBlocked} onClick={() => void editor.print()}>
+        <Printer size={16} aria-hidden />
+        {t('letterPrint')}
+      </Button>
+      <Button type="button" variant="outline" className="gap-1.5" disabled={saveBlocked} onClick={() => void editor.save()}>
+        <Save size={16} aria-hidden />
+        {t('letterSave')}
+      </Button>
+      <Button
+        type="button"
+        className="gap-1.5 bg-success text-success-foreground"
+        disabled={outputBlocked}
+        onClick={() => void editor.downloadPdf()}
+      >
+        <Download size={16} aria-hidden />
+        {t('letterDownloadPdf')}
+      </Button>
+    </div>
+  );
+}
+
+/** Why output is blocked or pending, under the toolbar row. */
+function OutputHints({ editor, canEdit }: Readonly<{ editor: LetterEditor; canEdit: boolean }>) {
+  const { t } = useTranslation();
+  const { locked, autofillLoading } = editor.state;
   let hint: string | null = t('letterOutputHint');
   if (!canEdit) hint = locked ? null : t('letterViewOnlyReason');
   else if (locked) hint = null;
   return (
-    <div className={SECTION}>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" className="gap-1.5" disabled={outputBlocked} onClick={() => void editor.print()}>
-          <Printer size={16} aria-hidden />
-          {t('letterPrint')}
-        </Button>
-        <Button type="button" variant="outline" className="gap-1.5" disabled={outputBlocked} onClick={() => void editor.downloadPdf()}>
-          <Download size={16} aria-hidden />
-          {t('letterDownloadPdf')}
-        </Button>
-        <Button type="button" variant="outline" className="gap-1.5" disabled={saveBlocked} onClick={() => void editor.save()}>
-          <Save size={16} aria-hidden />
-          {t('letterSave')}
-        </Button>
-      </div>
+    <div className="flex flex-col gap-1">
+      {autofillLoading ? <p className="text-xs text-muted-foreground">{t('letterEmployeeLoading')}</p> : null}
       {editor.letterhead.error ? <p className="text-xs text-destructive">{t('letterheadLoadError')}</p> : null}
       {editor.letterhead.ready || editor.letterhead.error ? null : (
         <p className="text-xs text-muted-foreground">{t('letterheadLoadingHint')}</p>
@@ -203,8 +230,27 @@ function OutputActions({ editor, canEdit }: Readonly<{ editor: LetterEditor; can
   );
 }
 
-/** Template, employee, fields, letter details and body, plus print / PDF / save. */
-export function LetterEditorForm({ editor, canEdit, employeeOptions }: Readonly<FormProps>) {
+/**
+ * The row above the preview: the employee on one side; new letter, print, save and
+ * the PDF download on the other. A printed or cancelled letter shows its lock notice
+ * under it.
+ */
+export function LetterToolbar({ editor, canEdit, employeeOptions, onNewLetter }: Readonly<ToolbarProps>) {
+  const disabled = !canEdit || editor.state.locked;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <EmployeePicker editor={editor} disabled={disabled} employeeOptions={employeeOptions} />
+        <OutputActions editor={editor} canEdit={canEdit} onNewLetter={onNewLetter} />
+      </div>
+      <OutputHints editor={editor} canEdit={canEdit} />
+      <LockedNotice editor={editor} canEdit={canEdit} />
+    </div>
+  );
+}
+
+/** Letter number, hand-typed employee, the template's fields, letter details and body. */
+export function LetterEditorForm({ editor, canEdit }: Readonly<{ editor: LetterEditor; canEdit: boolean }>) {
   const { t } = useTranslation();
   const { state } = editor;
   const disabled = !canEdit || state.locked;
@@ -213,8 +259,6 @@ export function LetterEditorForm({ editor, canEdit, employeeOptions }: Readonly<
 
   return (
     <div className="flex flex-col gap-4">
-      <LockedNotice editor={editor} canEdit={canEdit} />
-
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="text-muted-foreground">{t('letterNumberLabel')}</span>
         <span className="font-semibold tabular-nums text-foreground" dir="ltr">
@@ -223,9 +267,7 @@ export function LetterEditorForm({ editor, canEdit, employeeOptions }: Readonly<
         </span>
       </div>
 
-      <TemplatePicker value={state.templateKey} onChange={editor.setTemplate} disabled={disabled} />
-
-      <EmployeeSection editor={editor} disabled={disabled} employeeOptions={employeeOptions} />
+      <ManualEmployeeFields editor={editor} disabled={disabled} />
 
       {template.fields.length > 0 ? (
         <section className={SECTION} aria-label={t('letterTemplateFields')}>
@@ -267,8 +309,6 @@ export function LetterEditorForm({ editor, canEdit, employeeOptions }: Readonly<
           />
         </div>
       </section>
-
-      <OutputActions editor={editor} canEdit={canEdit} />
     </div>
   );
 }

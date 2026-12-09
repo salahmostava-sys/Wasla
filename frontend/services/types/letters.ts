@@ -53,6 +53,8 @@ export interface LetterTemplateDef {
   key: LetterTemplateKey;
   /** `t()` key for the template title shown in the UI. */
   titleKey: string;
+  /** `t()` key for the one-line description under the title in the template panel. */
+  descriptionKey: string;
   /** Arabic subject printed on the letter (editable per letter). */
   defaultSubject: string;
   /** Arabic addressee printed on the letter (editable per letter). */

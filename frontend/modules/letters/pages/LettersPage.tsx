@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Ban, CalendarClock, Eye, EyeOff, FilePlus2, FileSignature, Files } from 'lucide-react';
+import { Ban, CalendarClock, Eye, EyeOff, FileSignature, Files } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { employeeService } from '@services/employeeService';
@@ -15,10 +15,11 @@ import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGat
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { useUrlTab } from '@shared/hooks/useUrlTab';
 import { defaultQueryRetry } from '@shared/lib/query';
-import { LetterEditorForm, type LetterEditor } from '../components/LetterEditorForm';
+import { LetterEditorForm, LetterToolbar, type LetterEditor } from '../components/LetterEditorForm';
 import { LetterheadWarning } from '../components/LetterheadWarning';
 import { LetterPreview } from '../components/LetterPreview';
 import { SavedLettersTable } from '../components/SavedLettersTable';
+import { TemplatePicker } from '../components/TemplatePicker';
 import { useLetterEditor, type LetterEditorInit } from '../hooks/useLetterEditor';
 import { useLetterStats } from '../hooks/useLettersList';
 import { lettersQueryKeys } from '../lib/queryKeys';
@@ -44,6 +45,11 @@ function useEmployeeOptions(enabled: boolean) {
   return useMemo(() => (query.data ?? []).map((employee) => ({ value: employee.id, label: employee.name })), [query.data]);
 }
 
+/**
+ * The template cards sit in a column at the inline end (the left in Arabic) beside
+ * the letter: the letterhead notice, a card with the toolbar and the live preview,
+ * then the letter's fields. Below `xl` the cards stack above the letter.
+ */
 function LetterWorkspace({
   editor,
   canEdit,
@@ -54,37 +60,40 @@ function LetterWorkspace({
   const [previewOpen, setPreviewOpen] = useState(false);
 
   return (
-    <div className="flex flex-col gap-4">
-      {editor.letterhead.loading || editor.letterhead.error ? null : (
-        <LetterheadWarning missing={editor.letterhead.missing} failedImages={editor.letterhead.failedImages} />
-      )}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
+      <TemplatePicker
+        className="xl:col-start-2 xl:row-start-1"
+        value={editor.state.templateKey}
+        onChange={editor.setTemplate}
+        disabled={!canEdit || editor.state.locked}
+      />
+      <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
+        {editor.letterhead.loading || editor.letterhead.error ? null : (
+          <LetterheadWarning missing={editor.letterhead.missing} failedImages={editor.letterhead.failedImages} />
+        )}
         <Card className="ds-section">
           <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
-            <div className="flex items-center justify-end">
-              <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={onNewLetter}>
-                <FilePlus2 size={16} aria-hidden />
-                {t('letterNew')}
-              </Button>
+            <LetterToolbar editor={editor} canEdit={canEdit} employeeOptions={employeeOptions} onNewLetter={onNewLetter} />
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-1.5 lg:hidden"
+              aria-expanded={previewOpen}
+              onClick={() => setPreviewOpen((open) => !open)}
+            >
+              {previewOpen ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+              {previewOpen ? t('letterHidePreview') : t('letterPreview')}
+            </Button>
+            <div className={previewOpen ? 'block' : 'hidden lg:block'}>
+              <LetterPreview html={editor.html} />
             </div>
-            <LetterEditorForm editor={editor} canEdit={canEdit} employeeOptions={employeeOptions} />
           </CardContent>
         </Card>
-        <div className="flex flex-col gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="gap-1.5 lg:hidden"
-            aria-expanded={previewOpen}
-            onClick={() => setPreviewOpen((open) => !open)}
-          >
-            {previewOpen ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
-            {previewOpen ? t('letterHidePreview') : t('letterPreview')}
-          </Button>
-          <div className={previewOpen ? 'block lg:sticky lg:top-4' : 'hidden lg:sticky lg:top-4 lg:block'}>
-            <LetterPreview html={editor.html} />
-          </div>
-        </div>
+        <Card className="ds-section">
+          <CardContent className="p-4 sm:p-5">
+            <LetterEditorForm editor={editor} canEdit={canEdit} />
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
