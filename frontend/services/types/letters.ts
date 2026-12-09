@@ -61,6 +61,11 @@ export interface LetterTemplateDef {
   defaultRecipient: string;
   /** Opening greeting (editable per letter); the formal greeting when omitted. */
   defaultSalutation?: string;
+  /**
+   * `false` for a document the employee alone signs (a promissory note): no courtesy
+   * closing and no company manager signature/stamp block. Company-signed when omitted.
+   */
+  companySigned?: boolean;
   fields: LetterFieldDef[];
   buildBody(employee: LetterEmployeeData, fields: LetterFieldValues, company: LetterCompanyData): string;
 }
@@ -84,6 +89,8 @@ export interface LetterDocument {
   subject: string;
   body: string;
   cancelled?: boolean;
+  /** Prints the courtesy closing and the manager signature block; true when omitted. */
+  companySigned?: boolean;
 }
 
 /** Stamp and signature as `data:` URLs (never remote URLs). */

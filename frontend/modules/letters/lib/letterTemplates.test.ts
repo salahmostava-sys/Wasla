@@ -112,6 +112,11 @@ describe('buildLetterBody', () => {
     expect(body).toContain('لدى الاطلاع في مدينة جدة');
   });
 
+  it('has the employee alone sign the promissory note', () => {
+    const unsigned = LETTER_TEMPLATE_KEYS.filter((key) => LETTER_TEMPLATES[key].companySigned === false);
+    expect(unsigned).toEqual(['promissory_note']);
+  });
+
   it('opens only the promissory note without a recipient or greeting', () => {
     expect(LETTER_TEMPLATES.promissory_note.defaultRecipient).toBe('');
     expect(LETTER_TEMPLATES.promissory_note.defaultSalutation).toBe('');
