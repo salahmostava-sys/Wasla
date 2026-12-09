@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261209090000",
   "drift_count": 179,
@@ -1440,7 +1440,7 @@
     }
   ],
   "generated_at": "2026-12-09T01:23:32.836Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-12-09T01:26:40.737Z",
+  "approved_by": "اسمك",
+  "approval_reason": "Post-deploy baseline after 20261209090000: approved 178 plus the default execute ACL of leave_requests_guard_return()"
 }
