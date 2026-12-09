@@ -199,6 +199,8 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
     defaultSubject: 'سند لأمر',
     defaultRecipient: '',
     defaultSalutation: '',
+    // Signed by the employee (the maker); the company is the payee and does not sign.
+    companySigned: false,
     fields: [
       { key: 'amount', labelKey: 'letterFieldAmount', kind: 'number', required: true },
       { key: 'amountWords', labelKey: 'letterFieldAmountWords', kind: 'text', required: true },

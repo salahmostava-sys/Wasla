@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CompanyBranding } from '@shared/lib/documentBranding';
-import { buildLetterHTML, LETTER_CONTAINER_CLASS } from './buildLetterHTML';
+import { buildLetterHTML, DEFAULT_MANAGER_TITLE, LETTER_CONTAINER_CLASS, SIGNATURE_CAPTION } from './buildLetterHTML';
 import { LETTER_NUMBER_PENDING } from './letterNumber';
 import type { LetterDocument, LetterheadSnapshot } from '../types/letter.types';
 
@@ -89,6 +89,27 @@ describe('buildLetterHTML', () => {
       expect(html).not.toMatch(/class="letter-(stamp|signature)"/);
     },
   );
+
+  it('ends with a signing line captioned «التوقيع والختم» under the manager', () => {
+    const html = buildLetterHTML(doc, branding, letterhead, noImages);
+    expect(html).toContain('class="letter-sign-line"');
+    expect(html).toContain(`<div class="letter-sign-caption">${SIGNATURE_CAPTION}</div>`);
+    expect(html.indexOf('المدير العام')).toBeLessThan(html.indexOf('letter-sign-line"></div>'));
+  });
+
+  it('titles the signature block «مدير المؤسسة» when no manager title is set', () => {
+    const html = buildLetterHTML(doc, branding, { ...letterhead, managerTitle: ' ' }, noImages);
+    expect(html).toContain(`<div class="letter-sign-title">${DEFAULT_MANAGER_TITLE}</div>`);
+    expect(buildLetterHTML(doc, branding, null, noImages)).toContain(DEFAULT_MANAGER_TITLE);
+  });
+
+  it('leaves out the closing and the company signature on an employee-signed document', () => {
+    const html = buildLetterHTML({ ...doc, companySigned: false }, branding, letterhead, { stamp: PNG, signature: PNG });
+    expect(html).not.toContain('وتقبلوا فائق الاحترام');
+    expect(html).not.toContain('class="letter-sign"');
+    expect(html).not.toMatch(/<img[^>]+data:image\/png;base64/);
+    expect(buildLetterHTML(doc, branding, letterhead, noImages)).toContain('وتقبلوا فائق الاحترام');
+  });
 
   it('shows the pending marker before the first save', () => {
     expect(buildLetterHTML({ ...doc, number: null }, branding, letterhead, noImages)).toContain(LETTER_NUMBER_PENDING);

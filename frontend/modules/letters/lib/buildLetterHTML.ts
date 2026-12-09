@@ -42,24 +42,50 @@ const LETTER_CSS = `
   .letter-closing { margin-top: 20px; }
   .letter-sign { margin-top: 28px; margin-inline-start: auto; width: 280px; text-align: center; position: relative; min-height: 150px; }
   .letter-sign-title { font-weight: 700; }
+  .letter-sign-name { margin-top: 2px; }
   .letter-signature { display: block; max-height: 70px; max-width: 200px; margin: 6px auto 0; object-fit: contain; }
+  .letter-signature-space { height: 70px; }
+  .letter-sign-line { border-top: 1px solid #555; margin: 4px 0 0; }
+  .letter-sign-caption { margin-top: 4px; font-size: 12px; color: #444; }
   .letter-stamp { position: absolute; inset-inline-start: -40px; top: 34px; max-height: 120px; max-width: 120px; object-fit: contain; opacity: 0.9; }
   .letter-spacer { flex: 1; min-height: 24px; }
   .letter-cancelled { position: absolute; top: 42%; left: 0; right: 0; text-align: center; transform: rotate(-24deg); font-size: 140px; font-weight: 800; color: rgba(185, 28, 28, 0.16); pointer-events: none; }
 `;
 
+/** Shown when the letterhead has no manager title, so the block is never untitled. */
+export const DEFAULT_MANAGER_TITLE = 'مدير المؤسسة';
+export const SIGNATURE_CAPTION = 'التوقيع والختم';
+
+/**
+ * Title and name, then the signature (image, or blank room to sign by hand) over a
+ * signing line captioned «التوقيع والختم»; the stamp overlaps the signature area.
+ */
 function signatureBlock(letterhead: LetterheadSnapshot | null, images: LetterImages): string {
-  const stamp = safeImage(images.stamp);
-  const signature = safeImage(images.signature);
-  const title = letterhead?.managerTitle?.trim() ?? '';
-  const name = letterhead?.managerName?.trim() ?? '';
   return `
     <div class="letter-sign">
-      ${title ? `<div class="letter-sign-title">${escapeHtml(title)}</div>` : ''}
-      ${signature ? `<img class="letter-signature" src="${signature}" alt="" />` : '<div style="height:70px"></div>'}
-      ${name ? `<div>${escapeHtml(name)}</div>` : ''}
-      ${stamp ? `<img class="letter-stamp" src="${stamp}" alt="" />` : ''}
+      <div class="letter-sign-title">${escapeHtml(managerTitle(letterhead))}</div>
+      ${textDiv('letter-sign-name', letterhead?.managerName)}
+      ${imageOr('letter-signature', images.signature, '<div class="letter-signature-space"></div>')}
+      <div class="letter-sign-line"></div>
+      <div class="letter-sign-caption">${SIGNATURE_CAPTION}</div>
+      ${imageOr('letter-stamp', images.stamp, '')}
     </div>`;
+}
+
+function managerTitle(letterhead: LetterheadSnapshot | null): string {
+  return letterhead?.managerTitle?.trim() || DEFAULT_MANAGER_TITLE;
+}
+
+/** An escaped `<div>` for a non-blank value, else nothing. */
+function textDiv(className: string, value: string | undefined): string {
+  const text = value?.trim();
+  return text ? `<div class="${className}">${escapeHtml(text)}</div>` : '';
+}
+
+/** The image when its source is a safe `data:` URL, else the fallback markup. */
+function imageOr(className: string, source: string | null, fallback: string): string {
+  const src = safeImage(source);
+  return src ? `<img class="${className}" src="${src}" alt="" />` : fallback;
 }
 
 export interface LetterPrintParts {
@@ -96,8 +122,8 @@ export function buildLetterPrintParts(
   ${salutation ? `<div class="letter-salutation">${multiline(salutation)}</div>` : ''}
   ${subject ? `<div class="letter-subject"><span>الموضوع: ${escapeHtml(subject)}</span></div>` : ''}
   <div class="letter-body">${multiline(doc.body)}</div>
-  <div class="letter-closing">وتقبلوا فائق الاحترام والتقدير،</div>
-  ${signatureBlock(letterhead, images)}
+  ${doc.companySigned === false ? '' : `<div class="letter-closing">وتقبلوا فائق الاحترام والتقدير،</div>
+  ${signatureBlock(letterhead, images)}`}
   <div class="letter-spacer"></div>
   ${buildCompanyFooterHtml(branding)}
   ${doc.cancelled ? '<div class="letter-cancelled">ملغى</div>' : ''}

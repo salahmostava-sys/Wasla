@@ -158,7 +158,13 @@ function documentFromRow(row: LetterRow): LetterDocument {
     subject: row.subject,
     body: row.body,
     cancelled: row.status === 'cancelled',
+    companySigned: isCompanySigned(row.template_key),
   };
+}
+
+/** Unknown keys (a template removed from code) stay company-signed. */
+function isCompanySigned(key: string): boolean {
+  return LETTER_TEMPLATES[key as LetterTemplateKey]?.companySigned !== false;
 }
 
 const EMPTY_SNAPSHOT: LetterheadSnapshot = { managerName: '', managerTitle: '', stampPath: null, signaturePath: null };
@@ -203,12 +209,13 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
           subject: draft.subject,
           body,
           cancelled: draft.saved?.status === 'cancelled',
+          companySigned: isCompanySigned(draft.templateKey),
         },
         branding,
         letterhead,
         images,
       ),
-    [draft.saved, draft.date, draft.recipient, draft.salutation, draft.subject, body, branding, letterhead, images],
+    [draft.saved, draft.date, draft.recipient, draft.salutation, draft.subject, body, draft.templateKey, branding, letterhead, images],
   );
 
   /** Applies an edit unless the letter is locked. */
