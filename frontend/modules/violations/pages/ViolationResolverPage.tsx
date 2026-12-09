@@ -90,7 +90,7 @@ const ViolationResolverPage = () => {
 
   if (v.violationsError && !v.violationsLoading) {
     return (
-      <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
+      <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
         <QueryErrorRetry
           error={v.violationsError}
           onRetry={() => v.refetchViolations().catch(() => {})}
@@ -101,7 +101,7 @@ const ViolationResolverPage = () => {
   }
 
   return (
-    <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
       <PageHeader
         breadcrumbs={[t('home'), t('violationsPageTitle')]}
         breadcrumbLabel={t('currentPagePath')}

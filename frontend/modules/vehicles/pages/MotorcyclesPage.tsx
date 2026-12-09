@@ -183,7 +183,7 @@ const Motorcycles = () => {
   }
 
   return (
-    <div className="ds-page vehicles-page space-y-4" dir={i18n.dir()}>
+    <div className="ds-page ds-page-stack vehicles-page" dir={i18n.dir()}>
       <MotorcyclePageHeader
         canEdit={permissions.can_edit}
         onExport={handleExport}

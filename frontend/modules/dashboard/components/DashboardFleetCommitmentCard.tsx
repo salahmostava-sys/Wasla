@@ -136,7 +136,7 @@ export function DashboardFleetCommitmentCard({
   const activeTierData = selectedTier ? metrics.tiers[selectedTier] : null;
 
   return (
-    <div className="bg-card shadow-card rounded-lg p-5 border border-border/50 space-y-4">
+    <div className="ds-section space-y-4 p-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/40">
         <div className="flex items-center gap-2.5">

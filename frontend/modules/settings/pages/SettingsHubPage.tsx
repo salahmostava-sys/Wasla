@@ -169,7 +169,7 @@ export default function SettingsHub() {
   if (settingsLoading) return <SettingsContentFallback />;
 
   return (
-    <div className="flex flex-col gap-0" dir={copy.dir}>
+    <div className="ds-page-stack" dir={copy.dir}>
       <PageHeader
         className="mb-5"
         breadcrumbs={[copy.settings, TAB_TITLES[active][copy.lang]]}

@@ -198,7 +198,7 @@ const Attendance = () => {
   };
 
   return (
-    <div className="space-y-3" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
       <PageHeader
         breadcrumbs={[t('home'), t('attendance')]}
         breadcrumbLabel={t('currentPagePath')}

@@ -29,11 +29,11 @@ export const navLinkClassName = ({
     // One 38px row recipe for every link on the white rail. The selected row is a
     // pale-primary pill with primary ink; nothing else is coloured. `nested` is kept
     // for callers but no longer changes the row: every link is the same height.
-    'relative flex h-[38px] min-h-11 items-center gap-3 rounded-lg px-3 text-sm motion-safe:transition-[background-color,color] motion-safe:duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:min-h-0 pointer-coarse:min-h-11',
+    'relative flex h-[38px] min-h-11 items-center gap-[var(--space-sm)] rounded-lg px-3 text-sm motion-safe:transition-[background-color,color] motion-safe:duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:min-h-0 pointer-coarse:min-h-11',
     collapsed && 'justify-center px-0',
     nested && 'ps-4',
     active
-      ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground'
+      ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-sidebar-ring'
       : 'font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
   );
 
@@ -70,7 +70,7 @@ export const SidebarNavLink = memo(function SidebarNavLink({
       onPointerEnter={() => preloadRouteChunk(item.path)}
       onFocus={() => preloadRouteChunk(item.path)}
     >
-      <Icon size={nested ? 16 : 18} className={cn('flex-shrink-0', !active && 'opacity-80')} />
+      <Icon size={nested ? 16 : 18} aria-hidden className={cn('flex-shrink-0', !active && 'opacity-80')} />
       {!collapsed && <span className="min-w-0 truncate">{item.label}</span>}
     </Link>
   );
@@ -175,7 +175,7 @@ export function ExpandedNavGroup({
   }
 
   return (
-    <Collapsible open={open} onOpenChange={onOpenChange} className={cn(!isFirst && 'mt-4')}>
+    <Collapsible open={open} onOpenChange={onOpenChange} className={cn(!isFirst && 'mt-2 border-t border-sidebar-border pt-2')}>
       {/* The section header is a quiet label, not a second "selected" row: the active
           link inside it already says where you are. */}
       <CollapsibleTrigger
@@ -195,7 +195,7 @@ export function ExpandedNavGroup({
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="overflow-hidden">
-        <div className="mt-0.5 space-y-0.5">
+        <div className="mt-0.5 space-y-0.5 border-s border-sidebar-border ps-1">
           {group.items.map((item) => (
             <SidebarNavLink
               key={item.path}
