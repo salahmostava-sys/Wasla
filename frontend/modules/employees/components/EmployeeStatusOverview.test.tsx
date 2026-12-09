@@ -15,10 +15,12 @@ const employees = [
   rider('d', 'inactive'),
   rider('e', 'ended'),
 ];
+/** The default table hides departed employees; their chips count the full list. */
+const defaultRows = employees.filter((employee) => employee.status === 'active');
 
 describe('EmployeeStatusOverview', () => {
   it('shows four tinted tiles: active, suspended, residency expiring in 30 days, residency expired', () => {
-    const { container } = render(<EmployeeStatusOverview employees={employees} statusFilter="all" onStatusChange={vi.fn()} />);
+    const { container } = render(<EmployeeStatusOverview employees={defaultRows} allEmployees={employees} statusFilter="all" onStatusChange={vi.fn()} />);
     const tiles = [...container.querySelectorAll('[data-summary-tone]')];
     expect(tiles.map((tile) => tile.getAttribute('data-summary-tone'))).toEqual(['success', 'neutral', 'warning', 'destructive']);
     expect(tiles.map((tile) => tile.querySelector('.kpi-value')?.textContent)).toEqual(['3', '1', '1', '1']);
@@ -26,10 +28,10 @@ describe('EmployeeStatusOverview', () => {
 
   it('filters by status with counted chips', () => {
     const onStatusChange = vi.fn();
-    render(<EmployeeStatusOverview employees={employees} statusFilter="active" onStatusChange={onStatusChange} />);
+    render(<EmployeeStatusOverview employees={defaultRows} allEmployees={employees} statusFilter="active" onStatusChange={onStatusChange} />);
     const group = screen.getByRole('group', { name: 'تصفية حسب الحالة' });
     const chips = within(group).getAllByRole('button');
-    expect(chips.map((chip) => chip.textContent)).toEqual(['الكل5', 'نشط3', 'موقوف1', 'منتهي1']);
+    expect(chips.map((chip) => chip.textContent)).toEqual(['الكل3', 'نشط3', 'موقوف1', 'منتهي1']);
     expect(within(group).getByRole('button', { name: /نشط/ })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(group).getByRole('button', { name: /منتهي/ }));
     expect(onStatusChange).toHaveBeenCalledWith('ended');

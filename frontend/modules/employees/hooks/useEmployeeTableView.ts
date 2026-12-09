@@ -2,8 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { isStringRecord, usePersistentState } from '@shared/hooks/usePersistentState';
 import { applyEmployeeFilters, getEmployeeCities, sortEmployees } from '@modules/employees/lib/employeeUtils';
 import {
+  filterVisibleEmployeesInMonth,
+  isExcludedSponsorshipStatus,
+  isInventoryJobTitle,
+} from '@shared/lib/employeeVisibility';
+import {
   ALL_COLUMNS,
   DEFAULT_HIDDEN_COLS,
+  UNFILTERABLE_COLUMN_KEYS,
   type ColKey,
 } from '@modules/employees/lib/employeeColumns';
 import type { Employee, SortDir } from '@modules/employees/types/employee.types';
@@ -67,6 +73,19 @@ function migrateLegacyVisibleColumns(): void {
   }
 }
 
+const DEPARTED_EMPLOYEE_STATUSES = new Set(['inactive', 'ended']);
+
+/**
+ * Departed employees (absconded, terminated, inactive, ended) are hidden from the
+ * default table unless they have orders this month, but a filter that asks for one
+ * of those statuses must still find them.
+ */
+export function filtersTargetDepartedEmployees(colFilters: Record<string, string>): boolean {
+  const sponsorshipStatuses = (colFilters.sponsorship_status ?? '').split(',').map((status) => status.trim());
+  return sponsorshipStatuses.some(isExcludedSponsorshipStatus)
+    || DEPARTED_EMPLOYEE_STATUSES.has(colFilters.status ?? '');
+}
+
 function defaultVisibleColumns(): Set<ColKey> {
   return new Set(ALL_COLUMN_KEYS.filter((key) => !DEFAULT_HIDDEN_COLS.has(key)));
 }
@@ -85,14 +104,25 @@ function storedVisibleColumns(): Set<ColKey> {
   }
 }
 
-export function useEmployeeTableView(data: Employee[]) {
+export function useEmployeeTableView(
+  data: Employee[],
+  activeEmployeeIdsInMonth?: ReadonlySet<string> | null,
+) {
   const [sortField, setSortField] = useState<string | null>('name');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [visibleCols, setVisibleCols] = useState<Set<ColKey>>(storedVisibleColumns);
-  const [colFilters, setColFilters] = usePersistentState<Record<string, string>>(
+  const [storedFilters, setColFilters] = usePersistentState<Record<string, string>>(
     FILTERS_STORAGE_KEY,
     {},
     isEmployeeFilterState,
+  );
+  // A filter saved before its column lost the filter control (the name columns)
+  // has no UI left to clear it, so it is ignored instead of silently hiding rows.
+  const colFilters = useMemo(
+    () => Object.fromEntries(
+      Object.entries(storedFilters).filter(([key]) => !UNFILTERABLE_COLUMN_KEYS.has(key)),
+    ),
+    [storedFilters],
   );
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = usePersistentState(PAGE_SIZE_STORAGE_KEY, 50, isEmployeePageSize);
@@ -111,9 +141,22 @@ export function useEmployeeTableView(data: Employee[]) {
     status: ['active', 'inactive', 'ended'],
   }), [data]);
 
+  /** Rows the table shows with no departed-status filter (monthly visibility rule). */
+  const defaultRows = useMemo(
+    () => filterVisibleEmployeesInMonth(data, activeEmployeeIdsInMonth),
+    [data, activeEmployeeIdsInMonth],
+  );
+  /** Every row the table can ever show; warehouse staff are never listed here. */
+  const allRows = useMemo(
+    () => data.filter((employee) => !isInventoryJobTitle(employee.job_title ?? null)),
+    [data],
+  );
+  const includeDeparted = filtersTargetDepartedEmployees(colFilters);
+  const sourceRows = includeDeparted ? allRows : defaultRows;
+
   const filtered = useMemo(
-    () => sortEmployees(applyEmployeeFilters(data, colFilters), sortField, sortDir),
-    [data, colFilters, sortField, sortDir],
+    () => sortEmployees(applyEmployeeFilters(sourceRows, colFilters), sortField, sortDir),
+    [sourceRows, colFilters, sortField, sortDir],
   );
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   // Clamp at the source: a shrinking list (delete on the last page, realtime
@@ -145,6 +188,9 @@ export function useEmployeeTableView(data: Employee[]) {
     pageSize,
     setPageSize,
     uniqueVals,
+    defaultRows,
+    allRows,
+    sourceRows,
     filtered,
     paginated,
     totalPages,

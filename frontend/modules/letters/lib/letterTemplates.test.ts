@@ -27,7 +27,7 @@ function sampleFields(key: LetterTemplateKey): Record<string, string> {
 }
 
 describe('LETTER_TEMPLATES', () => {
-  it('defines all six templates', () => {
+  it('defines every template key', () => {
     expect(Object.keys(LETTER_TEMPLATES).sort()).toEqual([...LETTER_TEMPLATE_KEYS].sort());
   });
 
@@ -84,6 +84,45 @@ describe('buildLetterBody', () => {
     const body = buildLetterBody('return_to_work', { name: 'عامل يدوي' }, { returnDate: '2026-12-01' }, company);
     expect(body).toContain('عامل يدوي');
     expect(body).toContain('01/12/2026');
+  });
+
+  it('gives the absent employee a dated return deadline under the labour law', () => {
+    const fields = { absenceStart: '2026-12-01', absenceDays: '5', returnDeadline: '2026-12-10' };
+    const body = buildLetterBody('absence_warning', fullEmployee, fields, company);
+    expect(body).toContain('01/12/2026');
+    expect(body).toContain('في موعد أقصاه 10/12/2026');
+    expect(body).toContain('المادة (الثمانين) من نظام العمل');
+    expect(body).toContain('التوقيع بالاستلام');
+  });
+
+  it('writes every mandatory promissory note particular', () => {
+    const fields = { amount: '5000', amountWords: 'خمسة آلاف', dueDate: '2027-01-31', paymentPlace: 'الرياض', issuePlace: 'جدة' };
+    const body = buildLetterBody('promissory_note', fullEmployee, fields, company);
+    expect(body).toContain('بموجب هذا السند لأمر شركة النخبة للتوصيل');
+    expect(body).toContain('(5000) ريال سعودي');
+    expect(body).toContain('فقط خمسة آلاف ريال سعودي لا غير');
+    expect(body).toContain('غير معلق على أي شرط');
+    expect(body).toContain('في تاريخ 31/01/2027 في مدينة الرياض');
+    expect(body).toContain('حُرر هذا السند في مدينة جدة');
+    expect(body).toContain('التوقيع');
+  });
+
+  it('makes a promissory note with no due date payable at sight', () => {
+    const body = buildLetterBody('promissory_note', fullEmployee, { amount: '100', paymentPlace: 'جدة' }, company);
+    expect(body).toContain('لدى الاطلاع في مدينة جدة');
+  });
+
+  it('opens only the promissory note without a recipient or greeting', () => {
+    expect(LETTER_TEMPLATES.promissory_note.defaultRecipient).toBe('');
+    expect(LETTER_TEMPLATES.promissory_note.defaultSalutation).toBe('');
+    expect(LETTER_TEMPLATES.email_approval.defaultSalutation).toBeUndefined();
+  });
+
+  it('mentions the vehicle in the absconding report only when a plate is given', () => {
+    const fields = { lastWorkDay: '2026-12-01', city: 'جدة', unreturnedItems: 'دراجة نارية وجوال' };
+    expect(buildLetterBody('absconding_report', fullEmployee, fields, company)).not.toContain('اللوحة');
+    expect(buildLetterBody('absconding_report', fullEmployee, { ...fields, plate: 'ح ك ل 4321' }, company))
+      .toContain('اللوحة رقم (ح ك ل 4321)');
   });
 
   it('mentions the vehicle in the traffic authorization only when a plate is given', () => {

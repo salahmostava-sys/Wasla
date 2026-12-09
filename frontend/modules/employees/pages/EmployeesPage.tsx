@@ -18,7 +18,6 @@ import { payrollChangedForAllMonths } from '@modules/salaries/lib/payrollFreshne
 import { useAuth } from '@app/providers/AuthContext';
 import { useRealtimePostgresChanges, REALTIME_TABLES_EMPLOYEES } from '@shared/hooks/useRealtimePostgresChanges';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
-import { isEmployeeVisibleInMonth } from '@shared/lib/employeeVisibility';
 import { runSafe } from '@shared/lib/logger';
 import { EmployeeActionsBar } from '@modules/employees/components/EmployeeActionsBar';
 import { EmployeeDetailedTable } from '@modules/employees/components/EmployeeTable';
@@ -80,16 +79,16 @@ function findSelectedEmployee(id: string | null, lists: readonly Employee[][]): 
   return undefined;
 }
 
-/** KPI profiles use the full list; table profiles honor monthly visibility. */
+/** KPI profiles use the full list; table profiles honor what the table can show. */
 function getVisibleEmployeeProfile(
   id: string | null,
   lists: readonly Employee[][],
   view: EmployeeView,
-  activeIds: ReadonlySet<string> | null | undefined,
+  tableRows: readonly Employee[],
 ): Employee | undefined {
   const employee = findSelectedEmployee(id, lists);
   if (!employee) return undefined;
-  return view === 'kpi' || isEmployeeVisibleInMonth(employee, activeIds) ? employee : undefined;
+  return view === 'kpi' || tableRows.some((row) => row.id === employee.id) ? employee : undefined;
 }
 
 /** Share the same lazy editor lifecycle in the table and profile views. */
@@ -128,7 +127,6 @@ const Employees = () => {
   const presence = usePagePresence('employees');
   const [data, setData] = useState<Employee[]>([]);
   const {
-    employees: employeesData,
     allEmployees,
     activeEmployeeIdsInMonth,
     isLoading: loading,
@@ -149,12 +147,13 @@ const Employees = () => {
   const [statusDate, setStatusDate] = useState<string>(todayISO());
   const [statusDateSaving, setStatusDateSaving] = useState(false);
   const tableRef = useRef<HTMLTableElement>(null);
-  const tableView = useEmployeeTableView(data);
+  const tableView = useEmployeeTableView(data, activeEmployeeIdsInMonth);
   const {
     sortField, setSortField, sortDir, setSortDir,
     visibleCols, setVisibleCols, colFilters, setColFilters,
     page, setPage, pageSize, setPageSize,
-    uniqueVals, filtered, paginated, totalPages, activeCols, hasActiveFilters,
+    uniqueVals, defaultRows, allRows, sourceRows,
+    filtered, paginated, totalPages, activeCols, hasActiveFilters,
   } = tableView;
 
   useRealtimePostgresChanges('employees-page-realtime', REALTIME_TABLES_EMPLOYEES, () => {
@@ -183,11 +182,12 @@ const Employees = () => {
     refreshDependentQueries,
   });
 
-  // Mirror the query cache into local state; the table's optimistic updates are
-  // applied on this copy until they are confirmed by a refetch.
+  // Mirror the full employee list into local state; the table's optimistic updates
+  // are applied on this copy until they are confirmed by a refetch. The table view
+  // decides which rows are shown (departed employees only when filtered for).
   useEffect(() => {
-    setData(employeesData ?? []);
-  }, [employeesData]);
+    setData(allEmployees ?? []);
+  }, [allEmployees]);
 
   useEffect(() => {
     if (!employeesError) return;
@@ -241,7 +241,7 @@ const Employees = () => {
   // KPI lists include employees hidden from the monthly table, so their
   // profiles must resolve from the complete employee list.
   const selectedEmp = getVisibleEmployeeProfile(
-    selectedEmployee, [employeesData, data, allEmployees], activeView, activeEmployeeIdsInMonth,
+    selectedEmployee, [data, allEmployees], activeView, sourceRows,
   );
 
   const requestedEmployeeId = searchParams.get('employee');
@@ -256,10 +256,10 @@ const Employees = () => {
 
   useEffect(() => {
     if (!requestedEmployeeId || selectedEmployee === requestedEmployeeId) return;
-    if (data.some((employee) => employee.id === requestedEmployeeId)) {
+    if (sourceRows.some((employee) => employee.id === requestedEmployeeId)) {
       setSelectedEmployee(requestedEmployeeId);
     }
-  }, [data, requestedEmployeeId, selectedEmployee]);
+  }, [sourceRows, requestedEmployeeId, selectedEmployee]);
 
   const closeEmployeeProfile = useCallback(() => {
     setSelectedEmployee(null);
@@ -321,7 +321,7 @@ const Employees = () => {
           meta={(
             <div className="flex max-w-full flex-wrap items-center gap-2">
               <TableToolbarSummary className="sm:ms-0">
-                {t('resultsOfTotal', { filtered: filtered.length, total: data.length })}
+                {t('resultsOfTotal', { filtered: filtered.length, total: sourceRows.length })}
               </TableToolbarSummary>
               <TabsList aria-label={t('employees')} className="w-fit max-w-full">
                 <TabsTrigger value="table" className="min-h-11 min-w-0 gap-2 px-3 md:min-h-8">
@@ -347,7 +347,8 @@ const Employees = () => {
       {/* ── Table tab ── */}
       <TabsContent value="table" className="mt-0 space-y-2">
       <EmployeeStatusOverview
-        employees={data}
+        employees={defaultRows}
+        allEmployees={allRows}
         statusFilter={colFilters.status ?? 'all'}
         onStatusChange={(status) => setColFilterWithPageReset('status', status)}
       />

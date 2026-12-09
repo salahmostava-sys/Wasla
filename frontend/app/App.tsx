@@ -40,6 +40,7 @@ const Orders = lazyRoute(pageChunks["/orders"]);
 const Salaries = lazyRoute(pageChunks["/salaries"]);
 const Advances = lazyRoute(pageChunks["/advances"]);
 const Leaves = lazyRoute(pageChunks["/leaves"]);
+const Letters = lazyRoute(pageChunks["/letters"]);
 const FuelPage = lazyRoute(pageChunks["/fuel"]);
 const MaintenancePage = lazyRoute(pageChunks["/maintenance"]);
 const VehicleReportPage = lazyRoute(pageChunks["/maintenance/vehicle-report"]);
@@ -150,6 +151,7 @@ const router = createBrowserRouter([
           { path: "employees", element: <PageGuard pageKey="employees"><Employees /></PageGuard> },
           { path: "attendance", element: <PageGuard pageKey="attendance"><Attendance /></PageGuard> },
           { path: "leaves", element: <PageGuard pageKey="leaves"><Leaves /></PageGuard> },
+          { path: "letters", element: <PageGuard pageKey="letters"><Letters /></PageGuard> },
           { path: "orders", element: <TabPageGuard page="orders"><Orders /></TabPageGuard> },
           { path: "salaries", element: <PageGuard pageKey="salaries"><Salaries /></PageGuard> },
           { path: "salary-schemes", element: <Navigate to="/settings?tab=schemes" replace /> },

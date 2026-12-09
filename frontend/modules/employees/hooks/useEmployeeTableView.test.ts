@@ -31,6 +31,16 @@ describe('useEmployeeTableView', () => {
     expect(result.current.hasActiveFilters).toBe(true);
   });
 
+  it('ignores a persisted filter on a name column, which has no filter control to clear it', () => {
+    localStorage.setItem('table:employees:filters:v1', JSON.stringify({ name: 'Zaid', name_en: 'Zaid' }));
+    const employees = [employee('1', 'Ahmed', 'jeddah'), employee('2', 'Zaid', 'jeddah')];
+
+    const { result } = renderHook(() => useEmployeeTableView(employees));
+
+    expect(result.current.filtered.map((row) => row.id)).toEqual(['1', '2']);
+    expect(result.current.hasActiveFilters).toBe(false);
+  });
+
   it('paginates without mixing page state into the page component', () => {
     const employees = Array.from({ length: 30 }, (_, index) => (
       employee(String(index + 1), `Ù…ÙˆØ¸Ù ${String(index + 1).padStart(2, '0')}`, 'jeddah')
@@ -44,5 +54,38 @@ describe('useEmployeeTableView', () => {
 
     expect(result.current.totalPages).toBe(2);
     expect(result.current.paginated).toHaveLength(5);
+  });
+
+  describe('departed employees', () => {
+    const rows: Employee[] = [
+      employee('active', 'Active', 'jeddah'),
+      { ...employee('absconded', 'Absconded', 'jeddah'), sponsorship_status: 'absconded' },
+      { ...employee('terminated', 'Terminated', 'jeddah'), sponsorship_status: 'terminated' },
+      { ...employee('ended', 'Ended', 'jeddah'), status: 'ended' },
+    ];
+
+    it('hides departed employees without activity this month by default', () => {
+      const { result } = renderHook(() => useEmployeeTableView(rows, new Set<string>()));
+
+      expect(result.current.filtered.map((row) => row.id)).toEqual(['active']);
+    });
+
+    it('keeps a departed employee who has activity this month', () => {
+      const { result } = renderHook(() => useEmployeeTableView(rows, new Set(['absconded'])));
+
+      expect(result.current.filtered.map((row) => row.id)).toEqual(['active', 'absconded']);
+    });
+
+    it.each([
+      [{ sponsorship_status: 'absconded' }, ['absconded']],
+      [{ sponsorship_status: 'terminated' }, ['terminated']],
+      [{ sponsorship_status: 'absconded,terminated' }, ['absconded', 'terminated']],
+      [{ status: 'ended' }, ['ended']],
+    ])('shows departed employees when the filter %o asks for them', (filters, expected) => {
+      localStorage.setItem('table:employees:filters:v1', JSON.stringify(filters));
+      const { result } = renderHook(() => useEmployeeTableView(rows, new Set<string>()));
+
+      expect(result.current.filtered.map((row) => row.id).sort()).toEqual([...expected].sort());
+    });
   });
 });

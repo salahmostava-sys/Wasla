@@ -1,4 +1,4 @@
-import { CarFront, FileText, HandCoins, LogIn, LogOut, Mail, type LucideIcon } from 'lucide-react';
+import { CarFront, FileText, HandCoins, LogIn, LogOut, Mail, ScrollText, TriangleAlert, UserX, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { cn } from '@shared/lib/utils';
@@ -11,10 +11,13 @@ const TEMPLATE_ICONS: Record<LetterTemplateKey, LucideIcon> = {
   leave_start: LogOut,
   return_to_work: LogIn,
   email_approval: Mail,
+  absence_warning: TriangleAlert,
+  absconding_report: UserX,
+  promissory_note: ScrollText,
   blank: FileText,
 };
 
-/** The six letter templates as toggle tiles. */
+/** The letter templates as toggle tiles. */
 export function TemplatePicker({
   value,
   onChange,
