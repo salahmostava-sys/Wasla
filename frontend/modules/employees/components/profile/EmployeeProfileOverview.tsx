@@ -140,7 +140,7 @@ export function EmployeeProfileOverview({
           <div className="flex flex-1 flex-col gap-4">
             <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
               <div>
-                <p className="kpi-value text-[2.375rem] leading-none text-foreground">{loading ? placeholder : formatCount(latestMonth.total)}</p>
+                <p className="kpi-value text-xl leading-none text-foreground">{loading ? placeholder : formatCount(latestMonth.total)}</p>
                 <p className="mt-1.5 text-xs text-muted-foreground">{latestMonth.label}</p>
               </div>
               {previousMonth && (
@@ -196,7 +196,7 @@ export function EmployeeProfileOverview({
         <dl className="space-y-4">
           <div>
             <dt className="text-[13px] text-muted-foreground">{tl('آخر راتب صافي')}</dt>
-            <dd className="kpi-value mt-1 text-[1.75rem] text-foreground">
+            <dd className="kpi-value mt-1 text-xl text-foreground">
               {(() => {
                 if (loading) return placeholder;
                 if (latestSalary) return formatCurrency(latestSalary.net_salary, t('currencySar'));

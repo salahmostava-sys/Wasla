@@ -59,7 +59,7 @@ const AlertDialogContent = React.forwardRef<HTMLDivElement, React.ComponentProps
   ({ className, ...props }, ref) => (
     <ContentSlot
       ref={ref}
-      className={cn(CENTERED_PANEL, "rounded-lg border bg-background p-6 text-foreground shadow-card", className)}
+      className={cn(CENTERED_PANEL, "rounded-3xl border bg-background p-6 text-foreground shadow-float", className)}
       {...props}
     />
   ),

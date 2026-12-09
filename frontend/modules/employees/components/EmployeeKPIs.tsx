@@ -283,7 +283,7 @@ function IndicatorTile({ label, value, tone, onClick }: Readonly<{ label: string
   const content = (
     <>
       <span className="text-[13px] font-medium leading-5 text-muted-foreground">{label}</span>
-      <span className="kpi-value text-[1.75rem] leading-none text-foreground">{value}</span>
+      <span className="kpi-value text-2xl leading-none text-foreground">{value}</span>
     </>
   );
   if (onClick) {

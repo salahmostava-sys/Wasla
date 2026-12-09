@@ -36,7 +36,7 @@ export function FuelPageHeader({
             <Activity size={20} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">{pageTitle}</h1>
+            <h1 className="page-title text-xl">{pageTitle}</h1>
             <p className="text-sm text-muted-foreground">{pageSubtitle}</p>
           </div>
         </div>

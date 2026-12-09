@@ -30,7 +30,7 @@ describe('Button component', () => {
     const button = screen.getByRole('button', { name: 'حذف' });
 
     expect(button).toHaveClass('bg-destructive');
-    expect(button).toHaveClass('h-8');
+    expect(button).toHaveClass('h-9');
   });
 
   it('keeps one corner radius across sizes', () => {

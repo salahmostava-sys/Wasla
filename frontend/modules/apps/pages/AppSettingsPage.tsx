@@ -88,7 +88,7 @@ export function AppSettingsPage() {
     return (
       <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
         <div>
-          <h2 className="text-2xl font-bold">{t('platformSettings')}</h2>
+          <h2 className="page-title text-2xl">{t('platformSettings')}</h2>
           <p className="text-sm text-muted-foreground">
             {t('platformSettingsDescription')}
           </p>
@@ -117,7 +117,7 @@ export function AppSettingsPage() {
     return (
       <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
         <div>
-          <h2 className="text-2xl font-bold">{t('platformSettings')}</h2>
+          <h2 className="page-title text-2xl">{t('platformSettings')}</h2>
           <p className="text-sm text-muted-foreground">
             {t('platformSettingsDescription')}
           </p>
@@ -162,7 +162,7 @@ export function AppSettingsPage() {
     <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
       <nav className="page-breadcrumb"><span>{t('home')}</span><span className="page-breadcrumb-sep">/</span><span>{t('platformSettings')}</span></nav>
       <div>
-        <h2 className="text-2xl font-bold">{t('platformSettings')}</h2>
+        <h2 className="page-title text-2xl">{t('platformSettings')}</h2>
         <p className="text-sm text-muted-foreground">
           {t('platformSettingsDescription')}
         </p>

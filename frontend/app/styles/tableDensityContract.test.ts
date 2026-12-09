@@ -33,7 +33,7 @@ describe('table density contract', () => {
   });
 
   it('gives standard tables airy 52px rows and keeps the dense grids compact', () => {
-    expect(styles).toContain('--table-header-height: 3rem');
+    expect(styles).toContain('--table-header-height: 2.625rem');
     expect(styles).toContain('--table-row-height: 3.25rem');
     expect(styles).toContain('--table-header-height-dense: 2.5rem');
     expect(styles).toContain('--table-row-height-dense: 2.5rem');
@@ -68,12 +68,12 @@ describe('table density contract', () => {
     );
   });
 
-  it('draws headers white with secondary ink at 12.5px / 500', () => {
+  it('draws headers white with secondary ink at 12px / 500', () => {
     expect(styles).toMatch(/:root\s*\{[^}]*--ds-table-header-bg:\s*#ffffff/s);
-    expect(styles).toMatch(/:root\s*\{[^}]*--ds-table-header-text:\s*#5c6470/s);
-    expect(styles).toMatch(/:root\s*\{[^}]*--ds-table-header-rule:\s*#e8ebf0/s);
+    expect(styles).toMatch(/:root\s*\{[^}]*--ds-table-header-text:\s*#606862/s);
+    expect(styles).toMatch(/:root\s*\{[^}]*--ds-table-header-rule:\s*#eaeae8/s);
     for (const selector of ['.ta-th', '.data-table thead th', '.dense-grid-table thead th', '.employees-table .ta-th']) {
-      expect(declarationValues(selector, 'font-size'), selector).toContain('0.78125rem');
+      expect(declarationValues(selector, 'font-size'), selector).toContain('0.75rem');
       expect(declarationValues(selector, 'font-weight'), selector).toContain('500');
     }
   });

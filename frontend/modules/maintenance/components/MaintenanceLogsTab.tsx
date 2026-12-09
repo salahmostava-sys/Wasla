@@ -243,12 +243,12 @@ export function MaintenanceLogsTab() {
       <div className="flex flex-col gap-3 items-start">
         <div className="flex gap-4">
           <div className="text-center">
-            <p className="text-2xl font-bold font-mono tabular-nums text-foreground">{logs.length}</p>
+            <p className="kpi-value text-2xl text-foreground">{logs.length}</p>
             <p className="text-xs text-muted-foreground">{tl('إجمالي السجلات')}</p>
           </div>
           <div className="border-s border-border/50" />
           <div className="text-center">
-            <p className="text-2xl font-bold font-mono tabular-nums text-primary">{totalCost.toLocaleString('en-US')}</p>
+            <p className="kpi-value text-2xl text-primary">{totalCost.toLocaleString('en-US')}</p>
             <p className="text-xs text-muted-foreground">{tl('إجمالي التكاليف (ر.س)')}</p>
           </div>
         </div>
