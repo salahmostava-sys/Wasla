@@ -61,19 +61,31 @@ export const SIGNATURE_CAPTION = 'التوقيع والختم';
  * signing line captioned «التوقيع والختم»; the stamp overlaps the signature area.
  */
 function signatureBlock(letterhead: LetterheadSnapshot | null, images: LetterImages): string {
-  const stamp = safeImage(images.stamp);
-  const signature = safeImage(images.signature);
-  const title = letterhead?.managerTitle?.trim() || DEFAULT_MANAGER_TITLE;
-  const name = letterhead?.managerName?.trim() ?? '';
   return `
     <div class="letter-sign">
-      <div class="letter-sign-title">${escapeHtml(title)}</div>
-      ${name ? `<div class="letter-sign-name">${escapeHtml(name)}</div>` : ''}
-      ${signature ? `<img class="letter-signature" src="${signature}" alt="" />` : '<div class="letter-signature-space"></div>'}
+      <div class="letter-sign-title">${escapeHtml(managerTitle(letterhead))}</div>
+      ${textDiv('letter-sign-name', letterhead?.managerName)}
+      ${imageOr('letter-signature', images.signature, '<div class="letter-signature-space"></div>')}
       <div class="letter-sign-line"></div>
       <div class="letter-sign-caption">${SIGNATURE_CAPTION}</div>
-      ${stamp ? `<img class="letter-stamp" src="${stamp}" alt="" />` : ''}
+      ${imageOr('letter-stamp', images.stamp, '')}
     </div>`;
+}
+
+function managerTitle(letterhead: LetterheadSnapshot | null): string {
+  return letterhead?.managerTitle?.trim() || DEFAULT_MANAGER_TITLE;
+}
+
+/** An escaped `<div>` for a non-blank value, else nothing. */
+function textDiv(className: string, value: string | undefined): string {
+  const text = value?.trim();
+  return text ? `<div class="${className}">${escapeHtml(text)}</div>` : '';
+}
+
+/** The image when its source is a safe `data:` URL, else the fallback markup. */
+function imageOr(className: string, source: string | null, fallback: string): string {
+  const src = safeImage(source);
+  return src ? `<img class="${className}" src="${src}" alt="" />` : fallback;
 }
 
 export interface LetterPrintParts {
