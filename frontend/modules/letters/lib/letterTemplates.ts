@@ -44,6 +44,10 @@ const selfIdentity = (emp: LetterEmployeeData, company: LetterCompanyData): stri
 const vehicleClause = (plate: string | undefined): string =>
   plate?.trim() ? '، فيما يخص المركبة ذات اللوحة رقم (' + plate.trim() + ')' : '';
 
+/** A promissory note with no maturity date is payable at sight (Commercial Papers Law, art. 88). */
+const dueClause = (dueDate: string | undefined): string =>
+  dueDate?.trim() ? `في تاريخ ${d(dueDate)}` : 'لدى الاطلاع';
+
 export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   traffic_authorization: {
     key: 'traffic_authorization',
@@ -164,15 +168,45 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
     fields: [
       { key: 'lastWorkDay', labelKey: 'letterFieldLastWorkDay', kind: 'date', required: true },
       { key: 'city', labelKey: 'letterFieldCity', kind: 'text', required: true },
-      { key: 'custody', labelKey: 'letterFieldCustodyNotReturned', kind: 'textarea' },
+      // Not `custody`: that key is prefilled with the plate, which `plate` already prints.
+      { key: 'unreturnedItems', labelKey: 'letterFieldCustodyNotReturned', kind: 'textarea' },
       { key: 'plate', labelKey: 'letterFieldPlate', kind: 'text' },
     ],
     buildBody: (emp, f, company) =>
       [
         `تفيد ${companyName(company)} بأن ${identity(emp)}، قد تغيب عن العمل وانقطع عن التواصل مع المؤسسة منذ تاريخ ${d(f.lastWorkDay)} بمدينة ${v(f.city)}، وقد استنفدت المؤسسة جميع وسائل التواصل معه دون جدوى، ولا يُعرف مكان وجوده حالياً.`,
-        `وبحوزته عهدة تخص المؤسسة لم يقم بتسليمها، وهي: ${v(f.custody)}${vehicleClause(f.plate)}.`,
+        `وبحوزته عهدة تخص المؤسسة لم يقم بتسليمها، وهي: ${v(f.unreturnedItems)}${vehicleClause(f.plate)}.`,
         'وعليه، نأمل من سعادتكم اتخاذ ما يلزم نظاماً، مع إخلاء مسؤولية المؤسسة عن أي تصرفات تصدر منه اعتباراً من التاريخ المذكور.',
         'شاكرين لكم حسن تعاونكم.',
+      ].join('\n\n'),
+  },
+
+  // The mandatory particulars of a promissory note under the Saudi Commercial
+  // Papers Law (art. 87): the words «سند لأمر», an unconditional promise to pay a
+  // fixed sum, maturity, place of payment, payee, date and place of issue, and
+  // the maker's signature. The issue date is the letter date printed above.
+  promissory_note: {
+    key: 'promissory_note',
+    titleKey: 'letterTemplatePromissoryNote',
+    defaultSubject: 'سند لأمر',
+    defaultRecipient: '',
+    defaultSalutation: '',
+    fields: [
+      { key: 'amount', labelKey: 'letterFieldAmount', kind: 'number', required: true },
+      { key: 'amountWords', labelKey: 'letterFieldAmountWords', kind: 'text', required: true },
+      { key: 'dueDate', labelKey: 'letterFieldDueDate', kind: 'date' },
+      { key: 'paymentPlace', labelKey: 'letterFieldPaymentPlace', kind: 'text', required: true },
+      { key: 'issuePlace', labelKey: 'letterFieldIssuePlace', kind: 'text', required: true },
+      { key: 'reason', labelKey: 'letterFieldNoteReason', kind: 'textarea' },
+    ],
+    buildBody: (emp, f, company) =>
+      [
+        `المبلغ: (${v(f.amount)}) ريال سعودي\nفقط ${v(f.amountWords)} ريال سعودي لا غير`,
+        `أتعهد أنا الموقّع أدناه ${selfIdentity(emp, company)}، بأن أدفع بموجب هذا السند لأمر ${companyName(company)} مبلغاً وقدره (${v(f.amount)}) ريال سعودي، (فقط ${v(f.amountWords)} ريال سعودي لا غير)، تعهداً غير معلق على أي شرط، وذلك ${dueClause(f.dueDate)} في مدينة ${v(f.paymentPlace)}.`,
+        `والقيمة وصلتني، وذلك مقابل: ${v(f.reason)}.`,
+        'ويحق لحامل هذا السند المطالبة بقيمته عند حلول ميعاد استحقاقه، ويُعفى حامله من عمل الاحتجاج (البروتستو) لعدم الوفاء.',
+        `حُرر هذا السند في مدينة ${v(f.issuePlace)} بالتاريخ المبيّن أعلاه.`,
+        `المحرر (المدين): ${v(emp.name)}\nرقم الهوية/الإقامة: ${v(emp.idNumber)}\nرقم الجوال: ${v(emp.phone)}\nالتوقيع: ....................\nالبصمة: ....................`,
       ].join('\n\n'),
   },
 

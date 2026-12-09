@@ -114,7 +114,7 @@ describe('LettersPage', () => {
     expect(screen.getByRole('tab', { name: 'خطاب جديد' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'المحفوظة' })).toBeInTheDocument();
     expect(await screen.findByText('12')).toBeInTheDocument();
-    for (const name of ['تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'إنذار انقطاع عن العمل', 'بلاغ هروب مندوب', 'خطاب فارغ']) {
+    for (const name of ['تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'إنذار انقطاع عن العمل', 'بلاغ هروب مندوب', 'سند لأمر', 'خطاب فارغ']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     expect(screen.getByTitle('معاينة الخطاب')).toHaveAttribute('sandbox', '');

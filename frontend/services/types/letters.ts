@@ -6,6 +6,7 @@ export type LetterTemplateKey =
   | 'email_approval'
   | 'absence_warning'
   | 'absconding_report'
+  | 'promissory_note'
   | 'blank';
 
 export const LETTER_TEMPLATE_KEYS: readonly LetterTemplateKey[] = [
@@ -16,6 +17,7 @@ export const LETTER_TEMPLATE_KEYS: readonly LetterTemplateKey[] = [
   'email_approval',
   'absence_warning',
   'absconding_report',
+  'promissory_note',
   'blank',
 ];
 
@@ -55,6 +57,8 @@ export interface LetterTemplateDef {
   defaultSubject: string;
   /** Arabic addressee printed on the letter (editable per letter). */
   defaultRecipient: string;
+  /** Opening greeting (editable per letter); the formal greeting when omitted. */
+  defaultSalutation?: string;
   fields: LetterFieldDef[];
   buildBody(employee: LetterEmployeeData, fields: LetterFieldValues, company: LetterCompanyData): string;
 }

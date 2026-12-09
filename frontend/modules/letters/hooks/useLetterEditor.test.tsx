@@ -192,6 +192,18 @@ describe('useLetterEditor', () => {
     expect(result.current.state.body).toContain('محمد');
     act(() => result.current.setTemplate('leave_start'));
     expect(result.current.state.fields).toMatchObject({ leaveStart: '2026-11-01', expectedReturn: '2026-11-20', custody: 'أ ب ج 123' });
+    act(() => result.current.setTemplate('absconding_report'));
+    expect(result.current.state.fields).toEqual({ plate: 'أ ب ج 123' });
+    expect(result.current.state.body.match(/أ ب ج 123/g)).toHaveLength(1);
+  });
+
+  it('drops the greeting for a promissory note and restores it for a letter', () => {
+    const { result } = renderHook(() => useLetterEditor(), { wrapper });
+    act(() => result.current.setTemplate('promissory_note'));
+    expect(result.current.state.salutation).toBe('');
+    expect(result.current.state.recipient).toBe('');
+    act(() => result.current.setTemplate('email_approval'));
+    expect(result.current.state.salutation).toBe('السلام عليكم ورحمة الله وبركاته');
   });
 
   it('keeps the draft when printing fails to save', async () => {
