@@ -1,11 +1,12 @@
--- Letters: DB-allocated yearly numbering, lock after first print, no deletes,
+-- Letters: DB-allocated yearly numbering, lock after first print, delete with
+-- letters.delete (copies unlink),
 -- has_permission('letters', ...) RLS, letterhead row and permission seed.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(30);
+select plan(37);
 
 insert into auth.users (id, email)
 values
@@ -158,12 +159,56 @@ select lives_ok(
   'a letter can be created already printed'
 );
 
-select throws_ok(
-  $$delete from public.letters where id = '1e700000-0000-0000-0000-00000000a002'$$,
-  '42501',
-  null,
-  'letters cannot be deleted, even with delete permission'
+-- Deletion: a printed source and its printed copy; the copy's link is cleared.
+insert into public.letters (id, template_key, letter_date, subject, body, printed_at, source_letter_id)
+values
+  ('1e700000-0000-0000-0000-00000000a005', 'blank', '2026-05-02', 'S5', 'B5', now(), null),
+  ('1e700000-0000-0000-0000-00000000a006', 'blank', '2026-05-03', 'S6', 'B6', now(),
+   '1e700000-0000-0000-0000-00000000a005');
+
+select lives_ok(
+  $$delete from public.letters where id = '1e700000-0000-0000-0000-00000000a005'$$,
+  'a letters deleter can delete a printed letter that was duplicated'
 );
+
+select results_eq(
+  $$select source_letter_id, body from public.letters
+    where id = '1e700000-0000-0000-0000-00000000a006'$$,
+  $$values (null::uuid, 'B6'::text)$$,
+  'the printed copy loses only its link to the deleted source'
+);
+
+select lives_ok(
+  $$delete from public.letters where id = '1e700000-0000-0000-0000-00000000a006'$$,
+  'a printed letter is deleted for good: the delete runs'
+);
+
+select is(
+  (select count(*)::int from public.letters where id = '1e700000-0000-0000-0000-00000000a006'),
+  0,
+  'a printed letter is deleted for good'
+);
+
+reset role;
+update public.user_permissions set can_delete = false
+  where user_id = '1e700000-0000-0000-0000-000000000001' and permission_key = 'letters';
+set local role authenticated;
+
+select lives_ok(
+  $$delete from public.letters where id = '1e700000-0000-0000-0000-00000000a002'$$,
+  'a letters editor without delete permission deletes nothing: the delete runs'
+);
+
+select is(
+  (select count(*)::int from public.letters where id = '1e700000-0000-0000-0000-00000000a002'),
+  1,
+  'a letters editor without delete permission deletes nothing'
+);
+
+reset role;
+update public.user_permissions set can_delete = true
+  where user_id = '1e700000-0000-0000-0000-000000000001' and permission_key = 'letters';
+set local role authenticated;
 
 select lives_ok(
   $$insert into public.company_letterhead (id, manager_name, manager_title)
@@ -207,6 +252,17 @@ select lives_ok(
   $$update public.letters set body = 'viewer edit'
     where id = '1e700000-0000-0000-0000-00000000a002'$$,
   'a letters viewer update runs but matches no rows'
+);
+
+select lives_ok(
+  $$delete from public.letters where id = '1e700000-0000-0000-0000-00000000a002'$$,
+  'a letters viewer deletes nothing: the delete runs'
+);
+
+select is(
+  (select count(*)::int from public.letters where id = '1e700000-0000-0000-0000-00000000a002'),
+  1,
+  'a letters viewer deletes nothing'
 );
 
 select throws_ok(

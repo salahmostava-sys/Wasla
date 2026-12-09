@@ -1,7 +1,8 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Ban, FolderOpen, Search } from 'lucide-react';
+import { Ban, FolderOpen, Search, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { letterService, type LetterListFilters, type LetterRow } from '@services/letterService';
 import { Badge } from '@shared/components/ui/badge';
 import { BaseTable, type TableColumn } from '@shared/components/ui/base-table';
@@ -11,6 +12,7 @@ import { Input } from '@shared/components/ui/input';
 import { SimplePagination } from '@shared/components/ui/pagination';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
+import { usePermissions } from '@shared/hooks/usePermissions';
 import { useToast } from '@shared/hooks/use-toast';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { logError } from '@shared/lib/logger';
@@ -49,6 +51,38 @@ interface Filters {
 }
 
 const EMPTY_FILTERS: Filters = { search: '', templateKey: ALL, status: ALL, from: '', to: '' };
+
+type RowAction = 'cancel' | 'delete';
+
+/** What each confirmable row action runs and says. */
+const ROW_ACTIONS: Record<RowAction, {
+  run: (id: string) => Promise<void>;
+  label: string;
+  confirmTitle: string;
+  confirmBody: string;
+  pending: string;
+  done: string;
+  failed: string;
+}> = {
+  cancel: {
+    run: (id) => letterService.cancel(id),
+    label: 'letterCancel',
+    confirmTitle: 'letterCancelConfirmTitle',
+    confirmBody: 'letterCancelConfirmBody',
+    pending: 'letterCancelPending',
+    done: 'letterCancelled',
+    failed: 'letterCancelError',
+  },
+  delete: {
+    run: (id) => letterService.remove(id),
+    label: 'letterDelete',
+    confirmTitle: 'letterDeleteConfirmTitle',
+    confirmBody: 'letterDeleteConfirmBody',
+    pending: 'letterDeletePending',
+    done: 'letterDeleted',
+    failed: 'letterDeleteError',
+  },
+};
 
 function FilterBar({ filters, onChange }: Readonly<{ filters: Filters; onChange: (patch: Partial<Filters>) => void }>) {
   const { t } = useTranslation();
@@ -93,7 +127,7 @@ function FilterBar({ filters, onChange }: Readonly<{ filters: Filters; onChange:
   );
 }
 
-/** «المحفوظة»: every saved letter, newest first, with open and cancel. */
+/** «المحفوظة»: every saved letter, newest first, with open, cancel and delete. */
 export function SavedLettersTable({
   canView,
   canEdit,
@@ -105,8 +139,13 @@ export function SavedLettersTable({
   const uid = authQueryUserId(useAuthQueryGate().userId);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
-  const [toCancel, setToCancel] = useState<LetterRow | null>(null);
-  const [cancelling, setCancelling] = useState(false);
+  const { permissions } = usePermissions('letters');
+  const [searchParams, setSearchParams] = useSearchParams();
+  // The last row action asked for, kept after close so the dialog keeps its wording
+  // while it fades out.
+  const [target, setTarget] = useState<{ row: LetterRow; action: RowAction } | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [working, setWorking] = useState(false);
   const search = useDeferredValue(filters.search.trim());
 
   const listFilters = useMemo<LetterListFilters>(
@@ -128,20 +167,44 @@ export function SavedLettersTable({
     setPage(1);
   };
 
-  const confirmCancel = async () => {
-    if (!toCancel) return;
-    setCancelling(true);
+  const ask = (row: LetterRow, action: RowAction) => {
+    setTarget({ row, action });
+    setDialogOpen(true);
+  };
+
+  /** A deleted letter that is open in the editor must not stay there to be saved again. */
+  const closeIfOpen = (id: string) => {
+    if (searchParams.get('letter') !== id) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('letter');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const confirmAction = async () => {
+    if (!target) return;
+    const { row, action } = target;
+    const config = ROW_ACTIONS[action];
+    setWorking(true);
     try {
-      await letterService.cancel(toCancel.id);
+      await config.run(row.id);
+      if (action === 'delete') {
+        if (page > 1 && list.data?.rows.length === 1) setPage(page - 1);
+        closeIfOpen(row.id);
+      }
       await queryClient.invalidateQueries({ queryKey: lettersQueryKeys.all(uid) });
-      toast({ title: t('letterCancelled'), description: toCancel.letter_number });
-      setToCancel(null);
+      toast({ title: t(config.done), description: row.letter_number });
+      setDialogOpen(false);
     } catch (error) {
-      logError('[letters] cancel from list', error);
+      logError(`[letters] ${action} from list`, error);
       const known = letterErrorKey(error);
-      toast({ title: t('letterCancelError'), description: known ? t(known) : getErrorMessage(error), variant: 'destructive' });
+      toast({ title: t(config.failed), description: known ? t(known) : getErrorMessage(error), variant: 'destructive' });
     } finally {
-      setCancelling(false);
+      setWorking(false);
     }
   };
 
@@ -162,9 +225,15 @@ export function SavedLettersTable({
             {t('letterOpen')}
           </Button>
           {canEdit && row.status === 'active' ? (
-            <Button type="button" variant="ghost" size="sm" className="gap-1 text-destructive" onClick={() => setToCancel(row)} aria-label={`${t('letterCancel')} ${row.letter_number}`}>
+            <Button type="button" variant="ghost" size="sm" className="gap-1 text-destructive" onClick={() => ask(row, 'cancel')} aria-label={`${t('letterCancel')} ${row.letter_number}`}>
               <Ban size={14} aria-hidden />
               {t('letterCancel')}
+            </Button>
+          ) : null}
+          {permissions.can_delete ? (
+            <Button type="button" variant="ghost" size="sm" className="gap-1 text-destructive" onClick={() => ask(row, 'delete')} aria-label={`${t('letterDelete')} ${row.letter_number}`}>
+              <Trash2 size={14} aria-hidden />
+              {t('letterDelete')}
             </Button>
           ) : null}
         </div>
@@ -173,6 +242,7 @@ export function SavedLettersTable({
   ];
 
   const total = list.data?.total ?? 0;
+  const dialog = ROW_ACTIONS[target?.action ?? 'cancel'];
 
   return (
     <div className="flex flex-col">
@@ -192,16 +262,16 @@ export function SavedLettersTable({
         <SimplePagination className="p-3" totalItems={total} pageSize={PAGE_SIZE} currentPage={page} onPageChange={(next) => setPage(next)} />
       ) : null}
       <DestructiveConfirmDialog
-        open={toCancel !== null}
-        title={t('letterCancelConfirmTitle', { number: toCancel?.letter_number ?? '' })}
-        description={t('letterCancelConfirmBody')}
-        confirmLabel={t('letterCancel')}
-        pendingLabel={t('letterCancelPending')}
-        pending={cancelling}
+        open={dialogOpen}
+        title={t(dialog.confirmTitle, { number: target?.row.letter_number ?? '' })}
+        description={t(dialog.confirmBody)}
+        confirmLabel={t(dialog.label)}
+        pendingLabel={t(dialog.pending)}
+        pending={working}
         onOpenChange={(open) => {
-          if (!open) setToCancel(null);
+          if (!open) setDialogOpen(false);
         }}
-        onConfirm={() => void confirmCancel()}
+        onConfirm={() => void confirmAction()}
       />
     </div>
   );

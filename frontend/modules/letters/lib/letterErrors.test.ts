@@ -5,6 +5,7 @@ describe('letterErrorKey', () => {
   it('maps the database guard codes to readable messages', () => {
     expect(letterErrorKey({ message: 'letter_locked', code: 'P0001' })).toBe('letterErrorLocked');
     expect(letterErrorKey(new Error('letter_year_mismatch'))).toBe('letterErrorYearMismatch');
+    expect(letterErrorKey(new Error('letter_not_deleted'))).toBe('letterErrorDeleteDenied');
     expect(letterErrorKey({ message: 'new row violates row-level security policy', code: '42501' })).toBe('letterErrorDenied');
   });
 

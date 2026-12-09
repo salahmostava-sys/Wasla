@@ -137,6 +137,17 @@ export const letterService = {
     if (error) throw toServiceError(error, 'letterService.cancel');
   },
 
+  /**
+   * Deletes the letter for good; its number is not reused. RLS turns a delete the
+   * caller may not make into zero rows, not an error, so an empty result throws
+   * `letter_not_deleted`.
+   */
+  async remove(id: string): Promise<void> {
+    const { data, error } = await letters().delete().eq('id', id).select('id');
+    if (error) throw toServiceError(error, 'letterService.remove');
+    if (!data?.length) throw toServiceError(new Error('letter_not_deleted'), 'letterService.remove');
+  },
+
   /** Counts for the header tiles; `monthStart` is the first day of the current month (yyyy-MM-dd). */
   async stats(monthStart: string): Promise<{ thisMonth: number; total: number; cancelled: number }> {
     const head = () => letters().select('id', { count: 'exact', head: true });

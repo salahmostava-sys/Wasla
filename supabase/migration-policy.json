@@ -1,7 +1,7 @@
 {
-  "immutableThrough": "20261209100000",
+  "immutableThrough": "20261209120000",
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261209b-postdeploy.json",
+  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261209c-postdeploy.json",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
   "baselineSqlFiles": [
@@ -86,7 +86,8 @@
     "20261107090000_remove_finance_page.sql",
     "20261208100000_letters.sql",
     "20261209090000_leave_travel_and_return.sql",
-    "20261209100000_letters_absence_templates.sql"
+    "20261209100000_letters_absence_templates.sql",
+    "20261209120000_letters_delete.sql"
   ],
   "appliedStateExceptions": [
     {

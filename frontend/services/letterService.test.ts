@@ -11,7 +11,7 @@ type Chain = Record<string, ReturnType<typeof vi.fn>> & PromiseLike<unknown>;
 /** A thenable query-builder mock that records every call. */
 function chain(result: unknown): Chain {
   const p = Promise.resolve(result) as unknown as Chain;
-  for (const method of ['select', 'insert', 'update', 'eq', 'is', 'or', 'gte', 'lte', 'order', 'range', 'limit', 'in']) {
+  for (const method of ['select', 'insert', 'update', 'delete', 'eq', 'is', 'or', 'gte', 'lte', 'order', 'range', 'limit', 'in']) {
     p[method] = vi.fn().mockReturnValue(p);
   }
   p.single = vi.fn().mockResolvedValue(result);
@@ -67,7 +67,21 @@ describe('letterService', () => {
     fromMock.mockReturnValue(q);
     await letterService.cancel('l1');
     expect(q.update).toHaveBeenCalledWith({ status: 'cancelled' });
-    expect(q).not.toHaveProperty('delete');
+    expect(q.delete).not.toHaveBeenCalled();
+  });
+
+  it('deletes a letter for good and checks a row was removed', async () => {
+    const q = chain({ data: [{ id: 'l1' }], error: null });
+    fromMock.mockReturnValue(q);
+    await letterService.remove('l1');
+    expect(q.delete).toHaveBeenCalled();
+    expect(q.eq).toHaveBeenCalledWith('id', 'l1');
+    expect(q.select).toHaveBeenCalledWith('id');
+  });
+
+  it('treats a delete that removed nothing as refused', async () => {
+    fromMock.mockReturnValue(chain({ data: [], error: null }));
+    await expect(letterService.remove('l1')).rejects.toThrow('letter_not_deleted');
   });
 
   it('pages and filters the saved list', async () => {
