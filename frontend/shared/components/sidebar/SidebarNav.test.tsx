@@ -28,8 +28,8 @@ describe('white rail nav item', () => {
     expect(classes).not.toContain('h-9');
   });
 
-  it('no sidebar or login-panel file still assumes a dark rail', () => {
-    for (const file of ['SidebarNav.tsx', '../AppSidebar.tsx', '../../../modules/auth/components/LoginVisual.tsx']) {
+  it('no sidebar file still assumes a dark rail', () => {
+    for (const file of ['SidebarNav.tsx', '../AppSidebar.tsx']) {
       const text = source(file);
       expect(text, file).not.toMatch(/\btext-white\b/);
       expect(text, file).not.toMatch(/colorScheme:\s*'dark'/);

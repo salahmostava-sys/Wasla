@@ -164,9 +164,18 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   38px with 12px corners in secondary ink 500; the current page is a pale-primary pill with
   primary ink 600, no edge bar. The fallback brand mark is a primary-blue tile. Group
   headers are quiet secondary labels.
-- **Login:** split screen from `lg` — a white form column (600px) on the start side and a
-  pale-primary panel (`--ds-tile-primary`) listing the workspace's modules on a white card. The panel never shows live figures:
-  nothing on the page may expose data before sign-in. Below `lg` the form stands alone.
+- **Login:** a fixed charcoal backdrop (`.login-shell`, `--login-backdrop` `#23272f`) in
+  both themes. From `lg`, a band of rounded tiles (14px corners, tints of the dark-theme
+  primary at 10 / 18 / 34%) fills the end side in staggered columns and fades toward the
+  centre. Centred over it: the brand mark (64px, light-blue tile with navy route, or the
+  uploaded logo on a white tile) on a soft radial glow, the project name in the display
+  face, the subtitle in `--login-ink-muted` (7:1), and a thin primary accent bar that runs
+  as an indeterminate progress bar while sign-in is pending. Below that, the form card
+  (440px, `bg-card`, 24px corners, `shadow-float`) follows the theme and holds the title,
+  theme and language toggles, fields and submit. Below `lg` the band is hidden. The page
+  never shows live figures: nothing on it may expose data before sign-in.
+  This screen is the **only** sanctioned exception to §5's centred-header rule and §8's
+  bans on glow, gradient and decorative colour; every rule applies everywhere else.
 - **Header:** one 56px canvas-coloured row on desktop over a `--border` hairline — search on the start side; month, alerts,
   theme, language and user on the end side. Below `lg`: brand row, then search and month
   side by side. Pages title themselves; the header carries no breadcrumb.
@@ -199,6 +208,8 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 - **NO shadows beyond the token set** (`--shadow-card`, `--shadow-card-hover`, `--shadow-float`,
   and the orders-grid pinned-column edge, §4). **NO tinted backgrounds except summary tiles**
   mapped to a semantic tone (§2). **NO gradient washes.**
+  *Exception:* the sign-in screen's charcoal backdrop, tile band, faded band edge and the
+  glow behind the brand mark (§4a). They live in `.login-*` classes and nowhere else.
 - **NO pure black (`#000000`) surfaces.** Black is allowed only as the text ink defined in §2; it is banned as a background, surface, overlay fill or shadow colour.
 - **NO neon/outer glow shadows.**
 - **NO oversaturated accents.** Fills are tints; text is the darkest shade of the same
