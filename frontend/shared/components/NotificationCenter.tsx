@@ -205,6 +205,7 @@ export default function NotificationCenter() {
         onClick={() => setOpen(v => !v)}
         className="h-11 w-11 md:h-9 md:w-9 flex items-center justify-center bg-transparent hover:bg-muted transition-colors text-muted-foreground hover:text-foreground rounded-lg"
         title={isRTL ? 'الإشعارات' : 'Notifications'}
+        aria-label={isRTL ? 'الإشعارات' : 'Notifications'}
         aria-haspopup="dialog"
         aria-expanded={open}
       >

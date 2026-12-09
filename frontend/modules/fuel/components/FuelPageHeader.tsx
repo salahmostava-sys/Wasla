@@ -29,7 +29,6 @@ export function FuelPageHeader({
       breadcrumbs={[t('home'), pageTitle]}
       breadcrumbLabel={t('currentPagePath')}
       title={<><Activity aria-hidden />{pageTitle}</>}
-      titleClassName="text-xl"
       description={pageSubtitle}
       actions={(
         <>

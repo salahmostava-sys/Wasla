@@ -400,6 +400,7 @@ const Salaries = () => {
         platformColors={platformColors}
         filtered={filtered}
         computeRow={computeRow}
+        loading={loadingData && filtered.length === 0}
       />
 
       <CardErrorBoundary title={tr('pageUiPreviewBoundaryError')}>

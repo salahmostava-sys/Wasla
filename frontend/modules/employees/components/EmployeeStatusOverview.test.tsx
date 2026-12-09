@@ -31,7 +31,7 @@ describe('EmployeeStatusOverview', () => {
     render(<EmployeeStatusOverview employees={defaultRows} allEmployees={employees} statusFilter="active" onStatusChange={onStatusChange} />);
     const group = screen.getByRole('group', { name: 'تصفية حسب الحالة' });
     const chips = within(group).getAllByRole('button');
-    expect(chips.map((chip) => chip.textContent)).toEqual(['الكل3', 'نشط3', 'موقوف1', 'منتهي1']);
+    expect(chips.map((chip) => chip.textContent)).toEqual(['الظاهرين هذا الشهر3', 'نشط3', 'موقوف1', 'منتهي1']);
     expect(within(group).getByRole('button', { name: /نشط/ })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(group).getByRole('button', { name: /منتهي/ }));
     expect(onStatusChange).toHaveBeenCalledWith('ended');

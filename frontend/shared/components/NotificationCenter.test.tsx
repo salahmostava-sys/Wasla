@@ -47,4 +47,9 @@ describe('B-L5 NotificationCenter dismissed storage', () => {
     render(<MemoryRouter><NotificationCenter /></MemoryRouter>);
     expect(screen.getByText('1')).toBeInTheDocument();
   });
+
+  it('names the bell for screen readers without relying on its tooltip', () => {
+    render(<MemoryRouter><NotificationCenter /></MemoryRouter>);
+    expect(screen.getByRole('button', { name: 'الإشعارات' })).toHaveAttribute('aria-haspopup', 'dialog');
+  });
 });

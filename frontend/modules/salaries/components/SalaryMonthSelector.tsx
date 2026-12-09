@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties } from 'react';
 import { Wallet, Package, Clock } from 'lucide-react';
 import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
+import { Skeleton } from '@shared/components/ui/skeleton';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { SalaryEngineStatusBadge } from '@modules/salaries/components/SalaryEngineStatusBadge';
@@ -60,11 +61,13 @@ interface SalarySummaryCardsProps {
   platformColors: Record<string, { header: string; headerText: string; cellBg: string; valueColor: string; focusBorder: string }>;
   filtered: SalaryRow[];
   computeRow: (r: SalaryRow) => { totalPlatformSalary: number; totalAdditions: number; totalWithSalary: number; totalDeductions: number; netSalary: number; remaining: number };
+  /** While the month's rows load, the tiles show a placeholder instead of a «0» that reads as a real total. */
+  loading?: boolean;
 }
 
 export function SalarySummaryCards(props: Readonly<SalarySummaryCardsProps>) {
   const { t } = useTranslation();
-  const { totalNet, platforms, platformColors, filtered, computeRow } = props;
+  const { totalNet, platforms, platformColors, filtered, computeRow, loading = false } = props;
 
   // FIX Q2: memoize all derived sums so they don't recompute on every parent render.
   // Previously all reduce() calls ran on every render regardless of whether filtered changed.
@@ -88,7 +91,7 @@ export function SalarySummaryCards(props: Readonly<SalarySummaryCardsProps>) {
   // white (DESIGN.md §4) and carries the platform colour as a dot beside its name.
   return (
     <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(180px, 1fr))` }}>
-      <SummaryMetricCard label={t('pageUiTotalSalaries')} value={totalNet.toLocaleString('en-US')} description={riyal} tone="primary" />
+      <SummaryMetricCard label={t('pageUiTotalSalaries')} value={totalNet.toLocaleString('en-US')} description={riyal} tone="primary" loading={loading} />
 
       {platforms.map(p => {
         const pc = platformColors[p];
@@ -98,13 +101,15 @@ export function SalarySummaryCards(props: Readonly<SalarySummaryCardsProps>) {
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: pc?.header || 'hsl(var(--primary))' }} />
               <span className="truncate">{p}</span>
             </p>
-            <p className="kpi-value text-[22px] leading-none text-foreground">{(platformTotals[p] ?? 0).toLocaleString('en-US')}</p>
+            {loading
+              ? <Skeleton className="h-[22px] w-16" aria-label="…" />
+              : <p className="kpi-value text-[22px] leading-none text-foreground">{(platformTotals[p] ?? 0).toLocaleString('en-US')}</p>}
             <p className="text-xs text-muted-foreground">{riyal}</p>
           </div>
         );
       })}
 
-      <SummaryMetricCard label={t('pageUiAdministrativeSalaries')} value={adminTotal.toLocaleString('en-US')} description={riyal} tone="info" />
+      <SummaryMetricCard label={t('pageUiAdministrativeSalaries')} value={adminTotal.toLocaleString('en-US')} description={riyal} tone="info" loading={loading} />
     </div>
   );
 }

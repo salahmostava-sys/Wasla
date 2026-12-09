@@ -26,7 +26,8 @@ export function EmployeeStatusOverview({ employees, allEmployees, statusFilter, 
   const allStats = useMemo(() => buildEmployeeKpiStats(allEmployees), [allEmployees]);
 
   const chips = [
-    { value: 'all', label: t('all'), count: employees.length },
+    // Not every employee: departed staff and anyone hidden by the monthly rule sit under their own chips.
+    { value: 'all', label: t('employeesVisibleThisMonth'), count: employees.length },
     { value: 'active', label: t('active'), count: stats.active },
     { value: 'inactive', label: t('inactive'), count: allStats.inactive },
     { value: 'ended', label: t('ended'), count: allStats.ended },

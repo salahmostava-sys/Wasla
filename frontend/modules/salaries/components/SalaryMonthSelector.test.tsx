@@ -56,4 +56,19 @@ describe('SalarySummaryCards', () => {
     expect(screen.getByText('3,000')).toHaveClass('kpi-value');
     expect(container.querySelector('[data-summary-tone="brand"] [aria-hidden="true"]')).toHaveStyle({ backgroundColor: '#ff0000' });
   });
+
+  it('shows placeholders instead of zero totals while the month loads', () => {
+    render(
+      <SalarySummaryCards
+        totalNet={0}
+        platforms={['جاهز']}
+        platformColors={{}}
+        filtered={[]}
+        computeRow={computeRow}
+        loading
+      />,
+    );
+    expect(screen.queryByText('0')).toBeNull();
+    expect(screen.getAllByLabelText('…')).toHaveLength(3);
+  });
 });

@@ -837,6 +837,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['lastSuperAdminWarning', 'لا يمكن إزالة آخر مسؤول أعلى نشط.', 'Cannot remove the last active Super Admin.'],
   ['filterByRole', 'تصفية حسب الدور', 'Filter by role'],
   ['filterByStatus', 'تصفية حسب الحالة', 'Filter by status'],
+  ['employeesVisibleThisMonth', 'الظاهرين هذا الشهر', 'Shown this month'],
   ['allRoles', 'كل الأدوار', 'All roles'],
   ['allStatuses', ALL_STATUSES_AR, 'All statuses'],
   ['activeUsersOnly', 'النشطون فقط', 'Active only'],
