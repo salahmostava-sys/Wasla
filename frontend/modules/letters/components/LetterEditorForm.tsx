@@ -98,7 +98,9 @@ function EmployeePicker({ editor, disabled, employeeOptions }: Readonly<{ editor
           id={comboId}
           options={employeeOptions}
           value={state.manual ? '' : (state.employeeId ?? '')}
-          onChange={(value) => void editor.selectEmployee(value || null)}
+          onChange={(value) => {
+            editor.selectEmployee(value || null);
+          }}
           placeholder={t('letterEmployeePlaceholder')}
           disabled={disabled || state.manual}
         />
@@ -169,32 +171,39 @@ function LockedNotice({ editor, canEdit }: Readonly<{ editor: LetterEditor; canE
         pending={busy}
         onOpenChange={setConfirmOpen}
         onConfirm={() => {
-          void editor.cancelLetter().finally(() => setConfirmOpen(false));
+          editor.cancelLetter().finally(() => setConfirmOpen(false));
         }}
       />
     </div>
   );
 }
 
+/** Re-printing a locked letter writes nothing, so view-only users may do it (spec §Permissions). */
+const isOutputBlocked = (notReady: boolean, canEdit: boolean, locked: boolean) => notReady || (!canEdit && !locked);
+const isSaveBlocked = (notReady: boolean, canEdit: boolean, locked: boolean) => notReady || !canEdit || locked;
+
 /** Print, save and the PDF download: the green fill marks the PDF as the main output. */
 function OutputActions({ editor, canEdit, onNewLetter }: Readonly<{ editor: LetterEditor; canEdit: boolean; onNewLetter: () => void }>) {
   const { t } = useTranslation();
   const { busy, locked } = editor.state;
   const notReady = busy || !editor.letterhead.ready;
-  // Re-printing a locked letter writes nothing, so view-only users may do it (spec §Permissions).
-  const outputBlocked = notReady || (!canEdit && !locked);
-  const saveBlocked = notReady || !canEdit || locked;
+  const outputBlocked = isOutputBlocked(notReady, canEdit, locked);
+  const saveBlocked = isSaveBlocked(notReady, canEdit, locked);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button type="button" variant="ghost" className="gap-1.5" onClick={onNewLetter}>
         <FilePlus2 size={16} aria-hidden />
         {t('letterNew')}
       </Button>
-      <Button type="button" variant="outline" className="gap-1.5" disabled={outputBlocked} onClick={() => void editor.print()}>
+      <Button type="button" variant="outline" className="gap-1.5" disabled={outputBlocked} onClick={() => {
+          editor.print();
+        }}>
         <Printer size={16} aria-hidden />
         {t('letterPrint')}
       </Button>
-      <Button type="button" variant="outline" className="gap-1.5" disabled={saveBlocked} onClick={() => void editor.save()}>
+      <Button type="button" variant="outline" className="gap-1.5" disabled={saveBlocked} onClick={() => {
+          editor.save();
+        }}>
         <Save size={16} aria-hidden />
         {t('letterSave')}
       </Button>
@@ -202,7 +211,9 @@ function OutputActions({ editor, canEdit, onNewLetter }: Readonly<{ editor: Lett
         type="button"
         className="gap-1.5 bg-success text-success-foreground"
         disabled={outputBlocked}
-        onClick={() => void editor.downloadPdf()}
+        onClick={() => {
+          editor.downloadPdf();
+        }}
       >
         <Download size={16} aria-hidden />
         {t('letterDownloadPdf')}
