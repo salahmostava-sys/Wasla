@@ -98,7 +98,7 @@ export function SalarySummaryCards(props: Readonly<SalarySummaryCardsProps>) {
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: pc?.header || 'hsl(var(--primary))' }} />
               <span className="truncate">{p}</span>
             </p>
-            <p className="kpi-value text-[2rem] leading-none text-foreground sm:text-[2.375rem]">{(platformTotals[p] ?? 0).toLocaleString('en-US')}</p>
+            <p className="kpi-value text-[22px] leading-none text-foreground">{(platformTotals[p] ?? 0).toLocaleString('en-US')}</p>
             <p className="text-xs text-muted-foreground">{riyal}</p>
           </div>
         );

@@ -29,7 +29,7 @@ describe('SummaryMetricCard', () => {
     expect(tile.querySelector('svg')).toBeNull();
     const texts = [...tile.querySelectorAll('p')].map((node) => node.textContent);
     expect(texts).toEqual(['label', '3', 'caption']);
-    expect(screen.getByText('3')).toHaveClass('kpi-value', 'sm:text-[2.375rem]');
+    expect(screen.getByText('3')).toHaveClass('kpi-value');
     expect(screen.getByText('label')).toHaveClass('text-[13px]', 'text-muted-foreground');
     expect(screen.getByText('caption')).toHaveClass('text-xs');
   });

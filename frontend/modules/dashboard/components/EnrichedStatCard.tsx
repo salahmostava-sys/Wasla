@@ -43,7 +43,7 @@ export function EnrichedStatCard({
     >
       <p className="min-w-0 break-words text-[13px] font-medium leading-5 text-muted-foreground">{label}</p>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <p className="kpi-value text-[2rem] leading-none text-foreground sm:text-[2.375rem]">{value}</p>
+        <p className="kpi-value text-xl leading-none text-foreground">{value}</p>
         {delta && (
           <span className={`text-xs font-semibold ${deltaClass} whitespace-nowrap`} dir="ltr">
             {delta.formattedDelta}

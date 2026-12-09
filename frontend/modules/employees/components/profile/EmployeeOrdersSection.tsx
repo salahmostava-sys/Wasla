@@ -50,11 +50,11 @@ export function EmployeeOrdersSection({ dailyOrders, loading }: Readonly<Employe
           <dl className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="rounded-xl bg-primary/10 p-3 text-center">
               <dt className="mb-1 text-xs text-muted-foreground">{t('totalOrders')}</dt>
-              <dd className="font-mono text-2xl font-bold text-primary">{formatCount(grandTotal)}</dd>
+              <dd className="kpi-value text-2xl text-primary">{formatCount(grandTotal)}</dd>
             </div>
             <div className="rounded-xl bg-muted/60 p-3 text-center">
               <dt className="mb-1 text-xs text-muted-foreground">{t('monthlyAverage')}</dt>
-              <dd className="font-mono text-2xl font-bold text-foreground">{formatCount(averagePerMonth)}</dd>
+              <dd className="kpi-value text-2xl text-foreground">{formatCount(averagePerMonth)}</dd>
             </div>
             <div className="rounded-xl bg-success/10 p-3 text-center">
               <dt className="mb-1 text-xs text-muted-foreground">{t('bestMonth')}</dt>

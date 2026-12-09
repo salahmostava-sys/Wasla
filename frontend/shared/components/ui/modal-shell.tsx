@@ -68,8 +68,7 @@ export const splitTrigger = (
   return { trigger, content };
 };
 
-// `secondary` is the app's dark navy in both themes; black is ink only (DESIGN.md §8).
-const BACKDROP_CLASS = "bg-secondary/40 backdrop-blur-sm";
+const BACKDROP_CLASS = "bg-[var(--dialog-scrim)]";
 
 // Exit animations make React Aria keep the overlay mounted until `animationend`, which
 // jsdom never fires. Production keeps the transitions; tests unmount immediately.

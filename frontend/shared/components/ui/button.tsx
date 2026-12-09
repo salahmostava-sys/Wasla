@@ -44,13 +44,13 @@ const buttonVariants = cva(
         // A white button with a light hairline — a button is identified by its label,
         // so it does not need the 3:1 edge an empty input does.
         outline:
-          "border border-border bg-card text-foreground shadow-card hover:bg-muted hover:border-[var(--ds-border-strong)]",
+          "border border-border bg-card text-foreground hover:bg-muted hover:border-[var(--ds-border-strong)]",
         ghost: "bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground",
         link: "bg-transparent text-primary underline-offset-4 hover:underline",
       },
       size: {
         default: "h-[42px] px-[18px] py-2",
-        sm: "h-8 px-3",
+        sm: "h-9 px-3.5",
         lg: "h-11 px-6",
         icon: "h-[42px] w-[42px]",
       },

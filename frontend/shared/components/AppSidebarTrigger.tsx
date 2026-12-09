@@ -16,7 +16,7 @@ import { APP_SIDEBAR_ID } from '@shared/components/AppSidebar';
  *
  * The state itself is not duplicated: `isOpen` is read from the provider that owns it.
  */
-export function AppSidebarTrigger({ className }: Readonly<{ className?: string }>) {
+export function AppSidebarTrigger({ className, label }: Readonly<{ className?: string; label?: string }>) {
   const { isOpen, toggle, triggerRef } = useMobileSidebar();
   const { t } = useTranslation();
 
@@ -27,7 +27,7 @@ export function AppSidebarTrigger({ className }: Readonly<{ className?: string }
       variant="ghost"
       size="icon"
       onClick={toggle}
-      aria-label={t('toggleSidebar')}
+      aria-label={label ?? t('toggleSidebar')}
       aria-expanded={isOpen}
       aria-controls={APP_SIDEBAR_ID}
       className={cn(
@@ -41,6 +41,7 @@ export function AppSidebarTrigger({ className }: Readonly<{ className?: string }
       style={{ color: 'var(--ds-on-surface-variant)' }}
     >
       <Menu size={18} aria-hidden />
+      {label && <span>{label}</span>}
     </Button>
   );
 }

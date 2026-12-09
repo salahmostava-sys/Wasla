@@ -20,9 +20,10 @@ type SummaryCardProps = Readonly<{
   selected: boolean;
   onClick: () => void;
   className?: string;
+  valueSize?: "text-xl" | "text-2xl";
 }>;
 
-function SummaryCard({ title, value, hint, tone, selected, onClick, className = '' }: SummaryCardProps) {
+function SummaryCard({ title, value, hint, tone, selected, onClick, className = '', valueSize = 'text-2xl' }: SummaryCardProps) {
   return (
     <Button
       variant="ghost"
@@ -36,7 +37,7 @@ function SummaryCard({ title, value, hint, tone, selected, onClick, className = 
       aria-pressed={selected}
     >
       <span className="min-w-0 text-[13px] font-medium leading-5 text-muted-foreground">{title}</span>
-      <p className="kpi-value break-words text-[2rem] leading-none text-foreground sm:text-[2.375rem]">{value}</p>
+      <p className={`kpi-value break-words leading-none text-foreground ${valueSize}`}>{value}</p>
       <p className="text-xs font-medium leading-relaxed text-muted-foreground">{hint}</p>
     </Button>
   );
@@ -105,6 +106,7 @@ export function AlertsSummaryCards({
 
       <SummaryCard
         title={t(residencyCostCard.titleKey)}
+        valueSize="text-xl"
         value={formatAlertCost(residencyCostCard.cost)}
         // عدد مُنسَّق كنص لا رقماً: i18next يُدخل الأرقام كما هي فيضيع فاصل الآلاف.
         hint={t('alertsCardCostHint', { count: count(residencyCostCard.missingCostCount) })}
