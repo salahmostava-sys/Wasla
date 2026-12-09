@@ -27,7 +27,8 @@ describe('LoginPage backdrop', () => {
   });
 
   it('runs the accent bar as a progress bar only while sign-in is pending', async () => {
-    signIn.mockReturnValue(new Promise(() => {}));
+    // The executor never settles, so the form stays pending for the assertions below.
+    signIn.mockReturnValue(new Promise(vi.fn()));
     const { container } = renderPage();
     const bar = container.querySelector('.login-progress');
     expect(bar).toHaveAttribute('data-busy', 'false');
