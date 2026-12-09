@@ -338,7 +338,7 @@ const Salaries = () => {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Breadcrumb is rendered inside SalaryMonthSelector — no duplicate here */}
 
       <CardErrorBoundary title={tr('pageUiMonthSelectorError')}>

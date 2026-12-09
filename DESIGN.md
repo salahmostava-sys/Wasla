@@ -154,8 +154,9 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 ## 4a. App shell
 - **Rail:** white, 250px (64px collapsed), edged by a hairline on the content side. Rows are
   38px with 12px corners in secondary ink 500; the current page is a pale-primary pill with
-  primary ink 600, no edge bar. The fallback brand mark is a primary-blue tile. Group
-  headers are quiet secondary labels.
+  primary ink 600 and a blue start-edge marker. The brand sits in an inset panel.
+  The navigation places operations and fleet before HR, finance and system tools.
+  Dividers separate groups, and the inset border guides the links within an open group.
 - **Login:** a fixed charcoal backdrop (`.login-shell`, `--login-backdrop` `#23272f`) in
   both themes. From `lg`, a band of rounded tiles (14px corners, tints of the dark-theme
   primary at 10 / 18 / 34%) fills the end side in staggered columns and fades toward the
@@ -179,6 +180,10 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 - **Dialog backdrop** uses a neutral 45% scrim. Centered dialogs use 24px corners.
 
 ## 5. Layout Principles
+
+Page stacks use a 16px gap between the header, filters, and content. Shared headers
+use 4px between title and supporting text and 8px between actions. The actions wrap
+at narrow widths.
 - **Grid-First Architecture:** Rely on CSS Grid to structure complex dashboards. No flexbox percentage math (`calc(33% - ...)`) hacks.
 - **Spatial Zones:** No overlapping elements. Every table, chart, or list occupies its own clear spatial zone. No absolute-positioned content stacking unless for tooltips/popovers.
 - **Header / Hero Zones:** Centered headers are BANNED. Use left-aligned titles with inline data summaries or asymmetric split screens (e.g., Title on left, quick stats on right).

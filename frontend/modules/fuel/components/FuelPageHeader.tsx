@@ -1,3 +1,4 @@
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 import type { ReactNode } from 'react';
 import { Activity, Calendar } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -24,34 +25,21 @@ export function FuelPageHeader({
   const pageSubtitle = subtitle || t('fuelPageSubtitle');
 
   return (
-    <div className="flex items-center justify-between flex-wrap gap-3">
-      <div>
-        <nav className="page-breadcrumb">
-          <span>{t('home')}</span>
-          <span className="page-breadcrumb-sep">/</span>
-          <span>{pageTitle}</span>
-        </nav>
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-            <Activity size={20} />
-          </div>
-          <div>
-            <h1 className="page-title text-xl">{pageTitle}</h1>
-            <p className="text-sm text-muted-foreground">{pageSubtitle}</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="inline-flex items-center rounded-xl bg-muted/40 p-1 px-3 border border-border/50 text-xs font-bold text-muted-foreground ms-1">
-          <Calendar size={13} className="me-1.5 text-primary/70" />
-          <span>{t('fuelPeriod', { month: monthLabel, year: selectedYear })}</span>
-        </div>
-
-        <div className="flex items-center gap-1">
+    <PageHeader
+      breadcrumbs={[t('home'), pageTitle]}
+      breadcrumbLabel={t('currentPagePath')}
+      title={<><Activity aria-hidden />{pageTitle}</>}
+      titleClassName="text-xl"
+      description={pageSubtitle}
+      actions={(
+        <>
+          <span className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-1 text-xs font-bold text-muted-foreground">
+            <Calendar size={13} aria-hidden />
+            {t('fuelPeriod', { month: monthLabel, year: selectedYear })}
+          </span>
           {toolbarEnd}
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    />
   );
 }

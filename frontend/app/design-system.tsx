@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppLocaleProvider } from '@app/providers/ReactAriaProvider';
 import { Moon, Sun } from 'lucide-react';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
 import { BaseInput } from '@shared/components/ui/base-input';
 import { Button } from '@shared/components/ui/button';
@@ -30,13 +31,15 @@ function DesignSystem() {
   return (
     <AppLocaleProvider isRTL>
       <main className="app-content-shell min-h-dvh">
-        <div className="mx-auto grid max-w-5xl gap-5">
-          <header className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="page-title">دليل تصميم وصلة</h1>
-            <Button variant="outline" onClick={() => setDark(!dark)}>
-              <ThemeIcon aria-hidden />{dark ? 'الوضع الفاتح' : 'الوضع الداكن'}
-            </Button>
-          </header>
+        <div className="ds-page-stack mx-auto max-w-5xl">
+          <PageHeader
+            title="دليل تصميم وصلة"
+            actions={(
+              <Button variant="outline" onClick={() => setDark(!dark)}>
+                <ThemeIcon aria-hidden />{dark ? 'الوضع الفاتح' : 'الوضع الداكن'}
+              </Button>
+            )}
+          />
           <section className="ds-section grid gap-4 p-5">
             <h2 className="font-semibold">الألوان والأدوار</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

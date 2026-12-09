@@ -312,7 +312,7 @@ const Employees = () => {
       <Tabs
         value={activeView}
         onValueChange={handleViewChange}
-        className="space-y-2"
+        className="ds-page-stack"
       >
         <PageHeader
           title={t('employees')}
