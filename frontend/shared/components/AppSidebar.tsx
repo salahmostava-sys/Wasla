@@ -164,10 +164,10 @@ const AppSidebar = () => {
   const navGroups = useMemo(() => {
     const groupsOrder: RouteGroup[] = [
       'dashboard',
-      'hr',
       'operations',
-      'finance',
       'fleet',
+      'hr',
+      'finance',
       'system',
     ];
     return groupsOrder.map((groupKey) => {
@@ -254,19 +254,18 @@ const AppSidebar = () => {
           'w-[min(86vw,320px)]',
           collapsed ? 'lg:w-[64px]' : 'lg:w-[250px]',
           // A white rail beside a grey canvas: the hairline is its edge.
-          'border-sidebar-border',
+          'border-sidebar-border bg-sidebar',
           isRTL ? 'border-l' : 'border-r',
           mobileTranslateClass,
           isRTL ? 'right-0' : 'left-0',
           'lg:translate-x-0',
         )}
-        style={{ background: 'hsl(var(--sidebar-background))' }}
       >
 
         {/* ── Logo / Brand ───────────────────────────────────── */}
         <div className={cn(
-          'h-16 flex items-center justify-between flex-shrink-0 mb-2 border-b border-sidebar-border',
-          collapsed ? 'px-3 justify-center' : 'ps-4 pe-3',
+          'flex min-h-16 shrink-0 items-center justify-between',
+          collapsed ? 'justify-center px-2' : 'mx-3 my-3 gap-2 rounded-xl border border-sidebar-border bg-sidebar-accent px-3 py-2',
         )}>
           <Link to="/" onClick={close} className="flex items-center gap-3 min-w-0">
             <SidebarLogo logoSrc={brandLogoSrc(settings?.logo_url, settings?.updated_at)} />
@@ -302,7 +301,7 @@ const AppSidebar = () => {
           aria-label={t('mainNavigation')}
           // overscroll-contain stops a flick past the end of the nav from scrolling the
           // page underneath the open drawer.
-          className={cn('flex-1 overflow-y-auto overscroll-contain pt-1 pb-4 custom-sidebar-scroll', collapsed ? 'px-2' : 'px-3')}
+          className={cn('flex-1 overflow-y-auto overscroll-contain pt-2 pb-4 custom-sidebar-scroll', collapsed ? 'px-2' : 'px-3')}
         >
 
           {navGroups.map((group, groupIdx) => {

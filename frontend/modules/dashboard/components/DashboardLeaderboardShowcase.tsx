@@ -38,7 +38,7 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, scor
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
       {/* 1. منصة التتويج والأبطال */}
-      <div className="bg-card shadow-card rounded-lg p-5 border border-border/50 space-y-4">
+      <div className="ds-section space-y-4 p-5">
         <div className="flex items-center justify-between pb-3 border-b border-border/40">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-primary/10 text-primary">
@@ -107,7 +107,7 @@ export function DashboardLeaderboardShowcase({ topPerformers, mostImproved, scor
       </div>
 
       {/* 2. فرسان الصعود وأعلى قفزة نمو */}
-      <div className="bg-card shadow-card rounded-lg p-5 border border-border/50 space-y-4">
+      <div className="ds-section space-y-4 p-5">
         <div className="flex items-center justify-between pb-3 border-b border-border/40">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-success/10 text-success">

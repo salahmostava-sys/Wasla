@@ -76,7 +76,7 @@ export default function DashboardPerformancePage() {
   };
 
   return (
-    <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
       <DashboardPerformanceHeader
         onExportReport={dashboardQuery.data ? exportExecutiveReport : undefined}
       />

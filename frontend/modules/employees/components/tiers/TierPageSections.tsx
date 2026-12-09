@@ -1,3 +1,4 @@
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { differenceInDays, parseISO } from 'date-fns';
 import {
   AlertTriangle,
@@ -87,34 +88,34 @@ export function TierPageHeader({
 } & Pick<TableActionsProps, 'onDownloadTemplate' | 'onImportFile' | 'onExport' | 'onPrint'>>) {
   const { t } = useTranslation();
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 className="page-title flex items-center gap-2"><Layers size={20} aria-hidden /> {t('communications')}</h1>
-        <p className="page-subtitle mt-0.5">{t('communicationsSubtitle')}</p>
-      </div>
-      <div role="group" aria-label={t('communicationsPageActions')} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-        <TableActions
-          onDownloadTemplate={onDownloadTemplate}
-          onImportFile={onImportFile}
-          onExport={onExport}
-          onPrint={onPrint}
-          loading={fileActionsLoading}
-          disabled={loading}
-          hideImport={!canEdit}
-          triggerText={t('communicationsFiles')}
-          ariaLabel={t('communicationsFileActions')}
-          labels={{
-            template: t('downloadTemplate'),
-            import: t('importExcel'),
-            export: t('exportExcel'),
-            print: t('print'),
-          }}
-        />
-        <Button className="gap-2" onClick={onAdd} disabled={addingRow || !canEdit}>
-          <Plus size={15} aria-hidden /> {t('communicationsAddSim')}
-        </Button>
-      </div>
-    </header>
+    <PageHeader
+      title={<><Layers aria-hidden />{t('communications')}</>}
+      description={t('communicationsSubtitle')}
+      actions={(
+        <div role="group" aria-label={t('communicationsPageActions')} className="flex flex-wrap items-center gap-2">
+          <TableActions
+            onDownloadTemplate={onDownloadTemplate}
+            onImportFile={onImportFile}
+            onExport={onExport}
+            onPrint={onPrint}
+            loading={fileActionsLoading}
+            disabled={loading}
+            hideImport={!canEdit}
+            triggerText={t('communicationsFiles')}
+            ariaLabel={t('communicationsFileActions')}
+            labels={{
+              template: t('downloadTemplate'),
+              import: t('importExcel'),
+              export: t('exportExcel'),
+              print: t('print'),
+            }}
+          />
+          <Button className="gap-2" onClick={onAdd} disabled={addingRow || !canEdit}>
+            <Plus size={15} aria-hidden /> {t('communicationsAddSim')}
+          </Button>
+        </div>
+      )}
+    />
   );
 }
 

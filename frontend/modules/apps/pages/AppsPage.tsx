@@ -117,7 +117,7 @@ const AppsPage = () => {
 
   if (appsError && !appsLoading) {
     return (
-      <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+      <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
         <AppsPageHeader canEdit={permissions.can_edit} onAdd={openingCreateModal} />
         <QueryErrorRetry
           error={appsError}
@@ -135,7 +135,7 @@ const AppsPage = () => {
   })();
 
   return (
-    <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
       <AppsPageHeader canEdit={permissions.can_edit} onAdd={openingCreateModal} />
 
       <PageSection title={pageTitle}>

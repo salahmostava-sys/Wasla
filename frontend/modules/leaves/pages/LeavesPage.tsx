@@ -1,3 +1,4 @@
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
@@ -238,7 +239,7 @@ export default function LeavesPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 w-full max-w-[1400px]" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack w-full max-w-[1400px]" dir={isRTL ? 'rtl' : 'ltr'}>
       <LeavePageHeader
         policy={policy}
         search={search}
@@ -361,7 +362,7 @@ function LeavePageHeader({
   function renderLeavePageActions() {
     return (
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="relative w-[260px] min-w-[200px]">
+        <div className="relative w-full min-w-0 sm:w-[260px]">
           <Search
             size={14}
             className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
@@ -416,42 +417,22 @@ function LeavePageHeader({
     );
   }
 
-  function renderLeavePageHeading() {
-    return (
-      <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-          <CalendarDays size={20} />
-        </div>
-        <div>
-          <h1 className="page-title">{t('leaveTitle')}</h1>
-          <p className="page-subtitle">{t('leaveTravelSubtitle')}</p>
-          <p className="page-subtitle">
-            {policy
-              ? t('leavePolicySummary', {
-                  before: formatDays(policy.days_before_threshold),
-                  after: formatDays(policy.days_after_threshold),
-                  years: policy.seniority_threshold_years,
-                })
-              : t('leavePolicyDefault')}
-          </p>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="flex items-center justify-between flex-wrap gap-3">
-      <div>
-        <nav className="page-breadcrumb">
-          <span>{t('leaveHome')}</span>
-          <span className="page-breadcrumb-sep">/</span>
-          <span>{t('leaveTitle')}</span>
-        </nav>
-        {renderLeavePageHeading()}
-      </div>
-
-      {renderLeavePageActions()}
-    </div>
+    <PageHeader
+      breadcrumbs={[t('leaveHome'), t('leaveTitle')]}
+      breadcrumbLabel={t('currentPagePath')}
+      title={<><CalendarDays aria-hidden />{t('leaveTitle')}</>}
+      description={t('leaveTravelSubtitle')}
+      detail={policy
+        ? t('leavePolicySummary', {
+          before: formatDays(policy.days_before_threshold),
+          after: formatDays(policy.days_after_threshold),
+          years: policy.seniority_threshold_years,
+        })
+        : t('leavePolicyDefault')}
+      actions={renderLeavePageActions()}
+    />
   );
 }
 

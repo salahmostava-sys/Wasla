@@ -15,7 +15,7 @@ type Summary = PerformanceDashboardResponse['summary'];
 type GrowthPeriod = Pick<NonNullable<PerformanceDashboardResponse['comparison']['week']>, 'growthPct'> | null | undefined;
 type Rider = NonNullable<Summary['topPerformerToday']>;
 
-const TILE_CLASS = 'summary-tone-card bg-card p-3.5 rounded-lg border border-border/40 hover:border-border/80 transition-colors flex items-center justify-between gap-3';
+const TILE_CLASS = 'summary-tone-card grid min-w-0 grid-cols-[auto_minmax(0,1fr)] content-start items-start gap-x-3 gap-y-2 px-4 py-3';
 
 const growthOf = (period: GrowthPeriod) => period?.growthPct ?? 0;
 
@@ -43,35 +43,28 @@ type PulseTileProps = Readonly<{
   label: string;
   children: ReactNode;
   aside?: ReactNode;
-  /** The rider tiles carry the `group` hover hook. */
-  group?: boolean;
-  /** Let the text column take the free width (the long-name tile). */
-  grow?: boolean;
 }>;
 
-function PulseTile({ tone, icon, iconTone, label, children, aside, group, grow }: PulseTileProps) {
-  const growClass = grow ? ' flex-1' : '';
+function PulseTile({ tone, icon, iconTone, label, children, aside }: PulseTileProps) {
   return (
-    <div data-summary-tone={tone} className={group ? `${TILE_CLASS} group` : TILE_CLASS}>
-      <div className={`flex items-center gap-3 min-w-0${growClass}`}>
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconTone ?? 'bg-primary/10 text-primary'}`}>
-          {icon}
-        </div>
-        <div className={`min-w-0${growClass}`}>
-          <span className="text-xs font-semibold text-muted-foreground block">{label}</span>
-          {children}
-        </div>
+    <div data-summary-tone={tone} className={TILE_CLASS}>
+      <div aria-hidden className={`grid size-9 place-items-center rounded-lg ${iconTone ?? 'bg-primary/10 text-primary'}`}>
+        {icon}
       </div>
-      {aside}
+      <div className="min-w-0 self-center">
+        <span className="block text-xs font-semibold leading-5 text-muted-foreground [overflow-wrap:anywhere]">{label}</span>
+        {children}
+      </div>
+      {aside && <div className="col-start-2 min-w-0">{aside}</div>}
     </div>
   );
 }
 
-function PulseAside({ value, label }: Readonly<{ value: ReactNode; label: string }>) {
+function PulseAside({ value, label }: Readonly<{ value: number; label: string }>) {
   return (
-    <div className="text-end shrink-0">
-      <span className="text-base font-semibold text-foreground font-mono">{value}</span>
-      <span className="text-xs text-muted-foreground block">{label}</span>
+    <div className="flex flex-wrap items-baseline gap-x-2 text-xs leading-5 text-muted-foreground">
+      <bdi className="font-mono font-semibold text-foreground">{value.toLocaleString('en-US')}</bdi>
+      <span>{label}</span>
     </div>
   );
 }
@@ -83,27 +76,12 @@ function TodayStarTile({ rider, onRiderClick }: RiderTileProps) {
   return (
     <PulseTile
       tone="primary"
-      group
-      grow
-      icon={<Flame className="w-5 h-5" />}
+      icon={<Flame size={18} />}
       label={t('dashPulseStarToday')}
       aside={rider ? <PulseAside value={rider.totalOrders} label={t('dashPulseOrdersToday')} /> : null}
     >
-      {rider ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onRiderClick?.(rider.employeeId)}
-          // A Button is inline-flex and sizes to its content, so `truncate` on it never
-          // engaged: long names ran over the order count. Cap the button at its column
-          // and truncate the text inside it instead.
-          className="h-auto max-w-full p-0 text-sm font-bold text-foreground hover:text-primary transition-colors text-start justify-start"
-          title={rider.employeeName}
-        >
-          <span className="block min-w-0 truncate">{rider.employeeName}</span>
-        </Button>
-      ) : (
-        <span className="text-sm font-medium text-muted-foreground">{t('dashPulseAwaitingToday')}</span>
+      {rider ? <PulseRiderName rider={rider} onRiderClick={onRiderClick} /> : (
+        <span className="text-xs text-muted-foreground">{t('dashPulseAwaitingToday')}</span>
       )}
     </PulseTile>
   );
@@ -114,37 +92,36 @@ function MonthLeaderTile({ rider, onRiderClick }: RiderTileProps) {
   return (
     <PulseTile
       tone="primary"
-      group
-      icon={<Award className="w-5 h-5" />}
+      icon={<Award size={18} />}
       label={t('dashPulseMonthLeader')}
-      aside={rider ? <PulseAside value={rider.totalOrders.toLocaleString('en-US')} label={t('dashPulseTotalOrders')} /> : null}
+      aside={rider ? <PulseAside value={rider.totalOrders} label={t('dashPulseTotalOrders')} /> : null}
     >
-      {rider ? <MonthLeaderName rider={rider} onRiderClick={onRiderClick} /> : (
-        <span className="text-sm font-medium text-muted-foreground">{t('dashPulseRankPending')}</span>
+      {rider ? <PulseRiderName rider={rider} onRiderClick={onRiderClick} /> : (
+        <span className="text-xs text-muted-foreground">{t('dashPulseRankPending')}</span>
       )}
     </PulseTile>
   );
 }
 
-function MonthLeaderName({ rider, onRiderClick }: Readonly<{ rider: Rider; onRiderClick?: (riderId: string) => void }>) {
+function PulseRiderName({ rider, onRiderClick }: Readonly<{ rider: Rider; onRiderClick?: (riderId: string) => void }>) {
   return (
     <Button
       variant="ghost"
       size="sm"
       onClick={() => onRiderClick?.(rider.employeeId)}
-      className="h-auto p-0 text-sm font-bold text-foreground truncate hover:text-primary transition-colors block text-start justify-start"
+      className="h-auto max-w-full justify-start whitespace-normal p-0 text-start text-[13px] font-semibold leading-5 text-foreground hover:text-primary"
     >
-      {rider.employeeName}
+      <span className="min-w-0 [overflow-wrap:anywhere]" dir="auto">{rider.employeeName}</span>
     </Button>
   );
 }
 
-function GrowthFigure({ pct, className }: Readonly<{ pct: number; className: string }>) {
+function GrowthFigure({ pct }: Readonly<{ pct: number }>) {
   const positive = pct >= 0;
   return (
-    <span className={`${className} font-mono ${positive ? 'text-success' : 'text-destructive'}`}>
+    <bdi className={`font-mono font-semibold ${positive ? 'text-success' : 'text-destructive'}`}>
       {positive ? '+' : ''}{pct.toFixed(1)}%
-    </span>
+    </bdi>
   );
 }
 
@@ -159,12 +136,9 @@ function GrowthTile({ month, week }: Readonly<{ month: GrowthPeriod; week: Growt
       icon={positive ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
       label={t('dashPulseGrowthMomentum')}
     >
-      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <GrowthFigure pct={monthPct} className="text-sm font-semibold" />
-        <span className="text-xs text-muted-foreground">{t('dashPulseMonthly')}</span>
-        <span className="text-border" aria-hidden>|</span>
-        <GrowthFigure pct={growthOf(week)} className="text-xs font-bold" />
-        <span className="text-xs text-muted-foreground">{t('dashPulseWeekly')}</span>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground">
+        <span className="inline-flex items-baseline gap-1"><GrowthFigure pct={monthPct} />{t('dashPulseMonthly')}</span>
+        <span className="inline-flex items-baseline gap-1"><GrowthFigure pct={growthOf(week)} />{t('dashPulseWeekly')}</span>
       </div>
     </PulseTile>
   );
@@ -179,15 +153,15 @@ function FleetTile({ activeRiders, activeEmployees }: Readonly<{ activeRiders: n
       icon={<Users className="w-5 h-5" />}
       label={t('dashPulseActiveFleet')}
       aside={(
-        <div className="text-end shrink-0">
+        <div className="text-start">
           <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-primary/10 text-primary font-mono">
             {t('dashPulseActivePct', { pct: participationPct })}
           </span>
         </div>
       )}
     >
-      <div className="flex items-center gap-1.5 mt-0.5">
-        <span className="text-sm font-semibold text-foreground font-mono">{activeRiders}</span>
+      <div className="flex flex-wrap items-baseline gap-x-1.5 text-xs leading-5">
+        <span className="font-semibold text-foreground font-mono">{activeRiders}</span>
         <span className="text-xs text-muted-foreground">{t('dashPulseOfRiders', { count: activeEmployees })}</span>
       </div>
     </PulseTile>

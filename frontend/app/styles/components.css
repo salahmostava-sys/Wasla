@@ -1,5 +1,13 @@
 /* Application components share the utilities layer so existing specificity remains effective. */
-/* Muhimmat design pattern: page -> toolbar -> surface -> data */
+/* The page stack owns the rhythm between headers, filters, and content. */
+.ds-page-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+.ds-page-stack > .page-header {
+    margin-block-end: 0;
+}
 .ds-page {
     width: 100%;
     color: var(--ds-on-surface);

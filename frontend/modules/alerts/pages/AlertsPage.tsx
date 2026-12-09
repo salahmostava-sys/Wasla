@@ -1,3 +1,4 @@
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -307,28 +308,21 @@ const Alerts = () => {
   };
 
   return (
-    <div className="ds-page alerts-page space-y-4">
-      <div className="page-header">
-        <nav className="page-breadcrumb">
-          <span>{t('home')}</span>
-          <span className="page-breadcrumb-sep">/</span>
-          <span>{t('alerts')}</span>
-        </nav>
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div>
-            <h1 className="page-title flex items-center gap-2"><Bell size={20} /> {t('alertsPageTitle')}</h1>
-            <p className="page-subtitle">
-              {alertsQuery.isLoading
-                ? t('loading')
-                : !hasLoadedAlerts && alertsQuery.isError
-                  ? t('alertsLoadErrorHint')
-                : t('alertsPageSubtitle', {
-                  active: totalStats.activeCount.toLocaleString('en-US'),
-                  overdue: totalStats.overdueCount.toLocaleString('en-US'),
-                })}
-            </p>
-          </div>
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+    <div className="ds-page ds-page-stack alerts-page">
+      <PageHeader
+        breadcrumbs={[t('home'), t('alerts')]}
+        breadcrumbLabel={t('currentPagePath')}
+        title={<><Bell aria-hidden />{t('alertsPageTitle')}</>}
+        description={alertsQuery.isLoading
+          ? t('loading')
+          : !hasLoadedAlerts && alertsQuery.isError
+            ? t('alertsLoadErrorHint')
+            : t('alertsPageSubtitle', {
+              active: totalStats.activeCount.toLocaleString('en-US'),
+              overdue: totalStats.overdueCount.toLocaleString('en-US'),
+            })}
+        actions={(
+          <>
             {alertsQuery.isFetching && !alertsQuery.isLoading && (
               <span className="text-xs text-muted-foreground" role="status">{t('alertsRefreshing')}</span>
             )}
@@ -337,7 +331,7 @@ const Alerts = () => {
                 from={dueDateFrom}
                 to={dueDateTo}
                 onChange={({ from, to }) => { setDueDateFrom(from); setDueDateTo(to); }}
-                className="w-full sm:w-[26rem]"
+                className="w-full sm:w-[min(26rem,65vw)]"
                 editable
               />
             </div>
@@ -365,9 +359,9 @@ const Alerts = () => {
                 </>
               }
             />
-          </div>
-        </div>
-      </div>
+          </>
+        )}
+      />
 
       {/* Error state */}
       {alertsQuery.isError && !alertsQuery.isLoading && (

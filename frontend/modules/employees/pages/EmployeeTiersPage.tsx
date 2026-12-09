@@ -86,7 +86,7 @@ const EmployeeTiers = () => {
     // row and the absconded banner both present — left too little room for the table
     // to be usable and the outer page unable to scroll past it. Every other list page
     // in the app instead grows with its content and lets `#main-content` scroll.
-    <div className="flex flex-col w-full gap-5" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack w-full" dir={isRTL ? 'rtl' : 'ltr'}>
       <TierPageHeader
         addingRow={addingRow}
         canEdit={perms.can_edit}

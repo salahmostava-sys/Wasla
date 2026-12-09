@@ -1,3 +1,4 @@
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { useCallback, useMemo, useReducer, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Ban, CalendarClock, Eye, EyeOff, FileSignature, Files } from 'lucide-react';
@@ -217,16 +218,11 @@ export default function LettersPage() {
   const metric = (value: number | undefined) => (value ?? 0).toLocaleString('en-US');
 
   return (
-    <div className="flex w-full max-w-[1400px] flex-col gap-4" dir={isRTL ? 'rtl' : 'ltr'}>
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <FileSignature size={20} aria-hidden />
-        </div>
-        <div>
-          <h1 className="page-title">{t('lettersTitle')}</h1>
-          <p className="page-subtitle">{t('lettersSubtitle')}</p>
-        </div>
-      </div>
+    <div className="ds-page-stack w-full max-w-[1400px]" dir={isRTL ? 'rtl' : 'ltr'}>
+      <PageHeader
+        title={<><FileSignature aria-hidden />{t('lettersTitle')}</>}
+        description={t('lettersSubtitle')}
+      />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <SummaryMetricCard icon={CalendarClock} label={t('lettersStatMonth')} value={metric(stats.data?.thisMonth)} tone="primary" loading={stats.isLoading} />

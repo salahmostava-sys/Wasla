@@ -96,7 +96,7 @@ const OrdersPage = () => {
 
   return (
     <OrdersErrorBoundary>
-      <div className="flex flex-col gap-3 w-full" dir={dir}>
+      <div className="ds-page-stack w-full" dir={dir}>
         <OrdersPageHeader tab={tab} />
         <OrdersTabs tab={tab} onTabChange={onTabChange} dir={dir} canViewOrders={canViewOrders} canViewWallet={canViewWallet} />
       </div>

@@ -287,7 +287,7 @@ export default function FuelPage() {
   const activeMetric: 'km' | 'fuel' = pageTab === 'km' ? 'km' : 'fuel';
 
   return (
-    <div className="flex flex-col gap-4 w-full max-w-[1600px]" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack w-full max-w-[1600px]" dir={isRTL ? 'rtl' : 'ltr'}>
       <FuelPageTopToolbar
         pageTab={pageTab}
         activeMetric={activeMetric}
