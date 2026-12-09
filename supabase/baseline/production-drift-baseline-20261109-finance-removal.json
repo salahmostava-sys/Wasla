@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261106100300",
   "drift_count": 179,
@@ -1440,7 +1440,7 @@
     }
   ],
   "generated_at": "2026-11-09T13:22:16.941Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-12-08T20:10:58.463Z",
+  "approved_by": "اسمك",
+  "approval_reason": "Approve 179 historical drift entries before deploying 20261107090000 and 20261208100000"
 }

@@ -24,6 +24,10 @@ export const PLATFORM_MANAGED_TRIGGERS = [
   'storage|buckets|protect_active_lifecycle_states',
   'storage|buckets|wake_lifecycle_on_policy_write',
   'storage|buckets|wake_lifecycle_on_versioning_enable',
+  'storage|buckets|enforce_bucket_name_length_trigger',
+  'storage|buckets|protect_buckets_delete',
+  'storage|objects|protect_objects_delete',
+  'storage|objects|update_objects_updated_at',
 ];
 
 function toSet(values = []) {

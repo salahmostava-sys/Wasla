@@ -563,6 +563,25 @@ test('compareWaslaCatalogs classifies Supabase bucket lifecycle and versioning t
   assert.ok(result.external.every((entry) => entry.ownership === 'SUPABASE_MANAGED'));
 });
 
+test('compareWaslaCatalogs classifies Supabase storage delete-protection triggers as platform managed', () => {
+  const result = compareWaslaCatalogs(
+    { triggers: [] },
+    {
+      triggers: [
+        { schema_name: 'storage', relation_name: 'buckets', trigger_name: 'enforce_bucket_name_length_trigger' },
+        { schema_name: 'storage', relation_name: 'buckets', trigger_name: 'protect_buckets_delete' },
+        { schema_name: 'storage', relation_name: 'objects', trigger_name: 'protect_objects_delete' },
+        { schema_name: 'storage', relation_name: 'objects', trigger_name: 'update_objects_updated_at' },
+      ],
+    },
+    ownership,
+  );
+
+  assert.equal(result.external.length, 4);
+  assert.equal(result.unknown.length, 0);
+  assert.ok(result.external.every((entry) => entry.ownership === 'SUPABASE_MANAGED'));
+});
+
 test('compareWaslaCatalogs still rejects an unregistered trigger in a platform schema', () => {
   const result = compareWaslaCatalogs(
     { triggers: [] },

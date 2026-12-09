@@ -4,6 +4,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getInitialLanguage } from '@app/i18n/language';
 import { LEAVE_TRANSLATIONS } from '@app/i18n/leaves';
+import { LETTER_TRANSLATIONS } from '@app/i18n/letters';
 import { IMPORT_NAME_TRANSLATIONS } from '@app/i18n/importNameMatching';
 import { ADVANCE_TRANSLATIONS } from '@app/i18n/advances';
 import { DASHBOARD_TRANSLATIONS } from '@app/i18n/dashboard';
@@ -714,6 +715,7 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['payroll', 'الرواتب', 'Payroll'],
   ...ADVANCE_TRANSLATIONS,
   ...LEAVE_TRANSLATIONS,
+  ...LETTER_TRANSLATIONS,
   ...IMPORT_NAME_TRANSLATIONS,
   ...DASHBOARD_TRANSLATIONS,
   ['deductions', 'الخصومات', 'Deductions'],

@@ -9,6 +9,8 @@ export const settingsQueryKeys = {
   companyBranding: ['settings', 'company-branding'] as const,
   systemSettings: ['settings', 'system-settings'] as const,
   tradeRegister: ['settings', 'trade-register'] as const,
+  letterhead: ['settings', 'letterhead'] as const,
+  letterheadImage: (path: string) => ['settings', 'letterhead', 'image', path] as const,
   profile: (uid: string) => ['settings', 'profile', uid] as const,
   users: (uid: string) => ['users-and-permissions', uid, 'rows'] as const,
   allPermissionRows: (uid: string) => ['users-and-permissions', uid, 'all-permission-rows'] as const,

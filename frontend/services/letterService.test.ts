@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { fromMock } = vi.hoisted(() => ({ fromMock: vi.fn() }));
+
+vi.mock('@services/supabase/client', () => ({ supabase: { from: fromMock } }));
+
+import { letterService, type LetterDraftInput } from './letterService';
+
+type Chain = Record<string, ReturnType<typeof vi.fn>> & PromiseLike<unknown>;
+
+/** A thenable query-builder mock that records every call. */
+function chain(result: unknown): Chain {
+  const p = Promise.resolve(result) as unknown as Chain;
+  for (const method of ['select', 'insert', 'update', 'eq', 'is', 'or', 'gte', 'lte', 'order', 'range', 'limit', 'in']) {
+    p[method] = vi.fn().mockReturnValue(p);
+  }
+  p.single = vi.fn().mockResolvedValue(result);
+  p.maybeSingle = vi.fn().mockResolvedValue(result);
+  return p;
+}
+
+const draft: LetterDraftInput = {
+  template_key: 'blank',
+  employee_id: null,
+  letter_date: '2026-12-08',
+  recipient: 'جهة',
+  salutation: 'تحية',
+  subject: 'موضوع',
+  body: 'نص',
+  fields: {},
+  letterhead: { managerName: 'م', managerTitle: 'مدير', stampPath: null, signaturePath: null },
+  source_letter_id: null,
+};
+
+const row = { id: 'l1', letter_number: '2026/0001', ...draft, status: 'active', printed_at: null };
+
+describe('letterService', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('creates a printed letter with printed_at and never sends a number', async () => {
+    const q = chain({ data: row, error: null });
+    fromMock.mockReturnValue(q);
+    await letterService.create(draft, { printed: true });
+    const payload = q.insert.mock.calls[0][0];
+    expect(payload.printed_at).toEqual(expect.any(String));
+    expect(payload).not.toHaveProperty('letter_number');
+  });
+
+  it('creates a saved-only letter without printed_at', async () => {
+    const q = chain({ data: row, error: null });
+    fromMock.mockReturnValue(q);
+    await letterService.create(draft, { printed: false });
+    expect(q.insert.mock.calls[0][0].printed_at).toBeNull();
+  });
+
+  it('marks printed only while still unprinted', async () => {
+    const q = chain({ data: row, error: null });
+    fromMock.mockReturnValue(q);
+    await letterService.markPrinted('l1');
+    expect(q.update).toHaveBeenCalledWith({ printed_at: expect.any(String) });
+    expect(q.is).toHaveBeenCalledWith('printed_at', null);
+    expect(q.eq).toHaveBeenCalledWith('id', 'l1');
+  });
+
+  it('cancels by status, never by delete', async () => {
+    const q = chain({ data: null, error: null });
+    fromMock.mockReturnValue(q);
+    await letterService.cancel('l1');
+    expect(q.update).toHaveBeenCalledWith({ status: 'cancelled' });
+    expect(q).not.toHaveProperty('delete');
+  });
+
+  it('pages and filters the saved list', async () => {
+    const q = chain({ data: [row], error: null, count: 1 });
+    fromMock.mockReturnValue(q);
+    const result = await letterService.list({
+      templateKey: 'leave_start',
+      status: 'active',
+      from: '2026-01-01',
+      to: '2026-12-31',
+      search: 'محمد%',
+      page: 3,
+      pageSize: 20,
+    });
+    expect(q.eq).toHaveBeenCalledWith('template_key', 'leave_start');
+    expect(q.eq).toHaveBeenCalledWith('status', 'active');
+    expect(q.gte).toHaveBeenCalledWith('letter_date', '2026-01-01');
+    expect(q.lte).toHaveBeenCalledWith('letter_date', '2026-12-31');
+    expect(q.range).toHaveBeenCalledWith(40, 59);
+    const orFilter: string = q.or.mock.calls[0][0];
+    expect(orFilter).toContain('letter_number.ilike.');
+    expect(orFilter).not.toContain('محمد%%');
+    expect(result).toMatchObject({ rows: [row], total: 1 });
+  });
+
+  it('throws a service error when the insert fails', async () => {
+    fromMock.mockReturnValue(chain({ data: null, error: { message: 'denied', code: '42501' } }));
+    await expect(letterService.create(draft, { printed: true })).rejects.toBeTruthy();
+  });
+
+  it('builds employee autofill from the employee, open vehicle assignment and latest approved leave', async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'employees') {
+        return chain({
+          data: { name: 'محمد', name_en: null, national_id: '24', nationality: null, job_title: 'مندوب', phone: '05', email: null, join_date: null },
+          error: null,
+        });
+      }
+      if (table === 'vehicle_assignments') return chain({ data: [{ vehicles: { plate_number: 'أ ب ج 123' } }], error: null });
+      if (table === 'leave_requests') return chain({ data: [{ start_date: '2026-11-01', end_date: '2026-11-20' }], error: null });
+      throw new Error(`unexpected table ${table}`);
+    });
+    const autofill = await letterService.getEmployeeAutofill('e1');
+    expect(autofill.employee).toEqual({ name: 'محمد', idNumber: '24', jobTitle: 'مندوب', phone: '05' });
+    expect(autofill.plate).toBe('أ ب ج 123');
+    expect(autofill.latestApprovedLeave).toEqual({ start: '2026-11-01', end: '2026-11-20' });
+  });
+});

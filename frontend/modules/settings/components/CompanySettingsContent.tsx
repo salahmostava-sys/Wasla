@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { deriveSaudiBankCode, isValidSaudiIban, normalizeIban, saudiBankName } from '@shared/lib/saudiBank';
 import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
+import LetterheadSettingsSection from './LetterheadSettingsSection';
 
 const SectionHeader = ({ icon, title, subtitle }: { icon: React.ReactNode; title: string; subtitle?: string }) => (
   <div className="flex items-center gap-3 pb-4 mb-5" style={{ borderBottom: '1px solid var(--ds-surface-container)' }}>
@@ -197,6 +198,8 @@ export default function CompanySettingsContent() {
         </Button>
       </div>
       </fieldset>
+
+      <LetterheadSettingsSection canEdit={canEdit} />
     </div>
   );
 }

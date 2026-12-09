@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import type { CompanyBranding } from '@shared/lib/documentBranding';
+import { buildLetterHTML, LETTER_CONTAINER_CLASS } from './buildLetterHTML';
+import { LETTER_NUMBER_PENDING } from './letterNumber';
+import type { LetterDocument, LetterheadSnapshot } from '../types/letter.types';
+
+const XSS = '<script>alert(1)</script>';
+const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+
+const branding: CompanyBranding = {
+  nameAr: 'شركة النخبة',
+  nameEn: 'Elite',
+  unifiedNumber: '',
+  crNumber: '1010101010',
+  taxNumber: '',
+  address: 'الرياض',
+  logoUrl: null,
+};
+
+const letterhead: LetterheadSnapshot = {
+  managerName: 'خالد العتيبي',
+  managerTitle: 'المدير العام',
+  stampPath: 'stamp-1.png',
+  signaturePath: 'signature-1.png',
+};
+
+const doc: LetterDocument = {
+  number: '2026/0007',
+  date: '2026-12-08',
+  recipient: 'إدارة المرور',
+  salutation: 'السلام عليكم',
+  subject: 'تفويض',
+  body: 'سطر أول\nسطر ثانٍ',
+};
+
+const noImages = { stamp: null, signature: null };
+
+describe('buildLetterHTML', () => {
+  it('is an RTL A4 document with the letter container', () => {
+    const html = buildLetterHTML(doc, branding, letterhead, noImages);
+    expect(html).toContain('dir="rtl"');
+    expect(html).toContain(`class="${LETTER_CONTAINER_CLASS}"`);
+    expect(html).toContain('size: A4');
+  });
+
+  it('prints the number, both dates, subject and manager', () => {
+    const html = buildLetterHTML(doc, branding, letterhead, noImages);
+    expect(html).toContain('2026/0007');
+    expect(html).toContain('2026');
+    expect(html).toContain('هـ');
+    expect(html).toContain('تفويض');
+    expect(html).toContain('خالد العتيبي');
+    expect(html).toContain('المدير العام');
+  });
+
+  it('turns body newlines into line breaks', () => {
+    expect(buildLetterHTML(doc, branding, letterhead, noImages)).toContain('سطر أول<br>سطر ثانٍ');
+  });
+
+  it.each([
+    ['body', { ...doc, body: XSS }, letterhead, branding],
+    ['subject', { ...doc, subject: XSS }, letterhead, branding],
+    ['recipient', { ...doc, recipient: XSS }, letterhead, branding],
+    ['salutation', { ...doc, salutation: XSS }, letterhead, branding],
+    ['manager name', doc, { ...letterhead, managerName: XSS }, branding],
+    ['manager title', doc, { ...letterhead, managerTitle: XSS }, branding],
+    ['company name', doc, letterhead, { ...branding, nameAr: XSS }],
+  ] as const)('escapes markup in the %s', (_label, d, l, b) => {
+    const html = buildLetterHTML(d, b, l, noImages);
+    expect(html).not.toContain(XSS);
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+  });
+
+  it('escapes an attribute-breaking quote in the number', () => {
+    const html = buildLetterHTML({ ...doc, number: '"><img src=x onerror=alert(1)>' }, branding, letterhead, noImages);
+    expect(html).not.toContain('<img src=x');
+  });
+
+  it('renders stamp and signature from data URLs', () => {
+    const html = buildLetterHTML(doc, branding, letterhead, { stamp: PNG, signature: PNG });
+    expect(html.match(/<img[^>]+data:image\/png;base64/g)).toHaveLength(2);
+  });
+
+  it.each(['javascript:alert(1)', 'https://evil.test/stamp.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,AA"onerror="x'])(
+    'drops an unsafe image source %s',
+    (src) => {
+      const html = buildLetterHTML(doc, branding, letterhead, { stamp: src, signature: src });
+      expect(html).not.toContain(src);
+      expect(html).not.toMatch(/class="letter-(stamp|signature)"/);
+    },
+  );
+
+  it('shows the pending marker before the first save', () => {
+    expect(buildLetterHTML({ ...doc, number: null }, branding, letterhead, noImages)).toContain(LETTER_NUMBER_PENDING);
+  });
+
+  it('watermarks a cancelled letter', () => {
+    expect(buildLetterHTML({ ...doc, cancelled: true }, branding, letterhead, noImages)).toContain('ملغى');
+    expect(buildLetterHTML(doc, branding, letterhead, noImages)).not.toContain('ملغى');
+  });
+
+  it('still renders without a letterhead row', () => {
+    const html = buildLetterHTML(doc, branding, null, noImages);
+    expect(html).toContain('تفويض');
+    expect(html).not.toMatch(/undefined|null/);
+  });
+
+  it('keeps a top and bottom margin on every printed page', () => {
+    const html = buildLetterHTML(doc, branding, null, noImages);
+    expect(html).toContain('@page { size: A4; margin: 14mm 0 12mm; }');
+    // The first page must still fit between those margins, or a short letter spills onto page 2.
+    expect(html).toMatch(/@media print {[^}]*min-height: 270mm/);
+  });
+});

@@ -1,0 +1,208 @@
+import { useDeferredValue, useMemo, useState } from 'react';
+import { Ban, FolderOpen, Search } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { letterService, type LetterListFilters, type LetterRow } from '@services/letterService';
+import { Badge } from '@shared/components/ui/badge';
+import { BaseTable, type TableColumn } from '@shared/components/ui/base-table';
+import { Button } from '@shared/components/ui/button';
+import { DateField } from '@shared/components/ui/date-field';
+import { Input } from '@shared/components/ui/input';
+import { SimplePagination } from '@shared/components/ui/pagination';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
+import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
+import { useToast } from '@shared/hooks/use-toast';
+import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
+import { logError } from '@shared/lib/logger';
+import { getErrorMessage } from '@shared/lib/query';
+import { useLettersList } from '../hooks/useLettersList';
+import { formatIsoDateNumeric } from '../lib/letterDates';
+import { letterErrorKey } from '../lib/letterErrors';
+import { lettersQueryKeys } from '../lib/queryKeys';
+import { LETTER_TEMPLATES } from '../lib/letterTemplates';
+import { LETTER_TEMPLATE_KEYS, type LetterStatus, type LetterTemplateKey } from '../types/letter.types';
+
+const PAGE_SIZE = 20;
+const ALL = 'all';
+
+function employeeName(row: LetterRow): string {
+  const employee = row.fields.employee;
+  if (employee && typeof employee === 'object' && 'name' in employee && typeof employee.name === 'string') {
+    return employee.name;
+  }
+  return '—';
+}
+
+function StatusBadge({ row }: Readonly<{ row: LetterRow }>) {
+  const { t } = useTranslation();
+  if (row.status === 'cancelled') return <Badge variant="destructive">{t('letterStatusCancelled')}</Badge>;
+  if (row.printed_at) return <Badge variant="secondary">{t('letterStatusPrinted')}</Badge>;
+  return <Badge variant="outline">{t('letterStatusDraft')}</Badge>;
+}
+
+interface Filters {
+  search: string;
+  templateKey: LetterTemplateKey | typeof ALL;
+  status: LetterStatus | typeof ALL;
+  from: string;
+  to: string;
+}
+
+const EMPTY_FILTERS: Filters = { search: '', templateKey: ALL, status: ALL, from: '', to: '' };
+
+function FilterBar({ filters, onChange }: Readonly<{ filters: Filters; onChange: (patch: Partial<Filters>) => void }>) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-wrap items-end gap-3 p-4">
+      <div className="relative min-w-[220px] flex-1">
+        <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input
+          aria-label={t('lettersSearchLabel')}
+          placeholder={t('lettersSearchPlaceholder')}
+          className="h-9 ps-8 text-sm"
+          value={filters.search}
+          onChange={(e) => onChange({ search: e.target.value })}
+        />
+      </div>
+      <Select value={filters.templateKey} onValueChange={(value) => onChange({ templateKey: value as Filters['templateKey'] })}>
+        <SelectTrigger className="h-9 w-[190px]" aria-label={t('lettersFilterTemplate')}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>{`${t('lettersFilterTemplate')}: ${t('lettersFilterAll')}`}</SelectItem>
+          {LETTER_TEMPLATE_KEYS.map((key) => (
+            <SelectItem key={key} value={key}>
+              {t(LETTER_TEMPLATES[key].titleKey)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select value={filters.status} onValueChange={(value) => onChange({ status: value as Filters['status'] })}>
+        <SelectTrigger className="h-9 w-[150px]" aria-label={t('lettersFilterStatus')}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>{`${t('lettersFilterStatus')}: ${t('lettersFilterAll')}`}</SelectItem>
+          <SelectItem value="active">{t('letterStatusActive')}</SelectItem>
+          <SelectItem value="cancelled">{t('letterStatusCancelled')}</SelectItem>
+        </SelectContent>
+      </Select>
+      <DateField label={t('lettersFrom')} value={filters.from} onChange={(from) => onChange({ from })} maxValue={filters.to || undefined} className="w-[160px]" />
+      <DateField label={t('lettersTo')} value={filters.to} onChange={(to) => onChange({ to })} minValue={filters.from || undefined} className="w-[160px]" />
+    </div>
+  );
+}
+
+/** «المحفوظة»: every saved letter, newest first, with open and cancel. */
+export function SavedLettersTable({
+  canView,
+  canEdit,
+  onOpen,
+}: Readonly<{ canView: boolean; canEdit: boolean; onOpen: (letterId: string) => void }>) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const uid = authQueryUserId(useAuthQueryGate().userId);
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [page, setPage] = useState(1);
+  const [toCancel, setToCancel] = useState<LetterRow | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const search = useDeferredValue(filters.search.trim());
+
+  const listFilters = useMemo<LetterListFilters>(
+    () => ({
+      search: search || undefined,
+      templateKey: filters.templateKey === ALL ? undefined : filters.templateKey,
+      status: filters.status === ALL ? undefined : filters.status,
+      from: filters.from || undefined,
+      to: filters.to || undefined,
+      page,
+      pageSize: PAGE_SIZE,
+    }),
+    [search, filters.templateKey, filters.status, filters.from, filters.to, page],
+  );
+  const list = useLettersList(listFilters, canView);
+
+  const updateFilters = (patch: Partial<Filters>) => {
+    setFilters((current) => ({ ...current, ...patch }));
+    setPage(1);
+  };
+
+  const confirmCancel = async () => {
+    if (!toCancel) return;
+    setCancelling(true);
+    try {
+      await letterService.cancel(toCancel.id);
+      await queryClient.invalidateQueries({ queryKey: lettersQueryKeys.all(uid) });
+      toast({ title: t('letterCancelled'), description: toCancel.letter_number });
+      setToCancel(null);
+    } catch (error) {
+      logError('[letters] cancel from list', error);
+      const known = letterErrorKey(error);
+      toast({ title: t('letterCancelError'), description: known ? t(known) : getErrorMessage(error), variant: 'destructive' });
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const columns: TableColumn<LetterRow>[] = [
+    { key: 'letter_number', title: t('lettersColNumber'), render: (row) => <span dir="ltr" className="tabular-nums">{row.letter_number}</span> },
+    { key: 'letter_date', title: t('lettersColDate'), render: (row) => <span className="tabular-nums">{formatIsoDateNumeric(row.letter_date)}</span> },
+    { key: 'template_key', title: t('lettersColTemplate'), render: (row) => t(LETTER_TEMPLATES[row.template_key].titleKey) },
+    { key: 'employee', title: t('lettersColEmployee'), render: employeeName },
+    { key: 'subject', title: t('lettersColSubject'), className: 'max-w-[280px] truncate' },
+    { key: 'status', title: t('lettersColStatus'), render: (row) => <StatusBadge row={row} /> },
+    {
+      key: 'actions',
+      title: t('lettersColActions'),
+      render: (row) => (
+        <div className="flex gap-1">
+          <Button type="button" variant="ghost" size="sm" className="gap-1" onClick={() => onOpen(row.id)} aria-label={`${t('letterOpen')} ${row.letter_number}`}>
+            <FolderOpen size={14} aria-hidden />
+            {t('letterOpen')}
+          </Button>
+          {canEdit && row.status === 'active' ? (
+            <Button type="button" variant="ghost" size="sm" className="gap-1 text-destructive" onClick={() => setToCancel(row)} aria-label={`${t('letterCancel')} ${row.letter_number}`}>
+              <Ban size={14} aria-hidden />
+              {t('letterCancel')}
+            </Button>
+          ) : null}
+        </div>
+      ),
+    },
+  ];
+
+  const total = list.data?.total ?? 0;
+
+  return (
+    <div className="flex flex-col">
+      <FilterBar filters={filters} onChange={updateFilters} />
+      <BaseTable
+        ariaLabel={t('lettersTableLabel')}
+        data={list.data?.rows ?? []}
+        columns={columns}
+        rowKey={(row) => row.id}
+        isLoading={list.isLoading}
+        errorMessage={list.error ? t('lettersListError') : undefined}
+        onRetry={() => void list.refetch()}
+        emptyMessage={t('lettersEmpty')}
+        emptyDescription={t('lettersEmptyHint')}
+      />
+      {total > PAGE_SIZE ? (
+        <SimplePagination className="p-3" totalItems={total} pageSize={PAGE_SIZE} currentPage={page} onPageChange={(next) => setPage(next)} />
+      ) : null}
+      <DestructiveConfirmDialog
+        open={toCancel !== null}
+        title={t('letterCancelConfirmTitle', { number: toCancel?.letter_number ?? '' })}
+        description={t('letterCancelConfirmBody')}
+        confirmLabel={t('letterCancel')}
+        pendingLabel={t('letterCancelPending')}
+        pending={cancelling}
+        onOpenChange={(open) => {
+          if (!open) setToCancel(null);
+        }}
+        onConfirm={() => void confirmCancel()}
+      />
+    </div>
+  );
+}

@@ -53,6 +53,7 @@ export const pageChunks = {
   '/salaries': routeChunk(() => import('@modules/salaries/pages/SalariesPage')),
   '/advances': routeChunk(() => import('@modules/advances/pages/AdvancesPage')),
   '/leaves': routeChunk(() => import('@modules/leaves/pages/LeavesPage')),
+  '/letters': routeChunk(() => import('@modules/letters/pages/LettersPage')),
   '/fuel': routeChunk(() => import('@modules/fuel/pages/FuelPage')),
   '/maintenance': routeChunk(() => import('@modules/maintenance/pages/MaintenancePage')),
   '/maintenance/vehicle-report': routeChunk(() => import('@modules/maintenance/pages/VehicleReportPage')),

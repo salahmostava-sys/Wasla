@@ -83,7 +83,7 @@
 
 **تلميح الحضور:** دالة pure اسمها `findAttendanceReturnHint(request, attendanceRows)` بترجّع أول تاريخ `>= expectedReturn` عليه حالة `present` أو `late` في الحضور، لطلب لسه ماتسجلش رجوعه. الحضور بيتجاب للمتأخرين و`due_today` بس، من أقل `expectedReturn` لحد today.
 
-## قاعدة البيانات (migration واحدة: `supabase/migrations/20261208090000_leave_travel_and_return.sql`)
+## قاعدة البيانات (migration واحدة: `supabase/migrations/20261209090000_leave_travel_and_return.sql`)
 
 1. أعمدة جديدة على `public.leave_requests`:
    - `is_travel boolean NOT NULL DEFAULT false`

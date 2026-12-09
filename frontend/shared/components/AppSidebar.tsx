@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LayoutDashboard, Users, Clock, Package, Wallet, CreditCard, Bike, FileDown, Bell, Smartphone, Fuel, Settings2, X, FileWarning, Layers, ChevronsLeft, ChevronsRight, ShieldCheck, Sparkles, Wrench, Activity, Car, CalendarDays, Bot } from 'lucide-react';
+import { LayoutDashboard, Users, Clock, Package, Wallet, CreditCard, Bike, FileDown, Bell, Smartphone, Fuel, Settings2, X, FileWarning, Layers, ChevronsLeft, ChevronsRight, ShieldCheck, Sparkles, Wrench, Activity, Car, CalendarDays, Bot, FileSignature } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useSystemSettings } from '@app/providers/SystemSettingsContext';
@@ -31,6 +31,7 @@ const iconByRouteId: Record<string, ComponentType<{ size?: string | number; clas
   employees: Users,
   attendance: Clock,
   leaves: CalendarDays,
+  letters: FileSignature,
   alerts: Bell,
   apps: Smartphone,
   salaries: Wallet,

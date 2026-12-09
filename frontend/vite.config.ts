@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import optimizeLocales from '@react-aria/optimize-locales-plugin';
 import { visualizer } from "rollup-plugin-visualizer";
@@ -17,6 +17,24 @@ const salarySlipModules = [
   '/modules/salaries/lib/generateSalarySlipBlob',
   '/modules/salaries/lib/salarySlipActions',
 ];
+
+/**
+ * jsPDF lazy-imports canvg only for `addSvgAsImage` (SVG → canvas), which Wasla
+ * never calls: salary slips and letters render through `pdf.html()` and
+ * html2canvas. Left alone, Rollup still emits canvg and its core-js polyfills as
+ * a ~51 KB (gzip) on-demand chunk that counts against the total bundle budget.
+ * The stub makes that dynamic import reject, so jsPDF reports "Could not load
+ * canvg" if SVG-to-image is ever used.
+ */
+const CANVG_STUB_ID = '\0wasla-canvg-stub';
+const stubUnusedCanvg: Plugin = {
+  name: 'wasla-stub-unused-canvg',
+  enforce: 'pre',
+  resolveId: (source) => (source === 'canvg' ? CANVG_STUB_ID : null),
+  load: (id) => (id === CANVG_STUB_ID
+    ? 'throw new Error("canvg is not bundled: jsPDF addSvgAsImage is unsupported.");\nexport {};\n'
+    : null),
+};
 
 const vendorChunkRules = [
   // Navigation progress and the preload helper share a small runtime chunk.
@@ -79,6 +97,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    stubUnusedCanvg,
     react(),
     // React Aria follows the app's Arabic/English language switcher.
     { ...optimizeLocales.rollup({ locales: ['ar', 'en'] }), enforce: 'pre' },

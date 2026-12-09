@@ -37,7 +37,7 @@
 
 | File | Responsibility |
 |---|---|
-| `supabase/migrations/20261208090000_leave_travel_and_return.sql` | Columns, checks, index, backfill, `record_leave_return`, `alerts_page_data_rpc` + `leave_returns` |
+| `supabase/migrations/20261209090000_leave_travel_and_return.sql` | Columns, checks, index, backfill, `record_leave_return`, `alerts_page_data_rpc` + `leave_returns` |
 | `supabase/tests/leave_return_tracking.test.sql` | pgTAP for the migration |
 | `frontend/services/types/leave.ts` | Row and input types gain travel and return fields |
 | `frontend/services/leaveService.ts` | `getApprovedAbsenceRequests`, `recordReturn`, `updateTravelDetails`, `createRequest` travel fields |
@@ -68,7 +68,7 @@
 ### Task 1: Migration + pgTAP
 
 **Files:**
-- Create: `supabase/migrations/20261208090000_leave_travel_and_return.sql`
+- Create: `supabase/migrations/20261209090000_leave_travel_and_return.sql`
 - Create: `supabase/tests/leave_return_tracking.test.sql`
 
 **Interfaces:**
