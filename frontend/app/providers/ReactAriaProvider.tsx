@@ -22,6 +22,10 @@ import { useLanguage } from './LanguageContext';
 const ARABIC_LOCALE = 'ar-u-ca-gregory-nu-latn';
 const ENGLISH_LOCALE = 'en-US';
 
+export function AppLocaleProvider({ isRTL, children }: { isRTL: boolean; children: ReactNode }) {
+  return <I18nProvider locale={isRTL ? ARABIC_LOCALE : ENGLISH_LOCALE}>{children}</I18nProvider>;
+}
+
 export const ReactAriaRootProvider = ({ children }: { children: ReactNode }) => {
   const { isRTL } = useLanguage();
   const routerNavigate = useNavigate();
@@ -34,10 +38,10 @@ export const ReactAriaRootProvider = ({ children }: { children: ReactNode }) => 
   }, [routerNavigate]);
 
   return (
-    <I18nProvider locale={isRTL ? ARABIC_LOCALE : ENGLISH_LOCALE}>
+    <AppLocaleProvider isRTL={isRTL}>
       <AriaRouterProvider navigate={navigate} useHref={useHref}>
         {children}
       </AriaRouterProvider>
-    </I18nProvider>
+    </AppLocaleProvider>
   );
 };

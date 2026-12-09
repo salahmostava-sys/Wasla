@@ -1,0 +1,48 @@
+{
+  "reference": "https://onedashi.org/",
+  "inspected": "2026-12-09",
+  "screens": ["dashboard", "settings", "drivers", "reports", "finance", "fleet", "shifts", "hr"],
+  "themes": {
+    "light": {
+      "canvas": "#F2F5F3", "card": "#FFFFFF", "sidebar": "#FFFFFF",
+      "ink": "#151716", "secondaryInk": "#5C6660", "muted": "#646C67",
+      "subtleInk": "#98A19B", "line": "#EAEAE8", "strongLine": "#D3D6D2",
+      "softSurface": "#F3F4F3", "track": "#EEF0ED",
+      "action": "#21D11A", "onAction": "#0A0F0A",
+      "activeFill": "#E6F9E4", "activeInk": "#0D6B0A",
+      "success": "#1FB815", "warning": "#D98A06", "danger": "#D23F45",
+      "tiles": { "green": "#E6F9E4", "amber": "#FFF1D0", "red": "#FFE6E6", "blue": "#E4EFFC", "lilac": "#EEE9FB", "grey": "#F0F2F1" },
+      "cardShadow": "0 1px 2px rgba(14,18,16,.04), 0 8px 24px rgba(14,18,16,.05)",
+      "hoverShadow": "0 2px 4px rgba(14,18,16,.05), 0 14px 32px rgba(14,18,16,.08)"
+    },
+    "dark": {
+      "canvas": "#0D100E", "card": "#161918", "sidebar": "#161A17",
+      "ink": "#EDEFEE", "secondaryInk": "#A3ACA6", "muted": "#959D98",
+      "subtleInk": "#6E7771", "line": "#262A28", "strongLine": "#353A37",
+      "softSurface": "#212524", "track": "#212524",
+      "action": "#21D11A", "onAction": "#0A0F0A",
+      "activeFill": "#16301A", "activeInk": "#7BE86F",
+      "success": "#3BD12F", "warning": "#F0A61C", "danger": "#FF6B70",
+      "tiles": { "green": "#16301A", "amber": "#2D2512", "red": "#34191A", "blue": "#15243A", "lilac": "#221D38", "grey": "#1E2420" },
+      "cardShadow": "0 1px 2px rgba(0,0,0,.3)",
+      "hoverShadow": "0 6px 18px rgba(0,0,0,.4)"
+    }
+  },
+  "typography": {
+    "applicationStack": ["Alexandria V", "Inter Tight", "sans-serif"],
+    "utilityStack": ["IBM Plex Sans Arabic", "Poppins", "system-ui", "sans-serif"],
+    "bodyPx": 14, "bodyLineHeight": 1.6, "pageTitlePx": 26,
+    "financeMetricPx": { "compact": 28, "wide": 38, "wideFromViewportPx": 999 },
+    "sectionTitlePx": 17, "tableCellPx": 13.5, "tableHeadingPx": 12.5,
+    "fieldPx": 15, "buttonPx": 14, "compactButtonPx": 13, "buttonWeight": 600
+  },
+  "geometryPx": {
+    "sidebarWidth": 250, "desktopPageInlinePadding": 40,
+    "cardRadius": 20, "compactCardRadius": 16, "cardBlockPadding": 18, "cardInlinePadding": 20,
+    "chipRadius": 8, "controlRadius": 12, "dialogRadius": 24,
+    "buttonHeight": 42, "pageActionHeight": 44, "compactButtonHeight": 36,
+    "buttonInlinePadding": 18, "buttonIconGap": 8,
+    "fieldHeight": 48, "filterHeight": 44, "fieldInlinePadding": 14
+  },
+  "mobileNavigation": ["dashboard", "drivers", "uploadReport", "finance", "more"]
+}

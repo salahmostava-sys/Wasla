@@ -89,10 +89,10 @@ describe('contrast contract (WCAG 2.x)', () => {
     },
   );
 
-  it('keeps the role fills themselves unchanged (only the text shades were darkened)', () => {
-    expect(light['--success']).toBe('148 68% 37%');
-    expect(light['--warning']).toBe('32 95% 44%');
-    expect(light['--info']).toBe('200 98% 39%');
+  it.each(['success', 'warning', 'info'])('keeps %s labels readable on the role fill in both themes', (role) => {
+    for (const theme of [light, dark]) {
+      expect(contrast(fromHsl(theme[`--${role}-foreground`]), fromHsl(theme[`--${role}`]))).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('routes text-success / text-warning / text-info to the text shades', () => {

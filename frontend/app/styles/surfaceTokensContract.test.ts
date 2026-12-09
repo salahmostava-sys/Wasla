@@ -5,7 +5,7 @@ import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Soft-surface tokens (DESIGN.md §2 / §4): the corner scale, the navy-tinted card
+ * Soft-surface tokens (DESIGN.md §2 / §4): the corner scale, the neutral-tinted card
  * shadow and the Tailwind names that resolve to them. Values come from index.css as
  * declared, so a token edit that drifts from the spec fails here.
  */
@@ -27,7 +27,7 @@ const tokens = (selector: string) => {
 
 const light = tokens(':root');
 const dark = tokens('.dark');
-const NAVY_TINT = /rgba\(\s*14,\s*24,\s*48/;
+const NEUTRAL_TINT = /rgba\(\s*14,\s*18,\s*16/;
 const BLACK = /rgba\(\s*0,\s*0,\s*0/;
 
 const componentsCss = postcss.parse(readFileSync(path.join(stylesDirectory, 'components.css'), 'utf8'));
@@ -72,16 +72,16 @@ describe('soft surface tokens', () => {
     expect(light['--radius-2xl']).toBe('1.5rem');
   });
 
-  it('defines the light card shadows navy-tinted, never black', () => {
+  it('defines the light card shadows neutral-tinted, never black', () => {
     for (const token of ['--shadow-card', '--shadow-card-hover']) {
-      expect(light[token]).toMatch(NAVY_TINT);
+      expect(light[token]).toMatch(NEUTRAL_TINT);
       expect(light[token]).not.toMatch(BLACK);
     }
   });
 
-  it('separates dark surfaces by hairline, not shadow', () => {
-    expect(dark['--shadow-card']).toBe('none');
-    expect(dark['--shadow-card-hover']).toBe('0 0 0 1px var(--ds-border-strong)');
+  it('uses a short contact shadow on dark cards', () => {
+    expect(dark['--shadow-card']).toBe('0 1px 2px rgba(0, 0, 0, 0.3)');
+    expect(dark['--shadow-card-hover']).toBe('0 6px 18px rgba(0, 0, 0, 0.4)');
   });
 
   it('maps the tailwind card shadows to the tokens', () => {
@@ -90,36 +90,36 @@ describe('soft surface tokens', () => {
   });
 });
 
-describe('palette (revision 2: the competitor system in Wasla blue)', () => {
+describe('palette (OneDashi surfaces with Wasla blue)', () => {
   it.each([
-    ['--ds-canvas', '#f2f4f7'],
+    ['--ds-canvas', '#f2f5f3'],
     ['--ds-surface', '#ffffff'],
-    ['--ds-on-surface', '#0e1116'],
-    ['--ds-on-surface-variant', '#5c6470'],
-    ['--ds-border', '#e8ebf0'],
+    ['--ds-on-surface', '#151716'],
+    ['--ds-on-surface-variant', '#606862'],
+    ['--ds-border', '#eaeae8'],
     ['--ds-primary', '#1e40af'],
     ['--ds-tile-primary', '#e6eefc'],
-    ['--ds-tile-success', '#e6f6ea'],
+    ['--ds-tile-success', '#e6f9e4'],
     ['--ds-tile-warning', '#fff1d0'],
     ['--ds-tile-destructive', '#ffe6e6'],
     ['--ds-tile-info', '#e4effc'],
-    ['--ds-tile-neutral', '#f0f2f5'],
+    ['--ds-tile-neutral', '#f0f2f1'],
   ])('light %s is %s', (token, value) => {
     expect(light[token]).toBe(value);
   });
 
   it.each([
-    ['--ds-canvas', '#0d0f13'],
-    ['--ds-surface', '#161a20'],
-    ['--ds-on-surface', '#eef1f5'],
-    ['--ds-on-surface-variant', '#a3aab4'],
-    ['--ds-border', '#252a32'],
+    ['--ds-canvas', '#0d100e'],
+    ['--ds-surface', '#161918'],
+    ['--ds-on-surface', '#edefee'],
+    ['--ds-on-surface-variant', '#a3aca6'],
+    ['--ds-border', '#262a28'],
     ['--ds-tile-primary', '#172447'],
     ['--ds-tile-success', '#16301a'],
     ['--ds-tile-warning', '#2d2512'],
     ['--ds-tile-destructive', '#34191a'],
     ['--ds-tile-info', '#15243a'],
-    ['--ds-tile-neutral', '#1e2229'],
+    ['--ds-tile-neutral', '#212524'],
   ])('dark %s is %s', (token, value) => {
     expect(dark[token]).toBe(value);
   });

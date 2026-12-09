@@ -45,7 +45,7 @@ describe('AlertsSummaryCards', () => {
       expect(card.querySelector('svg')).toBeNull();
       expect(card.className).not.toMatch(/\bshadow-md\b|\bbg-card\b/);
     }
-    expect(screen.getByText('12')).toHaveClass('kpi-value', 'sm:text-[2.375rem]');
+    expect(screen.getByText('12')).toHaveClass('kpi-value');
   });
 
   it('shows each stat against its own card, with thousands separators', () => {

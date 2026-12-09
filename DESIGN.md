@@ -1,41 +1,37 @@
 # Design System: Wasla (Delivery Management System)
 
-> This is the implementation spec — it wins over every other design document when they
-> disagree. The palette, style direction and density below were generated with the
-> `ui-ux-pro-max` skill (`--design-system`) and persisted verbatim at
-> [`design-system/wasla/MASTER.md`](design-system/wasla/MASTER.md) for provenance; that
-> file also lists the handful of its generic-template defaults (card hover-lift, amber
-> CTA buttons, scroll-reveal motion, blurred modals) Wasla deliberately does not use, and
-> why. Read this file for what actually ships.
+## 1. Reference and implementation
 
-## 1. Visual Theme & Atmosphere — "Dispatch board"
-A dense operations back-office for a delivery company, read for numbers and exceptions.
-A **neutral grey canvas** carries **soft white working surfaces** — 20px corners, a hairline
-and a light navy-tinted shadow — beside a **white rail** (the sidebar) whose current page is
-marked by a pale-blue pill. Colour is reserved for actions (Wasla blue) and status; the one
-place status tints a whole surface is the **summary tile**, so a row of big figures reads at
-a glance. Text is set in Alexandria, figures in Inter Tight. (Revision 2 of the
-2026-12-08 redesign: the competitor's system, in Wasla blue.)
+The authenticated OneDashi dashboard, settings, drivers, reports, finance, fleet,
+shifts and HR screens informed the shared components. The light and dark theme
+values were measured on the dashboard. Wasla uses its own blue for actions,
+focus and selection. Status colours retain their operational meaning.
+The measured colours, typography, component dimensions and navigation pattern are
+available in [the reference data](design-system/wasla/onedashi-reference.json).
+The CSS tokens in `frontend/app/styles/index.css` supply Wasla's production values.
+
+Open `/design-system.html` on the local frontend development server for a live
+Arabic component reference. It uses the application's controls and styles.
+Switch themes, filter the sample table and open the form to inspect its fields,
+focus treatment and dialog. The earlier palette is archived in
+[the original design brief](design-system/wasla/MASTER.md).
 
 ## 2. Color Palette & Roles
 Colour is **semantic, not decorative** (§8). Values live in `frontend/app/styles/index.css`.
-This palette (indigo primary, same ink/surface ladder) replaces the earlier admin-blue
-system; every token below is re-tuned to still clear the ratios in §2's Contrast rule.
-
 ### Structure (light)
 | Token | Value | Role |
 |---|---|---|
-| `--ds-canvas` | `#f2f4f7` | Page canvas behind every surface |
+| `--ds-canvas` | `#f2f5f3` | Page canvas behind every surface |
 | `--card` / `--background` / `--ds-surface` | `#ffffff` | Cards, tables, dialogs, inputs |
-| `--muted` / `--ds-surface-container` | `#f0f2f5` | Soft fill: segmented-control track, chips, quiet toolbars |
+| `--muted` / `--ds-surface-container` | `#f0f2f1` | Soft fill: segmented-control track, chips, quiet toolbars |
 | `--accent` / `--ds-tile-primary` | `#e6eefc` | Pale primary: hover, selected rows, active rail item, active chip |
 | `--accent-foreground` | `#1e3a8a` | Primary ink on the pale primary fill |
-| `--border` / `--ds-border` | `#e8ebf0` | Hairline dividers and card edges |
-| `--ds-border-strong` | `#cdd4df` | Outline buttons, table header rule, hover edges |
-| `--input` / `--ds-field-border` | `#7b89a3` | Empty-field outlines only (3.53:1, WCAG 1.4.11) |
-| `--foreground` | `#0e1116` | Primary ink (18.9:1) — never pure black |
-| `--muted-foreground` | `#5c6470` | Secondary ink: labels, meta, descriptions (6:1 on white, 5:1 on tiles) |
-| `--ds-on-surface-faint` | `#98a0ab` | Ink-3: icons and rules only, never text (< 4.5:1) |
+| `--border` / `--ds-border` | `#eaeae8` | Hairline dividers and card edges |
+| `--ds-border-strong` | `#d3d6d2` | Outline buttons, table header rule, hover edges |
+| `--input` / `--ds-field-border` | `#818b84` | Empty-field outlines only (at least 3:1 against the field) |
+| `--foreground` | `#151716` | Primary ink |
+| `--muted-foreground` | `#606862` | Secondary ink: labels, meta and descriptions |
+| `--ds-on-surface-faint` | `#98a19b` | Ink-3: icons and rules only, never text (< 4.5:1) |
 | `--placeholder-foreground` | ~`#667085` | Hints and placeholders (4.7:1) |
 | `--primary` | `#1e40af` | Primary actions, focus rings, links |
 | `--sidebar-background` | `#ffffff` | The white rail (the dark surface in dark mode); rows in secondary ink, `--sidebar-active` `#e6eefc` + `--sidebar-active-foreground` `#1e3a8a` mark the current page |
@@ -47,9 +43,9 @@ so secondary text and quiet fills are no longer flattened to black and white.
 | Role | Base (fill) | Text shade | Meaning |
 |---|---|---|---|
 | **Primary** | `#1e40af` | `#1e40af` | CTAs, active states, untiered metrics |
-| **Success** | `#1e9e5a` | `#0c6b3c` | Approved, paid, on-target, positive delta |
-| **Warning** | `#d97706` | `#8a4b00` | Pending, approaching limit, expiring |
-| **Error** | `#dc2626` | `#dc2626` | Violation, rejected, overdue, negative delta |
+| **Success** | `#1fb815` | `#0d6b0a` | Approved, paid, on-target, positive delta |
+| **Warning** | `#d98a06` | `#8f5400` | Pending, approaching limit, expiring |
+| **Error** | `#c62f2f` | `#c62f2f` | Violation, rejected, overdue, negative delta |
 | **Info** | `#0284c7` | `#0c5a86` | Neutral notice |
 
 Tone appears in **icon chips, badges, deltas, selected rings and summary tiles**. A summary
@@ -59,14 +55,14 @@ background; every other card stays white.
 | Tile token | Light | Dark |
 |---|---|---|
 | `--ds-tile-primary` | `#e6eefc` | `#172447` |
-| `--ds-tile-success` | `#e6f6ea` | `#16301a` |
+| `--ds-tile-success` | `#e6f9e4` | `#16301a` |
 | `--ds-tile-warning` | `#fff1d0` | `#2d2512` |
 | `--ds-tile-destructive` | `#ffe6e6` | `#34191a` |
 | `--ds-tile-info` | `#e4effc` | `#15243a` |
-| `--ds-tile-neutral` | `#f0f2f5` | `#1e2229` |
+| `--ds-tile-neutral` | `#f0f2f1` | `#212524` |
 
-Dark structure: canvas `#0d0f13`, surface `#161a20`, ink `#eef1f5`, secondary ink
-`#a3aab4`, hairline `#252a32`.
+Dark structure: canvas `#0d100e`, surface `#161918`, ink `#edefee`, secondary ink
+`#a3aca6`, hairline `#262a28`.
 
 Primary and secondary ink clear 4.5:1 on every tile in both themes (`contrastContract.test.ts`).
 
@@ -86,8 +82,8 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 - **Figure face: Inter Tight** (500–800), via `--font-numeric`, `font-numeric`, `font-mono`,
   `.tabular-nums`, `.data-table-numeric` and `.kpi-value` (800). Alexandria sits directly
   behind it, so Arabic inside a figure run still renders.
-- Scale: 12 (meta) · 12.5 (table headers) · 13.5–14 (cells, labels) · 15 (body, card titles
-  700) · 22–26 (page title 700, `clamp`) · 38 (KPI figure 800).
+- Scale: 12 (meta) · 12 (table headers) · 13.5–14 (cells, labels) · 15 (body, card titles
+  700) · 22–26 (page title 700, `clamp`) · 20–24 (summary figures).
 - Print documents (salary slips, statements, reports) keep their own Noto print stack for
   now; they load fonts into a separate document.
 - Retired: Noto Sans Arabic / Noto Kufi Arabic in the app shell, IBM Plex Sans Arabic,
@@ -100,39 +96,35 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   cards (`--radius-lg`, `rounded-xl`), 20px large panels (`--radius-xl`), 24px dialogs
   (`--radius-2xl`). `surfaceTokensContract.test.ts` pins the scale.
 - **Cards:** white, 1px `--border`, 20px radius, `--shadow-card` (`shadow-card`): a soft
-  navy-tinted shadow in light mode, none in dark mode (dark surfaces separate by hairline).
+  neutral two-layer shadow in light mode and a short contact shadow in dark mode.
   Clickable cards swap to `--shadow-card-hover` and `--ds-border-strong` on hover — the
   shadow deepens, the card never moves.
 - **KPI / summary tiles:** the tile is tinted by its tone (`--ds-tile-*`), borderless and
   shadowless, padded 18px × 20px; no icon. Read top to bottom: a 13px secondary label, the
-  figure in `.kpi-value` (Inter Tight 800, 38px; 32px below `sm`), then a 12px caption. A tile that is a filter shows its selected
+  figure in `.kpi-value` (Inter Tight 800, 20px on phones, 24px from 640px), then a 12px caption. A tile that is a filter shows its selected
   state as a 2px inset ring in the tone colour. A tile with no semantic tone (a platform
   colour) stays a white card. No coloured top bars.
-- **Buttons:** 42px, 12px corners, 600. Primary = solid blue; outline = white with a
-  `--border` hairline and the card shadow (a button is identified by its label, so it does
-  not need the field outline); ghost =
-  no chrome. Semibold labels. Pressed state moves 1px; nothing scales. In dark mode the
-  filled primary and destructive buttons carry a navy label (`222 47% 11%`), not white:
-  their fills stay light enough to read as links and rings on dark surfaces, and white on
-  them is only ~3.3:1 where navy clears 5.3:1. `contrastContract.test.ts` holds both themes to 4.5:1.
+- **Buttons** use 42px height, 12px corners and 600 weight. The compact size is 36px
+  with 14px horizontal padding. The primary fill is Wasla blue. Outline buttons use a
+  white surface and a hairline. On coarse pointers both sizes have a 44px tap target.
 - **Segmented tabs:** a `--muted` soft-fill track with no border; the active tab is a
   white 9px pill with a 1px soft shadow, 13px, full ink 600; the rest secondary ink 500.
 - **Filter chips (`FilterChips`):** 8px corners, label + count; selected = `--accent` fill
   with `--accent-foreground` 700, the rest `--muted` with secondary ink 500.
-- **Inputs:** text fields 42px, select triggers 38px; label above, error below;
+- **Inputs:** text fields 48px, select triggers 44px; label above, error below;
   `--ds-field-border` outline. The header search is a white pill with a hairline and a
   `Ctrl K` hint.
 - **Empty states (`TableStatusPanel`):** a 56px round icon on the pale tone
   (`--ds-tile-primary`, or `--ds-tile-destructive` for errors), a 15px bold title, one
   13.5px secondary line, and a primary call to action (an outline retry for errors).
 - **Tables:** a white header row (`--ds-table-header-bg`) in secondary ink
-  (`--ds-table-header-text`, `#5c6470`), 12.5px / 500, ruled by the card hairline
-  (`--ds-table-header-rule`); cells 13.5px. Column filter triggers sit beside their label, never pinned to the cell edge; cells **start-aligned** by default (figures/actions
+  (`--ds-table-header-text`, `#606862`), 12px / 500, ruled by the card hairline
+  (`--ds-table-header-rule`); standard cells 14px. Column filter triggers sit beside their label, never pinned to the cell edge; cells **start-aligned** by default (figures/actions
   opt into `text-center` / `.data-table-numeric`, on the `th` and its `td`s alike — a header always
   takes its column's alignment; a centred header with a sort/filter control wraps label + control in
   `.th-centered-control` so the control does not pull the label off-centre; `dir="ltr"` goes on the
   value's span, never the cell, or it flips the cell's start edge); row hover `--ds-hover-surface`.
-  Standard tables: 52px rows (`--table-row-height`), 48px header, no stripes. Dense grids
+  Standard tables: 52px rows (`--table-row-height`), 42px header, no stripes. Dense grids
   (`.dense-grid-table`, the employees table, salaries) keep compact rows
   (`--table-row-height-dense` 40px, employees 36px, salaries 42px) and stripe even rows
   `--ds-table-stripe` so a long row stays traceable.
@@ -176,9 +168,15 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   never shows live figures: nothing on it may expose data before sign-in.
   This screen is the **only** sanctioned exception to §5's centred-header rule and §8's
   bans on glow, gradient and decorative colour; every rule applies everywhere else.
-- **Header:** one 56px canvas-coloured row on desktop over a `--border` hairline — search on the start side; month, alerts,
+- **Header:** one 56px card-coloured row on desktop over a `--border` hairline — search on the start side; month, alerts,
   theme, language and user on the end side. Below `lg`: brand row, then search and month
   side by side. Pages title themselves; the header carries no breadcrumb.
+
+- **Mobile navigation** sits beneath the scrolling content below 1024px. Shortcuts
+  use the route manifest and effective view permissions. Orders occupies the accent
+  position. More opens the full navigation drawer and receives focus when it closes.
+- **Gutters** scale from 16px to 40px. The desktop sidebar occupies 250px.
+- **Dialog backdrop** uses a neutral 45% scrim. Centered dialogs use 24px corners.
 
 ## 5. Layout Principles
 - **Grid-First Architecture:** Rely on CSS Grid to structure complex dashboards. No flexbox percentage math (`calc(33% - ...)`) hacks.
@@ -210,7 +208,7 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   mapped to a semantic tone (§2). **NO gradient washes.**
   *Exception:* the sign-in screen's charcoal backdrop, tile band, faded band edge and the
   glow behind the brand mark (§4a). They live in `.login-*` classes and nowhere else.
-- **NO pure black (`#000000`) surfaces.** Black is allowed only as the text ink defined in §2; it is banned as a background, surface, overlay fill or shadow colour.
+- **NO pure black (`#000000`) surfaces.** Black is allowed only as the text ink defined in §2; use theme tokens for backgrounds, scrims and shadows.
 - **NO neon/outer glow shadows.**
 - **NO oversaturated accents.** Fills are tints; text is the darkest shade of the same
   family. Never a saturated base color as a large background fill.

@@ -33,7 +33,7 @@ export function SummaryMetricCard({
         {loading ? (
           <Skeleton className="h-9 w-16" aria-label="…" />
         ) : (
-          <p className="kpi-value text-[2rem] leading-none text-foreground sm:text-[2.375rem]">{value}</p>
+          <p className="kpi-value text-xl sm:text-2xl leading-none text-foreground">{value}</p>
         )}
         {description ? <p className="mt-1.5 text-xs text-muted-foreground">{description}</p> : null}
       </div>

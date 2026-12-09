@@ -144,7 +144,7 @@ export function TierStats({ tiers, referenceDate = new Date() }: Readonly<{ tier
         <div key={label} className="flex items-center justify-between rounded-xl border border-border/50 bg-card p-2 md:p-4">
           <div>
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className={`mt-0.5 font-mono text-lg font-bold md:text-2xl ${valueClass}`}>{value}</dd>
+            <dd className={`mt-0.5 kpi-value text-lg md:text-2xl ${valueClass}`}>{value}</dd>
           </div>
           <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${surface}`} aria-hidden>
             <Icon size={17} className={iconClass} />

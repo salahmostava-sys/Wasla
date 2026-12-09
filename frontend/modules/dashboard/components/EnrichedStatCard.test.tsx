@@ -71,7 +71,7 @@ describe('EnrichedStatCard', () => {
     const { container } = render(<EnrichedStatCard label="الطلبات" value="320" icon={Activity} />);
     const card = container.firstChild as HTMLElement;
     expect(card.querySelector('svg')).toBeNull();
-    expect(screen.getByText('320')).toHaveClass('kpi-value', 'sm:text-[2.375rem]');
+    expect(screen.getByText('320')).toHaveClass('kpi-value');
     expect(screen.getByText('الطلبات')).toHaveClass('text-[13px]');
   });
 });

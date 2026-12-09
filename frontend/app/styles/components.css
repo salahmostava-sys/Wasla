@@ -128,7 +128,7 @@
   }
 .ta-th {
     @apply px-2.5 py-1.5 normal-case tracking-normal whitespace-nowrap text-start;
-    font-size: 0.78125rem;
+    font-size: 0.75rem;
     font-weight: 500;
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
@@ -215,7 +215,7 @@
     background: var(--ds-hover-surface);
   }
 .ta-td {
-    @apply px-2.5 py-1.5 text-[13.5px] text-start whitespace-nowrap;
+    @apply px-2.5 py-1.5 text-sm text-start whitespace-nowrap;
     height: var(--table-row-height);
     color: var(--ds-on-surface);
   }
@@ -246,7 +246,7 @@
   }
 .employees-table .ta-th {
     @apply px-2 py-2 leading-4 normal-case tracking-normal;
-    font-size: 0.78125rem;
+    font-size: 0.75rem;
     font-weight: 500;
     height: 2.25rem;
     background: var(--ds-table-header-bg);
@@ -340,7 +340,7 @@
   }
 .data-table thead th {
     @apply px-2.5 py-1.5 whitespace-nowrap;
-    font-size: 0.78125rem;
+    font-size: 0.75rem;
     font-weight: 500;
     height: var(--table-header-height);
     background: var(--ds-table-header-bg);
@@ -359,7 +359,7 @@
   }
 .data-table tbody tr:last-child { border-bottom: none; }
 .data-table tbody td {
-    @apply px-2.5 py-1.5 text-[13.5px];
+    @apply px-2.5 py-1.5 text-sm;
     height: var(--table-row-height);
     color: var(--ds-on-surface);
   }
@@ -418,7 +418,7 @@
     padding: 0.375rem 0.375rem;
     background: var(--ds-table-header-bg);
     color: var(--ds-table-header-text);
-    font-size: 0.78125rem;
+    font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.25;
     white-space: nowrap;
@@ -527,6 +527,7 @@
     letter-spacing: -0.01em;
     line-height: 1.15;
   }
+
 /* ─── Badges — dot + color, no borders ────────────────────────── */
 .badge-urgent {
     @apply inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md;

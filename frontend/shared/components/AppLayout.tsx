@@ -15,7 +15,7 @@ import { cn } from '@shared/lib/utils';
 import { brandLogoSrc } from '@shared/lib/brandLogo';
 import GlobalMonthPicker from '@shared/components/Temporal/GlobalMonthPicker';
 import { GlobalPresenceAvatars } from '@shared/components/GlobalPresenceAvatars';
-import { AppSidebarTrigger } from '@shared/components/AppSidebarTrigger';
+import { MobileNavigation } from '@shared/components/MobileNavigation';
 import { useSidebarCollapsed } from '@shared/hooks/useSidebarCollapsed';
 import { AppUserMenu } from '@shared/components/AppUserMenu';
 import { useAppRouteFrame } from '@shared/hooks/useAppRouteFrame';
@@ -74,10 +74,9 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
             month side by side, so the page starts ~110px down instead of ~220px.
             The page names itself in its own header, so no breadcrumb here. */}
         <header
-          className="sticky top-0 z-40 flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border bg-[var(--ds-canvas)] px-3 py-2 sm:px-4 lg:h-14 lg:flex-nowrap lg:px-6 lg:py-0"
+          className="sticky top-0 z-40 flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border bg-card px-3 py-2 sm:px-4 lg:h-14 lg:flex-nowrap lg:px-6 lg:py-0"
         >
           <div className="flex items-center gap-2 lg:hidden">
-            <AppSidebarTrigger />
             <Link
               to="/"
               className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 hover:opacity-90 transition-opacity"
@@ -128,6 +127,7 @@ const AppLayoutInner = ({ children }: Readonly<AppLayoutProps>) => {
         >
           {children}
         </div>
+        <MobileNavigation />
       </main>
     </div>
   );
