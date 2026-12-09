@@ -141,9 +141,10 @@ export function SavedLettersTable({
   const [page, setPage] = useState(1);
   const { permissions } = usePermissions('letters');
   const [searchParams, setSearchParams] = useSearchParams();
-  const [pendingAction, setPendingAction] = useState<{ row: LetterRow; action: RowAction } | null>(null);
-  // Kept after close so the dialog keeps its wording while it fades out.
-  const [dialogAction, setDialogAction] = useState<RowAction>('cancel');
+  // The last row action asked for, kept after close so the dialog keeps its wording
+  // while it fades out.
+  const [target, setTarget] = useState<{ row: LetterRow; action: RowAction } | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [working, setWorking] = useState(false);
   const search = useDeferredValue(filters.search.trim());
 
@@ -167,8 +168,8 @@ export function SavedLettersTable({
   };
 
   const ask = (row: LetterRow, action: RowAction) => {
-    setDialogAction(action);
-    setPendingAction({ row, action });
+    setTarget({ row, action });
+    setDialogOpen(true);
   };
 
   /** A deleted letter that is open in the editor must not stay there to be saved again. */
@@ -185,8 +186,8 @@ export function SavedLettersTable({
   };
 
   const confirmAction = async () => {
-    if (!pendingAction) return;
-    const { row, action } = pendingAction;
+    if (!target) return;
+    const { row, action } = target;
     const config = ROW_ACTIONS[action];
     setWorking(true);
     try {
@@ -197,7 +198,7 @@ export function SavedLettersTable({
       }
       await queryClient.invalidateQueries({ queryKey: lettersQueryKeys.all(uid) });
       toast({ title: t(config.done), description: row.letter_number });
-      setPendingAction(null);
+      setDialogOpen(false);
     } catch (error) {
       logError(`[letters] ${action} from list`, error);
       const known = letterErrorKey(error);
@@ -241,7 +242,7 @@ export function SavedLettersTable({
   ];
 
   const total = list.data?.total ?? 0;
-  const dialog = ROW_ACTIONS[dialogAction];
+  const dialog = ROW_ACTIONS[target?.action ?? 'cancel'];
 
   return (
     <div className="flex flex-col">
@@ -261,14 +262,14 @@ export function SavedLettersTable({
         <SimplePagination className="p-3" totalItems={total} pageSize={PAGE_SIZE} currentPage={page} onPageChange={(next) => setPage(next)} />
       ) : null}
       <DestructiveConfirmDialog
-        open={pendingAction !== null}
-        title={t(dialog.confirmTitle, { number: pendingAction?.row.letter_number ?? '' })}
+        open={dialogOpen}
+        title={t(dialog.confirmTitle, { number: target?.row.letter_number ?? '' })}
         description={t(dialog.confirmBody)}
         confirmLabel={t(dialog.label)}
         pendingLabel={t(dialog.pending)}
         pending={working}
         onOpenChange={(open) => {
-          if (!open) setPendingAction(null);
+          if (!open) setDialogOpen(false);
         }}
         onConfirm={() => void confirmAction()}
       />
