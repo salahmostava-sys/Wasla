@@ -25,7 +25,7 @@ const LETTER_CSS = `
   @page { size: A4; margin: 14mm 0 12mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: #ffffff; }
-  body { font-family: 'Noto Sans Arabic', system-ui, sans-serif; color: ${PRINT_COLORS.ink}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Alexandria', system-ui, sans-serif; color: ${PRINT_COLORS.ink}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .${LETTER_CONTAINER_CLASS} { position: relative; width: 794px; min-height: 1123px; margin: 0 auto; padding: 48px 56px 40px; display: flex; flex-direction: column; direction: rtl; font-size: 15px; line-height: 2; overflow: hidden; }
   /* Printed: the page margins above give every page (not just the first) its top and bottom
      space; the container drops its own vertical padding and fills exactly the first page. */
@@ -33,7 +33,7 @@ const LETTER_CSS = `
   .letter-meta { display: flex; justify-content: flex-end; margin: 4px 0 22px; }
   .letter-meta table { border-collapse: collapse; font-size: 13px; line-height: 1.8; }
   .letter-meta th { text-align: start; font-weight: 600; color: ${PRINT_COLORS.muted}; padding-inline-end: 10px; white-space: nowrap; }
-  .letter-meta td { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Noto Sans Arabic', monospace; white-space: nowrap; }
+  .letter-meta td { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Alexandria', monospace; white-space: nowrap; }
   .letter-recipient { font-weight: 700; font-size: 16px; }
   .letter-salutation { margin-top: 6px; }
   .letter-subject { margin: 18px 0 14px; text-align: center; font-weight: 700; font-size: 16px; }
