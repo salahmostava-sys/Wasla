@@ -426,6 +426,76 @@
   }
 }
 
+/* ─── Login backdrop (DESIGN.md §4a, the one sanctioned exception to §8) ─────
+ * The sign-in screen sits on a fixed charcoal backdrop in both themes: a band of
+ * rounded tiles in tints of Wasla blue on the end side, a soft glow behind the brand
+ * mark, and a thin accent bar that runs as a progress bar while sign-in is pending.
+ * The form card itself follows the theme. Nothing here is used outside /login. */
+.login-shell {
+  --login-backdrop: #23272f;          /* charcoal, the same in light and dark */
+  --login-ink: #eef1f5;               /* 13.2:1 on the backdrop */
+  --login-ink-muted: #aab2be;         /* 7.0:1 on the backdrop */
+  --login-hue: 217 68% 62%;           /* dark-theme primary: tiles, glow, bar, mark */
+  --login-mark-ink: 222 47% 11%;      /* navy on the light-blue mark, as dark buttons */
+  background-color: var(--login-backdrop);
+  color: var(--login-ink);
+}
+
+.login-ink-muted {
+  color: var(--login-ink-muted);
+}
+
+/* Uploaded logos are drawn for white paper, so they keep a white tile on charcoal. */
+.login-logo-tile {
+  background-color: #ffffff;
+}
+
+.login-tiles {
+  /* Fades toward the centre so the band never competes with the card. */
+  mask-image: linear-gradient(to left, #000 35%, transparent 100%);
+}
+[dir='rtl'] .login-tiles {
+  mask-image: linear-gradient(to right, #000 35%, transparent 100%);
+}
+
+.login-tile {
+  border-radius: 14px;
+  background-color: hsl(var(--login-hue) / 0.1);
+}
+.login-tile[data-tone='mid'] {
+  background-color: hsl(var(--login-hue) / 0.18);
+}
+.login-tile[data-tone='bright'] {
+  background-color: hsl(var(--login-hue) / 0.34);
+}
+
+.login-glow {
+  background: radial-gradient(circle, hsl(var(--login-hue) / 0.22) 0%, hsl(var(--login-hue) / 0.08) 40%, transparent 70%);
+}
+
+.login-mark {
+  background-color: hsl(var(--login-hue));
+  color: hsl(var(--login-mark-ink));
+}
+
+.login-progress {
+  background-color: hsl(0 0% 100% / 0.12);
+}
+[dir='rtl'] .login-progress {
+  transform: scaleX(-1);
+}
+.login-progress-bar {
+  background-color: hsl(var(--login-hue));
+  transform: translateX(75%);
+}
+.login-progress[data-busy='true'] .login-progress-bar {
+  animation: login-progress 1.1s ease-in-out infinite;
+}
+@keyframes login-progress {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(250%); }
+}
+
 /* ─── Reduced motion (WCAG 2.3.3) ────────────────────────────────────────────
  * DESIGN.md §7 mandates spring physics and staggered cascade reveals for tables
  * and stat cards. Users who set an OS-level reduced-motion preference — often
