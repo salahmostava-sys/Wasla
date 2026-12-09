@@ -31,6 +31,16 @@ describe('useEmployeeTableView', () => {
     expect(result.current.hasActiveFilters).toBe(true);
   });
 
+  it('ignores a persisted filter on a name column, which has no filter control to clear it', () => {
+    localStorage.setItem('table:employees:filters:v1', JSON.stringify({ name: 'Zaid', name_en: 'Zaid' }));
+    const employees = [employee('1', 'Ahmed', 'jeddah'), employee('2', 'Zaid', 'jeddah')];
+
+    const { result } = renderHook(() => useEmployeeTableView(employees));
+
+    expect(result.current.filtered.map((row) => row.id)).toEqual(['1', '2']);
+    expect(result.current.hasActiveFilters).toBe(false);
+  });
+
   it('paginates without mixing page state into the page component', () => {
     const employees = Array.from({ length: 30 }, (_, index) => (
       employee(String(index + 1), `Ù…ÙˆØ¸Ù ${String(index + 1).padStart(2, '0')}`, 'jeddah')

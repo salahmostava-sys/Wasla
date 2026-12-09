@@ -84,10 +84,11 @@ function renderNameCell(ctx: CellContext): React.ReactNode {
     <td key="name" className="ta-td !px-1 align-middle text-start">
       <Button variant="ghost" type="button"
         onClick={() => setSelectedEmployee(emp.id)}
-        className="flex items-center justify-start gap-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:text-primary text-start px-2 w-full"
+        className="flex h-auto min-h-9 items-center justify-start gap-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:text-primary text-start px-2 py-1 w-full"
       >
-        <EmployeeAvatar path={emp.personal_photo_url} name={emp.name} />
-        <span dir="auto" className="whitespace-nowrap truncate max-w-[135px]">{emp.name}</span>
+        <span className="shrink-0"><EmployeeAvatar path={emp.personal_photo_url} name={emp.name} /></span>
+        {/* Full name, never truncated: a name longer than the column wraps to a second line. */}
+        <span dir="auto" className="min-w-0 whitespace-normal break-words leading-snug">{emp.name}</span>
       </Button>
     </td>
   );
@@ -346,9 +347,9 @@ function renderBankAccountCell(ctx: CellContext): React.ReactNode {
   const bankColor = getSaudiBankColor(accountNumber);
   return (
     <td key="bank_account_number" className="ta-td employee-ltr-cell !px-1">
-      <div className="flex flex-col items-center justify-center text-center">
+      <div className="flex w-full min-w-0 flex-col items-center justify-center text-center">
         {renderTextValue(accountNumber, { dir: "ltr", className: "employee-ltr-value tabular-nums" })}
-        {bankName && <span className={`text-xs font-medium mt-0.5 ${bankColor}`}>{bankName}</span>}
+        {bankName && <span className={`block max-w-full truncate text-xs font-medium mt-0.5 ${bankColor}`}>{bankName}</span>}
       </div>
     </td>
   );
@@ -374,7 +375,18 @@ function renderEmailCell(ctx: CellContext): React.ReactNode {
   const { emp, emptyCell } = ctx;
   return (
     <td key="email" className="ta-td employee-ltr-cell !px-1">
-      {emp.email ? <a dir="ltr" href={`mailto:${normalizeEmployeeEmail(emp.email)}`} className="employee-ltr-value text-primary hover:underline text-sm">{normalizeEmployeeEmail(emp.email)}</a> : emptyCell}
+      {/* Clipped to the cell (full address on hover) so a long email never spills
+          over the neighbouring bank-account or actions column. */}
+      {emp.email ? (
+        <a
+          dir="ltr"
+          href={`mailto:${normalizeEmployeeEmail(emp.email)}`}
+          title={normalizeEmployeeEmail(emp.email)}
+          className="employee-ltr-value text-primary hover:underline text-xs"
+        >
+          <span className="block min-w-0 truncate">{normalizeEmployeeEmail(emp.email)}</span>
+        </a>
+      ) : emptyCell}
     </td>
   );
 }

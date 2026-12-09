@@ -38,4 +38,7 @@ export type ColKey = typeof ALL_COLUMNS[number]['key'];
 export type ColumnDef = typeof ALL_COLUMNS[number];
 
 export const DEFAULT_HIDDEN_COLS = new Set<ColKey>();
+
+/** Columns whose header carries no filter control (the names are found via search). */
+export const UNFILTERABLE_COLUMN_KEYS: ReadonlySet<string> = new Set<ColKey>(['seq', 'name', 'name_en', 'actions']);
 export const GRID_SKELETON_IDS = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'];

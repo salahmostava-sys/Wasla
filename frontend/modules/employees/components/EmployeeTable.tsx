@@ -23,6 +23,7 @@ import {
 import {
   GRID_SKELETON_IDS,
   EMPTY_DATA_PLACEHOLDER,
+  UNFILTERABLE_COLUMN_KEYS,
 } from "@modules/employees/lib/employeeColumns";
 import type { ColKey } from "@modules/employees/types/employee.types";
 
@@ -40,7 +41,7 @@ type EmployeeDetailedTableProps = EmployeeTableContextValue;
 
 const EMPLOYEE_COLUMN_WIDTHS: Record<ColKey, number> = {
   seq: 40,
-  name: 168,
+  name: 240,
   name_en: 144,
   national_id: 116,
   job_title: 116,
@@ -59,8 +60,8 @@ const EMPLOYEE_COLUMN_WIDTHS: Record<ColKey, number> = {
   health_insurance_expiry: 136,
   license_status: 96,
   license_expiry: 112,
-  bank_account_number: 150,
-  email: 190,
+  bank_account_number: 208,
+  email: 264,
   actions: 56,
 };
 
@@ -251,7 +252,7 @@ function EmployeeDetailedTableInner() {
         <thead>
           <tr className="ta-thead">
             {activeCols.map((col) => {
-              const isFilterable = !["seq", "actions"].includes(col.key);
+              const isFilterable = !UNFILTERABLE_COLUMN_KEYS.has(col.key);
               return (
                 <EmployeeColumnHeader
                   key={col.key}

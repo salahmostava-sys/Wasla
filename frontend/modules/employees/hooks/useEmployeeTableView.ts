@@ -9,6 +9,7 @@ import {
 import {
   ALL_COLUMNS,
   DEFAULT_HIDDEN_COLS,
+  UNFILTERABLE_COLUMN_KEYS,
   type ColKey,
 } from '@modules/employees/lib/employeeColumns';
 import type { Employee, SortDir } from '@modules/employees/types/employee.types';
@@ -110,10 +111,18 @@ export function useEmployeeTableView(
   const [sortField, setSortField] = useState<string | null>('name');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [visibleCols, setVisibleCols] = useState<Set<ColKey>>(storedVisibleColumns);
-  const [colFilters, setColFilters] = usePersistentState<Record<string, string>>(
+  const [storedFilters, setColFilters] = usePersistentState<Record<string, string>>(
     FILTERS_STORAGE_KEY,
     {},
     isEmployeeFilterState,
+  );
+  // A filter saved before its column lost the filter control (the name columns)
+  // has no UI left to clear it, so it is ignored instead of silently hiding rows.
+  const colFilters = useMemo(
+    () => Object.fromEntries(
+      Object.entries(storedFilters).filter(([key]) => !UNFILTERABLE_COLUMN_KEYS.has(key)),
+    ),
+    [storedFilters],
   );
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = usePersistentState(PAGE_SIZE_STORAGE_KEY, 50, isEmployeePageSize);
