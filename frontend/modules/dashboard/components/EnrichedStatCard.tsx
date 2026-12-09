@@ -38,19 +38,19 @@ export function EnrichedStatCard({
   // for existing callers and ignored.
   return (
     <div
-      className="summary-tone-card ds-section flex min-w-0 flex-col gap-1.5 px-5 py-[18px]"
+      className="summary-tone-card ds-section flex min-w-0 flex-col gap-2 px-4 py-4"
       data-summary-tone={tier ? tierTone(tier) : 'primary'}
     >
       <p className="min-w-0 break-words text-[13px] font-medium leading-5 text-muted-foreground">{label}</p>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <p className="kpi-value text-xl leading-none text-foreground">{value}</p>
+        <p className="kpi-value min-w-0 text-[17px] leading-6 text-foreground [overflow-wrap:anywhere]">{value}</p>
         {delta && (
           <span className={`text-xs font-semibold ${deltaClass} whitespace-nowrap`} dir="ltr">
             {delta.formattedDelta}
           </span>
         )}
       </div>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+      {sub && <p className="text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">{sub}</p>}
     </div>
   );
 }
