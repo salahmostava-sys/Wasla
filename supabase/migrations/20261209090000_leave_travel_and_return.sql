@@ -28,11 +28,11 @@ ALTER TABLE public.leave_requests
   ADD COLUMN IF NOT EXISTS return_recorded_at       timestamptz,
   ADD COLUMN IF NOT EXISTS return_note              text;
 
+-- New constraints, added once (no DROP IF EXISTS: a constraint drop is not a
+-- schema-only-recoverable operation for the Production deploy guard).
 ALTER TABLE public.leave_requests
-  DROP CONSTRAINT IF EXISTS leave_requests_return_after_start,
   ADD CONSTRAINT leave_requests_return_after_start
     CHECK (returned_on IS NULL OR returned_on >= start_date),
-  DROP CONSTRAINT IF EXISTS leave_requests_visa_requires_travel,
   ADD CONSTRAINT leave_requests_visa_requires_travel
     CHECK (is_travel OR (exit_reentry_visa_no IS NULL AND exit_reentry_visa_expiry IS NULL));
 
