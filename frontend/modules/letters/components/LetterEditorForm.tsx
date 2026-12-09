@@ -188,33 +188,21 @@ function OutputActions({ editor, canEdit, onNewLetter }: Readonly<{ editor: Lett
   const { busy, locked } = editor.state;
   const notReady = busy || !editor.letterhead.ready;
   const outputBlocked = isOutputBlocked(notReady, canEdit, locked);
-  const saveBlocked = isSaveBlocked(notReady, canEdit, locked);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button type="button" variant="ghost" className="gap-1.5" onClick={onNewLetter}>
         <FilePlus2 size={16} aria-hidden />
         {t('letterNew')}
       </Button>
-      <Button type="button" variant="outline" className="gap-1.5" disabled={outputBlocked} onClick={() => {
-          editor.print();
-        }}>
+      <Button type="button" variant="outline" className="gap-1.5" disabled={outputBlocked} onClick={editor.print}>
         <Printer size={16} aria-hidden />
         {t('letterPrint')}
       </Button>
-      <Button type="button" variant="outline" className="gap-1.5" disabled={saveBlocked} onClick={() => {
-          editor.save();
-        }}>
+      <Button type="button" variant="outline" className="gap-1.5" disabled={isSaveBlocked(notReady, canEdit, locked)} onClick={editor.save}>
         <Save size={16} aria-hidden />
         {t('letterSave')}
       </Button>
-      <Button
-        type="button"
-        className="gap-1.5 bg-success text-success-foreground"
-        disabled={outputBlocked}
-        onClick={() => {
-          editor.downloadPdf();
-        }}
-      >
+      <Button type="button" className="gap-1.5 bg-success text-success-foreground" disabled={outputBlocked} onClick={editor.downloadPdf}>
         <Download size={16} aria-hidden />
         {t('letterDownloadPdf')}
       </Button>
@@ -222,21 +210,43 @@ function OutputActions({ editor, canEdit, onNewLetter }: Readonly<{ editor: Lett
   );
 }
 
+interface OutputHint {
+  key: string;
+  className: string;
+}
+
+const QUIET_HINT = 'text-muted-foreground';
+
+/** The letterhead failed to load, or is still loading; nothing once it is ready. */
+function letterheadHint(letterhead: LetterEditor['letterhead']): OutputHint | null {
+  if (letterhead.error) return { key: 'letterheadLoadError', className: 'text-destructive' };
+  if (letterhead.ready) return null;
+  return { key: 'letterheadLoadingHint', className: QUIET_HINT };
+}
+
+/** What printing does, or why a view-only user cannot; nothing on a locked letter. */
+function permissionHint(canEdit: boolean, locked: boolean): OutputHint | null {
+  if (locked) return null;
+  return { key: canEdit ? 'letterOutputHint' : 'letterViewOnlyReason', className: QUIET_HINT };
+}
+
+function outputHints(editor: LetterEditor, canEdit: boolean): OutputHint[] {
+  const autofill: OutputHint | null = editor.state.autofillLoading ? { key: 'letterEmployeeLoading', className: QUIET_HINT } : null;
+  return [autofill, letterheadHint(editor.letterhead), permissionHint(canEdit, editor.state.locked)].filter(
+    (hint): hint is OutputHint => hint !== null,
+  );
+}
+
 /** Why output is blocked or pending, under the toolbar row. */
 function OutputHints({ editor, canEdit }: Readonly<{ editor: LetterEditor; canEdit: boolean }>) {
   const { t } = useTranslation();
-  const { locked, autofillLoading } = editor.state;
-  let hint: string | null = t('letterOutputHint');
-  if (!canEdit) hint = locked ? null : t('letterViewOnlyReason');
-  else if (locked) hint = null;
   return (
     <div className="flex flex-col gap-1">
-      {autofillLoading ? <p className="text-xs text-muted-foreground">{t('letterEmployeeLoading')}</p> : null}
-      {editor.letterhead.error ? <p className="text-xs text-destructive">{t('letterheadLoadError')}</p> : null}
-      {editor.letterhead.ready || editor.letterhead.error ? null : (
-        <p className="text-xs text-muted-foreground">{t('letterheadLoadingHint')}</p>
-      )}
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {outputHints(editor, canEdit).map((hint) => (
+        <p key={hint.key} className={`text-xs ${hint.className}`}>
+          {t(hint.key)}
+        </p>
+      ))}
     </div>
   );
 }

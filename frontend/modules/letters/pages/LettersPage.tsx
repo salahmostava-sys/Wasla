@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useReducer, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Ban, CalendarClock, Eye, EyeOff, FileSignature, Files } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -45,55 +45,83 @@ function useEmployeeOptions(enabled: boolean) {
   return useMemo(() => (query.data ?? []).map((employee) => ({ value: employee.id, label: employee.name })), [query.data]);
 }
 
+/** The letterhead notice, once the letterhead has loaded without an error. */
+function LetterheadNotice({ letterhead }: Readonly<{ letterhead: LetterEditor['letterhead'] }>) {
+  if (letterhead.loading || letterhead.error) return null;
+  return <LetterheadWarning missing={letterhead.missing} failedImages={letterhead.failedImages} />;
+}
+
+const togglePreviewState = (open: boolean) => !open;
+
+/** The live preview: always shown from `lg`, behind a show/hide button on smaller screens. */
+function PreviewPanel({ html }: Readonly<{ html: string }>) {
+  const { t } = useTranslation();
+  const [previewOpen, togglePreview] = useReducer(togglePreviewState, false);
+  const toggle = previewOpen
+    ? { Icon: EyeOff, label: t('letterHidePreview'), frameClass: 'block' }
+    : { Icon: Eye, label: t('letterPreview'), frameClass: 'hidden lg:block' };
+  return (
+    <>
+      <Button type="button" variant="outline" className="gap-1.5 lg:hidden" aria-expanded={previewOpen} onClick={togglePreview}>
+        <toggle.Icon size={16} aria-hidden />
+        {toggle.label}
+      </Button>
+      <div className={toggle.frameClass}>
+        <LetterPreview html={html} />
+      </div>
+    </>
+  );
+}
+
+interface WorkspaceProps {
+  editor: LetterEditor;
+  canEdit: boolean;
+  onNewLetter: () => void;
+}
+
+/** The toolbar row above the live preview, in one card. */
+function ToolbarCard({ editor, canEdit, onNewLetter }: Readonly<WorkspaceProps>) {
+  const employeeOptions = useEmployeeOptions(true);
+  return (
+    <Card className="ds-section">
+      <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
+        <LetterToolbar editor={editor} canEdit={canEdit} employeeOptions={employeeOptions} onNewLetter={onNewLetter} />
+        <PreviewPanel html={editor.html} />
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The letter's fields, under the preview. */
+function FieldsCard({ editor, canEdit }: Readonly<Omit<WorkspaceProps, 'onNewLetter'>>) {
+  return (
+    <Card className="ds-section">
+      <CardContent className="p-4 sm:p-5">
+        <LetterEditorForm editor={editor} canEdit={canEdit} />
+      </CardContent>
+    </Card>
+  );
+}
+
 /**
  * The template cards sit in a column at the inline end (the left in Arabic) beside
  * the letter: the letterhead notice, a card with the toolbar and the live preview,
  * then the letter's fields. Below `xl` the cards stack above the letter.
  */
-function LetterWorkspace({
-  editor,
-  canEdit,
-  onNewLetter,
-}: Readonly<{ editor: LetterEditor; canEdit: boolean; onNewLetter: () => void }>) {
-  const { t } = useTranslation();
-  const employeeOptions = useEmployeeOptions(true);
-  const [previewOpen, setPreviewOpen] = useState(false);
-
+function LetterWorkspace({ editor, canEdit, onNewLetter }: Readonly<WorkspaceProps>) {
+  const pickerDisabled = !canEdit || editor.state.locked;
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
       <TemplatePicker
         className="xl:col-start-2 xl:row-start-1"
         value={editor.state.templateKey}
         onChange={editor.setTemplate}
-        disabled={!canEdit || editor.state.locked}
+        disabled={pickerDisabled}
       />
       <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
-        {editor.letterhead.loading || editor.letterhead.error ? null : (
-          <LetterheadWarning missing={editor.letterhead.missing} failedImages={editor.letterhead.failedImages} />
-        )}
-        <Card className="ds-section">
-          <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
-            <LetterToolbar editor={editor} canEdit={canEdit} employeeOptions={employeeOptions} onNewLetter={onNewLetter} />
-            <Button
-              type="button"
-              variant="outline"
-              className="gap-1.5 lg:hidden"
-              aria-expanded={previewOpen}
-              onClick={() => setPreviewOpen((open) => !open)}
-            >
-              {previewOpen ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
-              {previewOpen ? t('letterHidePreview') : t('letterPreview')}
-            </Button>
-            <div className={previewOpen ? 'block' : 'hidden lg:block'}>
-              <LetterPreview html={editor.html} />
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="ds-section">
-          <CardContent className="p-4 sm:p-5">
-            <LetterEditorForm editor={editor} canEdit={canEdit} />
-          </CardContent>
-        </Card>
+        <LetterheadNotice letterhead={editor.letterhead} />
+        <ToolbarCard editor={editor} canEdit={canEdit} onNewLetter={onNewLetter} />
+        <FieldsCard editor={editor} canEdit={canEdit} />
       </div>
     </div>
   );
