@@ -52,6 +52,7 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   traffic_authorization: {
     key: 'traffic_authorization',
     titleKey: 'letterTemplateTrafficAuthorization',
+    descriptionKey: 'letterTemplateTrafficAuthorizationDescription',
     defaultSubject: 'تفويض بمراجعة إدارة المرور',
     defaultRecipient: 'سعادة مدير إدارة المرور',
     fields: [
@@ -71,6 +72,7 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   dues_receipt: {
     key: 'dues_receipt',
     titleKey: 'letterTemplateDuesReceipt',
+    descriptionKey: 'letterTemplateDuesReceiptDescription',
     defaultSubject: 'إقرار استلام مستحقات',
     defaultRecipient: TO_WHOM_IT_MAY_CONCERN,
     fields: [
@@ -90,6 +92,7 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   leave_start: {
     key: 'leave_start',
     titleKey: 'letterTemplateLeaveStart',
+    descriptionKey: 'letterTemplateLeaveStartDescription',
     defaultSubject: 'إقرار بدء إجازة',
     defaultRecipient: TO_WHOM_IT_MAY_CONCERN,
     fields: [
@@ -110,6 +113,7 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   return_to_work: {
     key: 'return_to_work',
     titleKey: 'letterTemplateReturnToWork',
+    descriptionKey: 'letterTemplateReturnToWorkDescription',
     defaultSubject: 'مباشرة عمل',
     defaultRecipient: TO_WHOM_IT_MAY_CONCERN,
     fields: [
@@ -128,6 +132,7 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   email_approval: {
     key: 'email_approval',
     titleKey: 'letterTemplateEmailApproval',
+    descriptionKey: 'letterTemplateEmailApprovalDescription',
     defaultSubject: 'اعتماد بريد إلكتروني',
     defaultRecipient: TO_WHOM_IT_MAY_CONCERN,
     fields: [
@@ -144,6 +149,7 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   absence_warning: {
     key: 'absence_warning',
     titleKey: 'letterTemplateAbsenceWarning',
+    descriptionKey: 'letterTemplateAbsenceWarningDescription',
     defaultSubject: 'إنذار انقطاع عن العمل',
     defaultRecipient: 'إلى الموظف المذكور أدناه',
     fields: [
@@ -163,6 +169,7 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   absconding_report: {
     key: 'absconding_report',
     titleKey: 'letterTemplateAbscondingReport',
+    descriptionKey: 'letterTemplateAbscondingReportDescription',
     defaultSubject: 'بلاغ تغيب عن العمل (هروب مندوب)',
     defaultRecipient: 'سعادة مدير إدارة الجوازات',
     fields: [
@@ -188,6 +195,7 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   promissory_note: {
     key: 'promissory_note',
     titleKey: 'letterTemplatePromissoryNote',
+    descriptionKey: 'letterTemplatePromissoryNoteDescription',
     defaultSubject: 'سند لأمر',
     defaultRecipient: '',
     defaultSalutation: '',
@@ -213,6 +221,7 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
   blank: {
     key: 'blank',
     titleKey: 'letterTemplateBlank',
+    descriptionKey: 'letterTemplateBlankDescription',
     defaultSubject: '',
     defaultRecipient: '',
     fields: [],

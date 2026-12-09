@@ -27,7 +27,8 @@ export function LetterPreview({ html }: Readonly<{ html: string }>) {
 
   return (
     <div ref={frameRef} className="w-full overflow-hidden rounded-lg border border-border bg-muted/40">
-      <div style={{ height: PAGE_HEIGHT * scale }}>
+      {/* Sized to the scaled page and centred, so a column wider than A4 frames it evenly. */}
+      <div className="mx-auto" style={{ width: PAGE_WIDTH * scale, height: PAGE_HEIGHT * scale }}>
         <iframe
           title={t('letterPreviewTitle')}
           sandbox=""

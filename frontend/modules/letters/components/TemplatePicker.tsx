@@ -1,51 +1,60 @@
-import { CarFront, FileText, HandCoins, LogIn, LogOut, Mail, ScrollText, TriangleAlert, UserX, type LucideIcon } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { cn } from '@shared/lib/utils';
 import { LETTER_TEMPLATES } from '../lib/letterTemplates';
 import { LETTER_TEMPLATE_KEYS, type LetterTemplateKey } from '../types/letter.types';
 
-const TEMPLATE_ICONS: Record<LetterTemplateKey, LucideIcon> = {
-  traffic_authorization: CarFront,
-  dues_receipt: HandCoins,
-  leave_start: LogOut,
-  return_to_work: LogIn,
-  email_approval: Mail,
-  absence_warning: TriangleAlert,
-  absconding_report: UserX,
-  promissory_note: ScrollText,
-  blank: FileText,
-};
-
-/** The letter templates as toggle tiles. */
+/**
+ * The letter templates as a column of cards beside the editor: a bold title and a
+ * one-line description each. A single-select group of `aria-pressed` buttons; each is
+ * labelled by its title alone (`aria-labelledby`) and described by its description,
+ * so «تفويض مراجعة المرور» stays the name screen readers and tests find.
+ */
 export function TemplatePicker({
   value,
   onChange,
   disabled,
-}: Readonly<{ value: LetterTemplateKey; onChange: (key: LetterTemplateKey) => void; disabled?: boolean }>) {
+  className,
+}: Readonly<{
+  value: LetterTemplateKey;
+  onChange: (key: LetterTemplateKey) => void;
+  disabled?: boolean;
+  className?: string;
+}>) {
   const { t } = useTranslation();
+  const idPrefix = useId();
   return (
-    <fieldset className="min-w-0">
-      <legend className="mb-2 text-sm font-medium text-foreground">{t('letterTemplateLabel')}</legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <fieldset className={cn('min-w-0', className)}>
+      <legend className="sr-only">{t('letterTemplateLabel')}</legend>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
         {LETTER_TEMPLATE_KEYS.map((key) => {
-          const Icon = TEMPLATE_ICONS[key];
+          const template = LETTER_TEMPLATES[key];
           const selected = key === value;
+          const titleId = `${idPrefix}-${key}-title`;
+          const descriptionId = `${idPrefix}-${key}-description`;
           return (
             <Button
               key={key}
-              type="button"
               variant="outline"
               aria-pressed={selected}
+              aria-labelledby={titleId}
+              aria-describedby={descriptionId}
               disabled={disabled}
               onClick={() => onChange(key)}
               className={cn(
-                'h-auto min-h-11 justify-start whitespace-normal px-3 py-2 text-start font-medium leading-snug',
-                selected && 'border-primary bg-primary/10 font-semibold text-primary hover:border-primary hover:bg-primary/15',
+                'h-auto w-full flex-col items-start justify-start gap-1 whitespace-normal rounded-xl px-4 py-3 text-start sm:gap-1.5 sm:px-5 sm:py-4 shadow-card',
+                'transition-shadow duration-150 hover:bg-card hover:shadow-card-hover',
+                selected &&
+                  'border-success bg-[var(--ds-tile-success)] shadow-none hover:border-success hover:bg-[var(--ds-tile-success)] hover:shadow-none',
               )}
             >
-              <Icon size={16} aria-hidden />
-              <span className="min-w-0">{t(LETTER_TEMPLATES[key].titleKey)}</span>
+              <span id={titleId} className="text-base font-bold leading-snug text-foreground">
+                {t(template.titleKey)}
+              </span>
+              <span id={descriptionId} className="text-sm font-normal leading-snug text-muted-foreground">
+                {t(template.descriptionKey)}
+              </span>
             </Button>
           );
         })}

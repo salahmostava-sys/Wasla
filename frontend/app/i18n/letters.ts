@@ -48,6 +48,16 @@ export const LETTER_TRANSLATIONS: readonly (readonly [string, string, string])[]
   ['letterTemplateAbscondingReport', 'بلاغ هروب مندوب', 'Rider absconding report'],
   ['letterTemplatePromissoryNote', 'سند لأمر', 'Promissory note'],
   ['letterTemplateBlank', 'خطاب فارغ', 'Blank letter'],
+  // Template descriptions (one line under each title in the template panel)
+  ['letterTemplateTrafficAuthorizationDescription', 'تفويض موظف لمراجعة إدارة المرور نيابة عن المنشأة', 'Authorizes an employee to deal with the traffic department for the company'],
+  ['letterTemplateDuesReceiptDescription', 'إقرار مندوب أو موظف باستلام مستحقاته', 'A rider or employee confirms receiving their dues'],
+  ['letterTemplateLeaveStartDescription', 'يوقّعه المندوب أو الموظف قبل سفره: العودة والعهدة والتعهدات', 'Signed before travel: return date, custody and undertakings'],
+  ['letterTemplateReturnToWorkDescription', 'إفادة بعودة الموظف من الإجازة ومباشرته العمل واستلامه العهدة', 'Confirms the employee is back from leave, at work and holding their custody'],
+  ['letterTemplateEmailApprovalDescription', 'لمن يهمه الأمر: اعتماد البريد الإلكتروني الرسمي للموظف', 'To whom it may concern: certifies the employee’s official email address'],
+  ['letterTemplateAbsenceWarningDescription', 'إنذار كتابي للموظف المنقطع مع مهلة للعودة', 'Written warning to an absent employee, with a deadline to return'],
+  ['letterTemplateAbscondingReportDescription', 'بلاغ للجوازات عن مندوب انقطع عن العمل والتواصل', 'Report to the passports office about a rider who stopped working and cannot be reached'],
+  ['letterTemplatePromissoryNoteDescription', 'سند يتعهد فيه الموظف بدفع مبلغ محدد للمنشأة', 'The employee promises to pay the company a fixed sum'],
+  ['letterTemplateBlankDescription', 'اكتب الموضوع والجهة والنص بنفسك', 'Write the subject, recipient and text yourself'],
   // Template fields
   ['letterFieldTrafficDept', 'إدارة المرور (المنطقة)', 'Traffic department (region)'],
   ['letterFieldPurpose', 'الغرض', 'Purpose'],

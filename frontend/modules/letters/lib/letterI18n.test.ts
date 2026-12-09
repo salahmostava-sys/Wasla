@@ -9,6 +9,7 @@ import { LETTER_TEMPLATES } from './letterTemplates';
 describe('letter template i18n keys', () => {
   const keys = Object.values(LETTER_TEMPLATES).flatMap((def) => [
     def.titleKey,
+    def.descriptionKey,
     ...def.fields.map((field) => field.labelKey),
   ]);
 
