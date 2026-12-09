@@ -1,5 +1,5 @@
 /**
- * The six letter templates (approach A: templates live in code).
+ * The letter templates (approach A: templates live in code).
  *
  * Titles and field labels are `t()` keys (UI chrome is bilingual); the letter
  * text itself is Arabic. Each `buildBody` is pure: missing values render as a
@@ -40,7 +40,7 @@ const identity = (emp: LetterEmployeeData): string =>
 const selfIdentity = (emp: LetterEmployeeData, company: LetterCompanyData): string =>
   `${v(emp.name)}، ${v(emp.nationality)} الجنسية، بموجب هوية/إقامة رقم (${v(emp.idNumber)})، وأعمل لدى ${companyName(company)} بمهنة ${v(emp.jobTitle)}`;
 
-/** The traffic letter names the vehicle only when a plate was given. */
+/** The traffic and absconding letters name the vehicle only when a plate was given. */
 const vehicleClause = (plate: string | undefined): string =>
   plate?.trim() ? '، فيما يخص المركبة ذات اللوحة رقم (' + plate.trim() + ')' : '';
 
@@ -134,6 +134,45 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
       [
         `تشهد ${companyName(company)} بأن ${identity(emp)}، وأن البريد الإلكتروني (${v(f.email)}) هو بريده المعتمد لدى المؤسسة للمراسلات الرسمية.`,
         `وقد أُعطي هذا الخطاب بناءً على طلبه لغرض: ${v(f.purpose)}، دون أدنى مسؤولية على المؤسسة.`,
+      ].join('\n\n'),
+  },
+
+  absence_warning: {
+    key: 'absence_warning',
+    titleKey: 'letterTemplateAbsenceWarning',
+    defaultSubject: 'إنذار انقطاع عن العمل',
+    defaultRecipient: 'إلى الموظف المذكور أدناه',
+    fields: [
+      { key: 'absenceStart', labelKey: 'letterFieldAbsenceStart', kind: 'date', required: true },
+      { key: 'absenceDays', labelKey: 'letterFieldAbsenceDays', kind: 'number', required: true },
+      { key: 'returnDeadline', labelKey: 'letterFieldReturnDeadline', kind: 'date', required: true },
+    ],
+    buildBody: (emp, f, company) =>
+      [
+        `تُنذر ${companyName(company)} ${identity(emp)}، بأنه قد انقطع عن العمل دون عذر مشروع اعتباراً من تاريخ ${d(f.absenceStart)}، ولمدة (${v(f.absenceDays)}) يوماً حتى تاريخ هذا الخطاب.`,
+        `وعليه، يُطلب منه العودة لمباشرة عمله وتقديم ما يبرر غيابه في موعد أقصاه ${d(f.returnDeadline)}، وفي حال عدم عودته خلال المهلة المحددة ستتخذ المؤسسة الإجراءات النظامية بحقه وفقاً لأحكام المادة (الثمانين) من نظام العمل.`,
+        'ويُعد هذا الخطاب إنذاراً كتابياً رسمياً له.',
+        `اسم الموظف: ${v(emp.name)}\nالتوقيع بالاستلام: ....................\nتاريخ الاستلام: ....................`,
+      ].join('\n\n'),
+  },
+
+  absconding_report: {
+    key: 'absconding_report',
+    titleKey: 'letterTemplateAbscondingReport',
+    defaultSubject: 'بلاغ تغيب عن العمل (هروب مندوب)',
+    defaultRecipient: 'سعادة مدير إدارة الجوازات',
+    fields: [
+      { key: 'lastWorkDay', labelKey: 'letterFieldLastWorkDay', kind: 'date', required: true },
+      { key: 'city', labelKey: 'letterFieldCity', kind: 'text', required: true },
+      { key: 'custody', labelKey: 'letterFieldCustodyNotReturned', kind: 'textarea' },
+      { key: 'plate', labelKey: 'letterFieldPlate', kind: 'text' },
+    ],
+    buildBody: (emp, f, company) =>
+      [
+        `تفيد ${companyName(company)} بأن ${identity(emp)}، قد تغيب عن العمل وانقطع عن التواصل مع المؤسسة منذ تاريخ ${d(f.lastWorkDay)} بمدينة ${v(f.city)}، وقد استنفدت المؤسسة جميع وسائل التواصل معه دون جدوى، ولا يُعرف مكان وجوده حالياً.`,
+        `وبحوزته عهدة تخص المؤسسة لم يقم بتسليمها، وهي: ${v(f.custody)}${vehicleClause(f.plate)}.`,
+        'وعليه، نأمل من سعادتكم اتخاذ ما يلزم نظاماً، مع إخلاء مسؤولية المؤسسة عن أي تصرفات تصدر منه اعتباراً من التاريخ المذكور.',
+        'شاكرين لكم حسن تعاونكم.',
       ].join('\n\n'),
   },
 

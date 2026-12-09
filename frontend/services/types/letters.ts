@@ -4,6 +4,8 @@ export type LetterTemplateKey =
   | 'leave_start'
   | 'return_to_work'
   | 'email_approval'
+  | 'absence_warning'
+  | 'absconding_report'
   | 'blank';
 
 export const LETTER_TEMPLATE_KEYS: readonly LetterTemplateKey[] = [
@@ -12,6 +14,8 @@ export const LETTER_TEMPLATE_KEYS: readonly LetterTemplateKey[] = [
   'leave_start',
   'return_to_work',
   'email_approval',
+  'absence_warning',
+  'absconding_report',
   'blank',
 ];
 

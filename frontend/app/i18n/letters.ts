@@ -44,6 +44,8 @@ export const LETTER_TRANSLATIONS: readonly (readonly [string, string, string])[]
   ['letterTemplateLeaveStart', 'إقرار بدء إجازة', 'Leave start acknowledgement'],
   ['letterTemplateReturnToWork', 'مباشرة عمل', 'Return to work'],
   ['letterTemplateEmailApproval', 'اعتماد بريد إلكتروني', 'Email approval'],
+  ['letterTemplateAbsenceWarning', 'إنذار انقطاع عن العمل', 'Absence warning'],
+  ['letterTemplateAbscondingReport', 'بلاغ هروب مندوب', 'Rider absconding report'],
   ['letterTemplateBlank', 'خطاب فارغ', 'Blank letter'],
   // Template fields
   ['letterFieldTrafficDept', 'إدارة المرور (المنطقة)', 'Traffic department (region)'],
@@ -61,6 +63,12 @@ export const LETTER_TRANSLATIONS: readonly (readonly [string, string, string])[]
   ['letterFieldLeavePeriod', 'فترة الإجازة', 'Leave period'],
   ['letterFieldCustodyReceived', 'العهدة المستلَمة', 'Custody received'],
   ['letterFieldEmail', 'البريد الإلكتروني', 'Email'],
+  ['letterFieldAbsenceStart', 'تاريخ بداية الانقطاع', 'Absence start date'],
+  ['letterFieldAbsenceDays', 'عدد أيام الانقطاع', 'Days absent'],
+  ['letterFieldReturnDeadline', 'آخر موعد للعودة', 'Return deadline'],
+  ['letterFieldLastWorkDay', 'آخر يوم عمل', 'Last working day'],
+  ['letterFieldCity', 'المدينة', 'City'],
+  ['letterFieldCustodyNotReturned', 'العهدة غير المسلَّمة', 'Custody not returned'],
   // Editor form
   ['letterEmployee', 'المندوب', 'Employee'],
   ['letterEmployeePlaceholder', 'اختر مندوبًا لتعبئة بياناته', 'Choose an employee to fill in their details'],
