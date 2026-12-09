@@ -8,6 +8,7 @@ export function letterErrorKey(error: unknown): string | null {
   const text = typeof message === 'string' ? message : '';
   if (text.includes('letter_locked')) return 'letterErrorLocked';
   if (text.includes('letter_year_mismatch')) return 'letterErrorYearMismatch';
+  if (text.includes('letter_not_deleted')) return 'letterErrorDeleteDenied';
   if (code === '42501' || text.includes('row-level security')) return 'letterErrorDenied';
   return null;
 }

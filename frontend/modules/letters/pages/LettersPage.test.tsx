@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
     update: vi.fn(),
     markPrinted: vi.fn(),
     cancel: vi.fn(),
+    remove: vi.fn(),
     stats: vi.fn(),
     getEmployeeAutofill: vi.fn(),
   },
@@ -210,6 +211,45 @@ describe('LettersPage', () => {
     expect(await screen.findByRole('table')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'خطاب جديد' }));
     expect(screen.getByLabelText('الموضوع')).toHaveValue('موضوع لم يُحفظ');
+  });
+
+  it('hides permanent delete from a user without letters delete access', async () => {
+    mocks.letterService.list.mockResolvedValue({ rows: [printedLetter], total: 1 });
+    renderPage('/letters?tab=saved');
+    expect(await screen.findByRole('button', { name: 'فتح 2026/0007' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'حذف نهائي 2026/0007' })).not.toBeInTheDocument();
+  });
+
+  it('deletes a printed letter for good after confirming, and closes it in the editor', async () => {
+    mocks.permissions = { can_view: true, can_edit: true, can_delete: true };
+    mocks.letterService.list.mockResolvedValue({ rows: [printedLetter], total: 1 });
+    mocks.letterService.remove.mockResolvedValue(undefined);
+    renderPage('/letters?letter=l1');
+    expect(await screen.findByLabelText('الموضوع')).toHaveValue('مباشرة عمل');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'المحفوظة' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'حذف نهائي 2026/0007' }));
+    expect(await screen.findByText('حذف الخطاب 2026/0007 نهائياً؟')).toBeInTheDocument();
+    expect(mocks.letterService.remove).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'حذف نهائي' }));
+    await waitFor(() => expect(mocks.letterService.remove).toHaveBeenCalledWith('l1'));
+    await waitFor(() => expect(screen.queryByText('حذف الخطاب 2026/0007 نهائياً؟')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('tab', { name: 'خطاب جديد' }));
+    expect(screen.getByLabelText('الموضوع')).not.toHaveValue('مباشرة عمل');
+    expect(screen.getByLabelText('الموضوع')).toBeEnabled();
+  });
+
+  it('keeps the confirm dialog open when the delete is refused', async () => {
+    mocks.permissions = { can_view: true, can_edit: true, can_delete: true };
+    mocks.letterService.list.mockResolvedValue({ rows: [printedLetter], total: 1 });
+    mocks.letterService.remove.mockRejectedValue(new Error('letter_not_deleted'));
+    renderPage('/letters?tab=saved');
+    fireEvent.click(await screen.findByRole('button', { name: 'حذف نهائي 2026/0007' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'حذف نهائي' }));
+    await waitFor(() => expect(mocks.letterService.remove).toHaveBeenCalledWith('l1'));
+    expect(screen.getByText('حذف الخطاب 2026/0007 نهائياً؟')).toBeInTheDocument();
   });
 
   it('says the letterhead failed to load instead of loading forever, and blocks printing', async () => {
