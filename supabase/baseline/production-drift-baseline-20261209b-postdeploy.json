@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261209100000",
   "drift_count": 179,
@@ -1440,7 +1440,7 @@
     }
   ],
   "generated_at": "2026-12-09T04:53:33.440Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-12-09T05:09:31.213Z",
+  "approved_by": "salah",
+  "approval_reason": "Post-deploy baseline after 20261209100000: same 179 entries, boundary moved"
 }
