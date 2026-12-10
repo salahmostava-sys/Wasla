@@ -85,8 +85,7 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   behind it, so Arabic inside a figure run still renders.
 - Scale: 12 (meta) · 12 (table headers) · 13.5–14 (cells, labels) · 15 (body, card titles
   700) · 22–26 (page title 700, `clamp`) · 20–24 (summary figures).
-- Print documents (salary slips, statements, reports) keep their own Noto print stack for
-  now; they load fonts into a separate document.
+- Print documents use their own Alexandria and Inter Tight stylesheet, loaded in the print document.
 - Retired as app-wide fonts: Noto Sans Arabic / Noto Kufi Arabic,
   Readex Pro, Tajawal, the Inter digit subset, and Poppins.
 - **Banned:** serif faces.
