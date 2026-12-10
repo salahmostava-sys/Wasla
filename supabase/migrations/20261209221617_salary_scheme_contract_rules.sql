@@ -3,33 +3,41 @@ BEGIN;
 
 ALTER TABLE public.salary_schemes
   ADD COLUMN contract_rule JSONB,
-  DROP CONSTRAINT salary_schemes_scheme_type_check,
+  DROP CONSTRAINT IF EXISTS salary_schemes_scheme_type_check,
   ADD CONSTRAINT salary_schemes_scheme_type_check
     CHECK (scheme_type IN ('fixed_monthly', 'order_based', 'target_salary', 'revenue_share')),
   ADD CONSTRAINT salary_schemes_contract_rule_check CHECK (COALESCE(
     CASE scheme_type
       WHEN 'target_salary' THEN
         jsonb_typeof(contract_rule) = 'object'
+        AND monthly_amount IS NULL
         AND target_orders > 0 AND target_bonus IS NULL
-        AND jsonb_typeof(contract_rule -> 'targetSalary') = 'number'
-        AND (contract_rule ->> 'targetSalary')::NUMERIC > 0
-        AND jsonb_typeof(contract_rule -> 'extraRate') = 'number'
-        AND (contract_rule ->> 'extraRate')::NUMERIC >= 0
+        AND CASE WHEN jsonb_typeof(contract_rule -> 'targetSalary') = 'number'
+          THEN (contract_rule ->> 'targetSalary')::NUMERIC > 0 ELSE false END
+        AND CASE WHEN jsonb_typeof(contract_rule -> 'extraRate') = 'number'
+          THEN (contract_rule ->> 'extraRate')::NUMERIC >= 0 ELSE false END
         AND CASE contract_rule ->> 'shortfallMode'
-          WHEN 'prorate' THEN true
-          WHEN 'deduct' THEN jsonb_typeof(contract_rule -> 'shortfallRate') = 'number'
-            AND (contract_rule ->> 'shortfallRate')::NUMERIC > 0
+          WHEN 'prorate' THEN
+            contract_rule - ARRAY['targetSalary', 'extraRate', 'shortfallMode'] = '{}'::JSONB
+          WHEN 'deduct' THEN
+            contract_rule - ARRAY['targetSalary', 'extraRate', 'shortfallMode', 'shortfallRate'] = '{}'::JSONB
+            AND CASE WHEN jsonb_typeof(contract_rule -> 'shortfallRate') = 'number'
+              THEN (contract_rule ->> 'shortfallRate')::NUMERIC > 0 ELSE false END
           ELSE false
         END
       WHEN 'revenue_share' THEN
         jsonb_typeof(contract_rule) = 'object'
+        AND monthly_amount IS NULL
         AND target_orders IS NULL AND target_bonus IS NULL
-        AND jsonb_typeof(contract_rule -> 'platformRate') = 'number'
-        AND (contract_rule ->> 'platformRate')::NUMERIC > 0
-        AND jsonb_typeof(contract_rule -> 'companyShare') = 'number'
-        AND (contract_rule ->> 'companyShare')::NUMERIC >= 0
+        AND contract_rule - ARRAY['platformRate', 'shareMode', 'companyShare'] = '{}'::JSONB
+        AND CASE WHEN jsonb_typeof(contract_rule -> 'platformRate') = 'number'
+          THEN (contract_rule ->> 'platformRate')::NUMERIC > 0 ELSE false END
+        AND CASE WHEN jsonb_typeof(contract_rule -> 'companyShare') = 'number'
+          THEN (contract_rule ->> 'companyShare')::NUMERIC >= 0 ELSE false END
         AND CASE contract_rule ->> 'shareMode'
-          WHEN 'percentage' THEN (contract_rule ->> 'companyShare')::NUMERIC <= 100
+          WHEN 'percentage' THEN
+            CASE WHEN jsonb_typeof(contract_rule -> 'companyShare') = 'number'
+              THEN (contract_rule ->> 'companyShare')::NUMERIC <= 100 ELSE false END
           WHEN 'fixed' THEN true
           ELSE false
         END
@@ -47,8 +55,9 @@ SECURITY INVOKER
 SET search_path = ''
 AS $$
   SELECT round(greatest(0, CASE
-    WHEN p_order_count <= 0 THEN 0
+    WHEN COALESCE(p_order_count, 0) <= 0 THEN 0
     WHEN p_type = 'target_salary' THEN CASE
+      WHEN COALESCE(p_target_orders, 0) <= 0 THEN 0
       WHEN p_order_count >= p_target_orders THEN (p_rule ->> 'targetSalary')::NUMERIC
         + (p_order_count - p_target_orders) * (p_rule ->> 'extraRate')::NUMERIC
       WHEN p_rule ->> 'shortfallMode' = 'deduct' THEN (p_rule ->> 'targetSalary')::NUMERIC
@@ -66,7 +75,7 @@ AS $$
   END));
 $$;
 REVOKE ALL ON FUNCTION private.calculate_salary_contract_rule(TEXT, INTEGER, INTEGER, JSONB)
-  FROM PUBLIC, anon, authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.calculate_employee_platform_pay(
   p_employee_id UUID,
@@ -81,7 +90,7 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO public /* NOSONAR */
+SET search_path = '' /* NOSONAR */
 AS $$
 DECLARE
   v_start DATE := to_date(p_month_year || '-01', 'YYYY-MM-DD');
@@ -116,11 +125,11 @@ DECLARE
   v_contract_orders_to_date INTEGER;
   v_contract_allocated NUMERIC;
   v_contract_next_allocation NUMERIC;
-  c_cancelled TEXT := _const_order_cancelled();
-  c_orders TEXT := _const_work_orders();
-  c_shift TEXT := _const_work_shift();
-  c_hybrid TEXT := _const_work_hybrid();
-  c_days_per_month NUMERIC := _const_days_per_month();
+  c_cancelled TEXT := public._const_order_cancelled();
+  c_orders TEXT := public._const_work_orders();
+  c_shift TEXT := public._const_work_shift();
+  c_hybrid TEXT := public._const_work_hybrid();
+  c_days_per_month NUMERIC := public._const_days_per_month();
 BEGIN
   FOR v_app IN
     SELECT
@@ -154,7 +163,7 @@ BEGIN
       v_is_groupable_order_activity := true;
 
     ELSIF v_app.work_type = c_shift THEN
-      v_calculation_method := _const_calc_method_shift_fixed();
+      v_calculation_method := public._const_calc_method_shift_fixed();
       IF EXISTS (
         SELECT 1
         FROM public.employee_apps ea
@@ -176,14 +185,14 @@ BEGIN
       END IF;
 
     ELSIF v_app.work_type = c_hybrid THEN
-      v_calculation_method := _const_calc_method_mixed();
+      v_calculation_method := public._const_calc_method_mixed();
       SELECT *
       INTO v_hybrid_rule
       FROM public.app_hybrid_rules
       WHERE app_id = v_app.app_id;
 
       IF v_hybrid_rule IS NULL THEN
-        v_calculation_method := _const_calc_method_orders_fallback();
+        v_calculation_method := public._const_calc_method_orders_fallback();
         SELECT COALESCE(SUM(d.orders_count), 0)::INTEGER
         INTO v_app_orders
         FROM public.daily_orders d

@@ -1,5 +1,5 @@
 ALTER TABLE public.letters
-  DROP CONSTRAINT letters_template_key_check,
+  DROP CONSTRAINT IF EXISTS letters_template_key_check,
   ADD CONSTRAINT letters_template_key_check CHECK (template_key IN (
     'traffic_authorization',
     'dues_receipt',

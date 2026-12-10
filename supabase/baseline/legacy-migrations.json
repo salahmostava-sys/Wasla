@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T21:42:52.435Z",
+  "generatedAt": "2026-12-10T02:55:09.271Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261209120000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 58,
-  "totalMigrationCount": 342,
+  "forwardAfterCutoffCount": 60,
+  "totalMigrationCount": 344,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261209120000",
+  "latestVersion": "20261210014013",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2072,6 +2072,18 @@
       "filename": "20261209120000_letters_delete.sql",
       "relativePath": "supabase/migrations/20261209120000_letters_delete.sql",
       "sha256": "289cee9aa48690fb55159d0ccce1748673ca984aaa1acffed19608ccf613b93b"
+    },
+    {
+      "version": "20261209221617",
+      "filename": "20261209221617_salary_scheme_contract_rules.sql",
+      "relativePath": "supabase/migrations/20261209221617_salary_scheme_contract_rules.sql",
+      "sha256": "985c0cf9c372b5dcc21d6f637ca30273d98ab61c75a6d44c32947127518ea5ca"
+    },
+    {
+      "version": "20261210014013",
+      "filename": "20261210014013_letter_payment_voucher.sql",
+      "relativePath": "supabase/migrations/20261210014013_letter_payment_voucher.sql",
+      "sha256": "10f9eeef1faf913db0b084dca053f198a44a88c97257768917f1c7709a437a47"
     }
   ]
 }
