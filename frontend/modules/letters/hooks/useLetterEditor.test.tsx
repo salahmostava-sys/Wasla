@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLetterEditor } from './useLetterEditor';
 
-const { svc, printInIframe, generateLetterPdfBlob, letterheadState } = vi.hoisted(() => ({
+const { svc, printInIframe, generateLetterPdfBlob, downloadBlob, letterheadState } = vi.hoisted(() => ({
   letterheadState: { ready: true },
   svc: {
     create: vi.fn(),
@@ -16,6 +16,7 @@ const { svc, printInIframe, generateLetterPdfBlob, letterheadState } = vi.hoiste
   },
   printInIframe: vi.fn(),
   generateLetterPdfBlob: vi.fn(),
+  downloadBlob: vi.fn(),
 }));
 
 vi.mock('@services/letterService', () => ({ letterService: svc }));
@@ -23,7 +24,11 @@ vi.mock('@shared/lib/printing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@shared/lib/printing')>()),
   printInIframe,
 }));
-vi.mock('../lib/letterPdf', () => ({ generateLetterPdfBlob, downloadBlob: vi.fn() }));
+vi.mock('../lib/letterPdf', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../lib/letterPdf')>(),
+  generateLetterPdfBlob,
+  downloadBlob,
+}));
 vi.mock('@shared/hooks/useAuthQueryGate', () => ({ useAuthQueryGate: () => ({ enabled: true, userId: 'u1' }), authQueryUserId: (id: string) => id }));
 vi.mock('./useLetterhead', () => ({
   useLetterhead: (snapshot?: unknown) => ({
@@ -100,6 +105,82 @@ describe('useLetterEditor', () => {
     expect(result.current.state.subject).toBe('اعتماد بريد إلكتروني');
   });
 
+  it('requires a valid amount and prints a payment voucher for a manually named recipient', async () => {
+    const { result } = renderHook(() => useLetterEditor({ templateKey: 'payment_voucher' }), { wrapper });
+    act(() => {
+      result.current.setField('payee', 'سالم محمد');
+      result.current.setField('purpose', 'سلفة');
+      result.current.setField('amount', '-10');
+    });
+    await act(async () => { await result.current.print(); });
+    expect(svc.create).not.toHaveBeenCalled();
+
+    act(() => result.current.setField('amount', '250.50'));
+    await act(async () => { await result.current.print(); });
+    expect(svc.create).toHaveBeenCalledWith(expect.objectContaining({
+      template_key: 'payment_voucher',
+      employee_id: null,
+      fields: expect.objectContaining({ payee: 'سالم محمد', purpose: 'سلفة', amount: '250.50' }),
+    }), { printed: true });
+    const doc = document.implementation.createHTMLDocument('');
+    printInIframe.mock.calls[0][0].render(doc);
+    expect(doc.body.textContent).toContain('سالم محمد');
+    expect(doc.body.textContent).toContain('250.50');
+    expect(doc.body.textContent).toContain('مائتان وخمسون ريال وخمسون هللة فقط لا غير');
+    expect(doc.body.textContent).toContain('توقيع المستلم');
+  });
+
+  it('fills a voucher with the selected employee name and ID and preserves the amount', async () => {
+    const { result } = renderHook(() => useLetterEditor({ templateKey: 'payment_voucher' }), { wrapper });
+    svc.getEmployeeAutofill.mockResolvedValue({ employee: { name: 'سالم', idNumber: '1234567890' }, plate: null, latestApprovedLeave: null });
+    act(() => result.current.setField('amount', '100'));
+    await act(async () => { await result.current.selectEmployee('employee-1'); });
+    expect(result.current.state.fields).toMatchObject({ payee: 'سالم', payeeId: '1234567890', amount: '100' });
+    expect(result.current.state.body).toContain('مائة ريال فقط لا غير');
+  });
+
+  it('updates the signer in a saved promissory note when a different rider is selected', async () => {
+    const { result } = renderHook(() => useLetterEditor({ templateKey: 'promissory_note' }), { wrapper });
+    svc.getEmployeeAutofill
+      .mockResolvedValueOnce({ employee: { name: 'سالم', idNumber: '1000000001' }, plate: null, latestApprovedLeave: null })
+      .mockResolvedValueOnce({ employee: { name: 'خالد', idNumber: '1000000002' }, plate: null, latestApprovedLeave: null });
+    await act(async () => { await result.current.selectEmployee('employee-1'); });
+    await act(async () => { await result.current.save(); });
+    await act(async () => { await result.current.selectEmployee('employee-2'); });
+    expect(result.current.state.body).toContain('1000000002');
+    expect(result.current.state.body).not.toContain('1000000001');
+  });
+
+  it('clears manual employee state when switching to a promissory note and clears voucher employeeId when payee is overwritten', async () => {
+    const { result } = renderHook(() => useLetterEditor(), { wrapper });
+    act(() => {
+      result.current.setManual(true);
+      result.current.setEmployeeField('name', 'موظف يدوي');
+      result.current.setTemplate('promissory_note');
+    });
+    expect(result.current.state.manual).toBe(false);
+    expect(result.current.state.employee.name).toBe('');
+
+    svc.getEmployeeAutofill.mockResolvedValueOnce({
+      employee: { name: 'سالم', idNumber: '1234567890' },
+      plate: null,
+      latestApprovedLeave: null,
+    });
+    act(() => result.current.setTemplate('payment_voucher'));
+    await act(async () => { await result.current.selectEmployee('employee-1'); });
+    expect(result.current.state.employeeId).toBe('employee-1');
+
+    act(() => result.current.setField('payee', 'شخص خارجي'));
+    expect(result.current.state.employeeId).toBeNull();
+  });
+
+  it('keeps an unedited draft body reactive to field changes after saving', async () => {
+    const { result } = await manualEmailLetter();
+    await act(async () => { await result.current.save(); });
+    act(() => result.current.setField('email', 'updated@b.test'));
+    expect(result.current.state.body).toContain('updated@b.test');
+  });
+
   it('creates exactly one letter when print is pressed twice quickly', async () => {
     const { result } = await manualEmailLetter();
     await act(async () => {
@@ -118,6 +199,23 @@ describe('useLetterEditor', () => {
     printInIframe.mock.calls[0][0].render(doc);
     expect(doc.body.innerHTML).toContain('2026/0007');
     expect(result.current.state.locked).toBe(true);
+  });
+
+  it('keeps the same draft editable when PDF generation fails and downloads it on retry', async () => {
+    const { result } = await manualEmailLetter();
+    const pdf = new Blob(['%PDF'], { type: 'application/pdf' });
+    generateLetterPdfBlob.mockRejectedValueOnce(new Error('PDF conversion failed')).mockResolvedValueOnce(pdf);
+
+    await act(async () => { await result.current.downloadPdf(); });
+    expect(result.current.state.saved?.letter_number).toBe('2026/0007');
+    expect(result.current.state.locked).toBe(false);
+    expect(svc.markPrinted).not.toHaveBeenCalled();
+    expect(downloadBlob).not.toHaveBeenCalled();
+
+    await act(async () => { await result.current.downloadPdf(); });
+    expect(svc.create).toHaveBeenCalledTimes(1);
+    expect(svc.markPrinted).toHaveBeenCalledWith('l1');
+    expect(downloadBlob).toHaveBeenCalledWith(pdf, 'letter-2026-0007.pdf');
   });
 
   it('saves an unprinted letter and then updates it in place', async () => {

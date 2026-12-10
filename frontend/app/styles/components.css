@@ -27,31 +27,25 @@
     box-shadow: var(--shadow-card-hover);
     border-color: var(--ds-border-strong);
   }
-/* Summary tiles: a semantic tone tints the whole tile (DESIGN.md §4). A tile with no
-   semantic tone (e.g. a platform colour) stays a white card. */
+/* Summary tiles use the shared surface, with tone shown in their content and state. */
 .summary-tone-card[data-summary-tone] {
     --card-accent-color: hsl(var(--primary));
+    --card-accent-fill: var(--ds-tile-primary);
     background-color: var(--ds-surface-lowest);
-    border-color: var(--ds-outline-variant);
+    border: 1px solid var(--ds-outline-variant);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
     transition: box-shadow 150ms ease-out;
-  }
-.summary-tone-card[data-summary-tone='primary'],
-.summary-tone-card[data-summary-tone='success'],
-.summary-tone-card[data-summary-tone='warning'],
-.summary-tone-card[data-summary-tone='destructive'],
-.summary-tone-card[data-summary-tone='info'],
-.summary-tone-card[data-summary-tone='neutral'] {
-    border-color: transparent;
-    box-shadow: none;
-  }
-.summary-tone-card[data-summary-tone='primary'] { background-color: var(--ds-tile-primary); }
-.summary-tone-card[data-summary-tone='success'] { --card-accent-color: hsl(var(--success)); background-color: var(--ds-tile-success); }
-.summary-tone-card[data-summary-tone='warning'] { --card-accent-color: hsl(var(--warning)); background-color: var(--ds-tile-warning); }
-.summary-tone-card[data-summary-tone='destructive'] { --card-accent-color: hsl(var(--destructive)); background-color: var(--ds-tile-destructive); }
-.summary-tone-card[data-summary-tone='info'] { --card-accent-color: hsl(var(--info)); background-color: var(--ds-tile-info); }
-.summary-tone-card[data-summary-tone='neutral'] { --card-accent-color: hsl(var(--muted-foreground)); background-color: var(--ds-tile-neutral); }
+}
+.summary-tone-card[data-summary-tone='success'] { --card-accent-color: hsl(var(--success)); --card-accent-fill: var(--ds-tile-success); }
+.summary-tone-card[data-summary-tone='warning'] { --card-accent-color: hsl(var(--warning)); --card-accent-fill: var(--ds-tile-warning); }
+.summary-tone-card[data-summary-tone='destructive'] { --card-accent-color: hsl(var(--destructive)); --card-accent-fill: var(--ds-tile-destructive); }
+.summary-tone-card[data-summary-tone='info'] { --card-accent-color: hsl(var(--info)); --card-accent-fill: var(--ds-tile-info); }
+.summary-tone-card[data-summary-tone='neutral'] { --card-accent-color: var(--ds-border-strong); --card-accent-fill: var(--ds-tile-neutral); }
+.summary-tone-card[data-summary-tone][data-summary-emphasis],
+.summary-tone-card[data-summary-tone][aria-pressed='true'] {
+    background-color: var(--card-accent-fill);
+}
 .summary-tone-card[data-summary-tone]:is(button, [role='button']):is(:hover, [data-hover='true']) {
     box-shadow: var(--shadow-card-hover);
   }
@@ -66,18 +60,19 @@
 .app-content-shell {
     width: 100%;
     background: var(--ds-canvas);
-    padding: var(--page-gutter);
+    padding-inline: var(--page-gutter);
+    padding-block: var(--space-md) var(--space-lg);
     color: var(--ds-on-surface);
     font-size: var(--text-md);
-  }
-@media (min-width: 1280px) {
-    .app-content-shell {
-      padding: var(--page-gutter);
-    }
   }
 .app-content-shell > * {
     width: 100%;
   }
+@media (min-width: 1024px) {
+  .app-content-shell {
+    padding-inline: clamp(1.5rem, 2.8vw, 2.5rem);
+  }
+}
 /* Cards carry only the soft card shadow: heavier ad-hoc shadow utilities older pages
    still use are flattened, and `shadow-sm` resolves to the card shadow. */
 .app-content-shell :is(.shadow, .shadow-md, .shadow-lg, .shadow-xl, .hover\:shadow-md:hover, .hover\:shadow-lg:hover, .hover\:shadow-xl:hover) {
@@ -112,7 +107,6 @@
 .app-content-shell :is(.overflow-x-auto, .data-table-wrapper, .table-scroll-region) {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-inline: contain;
-    scrollbar-gutter: stable;
   }
 /* ─── Cards ─────────────────────────────────────────────────────
    One recipe: white, hairline border, 16px corners, soft card shadow, no hover lift. */
@@ -243,14 +237,17 @@
     border-collapse: separate;
     border-spacing: 0;
   }
-/* Same specificity as the `.app-content-shell :is(.overflow-x-auto, …)` rule above and later
-   in the file, so it wins the scrollbar-gutter tie without !important. */
-.app-content-shell .employees-table-scroll,
-  .employees-table-scroll {
+.employees-table-scroll {
     overflow-x: auto;
     overscroll-behavior-inline: contain;
-    scrollbar-gutter: auto;
     -webkit-overflow-scrolling: touch;
+  }
+.employees-table-scroll-top {
+    overscroll-behavior-inline: contain;
+  }
+.employees-table-scroll-top:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: -2px;
   }
 .employees-table .ta-th {
     @apply px-2 py-2 leading-4 normal-case tracking-normal;
@@ -261,6 +258,10 @@
     color: var(--ds-table-header-text);
     border-bottom: 1px solid var(--ds-table-header-rule);
   }
+.employees-table .ta-th,
+.employees-table .ta-td .text-muted-foreground {
+    color: color-mix(in srgb, var(--ds-on-surface-variant) 75%, var(--ds-on-surface));
+}
 .employees-table .ta-td {
     @apply px-2 py-0 text-[13px] leading-4 font-normal;
     height: 2.25rem;
@@ -295,6 +296,13 @@
     direction: ltr;
     unicode-bidi: plaintext;
   }
+.employees-table .employee-email-cell,
+.employees-table .employee-email-cell .employee-ltr-value {
+    text-align: left;
+}
+.employees-table .employee-email-cell .employee-ltr-value {
+    justify-content: flex-start;
+}
 .employees-table .employee-ltr-value-centered {
     justify-content: center;
     text-align: center;
@@ -324,7 +332,6 @@
     background: var(--ds-surface-lowest);
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-inline: contain;
-    scrollbar-gutter: stable;
   }
 .table-scroll-region:focus-visible {
     outline: 2px solid hsl(var(--ring));
@@ -494,10 +501,6 @@
     border-radius: 0.375rem;
   }
 @media (max-width: 767px) {
-    :root {
-      --page-gutter: 0.75rem;
-    }
-
     .app-content-shell {
       overflow-x: hidden;
     }
@@ -601,10 +604,6 @@ html.theme-transitioning,
                 outline-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
                 fill 300ms cubic-bezier(0.22, 1, 0.36, 1),
                 stroke 300ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-  }
-/* Prevent layout shifts during theme swap by disabling scrollbar transitions */
-html.theme-transitioning {
-    scrollbar-color: unset;
   }
 /* ─── Offline indicator banner ────────────────────────────────── */
 @keyframes offline-pulse {

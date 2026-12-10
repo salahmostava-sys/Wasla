@@ -94,6 +94,7 @@ export const letterService = {
           `subject.ilike.%${term}%`,
           `recipient.ilike.%${term}%`,
           `fields->employee->>name.ilike.%${term}%`,
+          `fields->>payee.ilike.%${term}%`,
         ].join(','),
       );
     }

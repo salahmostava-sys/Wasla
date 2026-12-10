@@ -1,3 +1,7 @@
+import type { SchemeType } from '@services/types/salaryScheme';
+
+export type { SchemeType } from '@services/types/salaryScheme';
+
 export type TierType = 'total_multiplier' | 'fixed_amount' | 'base_plus_incremental' | 'per_order_band';
 
 export type Tier = {
@@ -9,7 +13,20 @@ export type Tier = {
   incrementalPrice?: number;
 };
 
-export type SchemeType = 'order_based' | 'fixed_monthly';
+type TargetSalaryRule = {
+  targetSalary: number;
+  extraRate: number;
+  shortfallMode: 'prorate' | 'deduct';
+  shortfallRate?: number;
+};
+
+type RevenueShareRule = {
+  platformRate: number;
+  shareMode: 'percentage' | 'fixed';
+  companyShare: number;
+};
+
+export type SchemeContractRule = TargetSalaryRule | RevenueShareRule;
 
 export type Scheme = {
   id: string;
@@ -17,6 +34,7 @@ export type Scheme = {
   name_en?: string;
   status: 'active' | 'archived';
   scheme_type: SchemeType;
+  contract_rule?: SchemeContractRule | null;
   monthly_amount?: number | null;
   target_orders?: number;
   target_bonus?: number;

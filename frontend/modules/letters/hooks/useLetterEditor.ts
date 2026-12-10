@@ -12,6 +12,7 @@ import { buildLetterHTML, buildLetterPrintParts } from '../lib/buildLetterHTML';
 import { formatIsoDateNumeric } from '../lib/letterDates';
 import { downloadBlob, generateLetterPdfBlob, letterPdfFileName } from '../lib/letterPdf';
 import { buildLetterBody, DEFAULT_SALUTATION, LETTER_TEMPLATES } from '../lib/letterTemplates';
+import { paymentAmountInWords } from '../lib/paymentAmountInWords';
 import { lettersQueryKeys } from '../lib/queryKeys';
 import type {
   LetterDocument,
@@ -102,6 +103,7 @@ function prefillFields(key: LetterTemplateKey, autofill: LetterEmployeeAutofill 
   const has = (field: string) => LETTER_TEMPLATES[key].fields.some((f) => f.key === field);
   const out: LetterFieldValues = {};
   const { plate, latestApprovedLeave: leave, employee } = autofill;
+  if (key === 'payment_voucher') return { payee: employee.name, payeeId: employee.idNumber ?? '' };
   if (plate && has('plate')) out.plate = plate;
   if (plate && has('custody')) out.custody = plate;
   if (leave && has('leaveStart')) out.leaveStart = leave.start;
@@ -134,7 +136,7 @@ function draftFromRow(row: LetterRow): Draft {
   return {
     templateKey: row.template_key,
     employeeId: row.employee_id,
-    manual: true,
+    manual: row.template_key !== 'payment_voucher',
     manualEmployee: storedEmployee(row.fields),
     autofill: null,
     fieldEdits: storedFieldValues(row.fields),
@@ -159,6 +161,7 @@ function documentFromRow(row: LetterRow): LetterDocument {
     body: row.body,
     cancelled: row.status === 'cancelled',
     companySigned: isCompanySigned(row.template_key),
+    templateKey: row.template_key,
   };
 }
 
@@ -179,6 +182,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   const [draft, setDraft] = useState<Draft>(() => initialDraft(init.templateKey ?? DEFAULT_TEMPLATE));
   const [busy, setBusy] = useState(false);
   const [autofillLoading, setAutofillLoading] = useState(false);
+  const autofillRequest = useRef(0);
   const outputInFlight = useRef(false);
 
   const locked = isLocked(draft);
@@ -196,7 +200,8 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     () => buildLetterBody(draft.templateKey, employee, fields, { nameAr: branding.nameAr }),
     [draft.templateKey, employee, fields, branding.nameAr],
   );
-  const body = draft.bodyEdited ? draft.bodyDraft : generatedBody;
+  const isPaymentVoucher = draft.templateKey === 'payment_voucher';
+  const body = draft.bodyEdited && (!isPaymentVoucher || locked) ? draft.bodyDraft : generatedBody;
 
   const html = useMemo(
     () =>
@@ -210,6 +215,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
           body,
           cancelled: draft.saved?.status === 'cancelled',
           companySigned: isCompanySigned(draft.templateKey),
+          templateKey: draft.templateKey,
         },
         branding,
         letterhead,
@@ -219,7 +225,9 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   );
 
   /** Applies an edit unless the letter is locked. */
-  const edit = useCallback((fn: (d: Draft) => Draft) => setDraft((d) => (isLocked(d) ? d : fn(d))), []);
+  const edit = useCallback((fn: (d: Draft) => Draft) => {
+    if (!outputInFlight.current) setDraft((d) => (isLocked(d) ? d : fn(d)));
+  }, []);
 
   const invalidateLetters = useCallback(
     () => queryClient.invalidateQueries({ queryKey: lettersQueryKeys.all(uid) }),
@@ -249,20 +257,40 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
 
   const selectEmployee = useCallback(
     async (employeeId: string | null) => {
-      if (isLocked(draft)) return;
-      setDraft((d) => (isLocked(d) ? d : { ...d, employeeId, manual: false, autofill: null }));
+      if (locked || outputInFlight.current) return;
+      const request = ++autofillRequest.current;
+      setDraft((d) => {
+        if (isLocked(d)) return d;
+        if (d.templateKey === 'promissory_note') {
+          return { ...d, employeeId, manual: false, autofill: null, bodyEdited: d.employeeId === employeeId && d.bodyEdited };
+        }
+        if (d.templateKey !== 'payment_voucher') return { ...d, employeeId, manual: false, autofill: null };
+        if (employeeId !== null) return { ...d, employeeId, manual: false, autofill: null };
+        const fieldEdits = { ...d.fieldEdits };
+        delete fieldEdits.payee;
+        delete fieldEdits.payeeId;
+        return { ...d, employeeId: null, manual: false, autofill: null, fieldEdits };
+      });
+      setAutofillLoading(Boolean(employeeId));
       if (!employeeId) return;
-      setAutofillLoading(true);
       try {
         const autofill = await letterService.getEmployeeAutofill(employeeId);
-        setDraft((d) => (isLocked(d) || d.employeeId !== employeeId ? d : { ...d, autofill }));
+        if (request !== autofillRequest.current) return;
+        setDraft((d) => {
+          if (isLocked(d) || d.employeeId !== employeeId) return d;
+          if (d.templateKey !== 'payment_voucher') return { ...d, autofill };
+          const fieldEdits = { ...d.fieldEdits };
+          delete fieldEdits.payee;
+          delete fieldEdits.payeeId;
+          return { ...d, autofill, fieldEdits };
+        });
       } catch (error) {
-        fail('letterAutofillError', error);
+        if (request === autofillRequest.current) fail('letterAutofillError', error);
       } finally {
-        setAutofillLoading(false);
+        if (request === autofillRequest.current) setAutofillLoading(false);
       }
     },
-    [draft, fail],
+    [locked, fail],
   );
 
   const preselectedEmployee = useRef(false);
@@ -275,15 +303,21 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   // ── Editing ───────────────────────────────────────────────────────────────
   const setTemplate = useCallback(
     (templateKey: LetterTemplateKey) =>
-      edit((d) => ({
-        ...d,
-        templateKey,
-        fieldEdits: {},
-        recipient: LETTER_TEMPLATES[templateKey].defaultRecipient,
-        salutation: LETTER_TEMPLATES[templateKey].defaultSalutation ?? DEFAULT_SALUTATION,
-        subject: LETTER_TEMPLATES[templateKey].defaultSubject,
-        bodyEdited: false,
-      })),
+      edit((d) => {
+        const clearUnloadedEmployee = Boolean(d.employeeId && !d.autofill);
+        const disallowsManual = templateKey === 'payment_voucher' || templateKey === 'promissory_note';
+        return {
+          ...d,
+          templateKey,
+          employeeId: clearUnloadedEmployee ? null : d.employeeId,
+          manual: disallowsManual ? false : d.manual,
+          fieldEdits: {},
+          recipient: LETTER_TEMPLATES[templateKey].defaultRecipient,
+          salutation: LETTER_TEMPLATES[templateKey].defaultSalutation ?? DEFAULT_SALUTATION,
+          subject: LETTER_TEMPLATES[templateKey].defaultSubject,
+          bodyEdited: false,
+        };
+      }),
     [edit],
   );
 
@@ -305,7 +339,12 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   );
 
   const setField = useCallback(
-    (key: string, value: string) => edit((d) => ({ ...d, fieldEdits: { ...d.fieldEdits, [key]: value } })),
+    (key: string, value: string) =>
+      edit((d) => ({
+        ...d,
+        employeeId: d.templateKey === 'payment_voucher' && (key === 'payee' || key === 'payeeId') ? null : d.employeeId,
+        fieldEdits: { ...d.fieldEdits, [key]: value },
+      })),
     [edit],
   );
 
@@ -327,26 +366,36 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     salutation: draft.salutation,
     subject: draft.subject,
     body,
-    fields: { ...fields, employee },
+    fields: { ...fields, employee: isPaymentVoucher ? EMPTY_EMPLOYEE : employee },
     // Only reached once the letterhead query settled; null there means none is set up.
     letterhead: letterhead ?? EMPTY_SNAPSHOT,
     source_letter_id: draft.sourceLetterId,
   });
 
   const storeRow = (row: LetterRow) => {
-    setDraft((d) => ({ ...d, saved: row, bodyDraft: row.body, bodyEdited: true }));
+    setDraft((d) => ({ ...d, saved: row, bodyDraft: row.body }));
     void invalidateLetters();
   };
 
+  const persistDraft = () => draft.saved
+    ? letterService.update(draft.saved.id, draftInput())
+    : letterService.create(draftInput(), { printed: false });
+
+  const canPersistVoucher = () => {
+    if (!isPaymentVoucher || locked) return true;
+    if (fields.payee?.trim() && fields.purpose?.trim() && draft.date && paymentAmountInWords(fields.amount)) {
+      return true;
+    }
+    toast({ title: t('letterVoucherRequired'), variant: 'destructive' });
+    return false;
+  };
+
   const save = async () => {
-    if (locked || !letterheadReady || outputInFlight.current) return;
+    if (locked || !letterheadReady || autofillLoading || outputInFlight.current || !canPersistVoucher()) return;
     outputInFlight.current = true;
     setBusy(true);
     try {
-      const input = draftInput();
-      const row = draft.saved
-        ? await letterService.update(draft.saved.id, input)
-        : await letterService.create(input, { printed: false });
+      const row = await persistDraft();
       storeRow(row);
       toast({ title: t('letterSaved'), description: row.letter_number });
     } catch (error) {
@@ -376,13 +425,12 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     [documentFromRow(row), branding, asLetterheadSnapshot(row.letterhead) ?? letterhead, images] as const;
 
   /** Runs one print/PDF at a time; a second press while one is pending is ignored. */
-  const output = async (errorKey: string, run: (row: LetterRow) => Promise<void> | void) => {
-    if (!letterheadReady || outputInFlight.current) return;
+  const output = async (errorKey: string, run: () => Promise<void>) => {
+    if (!letterheadReady || autofillLoading || outputInFlight.current || !canPersistVoucher()) return;
     outputInFlight.current = true;
     setBusy(true);
     try {
-      const row = await persistForOutput();
-      await run(row);
+      await run();
     } catch (error) {
       fail(errorKey, error);
     } finally {
@@ -392,7 +440,8 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   };
 
   const print = () =>
-    output('letterPrintError', (row) => {
+    output('letterPrintError', async () => {
+      const row = await persistForOutput();
       const { title, css, bodyHtml } = buildLetterPrintParts(...renderArgs(row));
       printInIframe({
         title,
@@ -404,14 +453,19 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     });
 
   const downloadPdf = () =>
-    output('letterPdfError', async (row) => {
+    output('letterPdfError', async () => {
+      const saved = draft.saved;
+      const row = locked && saved ? saved : await persistDraft();
+      if (!locked) storeRow(row);
       const blob = await generateLetterPdfBlob(buildLetterHTML(...renderArgs(row)));
+      if (!locked && !row.printed_at) storeRow(await letterService.markPrinted(row.id));
       downloadBlob(blob, letterPdfFileName(row.letter_number));
     });
 
-  const cancelLetter = async () => {
+  const cancelLetter = async (): Promise<boolean> => {
     const saved = draft.saved;
-    if (!saved || saved.status === 'cancelled') return;
+    if (!saved || saved.status === 'cancelled' || outputInFlight.current) return false;
+    outputInFlight.current = true;
     setBusy(true);
     try {
       await letterService.cancel(saved.id);
@@ -419,27 +473,34 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
       setDraft((d) => ({ ...d, saved: row }));
       void invalidateLetters();
       toast({ title: t('letterCancelled'), description: row.letter_number });
+      return true;
     } catch (error) {
       fail('letterCancelError', error);
+      return false;
     } finally {
+      outputInFlight.current = false;
       setBusy(false);
     }
   };
 
-  const duplicateAsNew = useCallback(
-    () =>
-      setDraft((d) => ({
-        ...d,
-        saved: null,
-        sourceLetterId: d.saved?.id ?? d.sourceLetterId,
-        date: today(),
-        bodyDraft: d.bodyEdited ? d.bodyDraft : d.saved?.body ?? d.bodyDraft,
-        bodyEdited: true,
-      })),
-    [],
-  );
+  const duplicateAsNew = useCallback(() => {
+    if (outputInFlight.current) return;
+    setDraft((d) => ({
+      ...d,
+      saved: null,
+      sourceLetterId: d.saved?.id ?? d.sourceLetterId,
+      date: today(),
+      bodyDraft: d.bodyEdited ? d.bodyDraft : d.saved?.body ?? d.bodyDraft,
+      bodyEdited: true,
+    }));
+  }, []);
 
-  const reset = useCallback(() => setDraft(initialDraft(DEFAULT_TEMPLATE)), []);
+  const reset = useCallback(() => {
+    if (outputInFlight.current) return;
+    autofillRequest.current += 1;
+    setAutofillLoading(false);
+    setDraft(initialDraft(DEFAULT_TEMPLATE));
+  }, []);
 
   const state: LetterEditorState = {
     templateKey: draft.templateKey,

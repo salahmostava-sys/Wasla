@@ -57,7 +57,7 @@ export function EmployeeDocumentsStep({
   const { isRTL } = useLanguage();
 
   return (
-    <section className="space-y-5" aria-label={t('employeeDocumentsUploadTitle')} dir={isRTL ? 'rtl' : 'ltr'}>
+    <section className="ds-section !shadow-none space-y-4 p-4 sm:p-5" aria-label={t('employeeDocumentsUploadTitle')} dir={isRTL ? 'rtl' : 'ltr'}>
       <div>
         <SectionTitle title={t('employeeDocumentsUploadTitle')} />
       </div>

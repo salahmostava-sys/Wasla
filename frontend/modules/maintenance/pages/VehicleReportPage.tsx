@@ -270,7 +270,7 @@ const VehicleReportPage = () => {
 
   function renderVehicleReportContent() {
     return (
-      <div className="flex flex-col gap-5 w-full max-w-[1600px]" dir={i18n.dir()}>
+      <div className="ds-page-stack w-full" dir={i18n.dir()}>
         <VehicleReportHeader
           showFilters={showFilters}
           setShowFilters={setShowFilters}

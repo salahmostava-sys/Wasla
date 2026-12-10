@@ -47,7 +47,7 @@ type PulseTileProps = Readonly<{
 
 function PulseTile({ tone, icon, iconTone, label, children, aside }: PulseTileProps) {
   return (
-    <div data-summary-tone={tone} className={TILE_CLASS}>
+    <div data-summary-tone={tone} data-summary-emphasis={tone === 'destructive' ? true : undefined} className={TILE_CLASS}>
       <div aria-hidden className={`grid size-9 place-items-center rounded-lg ${iconTone ?? 'bg-primary/10 text-primary'}`}>
         {icon}
       </div>

@@ -164,10 +164,10 @@ const AppSidebar = () => {
   const navGroups = useMemo(() => {
     const groupsOrder: RouteGroup[] = [
       'dashboard',
-      'operations',
-      'fleet',
       'hr',
+      'operations',
       'finance',
+      'fleet',
       'system',
     ];
     return groupsOrder.map((groupKey) => {
@@ -183,6 +183,7 @@ const AppSidebar = () => {
         key: groupKey,
         sectionLabel: lang === 'ar' ? routeGroupTitleAr[groupKey] : routeGroupTitleEn[groupKey],
         groupIcon: groupIcons[groupKey],
+        dotted: groupKey !== 'dashboard' && groupKey !== 'system',
         items,
       };
     }).filter((group) => group.items.length > 0);
@@ -265,9 +266,9 @@ const AppSidebar = () => {
         {/* ── Logo / Brand ───────────────────────────────────── */}
         <div className={cn(
           'flex min-h-16 shrink-0 items-center justify-between',
-          collapsed ? 'justify-center px-2' : 'mx-3 my-3 gap-2 rounded-xl border border-sidebar-border bg-sidebar-accent px-3 py-2',
+          collapsed ? 'justify-center px-2' : 'mx-3 gap-2 px-2 py-2',
         )}>
-          <Link to="/" onClick={close} className="flex items-center gap-3 min-w-0">
+          <Link to="/" onClick={close} className="flex items-center gap-2.5 min-w-0">
             <SidebarLogo logoSrc={brandLogoSrc(settings?.logo_url, settings?.updated_at)} />
             {!collapsed && (
               <div className="min-w-0">
@@ -301,7 +302,7 @@ const AppSidebar = () => {
           aria-label={t('mainNavigation')}
           // overscroll-contain stops a flick past the end of the nav from scrolling the
           // page underneath the open drawer.
-          className={cn('flex-1 overflow-y-auto overscroll-contain pt-2 pb-4 custom-sidebar-scroll', collapsed ? 'px-2' : 'px-3')}
+          className={cn('flex-1 overflow-y-auto overscroll-contain pt-3 pb-4 custom-sidebar-scroll', collapsed ? 'px-2' : 'px-3')}
         >
 
           {navGroups.map((group, groupIdx) => {
@@ -339,7 +340,7 @@ const AppSidebar = () => {
 
         {/* ── Collapse toggle — desktop only ────────────────── */}
         <div
-          className={cn('hidden lg:flex px-3 py-2 flex-shrink-0 border-t border-sidebar-border', collapsed ? 'justify-center' : 'justify-end')}
+          className={cn('hidden lg:flex px-3 py-2 flex-shrink-0', collapsed ? 'justify-center' : 'justify-end')}
         >
           <Button type="button" variant="ghost" size="icon"
             onClick={toggleCollapse}

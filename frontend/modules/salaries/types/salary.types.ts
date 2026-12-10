@@ -3,6 +3,7 @@ import type { SlipLanguage } from '@shared/lib/salarySlipTranslations';
 import type { PricingRule } from '@services/salaryService';
 import type { WorkType } from '@shared/types/shifts';
 import type { SalaryPaymentEligibility } from '@modules/salaries/lib/salaryPaymentEligibility';
+import type { SchemeType } from './scheme.ui.types';
 
 export type SortDir = 'asc' | 'desc' | null;
 
@@ -71,7 +72,7 @@ export interface SchemeData {
   name: string;
   name_en: string | null;
   status: string;
-  scheme_type?: 'order_based' | 'fixed_monthly';
+  scheme_type?: SchemeType;
   monthly_amount?: number | null;
   target_orders: number | null;
   target_bonus: number | null;

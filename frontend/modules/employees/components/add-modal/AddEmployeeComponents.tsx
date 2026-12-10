@@ -9,9 +9,8 @@ import { isImageDocument, STEPS, UploadStatus } from './addEmployee.types';
 import { useTl } from '@app/i18n/literals';
 
 export const SectionTitle = ({ title, id }: { title: string; id?: string }) => (
-  <div className="flex items-center gap-3 mb-4">
-    <h2 id={id} className="text-sm font-bold text-foreground tracking-wide">{title}</h2>
-    <div className="flex-1 h-px bg-border/80" />
+  <div className="mb-1">
+    <h2 id={id} className="text-base font-semibold leading-6 text-foreground">{title}</h2>
   </div>
 );
 
@@ -35,7 +34,7 @@ export const F = ({
   return (
   <div className="space-y-1.5">
     <div className="flex items-center gap-1.5">
-      <Label htmlFor={htmlFor} className="text-xs font-semibold block text-foreground/85">
+      <Label htmlFor={htmlFor} className="text-sm font-medium leading-5 text-muted-foreground">
         {label} {required && <span className="text-destructive font-bold">*</span>}
       </Label>
       {labelAddon}
@@ -58,7 +57,7 @@ export function StepIndicator({ step }: Readonly<{ step: number }>) {
   const { t } = useTranslation();
   const stepLabels = [t('basicData'), t('residencyAndDocuments'), t('employeeDocumentsUploadTitle')];
   return (
-    <div className="px-6 pt-4 pb-2 shrink-0 border-b border-border/50 bg-muted/10">
+    <div className="px-3 py-3 sm:px-6 shrink-0 border-b border-border bg-card">
       <Steps activeStep={step}>
         {STEPS.map((s, i) => (
           <React.Fragment key={s}>

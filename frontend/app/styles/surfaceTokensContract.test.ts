@@ -46,13 +46,14 @@ describe('soft surface recipes', () => {
     expect(declarations(selector, 'box-shadow')).toContain('var(--shadow-card)');
   });
 
-  it.each(['primary', 'success', 'warning', 'destructive', 'info', 'neutral'])(
-    'tints the %s summary tile from its tile token',
-    (tone) => {
-      expect(declarations(`.summary-tone-card[data-summary-tone='${tone}']`, 'background-color'))
-        .toContain(`var(--ds-tile-${tone})`);
-    },
-  );
+  it('uses a shared neutral surface and only fills tiles that are emphasized or selected', () => {
+    const tile = '.summary-tone-card[data-summary-tone]';
+    expect(declarations(tile, 'background-color')).toContain('var(--ds-surface-lowest)');
+    expect(declarations(tile, 'border')).toContain('1px solid var(--ds-outline-variant)');
+    for (const state of ['[data-summary-emphasis]', "[aria-pressed='true']"]) {
+      expect(declarations(tile + state, 'background-color')).toContain('var(--card-accent-fill)');
+    }
+  });
 
   it('no longer flattens the card shadow utilities inside the content shell', () => {
     componentsCss.walkRules((rule) => {
@@ -64,11 +65,11 @@ describe('soft surface recipes', () => {
 });
 
 describe('soft surface tokens', () => {
-  it('sets the radius scale: chip 8, control 12, card 20, panel 20, dialog 24', () => {
+  it('sets the radius scale: chip 8, control 12, card/panel/dialog 24', () => {
     expect(light['--radius-sm']).toBe('0.5rem');
     expect(light['--radius-md']).toBe('0.75rem');
-    expect(light['--radius-lg']).toBe('1.25rem');
-    expect(light['--radius-xl']).toBe('1.25rem');
+    expect(light['--radius-lg']).toBe('1.5rem');
+    expect(light['--radius-xl']).toBe('1.5rem');
     expect(light['--radius-2xl']).toBe('1.5rem');
   });
 
@@ -90,15 +91,15 @@ describe('soft surface tokens', () => {
   });
 });
 
-describe('palette (OneDashi surfaces with Wasla blue)', () => {
+describe('palette (OneDashi surfaces with Wasla green)', () => {
   it.each([
     ['--ds-canvas', '#f2f5f3'],
     ['--ds-surface', '#ffffff'],
     ['--ds-on-surface', '#151716'],
-    ['--ds-on-surface-variant', '#606862'],
+    ['--ds-on-surface-variant', '#5c6660'],
     ['--ds-border', '#eaeae8'],
-    ['--ds-primary', '#1e40af'],
-    ['--ds-tile-primary', '#e6eefc'],
+    ['--ds-primary', '#25834b'],
+    ['--ds-tile-primary', '#e8f4ea'],
     ['--ds-tile-success', '#e6f9e4'],
     ['--ds-tile-warning', '#fff1d0'],
     ['--ds-tile-destructive', '#ffe6e6'],
@@ -114,7 +115,7 @@ describe('palette (OneDashi surfaces with Wasla blue)', () => {
     ['--ds-on-surface', '#edefee'],
     ['--ds-on-surface-variant', '#a3aca6'],
     ['--ds-border', '#262a28'],
-    ['--ds-tile-primary', '#172447'],
+    ['--ds-tile-primary', '#203b2b'],
     ['--ds-tile-success', '#16301a'],
     ['--ds-tile-warning', '#2d2512'],
     ['--ds-tile-destructive', '#34191a'],

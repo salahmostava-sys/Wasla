@@ -1,6 +1,7 @@
 export type LetterTemplateKey =
   | 'traffic_authorization'
   | 'dues_receipt'
+  | 'payment_voucher'
   | 'leave_start'
   | 'return_to_work'
   | 'email_approval'
@@ -10,14 +11,15 @@ export type LetterTemplateKey =
   | 'blank';
 
 export const LETTER_TEMPLATE_KEYS: readonly LetterTemplateKey[] = [
+  'payment_voucher',
+  'promissory_note',
+  'absence_warning',
+  'absconding_report',
+  'return_to_work',
   'traffic_authorization',
   'dues_receipt',
   'leave_start',
-  'return_to_work',
   'email_approval',
-  'absence_warning',
-  'absconding_report',
-  'promissory_note',
   'blank',
 ];
 
@@ -80,6 +82,7 @@ export interface LetterheadSnapshot {
 
 /** What the printed page shows (besides letterhead and images). */
 export interface LetterDocument {
+  templateKey?: LetterTemplateKey;
   /** `YYYY/NNNN`, or null before the first save. */
   number: string | null;
   /** ISO `yyyy-MM-dd`. */

@@ -57,6 +57,15 @@ function metaLine(label: string, value: string): string {
   return `<div style="font-size:11px;color:#334155;line-height:1.6;">${escapeHtml(label)}: <span style="font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,'Alexandria',monospace;">${escapeHtml(value)}</span></div>`;
 }
 
+const SAFE_DATA_LOGO_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function isSafeLogoUrl(url: string | null | undefined): url is string {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed || /[\s"'<>]/.test(trimmed)) return false;
+  return SAFE_DATA_LOGO_URL.test(trimmed) || trimmed.startsWith('https://') || trimmed.startsWith('/');
+}
+
 /**
  * Bilingual company header: Arabic identity on the right, English on the left,
  * and company logo in the center.
@@ -77,9 +86,10 @@ export function buildCompanyHeaderHtml(branding: CompanyBranding): string {
     metaLine('Unified No.', branding.unifiedNumber),
   ].filter(Boolean).join('');
 
-  const logoHtml = branding.logoUrl
+  const safeLogoUrl = isSafeLogoUrl(branding.logoUrl) ? branding.logoUrl.trim() : null;
+  const logoHtml = safeLogoUrl
     ? `<div style="flex:0 0 auto;text-align:center;max-width:150px;padding:0 8px;display:flex;align-items:center;justify-content:center;">
-         <img src="${escapeHtml(branding.logoUrl)}" alt="Logo" style="max-height:65px;max-width:140px;object-fit:contain;" />
+         <img src="${escapeHtml(safeLogoUrl)}" alt="Logo" style="max-height:65px;max-width:140px;object-fit:contain;" />
        </div>`
     : '';
 

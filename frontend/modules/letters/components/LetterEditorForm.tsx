@@ -33,12 +33,30 @@ function TextField({
   onChange,
   disabled,
   type = 'text',
-}: Readonly<{ label: string; value: string; onChange: (value: string) => void; disabled: boolean; type?: string }>) {
+  inputMode,
+  required,
+}: Readonly<{
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+  type?: string;
+  inputMode?: 'decimal' | 'numeric' | 'text';
+  required?: boolean;
+}>) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type={type} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} />
+      <Input
+        id={id}
+        type={type}
+        inputMode={inputMode}
+        value={value}
+        disabled={disabled}
+        aria-required={required}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </div>
   );
 }
@@ -74,7 +92,15 @@ function TemplateField({
     return <AreaField label={label} value={value} onChange={onChange} disabled={disabled} />;
   }
   return (
-    <TextField label={label} value={value} onChange={onChange} disabled={disabled} type={def.kind === 'number' ? 'number' : 'text'} />
+    <TextField
+      label={label}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      required={def.required}
+      type="text"
+      inputMode={def.kind === 'number' ? 'decimal' : undefined}
+    />
   );
 }
 
@@ -90,25 +116,37 @@ function EmployeePicker({ editor, disabled, employeeOptions }: Readonly<{ editor
   const { t } = useTranslation();
   const { state } = editor;
   const comboId = useId();
+  const isPromissoryNote = state.templateKey === 'promissory_note';
+  const pickerLabel = t(isPromissoryNote ? 'letterNoteRiderSearch' : 'letterEmployee');
+  const selectedId = state.manual && !isPromissoryNote ? '' : (state.employeeId ?? '');
+  const resolvedOptions = selectedId && !employeeOptions.some((option) => option.value === selectedId)
+    ? [{ value: selectedId, label: state.employee.name || selectedId }, ...employeeOptions]
+    : employeeOptions;
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
       <div className="min-w-[220px] max-w-sm flex-1">
-        <Label htmlFor={comboId} className="sr-only">{t('letterEmployee')}</Label>
+        <Label htmlFor={comboId} className="sr-only">{pickerLabel}</Label>
         <Combobox
           id={comboId}
-          options={employeeOptions}
-          value={state.manual ? '' : (state.employeeId ?? '')}
+          options={resolvedOptions}
+          value={selectedId}
           onChange={(value) => {
             editor.selectEmployee(value || null);
           }}
-          placeholder={t('letterEmployeePlaceholder')}
-          disabled={disabled || state.manual}
+          placeholder={isPromissoryNote ? pickerLabel : t('letterEmployeePlaceholder')}
+          disabled={disabled || (state.manual && !isPromissoryNote)}
         />
       </div>
-      <div className="flex items-center gap-2">
+      {isPromissoryNote && state.employee.name && (
+        <div className="text-sm text-muted-foreground">
+          <span>{t('letterEmpIdNumber')}</span>{' '}
+          <span dir="ltr" className="font-numeric tabular-nums">{state.employee.idNumber || '—'}</span>
+        </div>
+      )}
+      {state.templateKey !== 'payment_voucher' && !isPromissoryNote && <div className="flex items-center gap-2">
         <Switch checked={state.manual} onCheckedChange={editor.setManual} disabled={disabled} aria-label={t('letterManualEntry')} />
         <span className="text-sm text-foreground">{t('letterManualEntry')}</span>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -171,7 +209,9 @@ function LockedNotice({ editor, canEdit }: Readonly<{ editor: LetterEditor; canE
         pending={busy}
         onOpenChange={setConfirmOpen}
         onConfirm={() => {
-          editor.cancelLetter().finally(() => setConfirmOpen(false));
+          void editor.cancelLetter().then((cancelledOk) => {
+            if (cancelledOk) setConfirmOpen(false);
+          });
         }}
       />
     </div>
@@ -186,11 +226,11 @@ const isSaveBlocked = (notReady: boolean, canEdit: boolean, locked: boolean) => 
 function OutputActions({ editor, canEdit, onNewLetter }: Readonly<{ editor: LetterEditor; canEdit: boolean; onNewLetter: () => void }>) {
   const { t } = useTranslation();
   const { busy, locked } = editor.state;
-  const notReady = busy || !editor.letterhead.ready;
+  const notReady = busy || editor.state.autofillLoading || !editor.letterhead.ready;
   const outputBlocked = isOutputBlocked(notReady, canEdit, locked);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button type="button" variant="ghost" className="gap-1.5" onClick={onNewLetter}>
+      <Button type="button" variant="ghost" className="gap-1.5" disabled={busy} onClick={onNewLetter}>
         <FilePlus2 size={16} aria-hidden />
         {t('letterNew')}
       </Button>
@@ -257,7 +297,7 @@ function OutputHints({ editor, canEdit }: Readonly<{ editor: LetterEditor; canEd
  * under it.
  */
 export function LetterToolbar({ editor, canEdit, employeeOptions, onNewLetter }: Readonly<ToolbarProps>) {
-  const disabled = !canEdit || editor.state.locked;
+  const disabled = !canEdit || editor.state.locked || editor.state.busy;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -274,8 +314,9 @@ export function LetterToolbar({ editor, canEdit, employeeOptions, onNewLetter }:
 export function LetterEditorForm({ editor, canEdit }: Readonly<{ editor: LetterEditor; canEdit: boolean }>) {
   const { t } = useTranslation();
   const { state } = editor;
-  const disabled = !canEdit || state.locked;
+  const disabled = !canEdit || state.locked || state.busy;
   const template = LETTER_TEMPLATES[state.templateKey];
+  const isPaymentVoucher = state.templateKey === 'payment_voucher';
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
 
   return (
@@ -288,7 +329,7 @@ export function LetterEditorForm({ editor, canEdit }: Readonly<{ editor: LetterE
         </span>
       </div>
 
-      <ManualEmployeeFields editor={editor} disabled={disabled} />
+      {!isPaymentVoucher && state.templateKey !== 'promissory_note' && <ManualEmployeeFields editor={editor} disabled={disabled} />}
 
       {template.fields.length > 0 ? (
         <section className={SECTION} aria-label={t('letterTemplateFields')}>
@@ -297,11 +338,14 @@ export function LetterEditorForm({ editor, canEdit }: Readonly<{ editor: LetterE
             {template.fields.map((def) => (
               <TemplateField key={def.key} def={def} value={state.fields[def.key] ?? ''} onChange={(value) => editor.setField(def.key, value)} disabled={disabled} />
             ))}
+            {isPaymentVoucher && (
+              <DateField label={t('letterDate')} value={state.date} onChange={(date) => editor.setMeta({ date })} isDisabled={disabled} isRequired />
+            )}
           </div>
         </section>
       ) : null}
 
-      <section className={SECTION} aria-label={t('letterDetails')}>
+      {!isPaymentVoucher && <section className={SECTION} aria-label={t('letterDetails')}>
         <h3 className={SECTION_TITLE}>{t('letterDetails')}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <DateField label={t('letterDate')} value={state.date} onChange={(date) => editor.setMeta({ date })} isDisabled={disabled} isRequired />
@@ -329,7 +373,7 @@ export function LetterEditorForm({ editor, canEdit }: Readonly<{ editor: LetterE
             }}
           />
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { SchemeContractSummary } from './SchemeContractSummary';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Calendar, Layers3, Package, Target } from 'lucide-react';
@@ -49,9 +50,11 @@ export function ArchivedSchemePreviewDialog({
   function renderArchivedSchemeDetails(scheme: Scheme) {
     return (
       <div className="space-y-4">
-        <ArchivedSchemeSummary isFixed={isFixed} apps={apps} />
+        <ArchivedSchemeSummary apps={apps} schemeType={scheme.scheme_type} />
 
-        {isFixed ? (
+        {scheme.contract_rule ? (
+          <SchemeContractSummary rule={scheme.contract_rule} targetOrders={scheme.target_orders} />
+        ) : isFixed ? (
           <section
             className="rounded-lg border border-border/60 p-4"
             aria-label={t('formUiMonthlySalaryValue')}
@@ -122,8 +125,9 @@ export function ArchivedSchemePreviewDialog({
   );
 }
 
-function ArchivedSchemeSummary({ isFixed, apps }: Readonly<{ isFixed: boolean; apps: AppItem[] }>) {
+function ArchivedSchemeSummary({ apps, schemeType }: Readonly<{ apps: AppItem[]; schemeType: Scheme['scheme_type'] }>) {
   const { t, i18n } = useTranslation();
+  const isFixed = schemeType === 'fixed_monthly';
   return (
     <section className="grid gap-3 sm:grid-cols-2" aria-label={t('formUiSchemeSummary')}>
       <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
@@ -132,7 +136,7 @@ function ArchivedSchemeSummary({ isFixed, apps }: Readonly<{ isFixed: boolean; a
           {t('formUiSchemeKind')}
         </p>
         <p className="mt-1 font-semibold">
-          {isFixed ? t('formUiFixedSalary') : t('formUiOrderSalary')}
+          {t(({ fixed_monthly: 'formUiFixedSalary', order_based: 'formUiOrderSalary', target_salary: 'formUiPayrollTarget', revenue_share: 'formUiPayrollRevenueShare' })[schemeType])}
         </p>
       </div>
       <div className="rounded-lg border border-border/60 bg-muted/20 p-3">

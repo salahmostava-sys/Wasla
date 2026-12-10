@@ -110,9 +110,9 @@ function FieldsCard({ editor, canEdit }: Readonly<Omit<WorkspaceProps, 'onNewLet
  * then the letter's fields. Below `xl` the cards stack above the letter.
  */
 function LetterWorkspace({ editor, canEdit, onNewLetter }: Readonly<WorkspaceProps>) {
-  const pickerDisabled = !canEdit || editor.state.locked;
+  const pickerDisabled = !canEdit || editor.state.locked || editor.state.busy;
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_360px]">
       <TemplatePicker
         className="xl:col-start-2 xl:row-start-1"
         value={editor.state.templateKey}
@@ -218,7 +218,7 @@ export default function LettersPage() {
   const metric = (value: number | undefined) => (value ?? 0).toLocaleString('en-US');
 
   return (
-    <div className="ds-page-stack w-full max-w-[1400px]" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack w-full" dir={isRTL ? 'rtl' : 'ltr'}>
       <PageHeader
         title={<><FileSignature aria-hidden />{t('lettersTitle')}</>}
         description={t('lettersSubtitle')}

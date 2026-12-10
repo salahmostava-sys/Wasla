@@ -1,10 +1,12 @@
+import type { SchemeType } from '@services/types/salaryScheme';
 import { supabase } from '@services/supabase/client';
 import type { Json } from '@services/supabase/types';
 import { toServiceError } from '@services/serviceError';
 
 interface SchemePayload {
   name: string;
-  scheme_type: 'order_based' | 'fixed_monthly';
+  scheme_type: SchemeType;
+  contract_rule?: Json | null;
   monthly_amount: number | null;
   target_orders: number | null;
   target_bonus: number | null;

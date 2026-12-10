@@ -115,7 +115,7 @@ describe('LettersPage', () => {
     expect(screen.getByRole('tab', { name: 'خطاب جديد' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'المحفوظة' })).toBeInTheDocument();
     expect(await screen.findByText('12')).toBeInTheDocument();
-    for (const name of ['تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'إنذار انقطاع عن العمل', 'بلاغ هروب مندوب', 'سند لأمر', 'خطاب فارغ']) {
+    for (const name of ['سند صرف', 'تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'إنذار انقطاع عن العمل', 'بلاغ هروب مندوب', 'سند لأمر', 'خطاب فارغ']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     expect(screen.getByTitle('معاينة الخطاب')).toHaveAttribute('sandbox', '');
@@ -157,6 +157,16 @@ describe('LettersPage', () => {
     expect(screen.getByLabelText('المبلغ كتابةً')).toBeInTheDocument();
     expect(screen.queryByLabelText('إدارة المرور (المنطقة)')).not.toBeInTheDocument();
     expect(screen.getByLabelText('الموضوع')).toHaveValue('سند لأمر');
+  });
+
+  it('suggests a company rider by name and fills their ID on the promissory note', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'سند لأمر' }));
+    const search = screen.getByRole('combobox', { name: 'ابحث باسم المندوب' });
+    fireEvent.change(search, { target: { value: 'أحمد' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'أحمد علي' }));
+    expect(await screen.findByText('2123456789')).toBeInTheDocument();
+    expect(screen.getByTitle('معاينة الخطاب').getAttribute('srcdoc')).toContain('2123456789');
   });
 
   it('locks the template panel on a printed letter', async () => {

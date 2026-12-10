@@ -374,7 +374,7 @@ function renderQiwaContractCell(ctx: CellContext): React.ReactNode {
 function renderEmailCell(ctx: CellContext): React.ReactNode {
   const { emp, emptyCell } = ctx;
   return (
-    <td key="email" className="ta-td employee-ltr-cell !px-1">
+    <td key="email" className="ta-td employee-email-cell !px-1">
       {/* Clipped to the cell (full address on hover) so a long email never spills
           over the neighbouring bank-account or actions column. */}
       {emp.email ? (

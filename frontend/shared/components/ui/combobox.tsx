@@ -196,7 +196,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
           />
 
           <div className="absolute end-2.5 flex items-center gap-1 text-muted-foreground">
-            {value && (
+            {value && !disabled && (
               <button
                 type="button"
                 aria-label="Clear selection"

@@ -14,6 +14,7 @@ import { getErrorMessage } from '@services/serviceError';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { readablePlatformText } from '@shared/lib/colorContrast';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 
 const APP_SETTINGS_SKELETON_KEYS = ['sk-1', 'sk-2', 'sk-3'] as const;
 
@@ -34,6 +35,7 @@ export function AppSettingsPage() {
   });
 
   const selectedApp = apps.find((a) => a.id === selectedAppId);
+  const header = <PageHeader title={t('platformSettings')} description={t('platformSettingsDescription')} />;
 
   const handleWorkTypeChange = async (workType: WorkType) => {
     if (!selectedApp || workTypeUpdating) return;
@@ -64,14 +66,14 @@ export function AppSettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+      <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="space-y-2">
           <Skeleton className="h-7 w-48 rounded-lg" />
           <Skeleton className="h-4 w-72 max-w-full rounded" />
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {APP_SETTINGS_SKELETON_KEYS.map((key) => (
-            <div key={key} className="flex items-center gap-4 rounded-lg border border-border p-4">
+            <div key={key} className="ds-section flex items-center gap-4 p-4">
               <Skeleton className="h-12 w-12 rounded-lg flex-shrink-0" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-4 w-24 rounded" />
@@ -86,13 +88,8 @@ export function AppSettingsPage() {
 
   if (error) {
     return (
-      <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
-        <div>
-          <h2 className="page-title text-2xl">{t('platformSettings')}</h2>
-          <p className="text-sm text-muted-foreground">
-            {t('platformSettingsDescription')}
-          </p>
-        </div>
+      <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
+        {header}
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <AlertCircle size={48} className="text-destructive mb-4" />
@@ -115,13 +112,8 @@ export function AppSettingsPage() {
 
   if (apps.length === 0) {
     return (
-      <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
-        <div>
-          <h2 className="page-title text-2xl">{t('platformSettings')}</h2>
-          <p className="text-sm text-muted-foreground">
-            {t('platformSettingsDescription')}
-          </p>
-        </div>
+      <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
+        {header}
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <Package size={48} className="text-muted-foreground/50 mb-4" />
@@ -137,8 +129,8 @@ export function AppSettingsPage() {
 
   if (selectedApp) {
     return (
-      <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
-      <nav className="page-breadcrumb"><span>{t('home')}</span><span className="page-breadcrumb-sep">/</span><span>{t('platformSettings')}</span></nav>
+      <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
+        {header}
         <Button
           variant="ghost"
           size="sm"
@@ -159,21 +151,15 @@ export function AppSettingsPage() {
   }
 
   return (
-    <div className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
-      <nav className="page-breadcrumb"><span>{t('home')}</span><span className="page-breadcrumb-sep">/</span><span>{t('platformSettings')}</span></nav>
-      <div>
-        <h2 className="page-title text-2xl">{t('platformSettings')}</h2>
-        <p className="text-sm text-muted-foreground">
-          {t('platformSettingsDescription')}
-        </p>
-      </div>
+    <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
+      {header}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {apps.map((app) => (
           <Button variant="ghost" type="button"
             key={app.id}
             onClick={() => setSelectedAppId(app.id)}
-            className="flex items-center gap-4 rounded-lg border p-4 text-start transition-colors hover:bg-muted/50"
+            className="ds-section flex h-auto items-center justify-start gap-4 p-4 text-start"
           >
             <div
               className="flex h-12 w-12 items-center justify-center rounded-lg text-lg font-bold"

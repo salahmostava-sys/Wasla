@@ -19,9 +19,8 @@
  * unknown inside the frame. Loading it here fixes all print paths at once instead of
  * each caller remembering to.
  *
- * The URL is byte-identical to the one in index.html on purpose: the host page has
- * already fetched this stylesheet and its woff2 files, so the frame's copy is a cache
- * hit and the faces are in place well inside `printDelayMs`.
+ * The application loads the same URL, so print frames can reuse its stylesheet
+ * and font files from the browser cache.
  */
 export const PRINT_FONT_STYLESHEET_HREF =
   'https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=Inter+Tight:wght@500;600;700;800&display=swap';

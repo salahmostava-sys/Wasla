@@ -28,9 +28,12 @@ const PAGE_SIZE = 20;
 const ALL = 'all';
 
 function employeeName(row: LetterRow): string {
+  if (row.template_key === 'payment_voucher' && typeof row.fields.payee === 'string') {
+    return row.fields.payee.trim() || '—';
+  }
   const employee = row.fields.employee;
   if (employee && typeof employee === 'object' && 'name' in employee && typeof employee.name === 'string') {
-    return employee.name;
+    return employee.name.trim() || '—';
   }
   return '—';
 }

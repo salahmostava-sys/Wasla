@@ -47,4 +47,68 @@ describe('schemeForm.schema', () => {
     const result = schemeFormSchema.safeParse(payload);
     expect(result.success).toBe(false);
   });
+
+  it('validates target_salary and ignores stale hidden shortfallRate/tiers when inactive', () => {
+    const validProrate = schemeFormSchema.safeParse({
+      name: 'عقد تارجت',
+      schemeType: 'target_salary',
+      tiers: [{ from: 500, to: 100, pricePerOrder: -1, tierType: 'per_order_band' }],
+      hasTarget: false,
+      targetOrders: 400,
+      targetSalary: 3000,
+      extraRate: 8,
+      shortfallMode: 'prorate',
+      shortfallRate: -5,
+    });
+    expect(validProrate.success).toBe(true);
+
+    const fractionalTarget = schemeFormSchema.safeParse({
+      name: 'عقد تارجت',
+      schemeType: 'target_salary',
+      tiers: [],
+      hasTarget: false,
+      targetOrders: 400.5,
+      targetSalary: 3000,
+      extraRate: 8,
+      shortfallMode: 'prorate',
+    });
+    expect(fractionalTarget.success).toBe(false);
+
+    const missingDeductRate = schemeFormSchema.safeParse({
+      name: 'عقد خصم',
+      schemeType: 'target_salary',
+      tiers: [],
+      hasTarget: false,
+      targetOrders: 400,
+      targetSalary: 3000,
+      extraRate: 8,
+      shortfallMode: 'deduct',
+      shortfallRate: 0,
+    });
+    expect(missingDeductRate.success).toBe(false);
+  });
+
+  it('enforces revenue_share percentage bounds and allows fixed share above 100', () => {
+    const overPercent = schemeFormSchema.safeParse({
+      name: 'حصة نسبة',
+      schemeType: 'revenue_share',
+      tiers: [],
+      hasTarget: false,
+      platformRate: 10,
+      shareMode: 'percentage',
+      companyShare: 105,
+    });
+    expect(overPercent.success).toBe(false);
+
+    const fixedShare = schemeFormSchema.safeParse({
+      name: 'حصة ثابتة',
+      schemeType: 'revenue_share',
+      tiers: [],
+      hasTarget: false,
+      platformRate: 10,
+      shareMode: 'fixed',
+      companyShare: 1000,
+    });
+    expect(fixedShare.success).toBe(true);
+  });
 });

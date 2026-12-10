@@ -90,6 +90,20 @@ describe('buildLetterHTML', () => {
     },
   );
 
+  it.each(['javascript:alert(1)', 'data:image/svg+xml;base64,PHN2Zz4=', 'http://insecure.test/logo.png'])(
+    'drops an unsafe company logo URL %s',
+    (logoUrl) => {
+      const html = buildLetterHTML(doc, { ...branding, logoUrl }, letterhead, noImages);
+      expect(html).not.toContain(logoUrl);
+      expect(html).not.toContain('alt="Logo"');
+    },
+  );
+
+  it('keeps https and data:image company logos in the header', () => {
+    expect(buildLetterHTML(doc, { ...branding, logoUrl: 'https://cdn.example.test/logo.png' }, letterhead, noImages)).toContain('alt="Logo"');
+    expect(buildLetterHTML(doc, { ...branding, logoUrl: PNG }, letterhead, noImages)).toContain('alt="Logo"');
+  });
+
   it('ends with a signing line captioned «التوقيع والختم» under the manager', () => {
     const html = buildLetterHTML(doc, branding, letterhead, noImages);
     expect(html).toContain('class="letter-sign-line"');
@@ -101,6 +115,19 @@ describe('buildLetterHTML', () => {
     const html = buildLetterHTML(doc, branding, { ...letterhead, managerTitle: ' ' }, noImages);
     expect(html).toContain(`<div class="letter-sign-title">${DEFAULT_MANAGER_TITLE}</div>`);
     expect(buildLetterHTML(doc, branding, null, noImages)).toContain(DEFAULT_MANAGER_TITLE);
+  });
+
+  it('renders the recipient and manager in the same signature row on an existing voucher', () => {
+    const html = buildLetterHTML({
+      ...doc,
+      templateKey: 'payment_voucher',
+      body: 'سبب الصرف: سلفة\n\nتوقيع المستلم: ........................',
+    }, branding, letterhead, noImages);
+    const rendered = new DOMParser().parseFromString(html, 'text/html');
+    const signers = Array.from(rendered.querySelectorAll('.letter-signatures > .letter-sign'));
+    expect(signers.map((signer) => signer.querySelector('.letter-sign-title')?.textContent))
+      .toEqual(['توقيع المستلم', 'المدير العام']);
+    expect(rendered.querySelector('.letter-body')?.textContent).toBe('سبب الصرف: سلفة');
   });
 
   it('leaves out the closing and the company signature on an employee-signed document', () => {
