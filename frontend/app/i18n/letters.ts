@@ -4,6 +4,7 @@ export const LETTER_TRANSLATIONS: readonly (readonly [string, string, string])[]
   ['letterTemplatePaymentVoucherDescription', 'توثيق صرف مبلغ لسلفة أو عهدة أو سبب آخر', 'Document a payment for an advance, cash custody, or another purpose'],
   ['letterVoucherPayee', 'اسم المستلم', 'Payee name'],
   ['letterVoucherPayeeId', 'رقم الإقامة / الهوية', 'Iqama / national ID'],
+  ['letterNoteRiderSearch', 'ابحث باسم المندوب', 'Search by rider name'],
   ['letterVoucherPurpose', 'سبب الصرف', 'Payment purpose'],
   ['letterVoucherRequired', 'أدخل اسم المستلم وسبب الصرف والتاريخ ومبلغًا أكبر من صفر بخانتين عشريتين كحد أقصى.', 'Enter the payee, purpose, date, and an amount greater than zero with up to two decimal places.'],
   // Letterhead settings (بيانات المنشأة › الخطابات الرسمية)

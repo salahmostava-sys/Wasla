@@ -39,18 +39,18 @@ const config = {
     },
     extend: {
       /**
-       * IBM Plex Sans Arabic draws all text and headings; Inter draws figures
-       * (`font-numeric`, `font-mono`, `.kpi-value`), with IBM Plex Sans Arabic behind it for any
+       * Alexandria draws all text and headings; Inter Tight draws figures
+       * (`font-numeric`, `font-mono`, `.kpi-value`), with Alexandria behind it for any
        * Arabic in the same run. See index.css.
        */
       fontFamily: {
-        sans: ['IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],
-        arabic: ['IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],
-        numeric: ['"Inter"', 'IBM Plex Sans Arabic', 'ui-sans-serif', 'sans-serif'],
-        display: ['IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],
-        // `font-mono` is used across the app for figures, not code: Inter's
+        sans: ['Alexandria', 'system-ui', 'sans-serif'],
+        arabic: ['Alexandria', 'system-ui', 'sans-serif'],
+        numeric: ['"Inter Tight"', 'Alexandria', 'ui-sans-serif', 'sans-serif'],
+        display: ['Alexandria', 'system-ui', 'sans-serif'],
+        // `font-mono` is used across the app for figures, not code: Inter Tight's
         // tabular figures align in columns without a Latin monospace.
-        mono: ['"Inter"', 'IBM Plex Sans Arabic', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+        mono: ['"Inter Tight"', 'Alexandria', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       fontSize: {
         xs: ['0.75rem', { lineHeight: '1.35rem' }],

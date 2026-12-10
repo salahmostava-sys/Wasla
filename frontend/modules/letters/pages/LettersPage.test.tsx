@@ -159,6 +159,16 @@ describe('LettersPage', () => {
     expect(screen.getByLabelText('الموضوع')).toHaveValue('سند لأمر');
   });
 
+  it('suggests a company rider by name and fills their ID on the promissory note', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'سند لأمر' }));
+    const search = screen.getByRole('combobox', { name: 'ابحث باسم المندوب' });
+    fireEvent.change(search, { target: { value: 'أحمد' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'أحمد علي' }));
+    expect(await screen.findByText('2123456789')).toBeInTheDocument();
+    expect(screen.getByTitle('معاينة الخطاب').getAttribute('srcdoc')).toContain('2123456789');
+  });
+
   it('locks the template panel on a printed letter', async () => {
     renderPage('/letters?letter=l1');
     expect(await screen.findByText('مطبوع — لا يمكن التعديل')).toBeInTheDocument();

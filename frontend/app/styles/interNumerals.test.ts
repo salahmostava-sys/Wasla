@@ -1,6 +1,6 @@
 /**
  * Inter used to draw the app's digits through a `text=0123456789` subset. Figures are
- * now drawn by Inter as a whole family (DESIGN.md §3), loaded from index.html.
+ * now drawn by Inter Tight as a whole family (DESIGN.md §3), loaded from index.html.
  *
  * This file stays as the guard against a digit subset creeping back into the CSS,
  * which would put two digit designs side by side in the same table.
@@ -20,8 +20,8 @@ describe('numerals', () => {
     expect(indexCss).not.toMatch(/text=0123456789/);
   });
 
-  it('draws figures in Inter with tabular alignment', () => {
-    expect(tailwindConfig).toMatch(/numeric:\s*\['"Inter"'/);
+  it('draws figures in Inter Tight with tabular alignment', () => {
+    expect(tailwindConfig).toMatch(/numeric:\s*\['"Inter Tight"'/);
     expect(indexCss).toMatch(/font-variant-numeric:\s*tabular-nums/);
   });
 });

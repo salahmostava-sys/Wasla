@@ -29,7 +29,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
     document.documentElement.lang = language;
-    // Both languages get the same stack. IBM Plex Sans Arabic covers Latin as well as Arabic,
+    // Both languages get the same stack. Alexandria covers Latin as well as Arabic,
     // so switching to English is a change of content, not of typeface. The family
     // itself lives in one place: --font-sans in app/styles/index.css.
     document.documentElement.style.fontFamily = 'var(--font-sans)';

@@ -19,8 +19,8 @@
  * unknown inside the frame. Loading it here fixes all print paths at once instead of
  * each caller remembering to.
  *
- * The prefetch in index.html uses this exact URL to warm the stylesheet cache
- * independently of the fonts used by the app UI.
+ * The application loads the same URL, so print frames can reuse its stylesheet
+ * and font files from the browser cache.
  */
 export const PRINT_FONT_STYLESHEET_HREF =
   'https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=Inter+Tight:wght@500;600;700;800&display=swap';

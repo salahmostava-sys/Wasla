@@ -1,9 +1,9 @@
-/* Type — IBM Plex for content, Inter for figures, Alexandria for sidebar labels.
+/* Type — Alexandria for content and Inter Tight for figures.
  *
- * IBM Plex Sans Arabic draws the main content: prose, labels, table cells, inputs,
- * page titles (`.page-title`, `.font-display`). Inter draws the figures a page is
+ * Alexandria draws the main content: prose, labels, table cells, inputs,
+ * page titles (`.page-title`, `.font-display`). Inter Tight draws the figures a page is
  * read for — KPI numbers (`.kpi-value`, 800), numeric columns, `font-mono` — with
- * IBM Plex Sans Arabic behind it, so Arabic inside a figure run still renders.
+ * Alexandria behind it, so Arabic inside a figure run still renders.
  */
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/preflight.css' layer(base);
@@ -45,10 +45,10 @@
   }
   :root {
     /* ── Typography ───────────────────────────────────────────── */
-    --font-sans: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-ar: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-numeric: 'Inter', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    --font-sans: 'Alexandria', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-ar: 'Alexandria', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-numeric: 'Inter Tight', 'Alexandria', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Alexandria', system-ui, sans-serif;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-md: 0.9375rem;
@@ -403,7 +403,7 @@
 
 
 .sidebar-nav-label {
-  font-family: 'Alexandria Variable', var(--font-sans);
+  font-family: var(--font-sans);
   line-height: 1.6;
 }
 

@@ -76,16 +76,16 @@ Text-on-colour pairs clear WCAG AA (4.5:1); `contrastContract.test.ts` checks th
 steps on cards and canvas in both themes, and the rail labels on the rail.
 
 ## 3. Typography Rules
-- **Text face: IBM Plex Sans Arabic** (400–700). Main content — prose, labels, table cells, inputs,
+- **Text face: Alexandria** (400–800). Main content — prose, labels, table cells, inputs,
   headings. `--font-sans`, `--font-display` (`.page-title`, `font-display`) and the inline
   stack `LanguageContext` sets on `<html>` (`var(--font-sans)`) all lead with it.
-- **Sidebar labels: Alexandria Variable.** Links use 14px at weight 500, the active link uses weight 600, and group labels use 12px at weight 500.
-- **Figure face: Inter** (500–800), via `--font-numeric`, `font-numeric`, `font-mono`,
-  `.tabular-nums`, `.data-table-numeric` and `.kpi-value` (800). IBM Plex Sans Arabic sits directly
+- **Sidebar labels.** Links use 14px at weight 500, the active link uses weight 600, and group labels use 12px at weight 500.
+- **Figure face: Inter Tight** (500–800), via `--font-numeric`, `font-numeric`, `font-mono`,
+  `.tabular-nums`, `.data-table-numeric` and `.kpi-value` (800). Alexandria sits directly
   behind it, so Arabic inside a figure run still renders.
 - Scale: 12 (meta) · 12 (table headers) · 13.5–14 (cells, labels) · 15 (body, card titles
   700) · 22–26 (page title 700, `clamp`) · 20–24 (summary figures).
-- Print documents use their own Alexandria and Inter Tight stylesheet, loaded in the print document.
+- Print documents use the same Alexandria and Inter Tight stylesheet in a separate print document.
 - Retired as app-wide fonts: Noto Sans Arabic / Noto Kufi Arabic,
   Readex Pro, Tajawal, the Inter digit subset, and Poppins.
 - **Banned:** serif faces.

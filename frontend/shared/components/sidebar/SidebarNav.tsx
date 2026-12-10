@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import '@fontsource-variable/alexandria/wght.css';
 import { ChevronDown } from 'lucide-react';
 import { memo, useState, type ComponentType } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@shared/components/ui/collapsible';

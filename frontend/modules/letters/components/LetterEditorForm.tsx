@@ -91,22 +91,30 @@ function EmployeePicker({ editor, disabled, employeeOptions }: Readonly<{ editor
   const { t } = useTranslation();
   const { state } = editor;
   const comboId = useId();
+  const isPromissoryNote = state.templateKey === 'promissory_note';
+  const pickerLabel = t(isPromissoryNote ? 'letterNoteRiderSearch' : 'letterEmployee');
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
       <div className="min-w-[220px] max-w-sm flex-1">
-        <Label htmlFor={comboId} className="sr-only">{t('letterEmployee')}</Label>
+        <Label htmlFor={comboId} className="sr-only">{pickerLabel}</Label>
         <Combobox
           id={comboId}
           options={employeeOptions}
-          value={state.manual ? '' : (state.employeeId ?? '')}
+          value={state.manual && !isPromissoryNote ? '' : (state.employeeId ?? '')}
           onChange={(value) => {
             editor.selectEmployee(value || null);
           }}
-          placeholder={t('letterEmployeePlaceholder')}
-          disabled={disabled || state.manual}
+          placeholder={isPromissoryNote ? pickerLabel : t('letterEmployeePlaceholder')}
+          disabled={disabled || (state.manual && !isPromissoryNote)}
         />
       </div>
-      {state.templateKey !== 'payment_voucher' && <div className="flex items-center gap-2">
+      {isPromissoryNote && state.employee.name && (
+        <div className="text-sm text-muted-foreground">
+          <span>{t('letterEmpIdNumber')}</span>{' '}
+          <span dir="ltr" className="font-numeric tabular-nums">{state.employee.idNumber || '—'}</span>
+        </div>
+      )}
+      {state.templateKey !== 'payment_voucher' && !isPromissoryNote && <div className="flex items-center gap-2">
         <Switch checked={state.manual} onCheckedChange={editor.setManual} disabled={disabled} aria-label={t('letterManualEntry')} />
         <span className="text-sm text-foreground">{t('letterManualEntry')}</span>
       </div>}
@@ -290,7 +298,7 @@ export function LetterEditorForm({ editor, canEdit }: Readonly<{ editor: LetterE
         </span>
       </div>
 
-      {!isPaymentVoucher && <ManualEmployeeFields editor={editor} disabled={disabled} />}
+      {!isPaymentVoucher && state.templateKey !== 'promissory_note' && <ManualEmployeeFields editor={editor} disabled={disabled} />}
 
       {template.fields.length > 0 ? (
         <section className={SECTION} aria-label={t('letterTemplateFields')}>
