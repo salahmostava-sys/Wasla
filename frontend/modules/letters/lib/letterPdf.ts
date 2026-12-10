@@ -19,9 +19,9 @@ const RENDER_SCALE = 2;
 const JPEG_QUALITY = 0.92;
 
 /**
- * Renders a letter document to a PDF Blob, with the same hidden-iframe +
- * `pdf.html()` mechanics as salary slips (`generateSalarySlipBlob`): srcdoc,
- * not a blob: URL, because the CSP blocks framing URLs.
+ * Renders a letter document to a PDF Blob via a hidden sandboxed `srcdoc`
+ * iframe and `html2canvas` rasterization (not a `blob:` URL, because CSP blocks
+ * framing URLs, and not `pdf.html()`, whose built-in Helvetica breaks Arabic).
  */
 export async function generateLetterPdfBlob(html: string): Promise<Blob> {
   const JsPdf = await loadJsPdf();
@@ -79,6 +79,9 @@ function addCanvasPages(pdf: JsPdfDoc, canvas: HTMLCanvasElement): void {
   const sliceHeightMm = A4_HEIGHT_MM - marginTop - marginBottom;
   const pxPerMm = canvas.width / A4_WIDTH_MM;
   const sliceHeightPx = Math.floor(sliceHeightMm * pxPerMm);
+  if (canvas.width <= 0 || canvas.height <= 0 || sliceHeightPx <= 0) {
+    throw new Error('The generated letter PDF is empty');
+  }
 
   for (let offsetPx = 0, page = 0; offsetPx < canvas.height; offsetPx += sliceHeightPx, page++) {
     const heightPx = Math.min(sliceHeightPx, canvas.height - offsetPx);
@@ -87,7 +90,9 @@ function addCanvasPages(pdf: JsPdfDoc, canvas: HTMLCanvasElement): void {
     const slice = document.createElement('canvas');
     slice.width = canvas.width;
     slice.height = heightPx;
-    slice.getContext('2d')?.drawImage(canvas, 0, offsetPx, canvas.width, heightPx, 0, 0, canvas.width, heightPx);
+    const context = slice.getContext('2d');
+    if (!context) throw new Error('Canvas 2D context is unavailable');
+    context.drawImage(canvas, 0, offsetPx, canvas.width, heightPx, 0, 0, canvas.width, heightPx);
     if (page > 0) pdf.addPage();
     pdf.addImage(slice.toDataURL('image/jpeg', JPEG_QUALITY), 'JPEG', 0, marginTop, A4_WIDTH_MM, heightPx / pxPerMm);
   }
