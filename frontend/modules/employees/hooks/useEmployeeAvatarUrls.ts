@@ -20,9 +20,9 @@ export function useEmployeeAvatarUrls(employees: readonly Employee[], showNames:
   const query = useQuery({
     queryKey: ['employee-avatar-urls', authQueryUserId(userId), paths],
     enabled: enabled && paths.length > 0,
-    queryFn: () => storageService.createSignedUrls('employee-documents', paths),
-    staleTime: 4 * 60_000,
-    gcTime: 5 * 60_000,
+    queryFn: () => storageService.createSignedUrls('employee-documents', paths, 600),
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
     retry: false,
   });
   return enabled ? query.data : undefined;
