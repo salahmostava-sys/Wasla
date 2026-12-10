@@ -6,20 +6,21 @@ export function SchemeContractSummary({ rule, targetOrders }: Readonly<{
   targetOrders?: number | null;
 }>) {
   const { t } = useTranslation();
-  const money = (value: number) => t('formUiCurrencyAmount', { amount: value.toLocaleString('en-US') });
-  const rows = 'targetSalary' in rule
+  const money = (value: number | undefined) => t('formUiCurrencyAmount', { amount: (value ?? 0).toLocaleString('en-US') });
+  const isTargetSalary = 'targetSalary' in rule && typeof rule.targetSalary === 'number';
+  const rows = isTargetSalary
     ? [
         [t('formUiTargetOrders'), (targetOrders ?? 0).toLocaleString('en-US')],
         [t('formUiPayrollTarget'), money(rule.targetSalary)],
         [t('formUiPayrollExtraRate'), money(rule.extraRate)],
         rule.shortfallMode === 'deduct'
-          ? [t('formUiPayrollDeduct'), money(rule.shortfallRate ?? 0)]
+          ? [t('formUiPayrollDeduct'), money(rule.shortfallRate)]
           : [t('formUiPayrollBelowTarget'), t('formUiPayrollProrate')],
       ]
     : [
-        [t('formUiPayrollPlatformRate'), money(rule.platformRate)],
-        [t('formUiPayrollCompanyShare'), rule.shareMode === 'percentage'
-          ? `${rule.companyShare}%` : money(rule.companyShare)],
+        [t('formUiPayrollPlatformRate'), money('platformRate' in rule ? rule.platformRate : 0)],
+        [t('formUiPayrollCompanyShare'), 'shareMode' in rule && rule.shareMode === 'percentage'
+          ? `${rule.companyShare ?? 0}%` : money('companyShare' in rule ? rule.companyShare : 0)],
       ];
 
   return (

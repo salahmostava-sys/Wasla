@@ -65,6 +65,23 @@ const buildDefaultValues = (editing: Scheme | null, initialTiers: Tier[]): Schem
   };
 };
 
+const isContractScheme = (schemeType?: SchemeType): boolean =>
+  schemeType === 'target_salary' || schemeType === 'revenue_share';
+
+const buildSchemePayload = (values: SchemeFormValues, editing: Scheme | null) => {
+  const contractRule = getSchemeContractRule(values);
+  const touchesContractRule = Boolean(contractRule || editing?.contract_rule || isContractScheme(editing?.scheme_type));
+  const needsTargetOrders = values.schemeType === 'target_salary' || (values.schemeType === 'order_based' && values.hasTarget);
+  return {
+    ...(touchesContractRule ? { contract_rule: contractRule } : {}),
+    name: values.name,
+    scheme_type: values.schemeType,
+    monthly_amount: values.schemeType === 'fixed_monthly' ? (values.monthlyAmount ?? null) : null,
+    target_orders: needsTargetOrders ? (values.targetOrders ?? null) : null,
+    target_bonus: values.schemeType === 'order_based' && values.hasTarget ? (values.targetBonus ?? null) : null,
+  };
+};
+
 export function SchemeFormModal({
   open,
   onOpenChange,
@@ -121,17 +138,8 @@ export function SchemeFormModal({
 
   const onSave = handleSubmit(async (values) => {
     try {
+      const schemePayload = buildSchemePayload(values, editing);
       let schemeId = editing?.id;
-      const contractRule = getSchemeContractRule(values);
-      const schemePayload = {
-        ...(contractRule || editing?.contract_rule ? { contract_rule: contractRule } : {}),
-        name: values.name,
-        scheme_type: values.schemeType,
-        monthly_amount: values.schemeType === 'fixed_monthly' ? (values.monthlyAmount ?? null) : null,
-        target_orders: (values.schemeType === 'target_salary' || (values.schemeType === 'order_based' && values.hasTarget))
-          ? (values.targetOrders ?? null) : null,
-        target_bonus: values.schemeType === 'order_based' && values.hasTarget ? (values.targetBonus ?? null) : null,
-      };
 
       if (editing) {
         await salarySchemeService.updateScheme(editing.id, schemePayload);
@@ -145,7 +153,7 @@ export function SchemeFormModal({
         await salarySchemeService.insertSchemeTiers(
           toSchemeTierDrafts(values.tiers).map(draft => ({
             ...draft,
-            scheme_id: schemeId != null ? schemeId : '0', // NOSONAR
+            scheme_id: schemeId,
           }))
         );
       }
@@ -250,12 +258,6 @@ export function SchemeFormModal({
                 </p>
                 {errors.tiers?.message && <p className="text-[13px] text-destructive">{errors.tiers.message}</p>}
                 {fields.map((t, i) => {
-                  // `fields` and `watchedTiers` are two subscriptions that can land a
-                  // render apart — after remove(i) the watched array is briefly the
-                  // shorter one, so indexing it by a still-present field yielded
-                  // undefined and the row threw on `tier.tierType`, taking the whole
-                  // page down. The field carries the same values, so it stands in for
-                  // the one frame they disagree.
                   // `fields` and `watchedTiers` are two subscriptions that can land a
                   // render apart — after remove(i) the watched array is briefly the
                   // shorter one, so indexing it by a still-present field yielded

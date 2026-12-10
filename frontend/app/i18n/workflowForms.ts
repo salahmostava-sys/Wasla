@@ -10,7 +10,7 @@ export const WORKFLOW_FORM_TRANSLATIONS = [
   ["formUiPayrollPercentage","نسبة مئوية","Percentage"],
   ["formUiPayrollFixedShare","مبلغ شهري ثابت","Fixed monthly amount"],
   ["formUiPayrollCompanyShare","قيمة حصة الشركة","Company share amount"],
-  ["formUiPayrollPercentRange","النسبة لازم تكون بين 0 و100","Percentage must be between 0 and 100"],
+  ["formUiPayrollPercentRange","يجب أن تكون النسبة بين 0 و100","Percentage must be between 0 and 100"],
   ["formUiPayrollPreviewOrders","عدد الطلبات للمعاينة","Orders to preview"],
   ["formUiPayrollPreview","استحقاق الطلبات قبل الإضافات والخصومات","Order earnings before additions and deductions"],
   ["formUiArchivedCumulative","تراكمي (نطاق × سعر)","Cumulative (band × rate)"],

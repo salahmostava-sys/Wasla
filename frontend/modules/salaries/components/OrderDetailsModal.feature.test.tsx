@@ -155,4 +155,17 @@ describe('FEATURE: the card reflects what the schemes actually produced', () => 
 
     expect(headlineText(dialog)).toContain('2,000.00');
   });
+
+  it('does not claim an extra target bonus for a target_salary scheme without target_bonus', async () => {
+    const targetSalaryScheme: SchemeData = {
+      ...scheme,
+      scheme_type: 'target_salary',
+      target_orders: 350,
+      target_bonus: null,
+    };
+    render(<OrderDetailsModal row={buildRow()} empPlatformScheme={{ 'emp-1': { Keeta: targetSalaryScheme } }} />);
+    fireEvent.click(screen.getByRole('button', { name: /نشاط/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.queryByText(/مكافأة إضافية مضافة/)).not.toBeInTheDocument();
+  });
 });

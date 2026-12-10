@@ -13,14 +13,14 @@ export type Tier = {
   incrementalPrice?: number;
 };
 
-export type TargetSalaryRule = {
+type TargetSalaryRule = {
   targetSalary: number;
   extraRate: number;
   shortfallMode: 'prorate' | 'deduct';
   shortfallRate?: number;
 };
 
-export type RevenueShareRule = {
+type RevenueShareRule = {
   platformRate: number;
   shareMode: 'percentage' | 'fixed';
   companyShare: number;

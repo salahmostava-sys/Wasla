@@ -50,7 +50,7 @@ export function ArchivedSchemePreviewDialog({
   function renderArchivedSchemeDetails(scheme: Scheme) {
     return (
       <div className="space-y-4">
-        <ArchivedSchemeSummary isFixed={isFixed} apps={apps} schemeType={scheme.scheme_type} />
+        <ArchivedSchemeSummary apps={apps} schemeType={scheme.scheme_type} />
 
         {scheme.contract_rule ? (
           <SchemeContractSummary rule={scheme.contract_rule} targetOrders={scheme.target_orders} />
@@ -125,8 +125,9 @@ export function ArchivedSchemePreviewDialog({
   );
 }
 
-function ArchivedSchemeSummary({ isFixed, apps, schemeType }: Readonly<{ isFixed: boolean; apps: AppItem[]; schemeType: Scheme['scheme_type'] }>) {
+function ArchivedSchemeSummary({ apps, schemeType }: Readonly<{ apps: AppItem[]; schemeType: Scheme['scheme_type'] }>) {
   const { t, i18n } = useTranslation();
+  const isFixed = schemeType === 'fixed_monthly';
   return (
     <section className="grid gap-3 sm:grid-cols-2" aria-label={t('formUiSchemeSummary')}>
       <div className="rounded-lg border border-border/60 bg-muted/20 p-3">

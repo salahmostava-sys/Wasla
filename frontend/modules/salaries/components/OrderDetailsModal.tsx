@@ -158,7 +158,12 @@ export function OrderDetailsModal({ row, empPlatformScheme }: Readonly<OrderDeta
           {/* Target Bonus Info */}
           {platforms.some(p => {
             const scheme = empPlatformScheme?.[row.employeeId]?.[p];
-            return scheme?.target_orders && (row.platformMetrics[p]?.ordersCount || 0) >= scheme.target_orders;
+            return Boolean(
+              scheme?.target_orders
+              && scheme.target_bonus
+              && scheme.target_bonus > 0
+              && (row.platformMetrics[p]?.ordersCount || 0) >= scheme.target_orders,
+            );
           }) && (
             <div className="bg-success/10 rounded-lg p-3 flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-success" />

@@ -444,9 +444,9 @@ const SalarySchemes = () => {
             const assignedApps = getAssignedApps(s.id);
             const isFixed = s.scheme_type === 'fixed_monthly';
             const contractRule = s.contract_rule;
-            const contractLabel = contractRule
-              ? tr('targetSalary' in contractRule ? 'formUiPayrollTarget' : 'formUiPayrollRevenueShare')
-              : null;
+            let contractLabel: string | null = null;
+            if (s.scheme_type === 'target_salary') contractLabel = tr('formUiPayrollTarget');
+            else if (s.scheme_type === 'revenue_share') contractLabel = tr('formUiPayrollRevenueShare');
             const snapYear = clampSnapshotYear(snapshotYearByScheme[s.id] ?? new Date().getFullYear());
             const pinSel = pinSelectionByScheme[s.id] || [];
             if (schemeView === 'archived') {
@@ -559,7 +559,7 @@ const SalarySchemes = () => {
                 )}
 
                 {/* Snapshot section — شبكة أشهر أفقية + سنة + تثبيت / إلغاء تثبيت */}
-                {!isFixed && !contractRule && (
+                {((!isFixed && !contractRule) || (snapshots[s.id]?.length ?? 0) > 0) && (
                   <SchemeSnapshotPinPanel
                     year={snapYear}
                     onYearChange={(y) => setSchemeSnapshotYear(s.id, y)}
