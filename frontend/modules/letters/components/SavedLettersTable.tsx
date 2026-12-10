@@ -33,7 +33,7 @@ function employeeName(row: LetterRow): string {
   }
   const employee = row.fields.employee;
   if (employee && typeof employee === 'object' && 'name' in employee && typeof employee.name === 'string') {
-    return employee.name;
+    return employee.name.trim() || '—';
   }
   return '—';
 }

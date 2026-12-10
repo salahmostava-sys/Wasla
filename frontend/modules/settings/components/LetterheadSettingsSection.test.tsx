@@ -42,10 +42,11 @@ describe('LetterheadSettingsSection', () => {
     });
     getLetterheadImageDataUrl.mockResolvedValue(PNG);
     saveLetterhead.mockResolvedValue(undefined);
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:preview'), revokeObjectURL: vi.fn() }));
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => vi.restoreAllMocks());
 
   it('fills the manager fields and shows the saved images', async () => {
     renderSection();

@@ -33,13 +33,30 @@ function TextField({
   onChange,
   disabled,
   type = 'text',
+  inputMode,
   required,
-}: Readonly<{ label: string; value: string; onChange: (value: string) => void; disabled: boolean; type?: string; required?: boolean }>) {
+}: Readonly<{
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+  type?: string;
+  inputMode?: 'decimal' | 'numeric' | 'text';
+  required?: boolean;
+}>) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type={type} value={value} disabled={disabled} aria-required={required} onChange={(e) => onChange(e.target.value)} />
+      <Input
+        id={id}
+        type={type}
+        inputMode={inputMode}
+        value={value}
+        disabled={disabled}
+        aria-required={required}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </div>
   );
 }
@@ -75,7 +92,15 @@ function TemplateField({
     return <AreaField label={label} value={value} onChange={onChange} disabled={disabled} />;
   }
   return (
-    <TextField label={label} value={value} onChange={onChange} disabled={disabled} required={def.required} type={def.kind === 'number' ? 'number' : 'text'} />
+    <TextField
+      label={label}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      required={def.required}
+      type="text"
+      inputMode={def.kind === 'number' ? 'decimal' : undefined}
+    />
   );
 }
 
@@ -93,14 +118,18 @@ function EmployeePicker({ editor, disabled, employeeOptions }: Readonly<{ editor
   const comboId = useId();
   const isPromissoryNote = state.templateKey === 'promissory_note';
   const pickerLabel = t(isPromissoryNote ? 'letterNoteRiderSearch' : 'letterEmployee');
+  const selectedId = state.manual && !isPromissoryNote ? '' : (state.employeeId ?? '');
+  const resolvedOptions = selectedId && !employeeOptions.some((option) => option.value === selectedId)
+    ? [{ value: selectedId, label: state.employee.name || selectedId }, ...employeeOptions]
+    : employeeOptions;
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
       <div className="min-w-[220px] max-w-sm flex-1">
         <Label htmlFor={comboId} className="sr-only">{pickerLabel}</Label>
         <Combobox
           id={comboId}
-          options={employeeOptions}
-          value={state.manual && !isPromissoryNote ? '' : (state.employeeId ?? '')}
+          options={resolvedOptions}
+          value={selectedId}
           onChange={(value) => {
             editor.selectEmployee(value || null);
           }}
@@ -180,7 +209,9 @@ function LockedNotice({ editor, canEdit }: Readonly<{ editor: LetterEditor; canE
         pending={busy}
         onOpenChange={setConfirmOpen}
         onConfirm={() => {
-          editor.cancelLetter().finally(() => setConfirmOpen(false));
+          void editor.cancelLetter().then((cancelledOk) => {
+            if (cancelledOk) setConfirmOpen(false);
+          });
         }}
       />
     </div>

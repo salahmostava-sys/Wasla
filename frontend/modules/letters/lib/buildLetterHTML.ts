@@ -29,7 +29,7 @@ const LETTER_CSS = `
   .${LETTER_CONTAINER_CLASS} { position: relative; width: 794px; min-height: 1123px; margin: 0 auto; padding: 48px 56px 40px; display: flex; flex-direction: column; direction: rtl; font-size: 15px; line-height: 2; overflow: hidden; }
   /* Printed: the page margins above give every page (not just the first) its top and bottom
      space; the container drops its own vertical padding and fills exactly the first page. */
-  @media print { .${LETTER_CONTAINER_CLASS} { min-height: 270mm; padding-top: 0; padding-bottom: 0; } }
+  @media print { .${LETTER_CONTAINER_CLASS} { min-height: 270mm; padding-top: 0; padding-bottom: 0; overflow: visible; } }
   .letter-meta { display: flex; justify-content: flex-end; margin: 4px 0 22px; }
   .letter-meta table { border-collapse: collapse; font-size: 13px; line-height: 1.8; }
   .letter-meta th { text-align: start; font-weight: 600; color: ${PRINT_COLORS.muted}; padding-inline-end: 10px; white-space: nowrap; }

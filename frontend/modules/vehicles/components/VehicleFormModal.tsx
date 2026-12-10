@@ -164,10 +164,11 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
           <DialogTitle>{editVehicle ? t("formUiEditVehicle") : t("formUiNewVehicle")}</DialogTitle>
         </DialogHeader>
         <form id={formId} onSubmit={onSave} noValidate className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 sm:px-6">
-          <fieldset className="grid min-w-0 grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2" disabled={saving}>
+          <fieldset className="min-w-0" disabled={saving}>
             <legend className="mb-3 block w-full border-b border-border pb-2 text-sm font-semibold">
               {t('formUiVehicleIdentity')}
             </legend>
+            <div className="grid min-w-0 grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
             <div>
               <label id="vehicle-plate-ar-label" htmlFor="vehicle-plate-ar" className="mb-1 block text-sm font-medium">{t("formUiPlateAr")}</label>
               <Input
@@ -213,8 +214,8 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
 
             {/* حقول الإيجار — تظهر فقط عند اختيار حالة إيجار */}
             {isRental && (
-              <div className="col-span-full rounded-xl border border-info/30 bg-info/60 p-3 ">
-                <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-info ">
+              <div className="col-span-full rounded-xl border border-info/30 bg-info/60 p-3">
+                <p className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-info">
                   <Car size={15} aria-hidden /> {t("formUiRentalDetails")}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -224,7 +225,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                     </label>
                     <Input
                       id="vehicle-rental-lessor"
-                {...fieldErrorProps('vehicle-rental-lessor', errors.rental_lessor_name?.message)}
+                      {...fieldErrorProps('vehicle-rental-lessor', errors.rental_lessor_name?.message)}
                       value={values.rental_lessor_name ?? ''}
                       onChange={(event) => setValue('rental_lessor_name', event.target.value, { shouldDirty: true, shouldValidate: true })}
                       placeholder={t("formUiLessorExample")}
@@ -237,7 +238,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                     </label>
                     <Input
                       id="vehicle-rental-start"
-                {...fieldErrorProps('vehicle-rental-start', errors.rental_start_date?.message)}
+                      {...fieldErrorProps('vehicle-rental-start', errors.rental_start_date?.message)}
                       type="date"
                       value={values.rental_start_date ?? ''}
                       onChange={(event) => setValue('rental_start_date', event.target.value, { shouldDirty: true, shouldValidate: true })}
@@ -250,7 +251,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                     </label>
                     <Input
                       id="vehicle-rental-amount"
-                {...fieldErrorProps('vehicle-rental-amount', errors.rental_monthly_amount?.message)}
+                      {...fieldErrorProps('vehicle-rental-amount', errors.rental_monthly_amount?.message)}
                       type="number"
                       min="0.01"
                       step="0.01"
@@ -264,7 +265,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                   </div>
                 </div>
                 {nextRentalDueDate && (
-                  <p className="mt-2 text-xs font-medium text-info ">
+                  <p className="mt-2 text-xs font-medium text-info">
                     {t('formUiNextRentalDue', { date: format(nextRentalDueDate, 'yyyy-MM-dd') })}
                   </p>
                 )}
@@ -301,11 +302,13 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
               />
               <FieldError id="vehicle-year" message={errors.year?.message} />
             </div>
+            </div>
           </fieldset>
-          <fieldset className="mt-6 grid min-w-0 grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2" disabled={saving}>
+          <fieldset className="mt-6 min-w-0" disabled={saving}>
             <legend className="mb-3 block w-full border-b border-border pb-2 text-sm font-semibold">
               {t('formUiVehicleDocuments')}
             </legend>
+            <div className="grid min-w-0 grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
             <div>
               <label id="vehicle-serial-label" htmlFor="vehicle-serial" className="mb-1 block text-sm font-medium">{t("formUiSerial")}</label>
               <Input
@@ -353,12 +356,13 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                 onChange={(event) => setValue('authorization_expiry', event.target.value, { shouldDirty: true })}
               />
             </div>
+            </div>
           </fieldset>
           <fieldset className="mt-6 min-w-0 space-y-4" disabled={saving}>
             <legend className="mb-3 block w-full border-b border-border pb-2 text-sm font-semibold">
               {t('formUiVehicleOperations')}
             </legend>
-            <div className="col-span-full flex items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5">
+            <div className="flex items-center gap-3 rounded-lg bg-muted/40 px-3 py-2.5">
               <Fuel size={18} className="text-muted-foreground" aria-hidden />
               <span className="flex-1 text-sm font-medium">{t("formUiFuelChip")}</span>
               <Switch
@@ -370,7 +374,7 @@ export function VehicleFormModal({ open, onClose, onSaved, editVehicle }: Readon
                 {values.has_fuel_chip ? t("formUiPresent") : t("formUiAbsent")}
               </span>
             </div>
-            <div className="col-span-full">
+            <div>
               <ResizableTextarea
                 label={t("formUiNotes")}
                 id="vehicle-notes"

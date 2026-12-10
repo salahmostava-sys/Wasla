@@ -151,6 +151,36 @@ describe('useLetterEditor', () => {
     expect(result.current.state.body).not.toContain('1000000001');
   });
 
+  it('clears manual employee state when switching to a promissory note and clears voucher employeeId when payee is overwritten', async () => {
+    const { result } = renderHook(() => useLetterEditor(), { wrapper });
+    act(() => {
+      result.current.setManual(true);
+      result.current.setEmployeeField('name', 'موظف يدوي');
+      result.current.setTemplate('promissory_note');
+    });
+    expect(result.current.state.manual).toBe(false);
+    expect(result.current.state.employee.name).toBe('');
+
+    svc.getEmployeeAutofill.mockResolvedValueOnce({
+      employee: { name: 'سالم', idNumber: '1234567890' },
+      plate: null,
+      latestApprovedLeave: null,
+    });
+    act(() => result.current.setTemplate('payment_voucher'));
+    await act(async () => { await result.current.selectEmployee('employee-1'); });
+    expect(result.current.state.employeeId).toBe('employee-1');
+
+    act(() => result.current.setField('payee', 'شخص خارجي'));
+    expect(result.current.state.employeeId).toBeNull();
+  });
+
+  it('keeps an unedited draft body reactive to field changes after saving', async () => {
+    const { result } = await manualEmailLetter();
+    await act(async () => { await result.current.save(); });
+    act(() => result.current.setField('email', 'updated@b.test'));
+    expect(result.current.state.body).toContain('updated@b.test');
+  });
+
   it('creates exactly one letter when print is pressed twice quickly', async () => {
     const { result } = await manualEmailLetter();
     await act(async () => {

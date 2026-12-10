@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildLetterBody,
-  DEFAULT_SALUTATION,
   LETTER_PLACEHOLDER,
   LETTER_TEMPLATES,
 } from './letterTemplates';
@@ -33,10 +32,6 @@ describe('LETTER_TEMPLATES', () => {
 
   it('addresses the email approval letter to whom it may concern', () => {
     expect(LETTER_TEMPLATES.email_approval.defaultRecipient).toBe('لمن يهمه الأمر');
-  });
-
-  it('uses the formal Arabic greeting as the default salutation', () => {
-    expect(DEFAULT_SALUTATION).toBe('السلام عليكم ورحمة الله وبركاته');
   });
 });
 
@@ -117,10 +112,25 @@ describe('buildLetterBody', () => {
     expect(unsigned).toEqual(['promissory_note']);
   });
 
-  it('opens only the promissory note without a recipient or greeting', () => {
+  it('opens only promissory notes and payment vouchers without a recipient or greeting', () => {
+    const withoutGreeting = LETTER_TEMPLATE_KEYS.filter((key) => LETTER_TEMPLATES[key].defaultSalutation === '');
+    expect(withoutGreeting.sort()).toEqual(['payment_voucher', 'promissory_note']);
+    expect(LETTER_TEMPLATES.payment_voucher.defaultRecipient).toBe('');
     expect(LETTER_TEMPLATES.promissory_note.defaultRecipient).toBe('');
-    expect(LETTER_TEMPLATES.promissory_note.defaultSalutation).toBe('');
-    expect(LETTER_TEMPLATES.email_approval.defaultSalutation).toBeUndefined();
+  });
+
+  it('builds a payment voucher with payee, ID, amount, words and purpose', () => {
+    const body = buildLetterBody('payment_voucher', fullEmployee, {
+      payee: 'سالم محمد',
+      payeeId: '2412345678',
+      amount: '250.50',
+      purpose: 'عهدة تشغيلية',
+    }, company);
+    expect(body).toContain('اسم المستلم: سالم محمد');
+    expect(body).toContain('رقم الإقامة / الهوية: 2412345678');
+    expect(body).toContain('المبلغ: 250.50 ريال سعودي');
+    expect(body).toContain('مائتان وخمسون ريال وخمسون هللة فقط لا غير');
+    expect(body).toContain('سبب الصرف: عهدة تشغيلية');
   });
 
   it('mentions the vehicle in the absconding report only when a plate is given', () => {

@@ -19,7 +19,7 @@ export function EmployeeResidencyStep() {
 
   return (
     <section className="ds-section !shadow-none grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5" aria-labelledby="employee-residency-step-heading">
-      <div id="employee-residency-step-heading" className="sm:col-span-2">
+      <div className="sm:col-span-2">
         <SectionTitle id="employee-residency-step-heading" title={t('residencyAndDocuments')} />
       </div>
       <div>

@@ -90,6 +90,20 @@ describe('buildLetterHTML', () => {
     },
   );
 
+  it.each(['javascript:alert(1)', 'data:image/svg+xml;base64,PHN2Zz4=', 'http://insecure.test/logo.png'])(
+    'drops an unsafe company logo URL %s',
+    (logoUrl) => {
+      const html = buildLetterHTML(doc, { ...branding, logoUrl }, letterhead, noImages);
+      expect(html).not.toContain(logoUrl);
+      expect(html).not.toContain('alt="Logo"');
+    },
+  );
+
+  it('keeps https and data:image company logos in the header', () => {
+    expect(buildLetterHTML(doc, { ...branding, logoUrl: 'https://cdn.example.test/logo.png' }, letterhead, noImages)).toContain('alt="Logo"');
+    expect(buildLetterHTML(doc, { ...branding, logoUrl: PNG }, letterhead, noImages)).toContain('alt="Logo"');
+  });
+
   it('ends with a signing line captioned «التوقيع والختم» under the manager', () => {
     const html = buildLetterHTML(doc, branding, letterhead, noImages);
     expect(html).toContain('class="letter-sign-line"');

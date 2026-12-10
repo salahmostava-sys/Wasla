@@ -65,7 +65,7 @@ describe('soft surface recipes', () => {
 });
 
 describe('soft surface tokens', () => {
-  it('sets the radius scale: chip 8, control 12, card 20, panel 20, dialog 24', () => {
+  it('sets the radius scale: chip 8, control 12, card/panel/dialog 24', () => {
     expect(light['--radius-sm']).toBe('0.5rem');
     expect(light['--radius-md']).toBe('0.75rem');
     expect(light['--radius-lg']).toBe('1.5rem');
@@ -91,7 +91,7 @@ describe('soft surface tokens', () => {
   });
 });
 
-describe('palette (OneDashi surfaces with Wasla blue)', () => {
+describe('palette (OneDashi surfaces with Wasla green)', () => {
   it.each([
     ['--ds-canvas', '#f2f5f3'],
     ['--ds-surface', '#ffffff'],

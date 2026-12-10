@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Save, X } from 'lucide-react';
@@ -29,12 +29,20 @@ function useSavedImage(path: string | null) {
   });
 }
 
-/** Object URL for a picked file, revoked when it changes. */
+/** Object URL for a picked file, created and revoked cleanly across StrictMode mounts. */
 function usePendingPreview(file: File | null): string | null {
-  const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
-  useEffect(() => () => {
-    if (url) URL.revokeObjectURL(url);
-  }, [url]);
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) {
+      setUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [file]);
   return url;
 }
 
@@ -89,7 +97,14 @@ function ImageField({ kind, label, path, file, disabled, onFile, onDraw, onRemov
             if (selected) onFile(selected);
           }}
         />
-        <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => input.current?.click()}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          aria-describedby={id + '-hint'}
+          onClick={() => input.current?.click()}
+        >
           {t(kind === 'stamp' ? 'letterheadUploadStamp' : 'letterheadUploadSignature')}
         </Button>
         {onDraw && (
@@ -154,7 +169,8 @@ export default function LetterheadSettingsSection({ canEdit }: Readonly<{ canEdi
       const prepared = await prepareLetterheadImage(file);
       if (kind === 'stamp') setStampFile(prepared);
       else setSignatureFile(prepared);
-    } catch {
+    } catch (prepareError: unknown) {
+      logError('[LetterheadSettings] image prepare failed', prepareError);
       setImageError(true);
     } finally {
       setProcessing(false);

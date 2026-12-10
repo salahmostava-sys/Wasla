@@ -5,7 +5,7 @@ export type SummaryMetricTone = 'primary' | 'success' | 'warning' | 'destructive
 
 /**
  * A summary tile (DESIGN.md §4): tinted by its tone, no icon, read top to bottom —
- * label, the big figure in Inter 800, then an optional caption. Two still fit
+ * label, the big figure in Inter Tight 800, then an optional caption. Two still fit
  * side by side on a phone, so the figure steps down to 32px below `sm`.
  *
  * `icon` is accepted for the existing call sites and ignored: the tile's tint and the
