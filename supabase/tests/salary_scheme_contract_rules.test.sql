@@ -72,8 +72,8 @@ VALUES
   ('9e000000-0000-0000-0000-000000000011', 'contract test app 1', true, 'orders', '9e000000-0000-0000-0000-000000000001'),
   ('9e000000-0000-0000-0000-000000000012', 'contract test app 2', true, 'hybrid', '9e000000-0000-0000-0000-000000000001'),
   ('9e000000-0000-0000-0000-000000000013', 'contract test target app', true, 'orders', '9e000000-0000-0000-0000-000000000002');
-INSERT INTO public.app_hybrid_rules (app_id, shift_rate, fallback_to_orders)
-VALUES ('9e000000-0000-0000-0000-000000000012', 100, true);
+INSERT INTO public.app_hybrid_rules (app_id, min_hours_for_shift, shift_rate, fallback_to_orders)
+VALUES ('9e000000-0000-0000-0000-000000000012', 4.00, 100, true);
 INSERT INTO public.employees (id, name, status)
 VALUES
   ('9e000000-0000-0000-0000-000000000021', 'contract test rider', 'active'),

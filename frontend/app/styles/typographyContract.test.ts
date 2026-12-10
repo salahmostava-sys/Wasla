@@ -32,12 +32,12 @@ describe('typography contract', () => {
   });
 
   it('retires the previous faces, Poppins included', () => {
-    const retired = /family=(Noto\+Sans\+Arabic|Noto\+Kufi\+Arabic|Tajawal|Readex\+Pro|Poppins)\b/;
+    const retired = /family=(Noto\+Sans\+Arabic|Noto\+Kufi\+Arabic|Tajawal|Inter(?!\+Tight)|IBM\+Plex\+Sans\+Arabic|Readex\+Pro|Poppins)\b/;
     const page = new DOMParser().parseFromString(indexHtml, 'text/html');
     const stylesheets = [...page.querySelectorAll('link[rel="stylesheet"]')];
     expect(stylesheets.map((link) => link.getAttribute('href')).join('\n')).not.toMatch(retired);
     expect(styles).not.toMatch(retired);
-    expect(tailwindConfig).not.toMatch(/['"](Noto Sans Arabic|Noto Kufi Arabic|Tajawal|Readex Pro|Poppins)['"]/);
+    expect(tailwindConfig).not.toMatch(/['"](Noto Sans Arabic|Noto Kufi Arabic|Tajawal|Inter|IBM Plex Sans Arabic|Readex Pro|Poppins)['"]/);
     expect(styles).not.toMatch(/'Noto (Sans|Kufi) Arabic'/);
   });
 

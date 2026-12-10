@@ -85,9 +85,12 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   behind it, so Arabic inside a figure run still renders.
 - Scale: 12 (meta) · 12 (table headers) · 13.5–14 (cells, labels) · 15 (body, card titles
   700) · 22–26 (page title 700, `clamp`) · 20–24 (summary figures).
-- Print documents use the same Alexandria and Inter Tight stylesheet in a separate print document.
-- Retired as app-wide fonts: Noto Sans Arabic / Noto Kufi Arabic,
-  Readex Pro, Tajawal, the Inter digit subset, and Poppins.
+- The shared print frame (`printing.ts`) loads the same Alexandria and Inter Tight stylesheet.
+  Older print templates (salary slips, fuel and vehicle reports) still import IBM Plex Sans
+  Arabic in their own document until they move to that frame.
+- Retired as app-wide fonts: Noto Sans Arabic / Noto Kufi Arabic, IBM Plex Sans Arabic,
+  Readex Pro, Tajawal, Inter (including its digit subset), and Poppins
+  (`typographyContract.test.ts` guards against any of them returning).
 - **Banned:** serif faces.
 
 ## 4. Component Stylings
@@ -99,7 +102,7 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   Clickable cards swap to `--shadow-card-hover` and `--ds-border-strong` on hover — the
   shadow deepens, the card never moves.
 - **KPI / summary tiles:** the shared surface uses a tone marker along its start edge. Selected tiles and the declining-growth indicator use a pale tone fill. The shared metric tile uses 18px × 20px padding and a 13px secondary label above the
-  figure in `.kpi-value` (Inter 800, 20px on phones, 24px from 640px), then a 12px caption. A tile that is a filter shows its selected
+  figure in `.kpi-value` (Inter Tight 800, 20px on phones, 24px from 640px), then a 12px caption. A tile that is a filter shows its selected
   state as a 2px inset ring in the tone colour. A tile with no semantic tone (a platform
   colour) stays a white card. No coloured top bars.
 - **Buttons** use 42px height, 12px corners and 600 weight. The compact size is 36px
@@ -196,7 +199,7 @@ at narrow widths.
 
 ## 8. Anti-Patterns (Strictly Banned)
 - **NO emojis anywhere.** Use clean SVGs (e.g., Lucide icons) instead.
-- **NO extra typefaces.** IBM Plex Sans Arabic for text, Inter for figures — see §3.
+- **NO extra typefaces.** Alexandria for text, Inter Tight for figures — see §3.
 - **NO shadows beyond the token set** (`--shadow-card`, `--shadow-card-hover`, `--shadow-float`,
   and the orders-grid pinned-column edge, §4). **NO tinted backgrounds except summary tiles**
   mapped to a semantic tone (§2). **NO gradient washes.**
