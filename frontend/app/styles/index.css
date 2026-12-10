@@ -300,11 +300,32 @@
     border-color: hsl(var(--border));
     font-family: var(--font-sans);
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--ds-on-surface-variant) 72%, var(--ds-surface-lowest)) transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+
+  :root {
+    --scrollbar-thumb: color-mix(in srgb, var(--ds-on-surface-variant) 72%, var(--ds-surface-lowest));
+  }
+
+  /* Chromium and Safari use inset thumbs without platform arrow buttons.
+     Browsers without this selector retain the standard thin scrollbar above. */
+  @supports selector(::-webkit-scrollbar) {
+    @media (forced-colors: none) {
+      * { scrollbar-width: auto; scrollbar-color: auto; }
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-track { margin: 6px; background: transparent; }
+      ::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 999px;
+        background: var(--scrollbar-thumb) padding-box;
+      }
+      ::-webkit-scrollbar-button { display: none; }
+      ::-webkit-scrollbar-corner { background: transparent; }
+    }
   }
 
   @media (forced-colors: active) {
-    * { scrollbar-color: auto; }
+    * { scrollbar-width: auto; scrollbar-color: auto; }
   }
 
   /* Reading-direction sign, inherited from the nearest dir attribute (a local dir=ltr
@@ -315,13 +336,17 @@
   [dir="rtl"] { --dir-sign: -1; }
 
   html {
-    scrollbar-gutter: auto;
+    scrollbar-gutter: stable;
     font-family: var(--font-sans);
+  }
+
+  /* Signed-in pages scroll inside AppLayout, with no second scrollbar at the viewport. */
+  html:has(.app-content-shell) {
+    scrollbar-gutter: auto;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
-    overflow-y: scroll;
     font-family: var(--font-sans);
     font-size: var(--text-md);
     line-height: var(--text-line);
@@ -417,7 +442,7 @@
 
 @media (min-width: 1024px) {
   .custom-sidebar-scroll {
-    scrollbar-width: thin;
+    scrollbar-width: auto;
     scrollbar-gutter: stable;
   }
 

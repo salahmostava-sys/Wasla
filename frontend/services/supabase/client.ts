@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { logError } from '@shared/lib/logger';
 import { createDataGatewayFetch } from './dataGatewayFetch';
+import { createTabSessionStorage, openTabSessionChannel } from './tabSessionStorage';
 
 /** Strips one leading/trailing quote from env values; avoids ReDoS from quantified alternation (Sonar). */
 const cleanEnv = (value: string | undefined): string | undefined => {
@@ -90,10 +91,15 @@ const wrappedFetch: typeof fetch = async (input, init) => {
   return dataGatewayFetch(input, retryInit);
 };
 
+const authStorageKey = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
+const tabSessionChannel = openTabSessionChannel(authStorageKey);
+import.meta.hot?.dispose(() => tabSessionChannel?.close());
+
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   global: { fetch: wrappedFetch },
   auth: {
-    storage: sessionStorage,
+    storageKey: authStorageKey,
+    storage: createTabSessionStorage(sessionStorage, authStorageKey, tabSessionChannel),
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,

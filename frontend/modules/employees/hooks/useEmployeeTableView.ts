@@ -116,11 +116,11 @@ export function useEmployeeTableView(
     {},
     isEmployeeFilterState,
   );
-  // A filter saved before its column lost the filter control (the name columns)
-  // has no UI left to clear it, so it is ignored instead of silently hiding rows.
+  // The toolbar controls the name search even though the name column has no filter menu.
+  // Ignore filters without either control so legacy preferences cannot hide rows.
   const colFilters = useMemo(
     () => Object.fromEntries(
-      Object.entries(storedFilters).filter(([key]) => !UNFILTERABLE_COLUMN_KEYS.has(key)),
+      Object.entries(storedFilters).filter(([key]) => key === 'name' || !UNFILTERABLE_COLUMN_KEYS.has(key)),
     ),
     [storedFilters],
   );
@@ -151,7 +151,7 @@ export function useEmployeeTableView(
     () => data.filter((employee) => !isInventoryJobTitle(employee.job_title ?? null)),
     [data],
   );
-  const includeDeparted = filtersTargetDepartedEmployees(colFilters);
+  const includeDeparted = Boolean(colFilters.name?.trim()) || filtersTargetDepartedEmployees(colFilters);
   const sourceRows = includeDeparted ? allRows : defaultRows;
 
   const filtered = useMemo(

@@ -76,6 +76,7 @@ export async function generateLetterPdfBlob(html: string): Promise<Blob> {
     container.style.minHeight = `${FIRST_PAGE_HEIGHT_PX}px`;
     container.style.paddingTop = '0';
     container.style.paddingBottom = '0';
+    const contentHeight = Math.max(FIRST_PAGE_HEIGHT_PX, container.scrollHeight, Math.ceil(container.getBoundingClientRect().height));
     // Rasterize instead of `pdf.html()`: that path re-draws text with jsPDF's built-in
     // Helvetica, which has no Arabic glyphs (the PDF came out as mojibake). A canvas
     // keeps the browser's own Arabic shaping, RTL layout and webfonts.
@@ -85,7 +86,9 @@ export async function generateLetterPdfBlob(html: string): Promise<Blob> {
       useCORS: true,
       backgroundColor: '#ffffff',
       windowWidth: PAGE_WIDTH_PX,
+      windowHeight: contentHeight,
       width: PAGE_WIDTH_PX,
+      height: contentHeight,
     });
     addCanvasPages(pdf, canvas);
     const blob = pdf.output('blob');

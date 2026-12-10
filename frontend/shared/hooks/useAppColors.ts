@@ -17,7 +17,7 @@ export interface AppColorData {
 
 const FALLBACK_COLORS = ['#1e40af', '#1e9e5a', '#d97706', '#0284c7', '#152d7b', '#dc2626'];
 
-const appColorsQueryKey = (userId: string) => ['apps', userId, 'colors'] as const;
+export const appCatalogQueryKey = (userId: string) => ['apps', 'all', userId] as const;
 
 /** Readable text colour (black or white) on `hexColor`, by WCAG contrast ratio. */
 export function getContrastText(hexColor: string): string {
@@ -42,31 +42,29 @@ export const getAppColor = (apps: AppColorData[], appName: string) => {
 
 export const useAppColors = () => {
   const query = useAuthedQuery({
-    buildQueryKey: appColorsQueryKey,
+    buildQueryKey: appCatalogQueryKey,
     staleTime: 30 * 60_000,
     gcTime: 60 * 60_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     requireUser: false,
     notifyOnError: false,
-    queryFn: async (): Promise<AppColorData[]> => {
-      const apps = await appService.getAll();
-      return apps.map((app, index) => {
-        const brand = app.brand_color || FALLBACK_COLORS[index % FALLBACK_COLORS.length];
-        return {
-          id: app.id,
-          name: app.name,
-          brand_color: brand,
-          // Stored text_color when it is readable on the brand colour, else auto-contrast.
-          text_color: readablePlatformText(brand, app.text_color),
-          is_active: app.is_active ?? true,
-          custom_columns: normalizeCustomColumns(app.custom_columns),
-        };
-      });
-    },
+    queryFn: () => appService.getAll(),
   });
 
-  const apps = query.data;
+  const apps = useMemo<AppColorData[] | undefined>(() =>
+    query.data?.map((app, index) => {
+      const brand = app.brand_color || FALLBACK_COLORS[index % FALLBACK_COLORS.length];
+      return {
+        id: app.id,
+        name: app.name,
+        brand_color: brand,
+        // Stored text_color when it is readable on the brand colour, else auto-contrast.
+        text_color: readablePlatformText(brand, app.text_color),
+        is_active: app.is_active ?? true,
+        custom_columns: normalizeCustomColumns(app.custom_columns),
+      };
+    }), [query.data]);
   const activeApps = useMemo(() => (apps ?? []).filter((app) => app.is_active), [apps]);
   return { apps: apps ?? [], activeApps, loading: query.isLoading };
 };

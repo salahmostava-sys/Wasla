@@ -42,6 +42,7 @@ function pickColor(userId: string): string {
 }
 
 type PresenceTrackPayload = {
+  updatedAt?: number;
   userId: string;
   name: string;
   color: string;
@@ -53,23 +54,20 @@ function collectPresenceState(
   state: Record<string, PresenceTrackPayload[]>,
   currentUserId: string,
 ): { users: PresenceUser[]; rows: Map<string, PresenceUser> } {
-  const users: PresenceUser[] = [];
+  const latestByUser = new Map<string, PresenceTrackPayload>();
   const rows = new Map<string, PresenceUser>();
   for (const presences of Object.values(state)) {
     for (const p of presences) {
       if (p.userId === currentUserId) continue;
-      const u: PresenceUser = {
-        userId: p.userId,
-        name: p.name,
-        color: p.color,
-        activeRowId: p.activeRowId,
-        currentPath: p.currentPath,
-      };
-      users.push(u);
-      if (p.activeRowId) {
-        rows.set(p.activeRowId, u);
+      const previous = latestByUser.get(p.userId);
+      if ((p.updatedAt ?? 0) >= (previous?.updatedAt ?? 0)) {
+        latestByUser.set(p.userId, p);
       }
     }
+  }
+  const users = [...latestByUser.values()];
+  for (const user of users) {
+    if (user.activeRowId) rows.set(user.activeRowId, user);
   }
   return { users, rows };
 }
@@ -92,6 +90,7 @@ export function usePagePresence(pageKey: string, currentPath?: string) {
     const channel = channelRef.current;
     if (channel && user?.id) {
       channel.track({
+        updatedAt: Date.now(),
         userId: user.id,
         name: user.user_metadata?.name ?? user.email ?? 'مستخدم',
         color: pickColor(user.id),
@@ -129,6 +128,7 @@ export function usePagePresence(pageKey: string, currentPath?: string) {
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
           await channel.track({
+            updatedAt: Date.now(),
             userId: user.id,
             name: user.user_metadata?.name ?? user.email ?? 'مستخدم',
             color: pickColor(user.id),
@@ -154,6 +154,7 @@ export function usePagePresence(pageKey: string, currentPath?: string) {
       if (currentRowRef.current === rowId) return;
       currentRowRef.current = rowId;
       await channelRef.current.track({
+        updatedAt: Date.now(),
         userId: user.id,
         name: user.user_metadata?.name ?? user.email ?? 'مستخدم',
         color: pickColor(user.id),

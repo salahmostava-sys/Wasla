@@ -515,7 +515,11 @@ export const employeeService = {
       if (!Array.isArray(update.value) || !update.value.every(app => app && typeof app.id === 'string' && app.id.length > 0)) {
         rejectInlineEmployeeUpdate(employeeId, update.field, 'platforms must contain valid app IDs');
       }
-      await employeeService.replaceEmployeeApps(employeeId, [...new Set(update.value.map(app => app.id))]);
+      const { error } = await supabase.rpc('save_employee_platform_assignments', {
+        p_employee_id: employeeId,
+        p_app_ids: [...new Set(update.value.map(app => app.id))],
+      });
+      if (error) throw toServiceError(error, 'employeeService.updateInlineEmployeeField');
     } else {
       const patch = buildInlineEmployeePatch(employeeId, update);
       const { error } = await supabase

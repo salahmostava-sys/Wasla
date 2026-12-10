@@ -15,6 +15,7 @@ import {
   InlineInputEditor,
 } from "@modules/employees/components/EmployeeInlineEditors";
 import { useActiveApps } from "@modules/employees/hooks/useActiveApps";
+import { employeeAvatarPath, useEmployeeAvatarUrls } from "@modules/employees/hooks/useEmployeeAvatarUrls";
 import { useCommercialRecords } from "@shared/hooks/useCommercialRecords";
 import {
   calcResidency,
@@ -186,7 +187,6 @@ function EmployeeDetailedTableInner() {
     setShowAddModal,
     setDeleteEmployee,
     permissions,
-    canEditPlatforms,
     uniqueVals,
     setColFilter,
     tableRef,
@@ -195,6 +195,7 @@ function EmployeeDetailedTableInner() {
     onRowEditEnd,
   } = useEmployeeTable();
   const { data: availableApps = [] } = useActiveApps();
+  const avatarUrls = useEmployeeAvatarUrls(paginated, activeCols.some((col) => col.key === 'name'));
   const { recordNames: commercialRecordNames = [] } = useCommercialRecords();
   const tableWidth = activeCols.reduce((width, col) => width + EMPLOYEE_COLUMN_WIDTHS[col.key], 0);
   const tableScrollRef = useRef<HTMLDivElement>(null);
@@ -354,6 +355,8 @@ function EmployeeDetailedTableInner() {
             {!loading &&
               !hasNoPaginatedRows &&
               paginated.map((employee, rowIndex) => {
+                const avatarPath = employeeAvatarPath(employee.personal_photo_url);
+                const avatarUrl = avatarPath ? avatarUrls?.get(avatarPath) : undefined;
                 const residencyStatus = calcResidency(employee.residency_expiry);
                 const daysColor = dayColorByThreshold(residencyStatus.days);
                 const globalIdx = (page - 1) * pageSize + rowIndex + 1;
@@ -373,12 +376,11 @@ function EmployeeDetailedTableInner() {
                   >
                     {activeCols.map((col, colIdx) => {
                       return renderEmployeeCell({
-                        col, colIdx, emp: employee,
+                        col, colIdx, emp: employee, avatarUrl,
                         globalIdx,
                         presenceUser,
                         res: residencyStatus, daysColor,
                         permissions,
-                        canEditPlatforms,
                         cityOptions,
                         uniqueVals,
                         emptyCell,

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
 import { EmployeeDetailedTable } from './EmployeeTable';
@@ -76,7 +77,6 @@ function createTableProps(
     setStatusDateDialog: vi.fn(),
     setStatusDate: vi.fn(),
     permissions: { can_edit: canEdit, can_delete: false },
-    canEditPlatforms: true,
     uniqueVals: {
       city: ['jeddah'],
       nationality: ['Saudi'],
@@ -92,8 +92,16 @@ function createTableProps(
 }
 
 function renderColumn(key: ColKey, canEdit = true, overrides: Partial<EmployeeTableContextValue> = {}) {
-  render(<EmployeeDetailedTable {...createTableProps(key, canEdit, overrides)} />);
+  renderTable(createTableProps(key, canEdit, overrides));
   return within(screen.getByRole('cell'));
+}
+
+function renderTable(props: EmployeeTableContextValue) {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <EmployeeDetailedTable {...props} />
+    </QueryClientProvider>,
+  );
 }
 
 const press = (element: HTMLElement) => {
@@ -105,12 +113,12 @@ const press = (element: HTMLElement) => {
 
 describe('Employee table inline editing allowlist', () => {
   it('shows row skeletons rather than no results or pagination while loading', () => {
-    render(<EmployeeDetailedTable {...createTableProps('name', false, {
+    renderTable(createTableProps('name', false, {
       loading: true,
       paginated: [],
       filteredCount: 0,
       hasNoPaginatedRows: true,
-    })} />);
+    }));
 
     expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
     expect(document.querySelectorAll('[data-slot="skeleton-row"]')).toHaveLength(6);
@@ -172,6 +180,7 @@ describe('Employee table inline editing allowlist', () => {
     const saveField = vi.fn(() => Promise.resolve());
     const cell = renderColumn('platform_apps', true, { saveField });
     fireEvent.click(cell.getByTitle(i18n.t('clickToEdit')));
+    expect(await screen.findByRole('button', { name: 'Wasla', pressed: true })).toBeDisabled();
     fireEvent.click(await screen.findByRole('button', { name: 'Hunger' }));
     fireEvent.click(screen.getByRole('button', { name: i18n.t('save') }));
     await waitFor(() => expect(saveField).toHaveBeenCalledWith(employee.id, {
@@ -180,10 +189,19 @@ describe('Employee table inline editing allowlist', () => {
     }));
   });
 
-  it('keeps platform assignments read-only without assignment permissions', () => {
-    const cell = renderColumn('platform_apps', true, { canEditPlatforms: false });
-    expect(cell.queryByTitle(i18n.t('clickToEdit'))).not.toBeInTheDocument();
-    expect(cell.getByText('Wasla')).toBeInTheDocument();
+  it('allows removing an assignment with employee delete permission', async () => {
+    const saveField = vi.fn(() => Promise.resolve());
+    const cell = renderColumn('platform_apps', true, {
+      permissions: { can_edit: true, can_delete: true },
+      saveField,
+    });
+    fireEvent.click(cell.getByTitle(i18n.t('clickToEdit')));
+    fireEvent.click(await screen.findByRole('button', { name: 'Wasla', pressed: true }));
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('save') }));
+    await waitFor(() => expect(saveField).toHaveBeenCalledWith(employee.id, {
+      field: 'platform_apps',
+      value: [],
+    }));
   });
 
   it('saves an ordinary sponsorship change directly', async () => {
@@ -250,7 +268,7 @@ describe('Employee table inline editing allowlist', () => {
   });
 
   it('keeps the column filter beside its label instead of pinned over the cell edge', () => {
-    render(<EmployeeDetailedTable {...createTableProps('job_title', true)} />);
+    renderTable(createTableProps('job_title', true));
     const header = within(screen.getByRole('columnheader'));
     const label = i18n.t('jobTitle');
 

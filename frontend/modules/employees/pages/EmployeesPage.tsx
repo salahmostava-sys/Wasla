@@ -59,16 +59,6 @@ function renderPresenceActions(users: PresenceUser[], isAdmin: boolean, label: s
   );
 }
 
-/** Full platform replacement also affects assignments and shift/hybrid payroll. */
-function useEmployeePagePermissions() {
-  const { permissions } = usePermissions('employees');
-  const { permissions: appPermissions } = usePermissions('apps');
-  const { permissions: salarySchemePermissions } = usePermissions('salary_schemes');
-  const canEditPlatforms = appPermissions.can_edit && appPermissions.can_delete
-    && salarySchemePermissions.can_edit;
-  return { permissions, canEditPlatforms };
-}
-
 /** Resolve profiles in query, optimistic, then full-list order. */
 function findSelectedEmployee(id: string | null, lists: readonly Employee[][]): Employee | undefined {
   if (!id) return undefined;
@@ -121,7 +111,7 @@ const Employees = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   useSystemSettings();
-  const { permissions, canEditPlatforms } = useEmployeePagePermissions();
+  const { permissions } = usePermissions('employees');
   const { role } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const presence = usePagePresence('employees');
@@ -375,7 +365,6 @@ const Employees = () => {
       />
 
       <EmployeeDetailedTable
-        canEditPlatforms={canEditPlatforms}
         activeCols={activeCols}
         colFilters={colFilters}
         sortField={sortField}

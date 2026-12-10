@@ -257,6 +257,7 @@ export function InlineInputEditor({
 }
 
 export type InlineMultiSelectEditorProps = Readonly<{
+  canRemoveExisting?: boolean;
   values: string[];
   options: Array<{ value: string; label: string }>;
   onSave: (values: string[]) => Promise<void>;
@@ -265,6 +266,7 @@ export type InlineMultiSelectEditorProps = Readonly<{
 }>;
 
 export function InlineMultiSelectEditor({
+  canRemoveExisting = true,
   values,
   options,
   onSave,
@@ -311,7 +313,7 @@ export function InlineMultiSelectEditor({
         {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
         <div className="flex items-center justify-between px-1 pb-1 border-b border-border/40 text-xs font-medium text-muted-foreground">
           <span>{label ?? t('cities')} ({selectedValues.size})</span>
-          {selectedValues.size > 0 && (
+          {selectedValues.size > 0 && (canRemoveExisting || values.length === 0) && (
             <Button
               variant="ghost"
               size="sm"
@@ -334,7 +336,7 @@ export function InlineMultiSelectEditor({
                 key={option.value}
                 type="button"
                 aria-pressed={isSelected}
-                disabled={saving}
+                disabled={saving || (!canRemoveExisting && values.includes(option.value))}
                 onClick={() => handleToggle(option.value)}
                 className={cn(
                   "flex min-h-11 h-auto w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs font-normal transition-colors text-start group sm:min-h-0",

@@ -70,7 +70,7 @@ interface Draft {
   sourceLetterId: string | null;
 }
 
-const DEFAULT_TEMPLATE: LetterTemplateKey = 'traffic_authorization';
+const DEFAULT_TEMPLATE: LetterTemplateKey = 'payment_voucher';
 const EMPTY_EMPLOYEE: LetterEmployeeData = { name: '' };
 
 const today = () => format(new Date(), 'yyyy-MM-dd');

@@ -198,12 +198,12 @@ describe('employeeService', () => {
     });
 
     it('saves inline platform changes as assignments instead of an employee column', async () => {
-      const upsert = vi.fn().mockResolvedValue({ error: null });
-      const builder = { delete: vi.fn(() => builder), eq: vi.fn(() => builder), filter: vi.fn().mockResolvedValue({ error: null }), upsert };
-      fromMock.mockImplementationOnce(() => builder as never).mockImplementationOnce(() => builder as never);
       await employeeService.updateInlineEmployeeField('e1', { field: 'platform_apps', value: [{ id: 'a1', name: 'App 1' }] });
-      expect(upsert).toHaveBeenCalledWith([{ employee_id: 'e1', app_id: 'a1', status: 'active' }], { onConflict: 'employee_id,app_id' });
-      expect(fromMock.mock.calls.every(([table]) => table === 'employee_apps')).toBe(true);
+      expect(rpcMock).toHaveBeenCalledWith('save_employee_platform_assignments', {
+        p_employee_id: 'e1',
+        p_app_ids: ['a1'],
+      });
+      expect(fromMock).not.toHaveBeenCalled();
     });
 
     it('updates an allowlisted lightweight field', async () => {

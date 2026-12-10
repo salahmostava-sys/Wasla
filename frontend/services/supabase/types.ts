@@ -3864,6 +3864,10 @@ export type Database = {
         Args: { p_month_year: string }
         Returns: Json
       }
+      save_employee_platform_assignments: {
+        Args: { p_employee_id: string; p_app_ids: string[] }
+        Returns: undefined
+      }
       check_employee_operational_records: {
         Args: { p_employee_id: string }
         Returns: boolean

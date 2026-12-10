@@ -11,7 +11,7 @@ vi.mock('@services/authService', () => ({
   authService: {
     fetchUserRole: vi.fn(),
     fetchIsActive: vi.fn(),
-    fetchIsSuperAdmin: vi.fn(),
+    fetchProfile: vi.fn(),
     signIn: vi.fn(),
     signOut: vi.fn(),
     removeRealtimeChannel: vi.fn(),
@@ -78,7 +78,7 @@ describe('AuthContext', () => {
     vi.mocked(authService.getSession).mockResolvedValue(mockSession as never);
     vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
     vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
-    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    vi.mocked(authService.fetchProfile).mockResolvedValue(null);
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(1)));
     vi.stubGlobal('fetch', fetchMock);
     queryClient.setQueryData(['wake-fresh'], 0);
@@ -108,7 +108,7 @@ describe('AuthContext', () => {
     vi.mocked(authService.getSession).mockResolvedValue(mockSession as never);
     vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
     vi.mocked(authService.fetchIsActive).mockRejectedValue(new Error('network down'));
-    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    vi.mocked(authService.fetchProfile).mockResolvedValue(null);
 
     renderWithProviders(<TestConsumer />);
 
@@ -138,7 +138,7 @@ describe('AuthContext', () => {
     vi.mocked(authService.getSession).mockResolvedValue(mockSession as any);
     vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
     vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
-    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    vi.mocked(authService.fetchProfile).mockResolvedValue(null);
 
     renderWithProviders(<TestConsumer />);
     
@@ -154,7 +154,7 @@ describe('AuthContext', () => {
     vi.mocked(authService.getSession).mockResolvedValue({ user: { id: 'revoked-user' }, access_token: 'fixture' } as never);
     vi.mocked(authService.fetchUserRole).mockResolvedValue('viewer');
     vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
-    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    vi.mocked(authService.fetchProfile).mockResolvedValue(null);
     vi.mocked(authService.signOut).mockResolvedValue();
     renderWithProviders(<TestConsumer />);
     await waitFor(() => expect(screen.getByTestId('user-id')).toHaveTextContent('revoked-user'));
@@ -184,7 +184,7 @@ describe('AuthContext', () => {
     vi.mocked(authService.getSession).mockResolvedValue(mockSession as never);
     vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
     vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
-    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    vi.mocked(authService.fetchProfile).mockResolvedValue(null);
     vi.mocked(authService.refreshSession).mockResolvedValue({ session: null, user: null });
     vi.mocked(authService.getCurrentUser).mockResolvedValue(stillValid ? ({ id: 'user-123' } as never) : null);
     vi.mocked(authService.signOut).mockImplementation(async () => {
@@ -231,7 +231,7 @@ describe('AuthContext', () => {
     vi.mocked(authService.getSession).mockResolvedValue(mockSession as any);
     vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
     vi.mocked(authService.fetchIsActive).mockResolvedValue(true);
-    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    vi.mocked(authService.fetchProfile).mockResolvedValue(null);
     vi.mocked(authService.signOut).mockResolvedValue({ error: null } as any);
 
     renderWithProviders(<TestConsumer />);
@@ -250,7 +250,7 @@ describe('AuthContext', () => {
     vi.mocked(authService.getSession).mockResolvedValue({ user: { id: 'user-123' }, access_token: 'token' } as never);
     vi.mocked(authService.fetchIsActive).mockReturnValue(new Promise((resolve) => { resolveActive = resolve; }));
     vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
-    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(false);
+    vi.mocked(authService.fetchProfile).mockResolvedValue(null);
 
     renderWithProviders(<TestConsumer />);
 
@@ -266,7 +266,7 @@ describe('AuthContext', () => {
     vi.mocked(authService.getSession).mockResolvedValue({ user: { id: 'user-123' }, access_token: 'token' } as never);
     vi.mocked(authService.fetchIsActive).mockResolvedValue(false);
     vi.mocked(authService.fetchUserRole).mockResolvedValue('admin');
-    vi.mocked(authService.fetchIsSuperAdmin).mockResolvedValue(true);
+    vi.mocked(authService.fetchProfile).mockResolvedValue({ is_super_admin: true, is_active: true } as never);
     vi.mocked(authService.signOut).mockResolvedValue();
     vi.mocked(authService.refreshSession).mockResolvedValue({ session: null, user: null });
 

@@ -9,7 +9,7 @@ import { resetMockTableResults } from '@shared/test/mocks/serviceLayerTestUtils'
  * the same as advanceService.test.ts / employeeService.test.ts, and the results map is
  * reset through the shared `resetMockTableResults` helper.
  */
-const { storageResults, storageFromMock, createSignedUrlMock, uploadMock } = vi.hoisted(() => {
+const { storageResults, storageFromMock, createSignedUrlMock, createSignedUrlsMock, uploadMock } = vi.hoisted(() => {
   const results: Record<string, MockQueryResult> = {};
 
   const createSignedUrl = vi.fn(
@@ -20,11 +20,15 @@ const { storageResults, storageFromMock, createSignedUrlMock, uploadMock } = vi.
   const upload = vi.fn((_path: string, _file: unknown, _options?: unknown) =>
     Promise.resolve(results.upload ?? { data: { path: 'stored/by/server.pdf' }, error: null }),
   );
+  const createSignedUrls = vi.fn((_paths: string[], _expiresIn: number) =>
+    Promise.resolve(results.createSignedUrls ?? { data: [], error: null }),
+  );
 
   return {
     storageResults: results,
-    storageFromMock: vi.fn((_bucket: string) => ({ createSignedUrl, upload })),
+    storageFromMock: vi.fn((_bucket: string) => ({ createSignedUrl, createSignedUrls, upload })),
     createSignedUrlMock: createSignedUrl,
+    createSignedUrlsMock: createSignedUrls,
     uploadMock: upload,
   };
 });
@@ -81,6 +85,21 @@ describe('storageService', () => {
     it('keeps a leading backslash rejected once normalized to a leading slash', () => {
       expect(() => storageService.sanitizePathOrThrow('\\emp-1/id.pdf')).toThrow('Invalid storage path');
     });
+  });
+
+  it('signs valid distinct employee photos in one request and keeps partial successes', async () => {
+    const first = 'employee-1/photo.jpg';
+    const second = 'employee-2/photo.jpg';
+    storageResults.createSignedUrls = {
+      data: [
+        { path: second, error: 'Not found' },
+        { path: first, signedUrl: 'https://cdn.test/photo', error: null },
+      ],
+      error: null,
+    };
+    const urls = await storageService.createSignedUrls('employee-documents', [first, second, first, '../invalid']);
+    expect(createSignedUrlsMock).toHaveBeenCalledExactlyOnceWith([first, second], 300);
+    expect([...urls]).toEqual([[first, 'https://cdn.test/photo']]);
   });
 
   describe('createSignedUrl', () => {

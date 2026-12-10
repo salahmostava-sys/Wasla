@@ -39,7 +39,7 @@ vi.mock('@services/authService', () => ({
     getSession: vi.fn(() => Promise.resolve(session)),
     fetchUserRole: vi.fn().mockResolvedValue('admin'),
     fetchIsActive: vi.fn().mockResolvedValue(true),
-    fetchIsSuperAdmin: vi.fn().mockResolvedValue(false),
+    fetchProfile: vi.fn().mockResolvedValue(null),
     onAuthStateChange: vi.fn(() => ({ unsubscribe: vi.fn() })),
     subscribeToProfileActiveChanges: vi.fn(() => ({ unsubscribe: vi.fn() })),
     removeRealtimeChannel: vi.fn(),

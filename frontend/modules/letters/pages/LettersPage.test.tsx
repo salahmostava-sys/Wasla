@@ -124,8 +124,8 @@ describe('LettersPage', () => {
   it('disables print, PDF and save for view-only users and says why', () => {
     mocks.permissions = { can_view: true, can_edit: false, can_delete: false };
     renderPage();
-    expect(screen.getByRole('button', { name: 'طباعة' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'تنزيل PDF' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'طباعة أو حفظ PDF' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'تنزيل PDF كصورة' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'حفظ' })).toBeDisabled();
     expect(screen.getByText(/صلاحية عرض فقط/)).toBeInTheDocument();
   });
@@ -145,18 +145,18 @@ describe('LettersPage', () => {
 
   it('switches the letter to the template picked in the side panel', () => {
     renderPage();
-    const traffic = screen.getByRole('button', { name: 'تفويض مراجعة المرور' });
-    expect(traffic).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('إدارة المرور (المنطقة)')).toBeInTheDocument();
+    const voucher = screen.getByRole('button', { name: 'سند صرف' });
+    expect(voucher).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('اسم المستلم')).toBeInTheDocument();
 
     const note = screen.getByRole('button', { name: 'سند لأمر' });
     fireEvent.click(note);
 
     expect(note).toHaveAttribute('aria-pressed', 'true');
-    expect(traffic).toHaveAttribute('aria-pressed', 'false');
+    expect(voucher).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByLabelText('المبلغ كتابةً')).toBeInTheDocument();
-    expect(screen.queryByLabelText('إدارة المرور (المنطقة)')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('الموضوع')).toHaveValue('سند لأمر');
+    expect(screen.queryByLabelText('اسم المستلم')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('عنوان الخطاب')).toHaveValue('سند لأمر');
   });
 
   it('suggests a company rider by name and fills their ID on the promissory note', async () => {
@@ -166,6 +166,15 @@ describe('LettersPage', () => {
     fireEvent.change(search, { target: { value: 'أحمد' } });
     fireEvent.click(await screen.findByRole('option', { name: 'أحمد علي' }));
     expect(await screen.findByText('2123456789')).toBeInTheDocument();
+    expect(screen.getByTitle('معاينة الخطاب').getAttribute('srcdoc')).toContain('2123456789');
+  });
+
+  it('fills the recipient ID after selecting an employee in the payment voucher', async () => {
+    renderPage();
+    const payee = screen.getByRole('combobox', { name: 'اسم المستلم' });
+    fireEvent.change(payee, { target: { value: 'أحمد' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'أحمد علي' }));
+    await waitFor(() => expect(screen.getByLabelText('رقم الإقامة / الهوية')).toHaveValue('2123456789'));
     expect(screen.getByTitle('معاينة الخطاب').getAttribute('srcdoc')).toContain('2123456789');
   });
 
@@ -189,19 +198,19 @@ describe('LettersPage', () => {
   it('opens a printed letter locked, with duplicate and cancel actions', async () => {
     renderPage('/letters?letter=l1');
     expect(await screen.findByText('مطبوع — لا يمكن التعديل')).toBeInTheDocument();
-    expect(screen.getByLabelText('الموضوع')).toBeDisabled();
+    expect(screen.getByLabelText('عنوان الخطاب')).toBeDisabled();
     expect(screen.getByLabelText('نص الخطاب')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'نسخ كخطاب جديد' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'إلغاء الخطاب' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'طباعة' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'طباعة أو حفظ PDF' })).toBeEnabled();
   });
 
   it('lets a view-only user re-print and download a printed letter, but not save', async () => {
     mocks.permissions = { can_view: true, can_edit: false, can_delete: false };
     renderPage('/letters?letter=l1');
     expect(await screen.findByText('مطبوع — لا يمكن التعديل')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'طباعة' })).toBeEnabled());
-    expect(screen.getByRole('button', { name: 'تنزيل PDF' })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'طباعة أو حفظ PDF' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'تنزيل PDF كصورة' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'حفظ' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'نسخ كخطاب جديد' })).toBeDisabled();
   });
@@ -215,12 +224,12 @@ describe('LettersPage', () => {
 
   it('keeps the draft when switching to the saved tab and back', async () => {
     renderPage();
-    const subject = screen.getByLabelText('الموضوع');
+    const subject = screen.getByLabelText('عنوان الخطاب');
     fireEvent.change(subject, { target: { value: 'موضوع لم يُحفظ' } });
     fireEvent.click(screen.getByRole('tab', { name: 'المحفوظة' }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'خطاب جديد' }));
-    expect(screen.getByLabelText('الموضوع')).toHaveValue('موضوع لم يُحفظ');
+    expect(screen.getByLabelText('عنوان الخطاب')).toHaveValue('موضوع لم يُحفظ');
   });
 
   it('hides permanent delete from a user without letters delete access', async () => {
@@ -235,7 +244,7 @@ describe('LettersPage', () => {
     mocks.letterService.list.mockResolvedValue({ rows: [printedLetter], total: 1 });
     mocks.letterService.remove.mockResolvedValue(undefined);
     renderPage('/letters?letter=l1');
-    expect(await screen.findByLabelText('الموضوع')).toHaveValue('مباشرة عمل');
+    expect(await screen.findByLabelText('عنوان الخطاب')).toHaveValue('مباشرة عمل');
 
     fireEvent.click(screen.getByRole('tab', { name: 'المحفوظة' }));
     fireEvent.click(await screen.findByRole('button', { name: 'حذف نهائي 2026/0007' }));
@@ -247,8 +256,8 @@ describe('LettersPage', () => {
     await waitFor(() => expect(screen.queryByText('حذف الخطاب 2026/0007 نهائياً؟')).not.toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('tab', { name: 'خطاب جديد' }));
-    expect(screen.getByLabelText('الموضوع')).not.toHaveValue('مباشرة عمل');
-    expect(screen.getByLabelText('الموضوع')).toBeEnabled();
+    expect(screen.getByLabelText('عنوان الخطاب')).not.toHaveValue('مباشرة عمل');
+    expect(screen.getByLabelText('عنوان الخطاب')).toBeEnabled();
   });
 
   it('keeps the confirm dialog open when the delete is refused', async () => {
@@ -297,6 +306,6 @@ describe('LettersPage', () => {
     expect(await screen.findByText('تعذر تحميل بيانات الخطابات')).toBeInTheDocument();
     expect(screen.queryByText(/جارٍ تحميل الترويسة/)).not.toBeInTheDocument();
     expect(screen.queryByText('بيانات الترويسة غير مكتملة')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'طباعة' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'طباعة أو حفظ PDF' })).toBeDisabled();
   });
 });
