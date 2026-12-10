@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T19:02:06.670Z",
+  "generatedAt": "2026-12-10T19:31:33.748Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261210030000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 61,
-  "totalMigrationCount": 345,
+  "forwardAfterCutoffCount": 62,
+  "totalMigrationCount": 346,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261210030000",
+  "latestVersion": "20261210214500",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2090,6 +2090,12 @@
       "filename": "20261210030000_salary_contract_pay_function.sql",
       "relativePath": "supabase/migrations/20261210030000_salary_contract_pay_function.sql",
       "sha256": "eb2a551a7f42e158da3c1d0c2abac7ea49935317bfda154eb3b2b2c4c62d4be7"
+    },
+    {
+      "version": "20261210214500",
+      "filename": "20261210214500_employee_platform_assignment_permissions.sql",
+      "relativePath": "supabase/migrations/20261210214500_employee_platform_assignment_permissions.sql",
+      "sha256": "9b3529072f211994119902345b7b824212ff3fecdbaf4f628a123dd1df463c62"
     }
   ]
 }
