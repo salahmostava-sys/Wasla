@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261210030000",
   "drift_count": 179,
@@ -1440,7 +1440,7 @@
     }
   ],
   "generated_at": "2026-12-10T19:05:00.245Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-12-10T19:07:52.522Z",
+  "approved_by": "salah",
+  "approval_reason": "Post-deploy baseline after 20261210030000 (batch 2 of the contract-rule split)"
 }
