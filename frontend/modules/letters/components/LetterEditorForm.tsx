@@ -195,11 +195,11 @@ const isSaveBlocked = (notReady: boolean, canEdit: boolean, locked: boolean) => 
 function OutputActions({ editor, canEdit, onNewLetter }: Readonly<{ editor: LetterEditor; canEdit: boolean; onNewLetter: () => void }>) {
   const { t } = useTranslation();
   const { busy, locked } = editor.state;
-  const notReady = busy || !editor.letterhead.ready;
+  const notReady = busy || editor.state.autofillLoading || !editor.letterhead.ready;
   const outputBlocked = isOutputBlocked(notReady, canEdit, locked);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button type="button" variant="ghost" className="gap-1.5" onClick={onNewLetter}>
+      <Button type="button" variant="ghost" className="gap-1.5" disabled={busy} onClick={onNewLetter}>
         <FilePlus2 size={16} aria-hidden />
         {t('letterNew')}
       </Button>
@@ -266,7 +266,7 @@ function OutputHints({ editor, canEdit }: Readonly<{ editor: LetterEditor; canEd
  * under it.
  */
 export function LetterToolbar({ editor, canEdit, employeeOptions, onNewLetter }: Readonly<ToolbarProps>) {
-  const disabled = !canEdit || editor.state.locked;
+  const disabled = !canEdit || editor.state.locked || editor.state.busy;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -283,7 +283,7 @@ export function LetterToolbar({ editor, canEdit, employeeOptions, onNewLetter }:
 export function LetterEditorForm({ editor, canEdit }: Readonly<{ editor: LetterEditor; canEdit: boolean }>) {
   const { t } = useTranslation();
   const { state } = editor;
-  const disabled = !canEdit || state.locked;
+  const disabled = !canEdit || state.locked || state.busy;
   const template = LETTER_TEMPLATES[state.templateKey];
   const isPaymentVoucher = state.templateKey === 'payment_voucher';
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);

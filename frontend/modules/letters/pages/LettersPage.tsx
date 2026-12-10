@@ -110,7 +110,7 @@ function FieldsCard({ editor, canEdit }: Readonly<Omit<WorkspaceProps, 'onNewLet
  * then the letter's fields. Below `xl` the cards stack above the letter.
  */
 function LetterWorkspace({ editor, canEdit, onNewLetter }: Readonly<WorkspaceProps>) {
-  const pickerDisabled = !canEdit || editor.state.locked;
+  const pickerDisabled = !canEdit || editor.state.locked || editor.state.busy;
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_360px]">
       <TemplatePicker

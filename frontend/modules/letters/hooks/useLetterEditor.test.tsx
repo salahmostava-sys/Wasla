@@ -139,6 +139,18 @@ describe('useLetterEditor', () => {
     expect(result.current.state.body).toContain('مائة ريال فقط لا غير');
   });
 
+  it('updates the signer in a saved promissory note when a different rider is selected', async () => {
+    const { result } = renderHook(() => useLetterEditor({ templateKey: 'promissory_note' }), { wrapper });
+    svc.getEmployeeAutofill
+      .mockResolvedValueOnce({ employee: { name: 'سالم', idNumber: '1000000001' }, plate: null, latestApprovedLeave: null })
+      .mockResolvedValueOnce({ employee: { name: 'خالد', idNumber: '1000000002' }, plate: null, latestApprovedLeave: null });
+    await act(async () => { await result.current.selectEmployee('employee-1'); });
+    await act(async () => { await result.current.save(); });
+    await act(async () => { await result.current.selectEmployee('employee-2'); });
+    expect(result.current.state.body).toContain('1000000002');
+    expect(result.current.state.body).not.toContain('1000000001');
+  });
+
   it('creates exactly one letter when print is pressed twice quickly', async () => {
     const { result } = await manualEmailLetter();
     await act(async () => {

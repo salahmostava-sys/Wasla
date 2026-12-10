@@ -21,4 +21,8 @@ describe('monthly salary contract preview', () => {
     expect(calculateSchemeContractPay({ platformRate: 10, shareMode: 'percentage', companyShare: 15 }, 500)).toBe(4250);
     expect(calculateSchemeContractPay({ platformRate: 10, shareMode: 'fixed', companyShare: 1000 }, 50)).toBe(0);
   });
+
+  it('rounds a decimal half up the same way as the payroll engine', () => {
+    expect(calculateSchemeContractPay({ platformRate: 4.1, shareMode: 'fixed', companyShare: 0 }, 15)).toBe(62);
+  });
 });

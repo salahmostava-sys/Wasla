@@ -225,7 +225,9 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   );
 
   /** Applies an edit unless the letter is locked. */
-  const edit = useCallback((fn: (d: Draft) => Draft) => setDraft((d) => (isLocked(d) ? d : fn(d))), []);
+  const edit = useCallback((fn: (d: Draft) => Draft) => {
+    if (!outputInFlight.current) setDraft((d) => (isLocked(d) ? d : fn(d)));
+  }, []);
 
   const invalidateLetters = useCallback(
     () => queryClient.invalidateQueries({ queryKey: lettersQueryKeys.all(uid) }),
@@ -255,10 +257,13 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
 
   const selectEmployee = useCallback(
     async (employeeId: string | null) => {
-      if (isLocked(draft)) return;
+      if (isLocked(draft) || outputInFlight.current) return;
       const request = ++autofillRequest.current;
       setDraft((d) => {
         if (isLocked(d)) return d;
+        if (d.templateKey === 'promissory_note') {
+          return { ...d, employeeId, manual: false, autofill: null, bodyEdited: d.employeeId === employeeId && d.bodyEdited };
+        }
         if (d.templateKey !== 'payment_voucher') return { ...d, employeeId, manual: false, autofill: null };
         const fieldEdits = { ...d.fieldEdits };
         delete fieldEdits.payee;
@@ -360,7 +365,6 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
 
   const canPersistVoucher = () => {
     if (!isPaymentVoucher || locked) return true;
-    if (autofillLoading) return false;
     if (fields.payee?.trim() && fields.purpose?.trim() && draft.date && paymentAmountInWords(fields.amount)) {
       return true;
     }
@@ -369,7 +373,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   };
 
   const save = async () => {
-    if (locked || !letterheadReady || outputInFlight.current || !canPersistVoucher()) return;
+    if (locked || !letterheadReady || autofillLoading || outputInFlight.current || !canPersistVoucher()) return;
     outputInFlight.current = true;
     setBusy(true);
     try {
@@ -404,7 +408,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
 
   /** Runs one print/PDF at a time; a second press while one is pending is ignored. */
   const output = async (errorKey: string, run: () => Promise<void>) => {
-    if (!letterheadReady || outputInFlight.current || !canPersistVoucher()) return;
+    if (!letterheadReady || autofillLoading || outputInFlight.current || !canPersistVoucher()) return;
     outputInFlight.current = true;
     setBusy(true);
     try {
