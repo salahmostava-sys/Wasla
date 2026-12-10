@@ -10,7 +10,10 @@ describe('letter template i18n keys', () => {
   const keys = Object.values(LETTER_TEMPLATES).flatMap((def) => [
     def.titleKey,
     def.descriptionKey,
-    ...def.fields.map((field) => field.labelKey),
+    ...def.fields.flatMap((field) => [
+      field.labelKey,
+      ...(field.options?.map((option) => option.labelKey) ?? []),
+    ]),
   ]);
 
   it.each(keys)('%s resolves in Arabic and English', (key) => {

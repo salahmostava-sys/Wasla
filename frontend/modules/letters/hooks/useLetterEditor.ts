@@ -75,6 +75,14 @@ const EMPTY_EMPLOYEE: LetterEmployeeData = { name: '' };
 
 const today = () => format(new Date(), 'yyyy-MM-dd');
 
+function defaultFieldValues(templateKey: LetterTemplateKey): LetterFieldValues {
+  const out: LetterFieldValues = {};
+  for (const field of LETTER_TEMPLATES[templateKey].fields) {
+    if (field.defaultValue !== undefined) out[field.key] = field.defaultValue;
+  }
+  return out;
+}
+
 function initialDraft(templateKey: LetterTemplateKey = DEFAULT_TEMPLATE): Draft {
   const template = LETTER_TEMPLATES[templateKey];
   return {
@@ -83,7 +91,7 @@ function initialDraft(templateKey: LetterTemplateKey = DEFAULT_TEMPLATE): Draft 
     manual: false,
     manualEmployee: EMPTY_EMPLOYEE,
     autofill: null,
-    fieldEdits: {},
+    fieldEdits: defaultFieldValues(templateKey),
     date: today(),
     recipient: template.defaultRecipient,
     salutation: template.defaultSalutation ?? DEFAULT_SALUTATION,
@@ -201,7 +209,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     [draft.templateKey, employee, fields, branding.nameAr],
   );
   const isPaymentVoucher = draft.templateKey === 'payment_voucher';
-  const body = draft.bodyEdited && (!isPaymentVoucher || locked) ? draft.bodyDraft : generatedBody;
+  const body = draft.bodyEdited ? draft.bodyDraft : generatedBody;
 
   const html = useMemo(
     () =>
@@ -311,7 +319,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
           templateKey,
           employeeId: clearUnloadedEmployee ? null : d.employeeId,
           manual: disallowsManual ? false : d.manual,
-          fieldEdits: {},
+          fieldEdits: defaultFieldValues(templateKey),
           recipient: LETTER_TEMPLATES[templateKey].defaultRecipient,
           salutation: LETTER_TEMPLATES[templateKey].defaultSalutation ?? DEFAULT_SALUTATION,
           subject: LETTER_TEMPLATES[templateKey].defaultSubject,

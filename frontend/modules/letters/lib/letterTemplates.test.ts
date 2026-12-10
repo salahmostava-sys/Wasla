@@ -119,17 +119,19 @@ describe('buildLetterBody', () => {
     expect(LETTER_TEMPLATES.promissory_note.defaultRecipient).toBe('');
   });
 
-  it('builds a payment voucher with payee, ID, amount, words and purpose', () => {
+  it('builds a payment voucher with payee, ID, amount, words, payment method and purpose', () => {
     const body = buildLetterBody('payment_voucher', fullEmployee, {
       payee: 'سالم محمد',
       payeeId: '2412345678',
       amount: '250.50',
+      paymentMethod: 'بتحويل بنكي',
       purpose: 'عهدة تشغيلية',
     }, company);
     expect(body).toContain('اسم المستلم: سالم محمد');
     expect(body).toContain('رقم الإقامة / الهوية: 2412345678');
     expect(body).toContain('المبلغ: 250.50 ريال سعودي');
     expect(body).toContain('مائتان وخمسون ريال وخمسون هللة فقط لا غير');
+    expect(body).toContain('طريقة الاستلام: بتحويل بنكي');
     expect(body).toContain('سبب الصرف: عهدة تشغيلية');
   });
 

@@ -262,6 +262,35 @@ describe('LettersPage', () => {
     expect(screen.getByText('حذف الخطاب 2026/0007 نهائياً؟')).toBeInTheDocument();
   });
 
+  it('keeps the editable letter body available across every template including payment voucher', () => {
+    renderPage();
+    for (const name of ['سند صرف', 'تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'إنذار انقطاع عن العمل', 'بلاغ هروب مندوب', 'سند لأمر', 'خطاب فارغ']) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.getByLabelText('نص الخطاب')).toBeEnabled();
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'سند صرف' }));
+    const bodyInput = screen.getByLabelText<HTMLTextAreaElement>('نص الخطاب');
+    expect(bodyInput.value).toContain('اسم المستلم:');
+    expect(bodyInput.value).toContain('طريقة الاستلام: نقداً');
+    fireEvent.change(bodyInput, { target: { value: 'نص سند صرف معدل يدويًا' } });
+    expect(bodyInput).toHaveValue('نص سند صرف معدل يدويًا');
+    expect(screen.getByTitle('معاينة الخطاب').getAttribute('srcdoc')).toContain('نص سند صرف معدل يدويًا');
+    expect(screen.getByRole('button', { name: 'إعادة توليد النص' })).toBeEnabled();
+  });
+
+  it('lets the user switch the payment method dropdown between cash, bank transfer, and cheque', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'إقرار استلام مستحقات' }));
+    expect(screen.getByLabelText<HTMLTextAreaElement>('نص الخطاب').value).toContain('وقد تم الاستلام نقداً');
+
+    fireEvent.click(screen.getByRole('button', { name: /طريقة الاستلام/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'بتحويل بنكي' }));
+
+    expect(screen.getByLabelText<HTMLTextAreaElement>('نص الخطاب').value).toContain('وقد تم الاستلام بتحويل بنكي');
+    expect(screen.getByTitle('معاينة الخطاب').getAttribute('srcdoc')).toContain('وقد تم الاستلام بتحويل بنكي');
+  });
+
   it('says the letterhead failed to load instead of loading forever, and blocks printing', async () => {
     mocks.getLetterhead.mockRejectedValue(new Error('network down'));
     renderPage();

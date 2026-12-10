@@ -139,6 +139,35 @@ describe('useLetterEditor', () => {
     expect(result.current.state.body).toContain('مائة ريال فقط لا غير');
   });
 
+  it('allows editing and regenerating the body of a payment voucher and prints the edited body', async () => {
+    const { result } = renderHook(() => useLetterEditor({ templateKey: 'payment_voucher' }), { wrapper });
+    act(() => {
+      result.current.setField('payee', 'سالم محمد');
+      result.current.setField('purpose', 'سلفة');
+      result.current.setField('amount', '150');
+    });
+    expect(result.current.state.body).toContain('مائة وخمسون ريال فقط لا غير');
+
+    act(() => result.current.setBody('نص سند صرف معدل مع ملاحظة إضافية'));
+    expect(result.current.state.body).toBe('نص سند صرف معدل مع ملاحظة إضافية');
+    expect(result.current.state.bodyEdited).toBe(true);
+
+    await act(async () => { await result.current.print(); });
+    expect(svc.create).toHaveBeenCalledWith(expect.objectContaining({
+      template_key: 'payment_voucher',
+      body: 'نص سند صرف معدل مع ملاحظة إضافية',
+    }), { printed: true });
+
+    const { result: regenerated } = renderHook(() => useLetterEditor({ templateKey: 'payment_voucher' }), { wrapper });
+    act(() => {
+      regenerated.current.setField('payee', 'خالد');
+      regenerated.current.setBody('نص يدوي');
+    });
+    expect(regenerated.current.state.body).toBe('نص يدوي');
+    act(() => regenerated.current.regenerateBody());
+    expect(regenerated.current.state.body).toContain('اسم المستلم: خالد');
+  });
+
   it('updates the signer in a saved promissory note when a different rider is selected', async () => {
     const { result } = renderHook(() => useLetterEditor({ templateKey: 'promissory_note' }), { wrapper });
     svc.getEmployeeAutofill

@@ -4,6 +4,7 @@ export {
   type LetterDocument,
   type LetterEmployeeData,
   type LetterFieldDef,
+  type LetterFieldOption,
   type LetterFieldValues,
   type LetterheadSnapshot,
   type LetterImages,
