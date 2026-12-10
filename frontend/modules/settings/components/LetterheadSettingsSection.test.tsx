@@ -15,6 +15,10 @@ vi.mock('@shared/hooks/useAuthQueryGate', () => ({ useAuthQueryGate: () => ({ en
 vi.mock('@services/letterheadService', () => ({
   letterheadService: { getLetterhead, saveLetterhead, uploadLetterheadImage, getLetterheadImageDataUrl },
 }));
+vi.mock('@shared/lib/letterheadImage', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@shared/lib/letterheadImage')>(),
+  prepareLetterheadImage: async (file: File) => file,
+}));
 
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 
@@ -64,6 +68,7 @@ describe('LetterheadSettingsSection', () => {
     fireEvent.change(name, { target: { value: 'سعد القحطاني' } });
     const stamp = new File([new Uint8Array(4)], 'stamp.png', { type: 'image/png' });
     fireEvent.change(screen.getByLabelText('ختم الشركة'), { target: { files: [stamp] } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'حفظ بيانات الخطابات' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'حفظ بيانات الخطابات' }));
     await waitFor(() => expect(saveLetterhead).toHaveBeenCalled());
     expect(uploadLetterheadImage).toHaveBeenCalledWith('stamp', stamp);
@@ -85,6 +90,14 @@ describe('LetterheadSettingsSection', () => {
     expect(saveLetterhead.mock.calls[0][0].signaturePath).toBeNull();
   });
 
+  it('opens a signature pad which cannot accept a blank drawing', async () => {
+    renderSection();
+    await screen.findByDisplayValue('خالد العتيبي');
+    fireEvent.click(screen.getByRole('button', { name: 'ارسم التوقيع' }));
+    expect(await screen.findByRole('dialog', { name: 'ارسم التوقيع' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'استخدام التوقيع' })).toBeDisabled();
+  });
+
   it('does not save when an upload fails', async () => {
     uploadLetterheadImage.mockRejectedValue(new Error('too big'));
     renderSection();
@@ -92,6 +105,7 @@ describe('LetterheadSettingsSection', () => {
     fireEvent.change(screen.getByLabelText('ختم الشركة'), {
       target: { files: [new File([new Uint8Array(4)], 's.png', { type: 'image/png' })] },
     });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'حفظ بيانات الخطابات' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'حفظ بيانات الخطابات' }));
     await waitFor(() => expect(uploadLetterheadImage).toHaveBeenCalled());
     expect(saveLetterhead).not.toHaveBeenCalled();

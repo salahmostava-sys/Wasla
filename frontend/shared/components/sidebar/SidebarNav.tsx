@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import '@fontsource-variable/alexandria/wght.css';
 import { ChevronDown } from 'lucide-react';
 import { memo, useState, type ComponentType } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@shared/components/ui/collapsible';
@@ -24,16 +25,16 @@ export const navLinkClassName = ({
   collapsed,
   nested,
   active,
-}: Readonly<{ collapsed: boolean; nested: boolean; active: boolean }>) =>
+  dotted = false,
+}: Readonly<{ collapsed: boolean; nested: boolean; active: boolean; dotted?: boolean }>) =>
   cn(
-    // One 38px row recipe for every link on the white rail. The selected row is a
-    // pale-primary pill with primary ink; nothing else is coloured. `nested` is kept
-    // for callers but no longer changes the row: every link is the same height.
-    'relative flex h-[38px] min-h-11 items-center gap-[var(--space-sm)] rounded-lg px-3 text-sm motion-safe:transition-[background-color,color] motion-safe:duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:min-h-0 pointer-coarse:min-h-11',
+    'relative flex min-h-11 items-center gap-[var(--space-sm)] rounded-lg px-3 text-sm motion-safe:transition-[background-color,color] motion-safe:duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:min-h-0 pointer-coarse:min-h-11',
+    dotted ? 'h-11' : 'h-[38px]',
     collapsed && 'justify-center px-0',
     nested && 'ps-4',
+    active && !dotted && 'before:absolute before:inset-y-3 before:start-0 before:w-0.5 before:rounded-full before:bg-sidebar-ring',
     active
-      ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-sidebar-ring'
+      ? 'bg-sidebar-active font-semibold text-sidebar-active-foreground'
       : 'font-medium text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
   );
 
@@ -43,6 +44,7 @@ export const SidebarNavLink = memo(function SidebarNavLink({
   isRTL,
   active,
   nested = false,
+  dotted = false,
   groupLabel,
   onNavigate,
 }: Readonly<{
@@ -51,6 +53,7 @@ export const SidebarNavLink = memo(function SidebarNavLink({
   isRTL: boolean;
   active: boolean;
   nested?: boolean;
+  dotted?: boolean;
   groupLabel?: string;
   onNavigate: () => void;
 }>) {
@@ -64,14 +67,18 @@ export const SidebarNavLink = memo(function SidebarNavLink({
       to={item.path}
       aria-current={active ? 'page' : undefined}
       aria-label={collapsed ? collapsedLabel : undefined}
-      className={navLinkClassName({ collapsed, nested, active })}
+      className={navLinkClassName({ collapsed, nested, active, dotted })}
       onClick={onNavigate}
       // Start the page's code download on intent, so the click finds it (mostly) loaded.
       onPointerEnter={() => preloadRouteChunk(item.path)}
       onFocus={() => preloadRouteChunk(item.path)}
     >
-      <Icon size={nested ? 16 : 18} aria-hidden className={cn('flex-shrink-0', !active && 'opacity-80')} />
-      {!collapsed && <span className="min-w-0 truncate">{item.label}</span>}
+      {dotted ? (
+        <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', active ? 'bg-sidebar-ring' : 'bg-sidebar-muted/45')} />
+      ) : (
+        <Icon size={collapsed ? 18 : 15} aria-hidden className={cn('flex-shrink-0', !active && 'opacity-65')} />
+      )}
+      {!collapsed && <span className="sidebar-nav-label min-w-0 truncate">{item.label}</span>}
     </Link>
   );
 
@@ -96,6 +103,7 @@ export type SidebarNavGroupData = {
   key: string;
   sectionLabel: string;
   groupIcon?: ComponentType<{ size?: string | number; className?: string }>;
+  dotted?: boolean;
   items: SidebarNavItemData[];
 };
 
@@ -118,7 +126,7 @@ export function CollapsedNavGroup({
   onNavigate: () => void;
 }>) {
   return (
-    <div className={cn('space-y-0.5', !isFirst && 'mt-3 border-t border-sidebar-border pt-3')}>
+    <div className={cn('space-y-0.5', !isFirst && 'mt-3')}>
       {group.items.map((item) => (
         <SidebarNavLink
           key={item.path}
@@ -135,9 +143,8 @@ export function CollapsedNavGroup({
 }
 
 /**
- * One expanded group: a disclosure whose trigger is the section header, except for a
- * single-item group (the dashboard) which is shown as a plain link — a header that
- * expands to reveal exactly one child is a click for nothing.
+ * Expanded sections keep their disclosure controls. Standalone links such as the
+ * dashboard go straight to their page.
  */
 export function ExpandedNavGroup({
   group,
@@ -159,7 +166,7 @@ export function ExpandedNavGroup({
   const hasActiveChild = group.items.some((item) => isActive(item.path));
   const GroupIcon = group.groupIcon;
 
-  if (group.items.length === 1) {
+  if (group.items.length === 1 && !group.dotted) {
     return (
       <div className={cn(!isFirst && 'mt-1')}>
         <SidebarNavLink
@@ -175,19 +182,19 @@ export function ExpandedNavGroup({
   }
 
   return (
-    <Collapsible open={open} onOpenChange={onOpenChange} className={cn(!isFirst && 'mt-2 border-t border-sidebar-border pt-2')}>
+    <Collapsible open={open} onOpenChange={onOpenChange} className={cn(!isFirst && 'mt-3')}>
       {/* The section header is a quiet label, not a second "selected" row: the active
           link inside it already says where you are. */}
       <CollapsibleTrigger
         type="button"
         className={cn(
-          'flex h-8 min-h-11 w-full items-center gap-2 rounded-md px-3 text-start text-xs font-semibold transition-colors duration-150 lg:min-h-0 pointer-coarse:min-h-11',
+          'flex h-8 min-h-11 w-full items-center gap-2 rounded-md px-3 text-start text-xs font-medium transition-colors duration-150 lg:min-h-0 pointer-coarse:min-h-11',
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-          hasActiveChild ? 'text-sidebar-foreground' : 'text-sidebar-muted hover:text-sidebar-foreground',
+          !group.dotted && hasActiveChild ? 'text-sidebar-foreground' : 'text-sidebar-muted hover:text-sidebar-foreground',
         )}
       >
-        {GroupIcon ? <GroupIcon size={14} className="flex-shrink-0 opacity-70" /> : null}
-        <span className="min-w-0 flex-1 truncate">{group.sectionLabel}</span>
+        {GroupIcon && !group.dotted ? <GroupIcon size={12} className="flex-shrink-0 opacity-55" /> : null}
+        <span className="sidebar-nav-label min-w-0 flex-1 truncate">{group.sectionLabel}</span>
         <ChevronDown
           size={14}
           className={cn('flex-shrink-0 opacity-70 transition-transform duration-200', open && '-rotate-180')}
@@ -195,7 +202,7 @@ export function ExpandedNavGroup({
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="overflow-hidden">
-        <div className="mt-0.5 space-y-0.5 border-s border-sidebar-border ps-1">
+        <div className="mt-0.5 space-y-0.5">
           {group.items.map((item) => (
             <SidebarNavLink
               key={item.path}
@@ -204,6 +211,7 @@ export function ExpandedNavGroup({
               isRTL={isRTL}
               active={isActive(item.path)}
               nested
+              dotted={group.dotted}
               groupLabel={group.sectionLabel}
               onNavigate={onNavigate}
             />

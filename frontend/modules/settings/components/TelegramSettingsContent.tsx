@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bot, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Switch } from '@shared/components/ui/switch';
@@ -177,7 +178,7 @@ export default function TelegramSettingsContent() {
   // shell already sets it from the same source; pinning this one to RTL was an override
   // that left the tab reading right-to-left while the app was in English.
   return (
-    <div className="w-full space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack w-full" dir={isRTL ? 'rtl' : 'ltr'}>
       <TelegramLoadAlerts
         settingsError={data.settingsError}
         statsError={data.statsError}
@@ -193,7 +194,7 @@ export default function TelegramSettingsContent() {
       <TelegramBotInspectorModal open={inspectorOpen} onOpenChange={setInspectorOpen} />
 
       {/* Main Tabs Architecture */}
-      <Tabs defaultValue="bots" value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      <Tabs defaultValue="bots" value={activeTab} onValueChange={setActiveTab} className="space-y-[var(--space-md)]">
         <TelegramSettingsTabsList pendingRequests={data.pendingRequests} activeTab={activeTab} onTabChange={setActiveTab} />
 
         {/* Bots and setup: each bot's token and connection, then the shared admin
@@ -278,43 +279,26 @@ function TelegramLoadAlerts({ settingsError, statsError, onRetrySettings, onRetr
   );
 }
 
-function TelegramPageTitle() {
-  const { t } = useTranslation();
-  return (
-    <div className="flex items-center gap-3.5">
-      <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <Bot size={20} />
-      </div>
-      <div>
-        <h1 className="page-title flex items-center gap-2">
-          <span>{t('telegramPageTitle')}</span>
-        </h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          {t('telegramPageDescription')}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 function TelegramPageHeader({ enabled, canEdit, onEnabledChange }: Readonly<{
   enabled: boolean;
   canEdit: boolean;
   onEnabledChange: (enabled: boolean) => void;
 }>) {
   const tl = useTl();
+  const { t } = useTranslation();
   return (
-    <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
-      <TelegramPageTitle />
-      <div className="flex items-center gap-2">
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
+    <PageHeader
+      title={t('telegramPageTitle')}
+      description={t('telegramPageDescription')}
+      actions={(
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
           <Switch id="telegram-enabled" checked={enabled} onCheckedChange={onEnabledChange} disabled={!canEdit} />
-          <Label htmlFor="telegram-enabled" className="text-xs font-bold cursor-pointer">
+          <Label htmlFor="telegram-enabled" className="cursor-pointer text-sm font-medium">
             {enabled ? tl('خدمة الإشعارات مفعّلة') : tl('الخدمة معطلة')}
           </Label>
         </div>
-      </div>
-    </header>
+      )}
+    />
   );
 }
 

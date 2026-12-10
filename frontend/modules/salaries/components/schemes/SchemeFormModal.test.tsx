@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { ReactAriaRootProvider } from '@app/providers/ReactAriaProvider';
@@ -28,7 +28,11 @@ vi.mock('react-hook-form', async (importOriginal) => {
 });
 
 vi.mock('@shared/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock('@services/salarySchemeService', () => ({ salarySchemeService: {} }));
+const { updateScheme, deleteSchemeTiers } = vi.hoisted(() => ({
+  updateScheme: vi.fn().mockResolvedValue(undefined),
+  deleteSchemeTiers: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock('@services/salarySchemeService', () => ({ salarySchemeService: { updateScheme, deleteSchemeTiers } }));
 vi.mock('@services/appService', () => ({ appService: {} }));
 
 const scheme: Scheme = {
@@ -45,6 +49,30 @@ const tiers: Tier[] = [
 ];
 
 describe('SchemeFormModal', () => {
+  it('previews and saves a revenue share without adding a legacy target bonus', async () => {
+    const contractRule = { platformRate: 10, shareMode: 'percentage', companyShare: 15 } as const;
+    const onSuccess = vi.fn();
+    render(
+      <MemoryRouter>
+        <ReactAriaRootProvider>
+          <SchemeFormModal open onOpenChange={vi.fn()}
+            editing={{ ...scheme, scheme_type: 'revenue_share', contract_rule: contractRule }}
+            initialTiers={[]} apps={[]} onSuccess={onSuccess} />
+        </ReactAriaRootProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('3,400');
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ التعديلات' }));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
+    expect(updateScheme).toHaveBeenCalledWith(scheme.id, expect.objectContaining({
+      scheme_type: 'revenue_share',
+      contract_rule: contractRule,
+      target_orders: null,
+      target_bonus: null,
+    }));
+  });
+
   it('renders every tier row even when the watched tiers lag behind the field array', () => {
     render(
       <MemoryRouter>

@@ -39,18 +39,18 @@ const config = {
     },
     extend: {
       /**
-       * Alexandria draws all text and headings; Inter Tight draws figures
-       * (`font-numeric`, `font-mono`, `.kpi-value`), with Alexandria behind it for any
+       * IBM Plex Sans Arabic draws all text and headings; Inter draws figures
+       * (`font-numeric`, `font-mono`, `.kpi-value`), with IBM Plex Sans Arabic behind it for any
        * Arabic in the same run. See index.css.
        */
       fontFamily: {
-        sans: ['Alexandria', 'system-ui', 'sans-serif'],
-        arabic: ['Alexandria', 'system-ui', 'sans-serif'],
-        numeric: ['"Inter Tight"', 'Alexandria', 'ui-sans-serif', 'sans-serif'],
-        display: ['Alexandria', 'system-ui', 'sans-serif'],
-        // `font-mono` is used across the app for figures, not code: Inter Tight's
+        sans: ['IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],
+        arabic: ['IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],
+        numeric: ['"Inter"', 'IBM Plex Sans Arabic', 'ui-sans-serif', 'sans-serif'],
+        display: ['IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],
+        // `font-mono` is used across the app for figures, not code: Inter's
         // tabular figures align in columns without a Latin monospace.
-        mono: ['"Inter Tight"', 'Alexandria', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+        mono: ['"Inter"', 'IBM Plex Sans Arabic', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       fontSize: {
         xs: ['0.75rem', { lineHeight: '1.35rem' }],
@@ -90,7 +90,7 @@ const config = {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
-          container: "#18348f",
+          container: "#216d40",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -155,19 +155,18 @@ const config = {
         },
         "outline-variant": "var(--ds-outline-variant)",
         "border-strong": "var(--ds-border-strong)",
-        // brand-* follows the app's new indigo-blue primary.
         brand: {
-          25:  '#f6f7fd',
-          50:  '#eaeefb',
-          100: '#d2dbf7',
-          200: '#a5b7f0',
-          300: '#859dea',
-          400: '#4468df',
-          500: '#1e40af',
-          600: '#193694',
-          700: '#152d7b',
-          800: '#112360',
-          900: '#0f172a',
+          25: '#f4faf6',
+          50: '#e8f4ea',
+          100: '#d3ebdb',
+          200: '#acdbbd',
+          300: '#7bc89b',
+          400: '#3aa467',
+          500: '#25834b',
+          600: '#216d40',
+          700: '#205537',
+          800: '#19412d',
+          900: '#122d21',
         },
       },
       borderRadius: {

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * DESIGN.md §3: Alexandria draws every letter, label and heading; Inter Tight draws
+ * DESIGN.md §3: IBM Plex Sans Arabic draws every letter, label and heading; Inter draws
  * figures (KPI numbers, numeric columns, `font-mono`). Nothing else.
  */
 const stylesDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -20,8 +20,8 @@ const stack = (name: string) => {
 
 describe('typography contract', () => {
   it('loads both families from the HTML with the weights the UI asks for', () => {
-    expect(indexHtml).toContain('family=Alexandria:wght@400;500;600;700;800');
-    expect(indexHtml).toContain('family=Inter+Tight:wght@500;600;700;800');
+    expect(indexHtml).toContain('family=IBM+Plex+Sans+Arabic:wght@400;500;600;700');
+    expect(indexHtml).toContain('family=Inter:wght@500;600;700;800');
     expect(indexHtml).not.toContain('wght@300');
   });
 
@@ -32,30 +32,30 @@ describe('typography contract', () => {
   });
 
   it('retires the previous faces, Poppins included', () => {
-    const retired = /family=(Noto\+Sans\+Arabic|Noto\+Kufi\+Arabic|Tajawal|Inter(?!\+Tight)|IBM\+Plex\+Sans\+Arabic|Readex\+Pro|Poppins)\b/;
+    const retired = /family=(Noto\+Sans\+Arabic|Noto\+Kufi\+Arabic|Tajawal|Alexandria|Inter\+Tight|Readex\+Pro|Poppins)\b/;
     expect(indexHtml).not.toMatch(retired);
     expect(styles).not.toMatch(retired);
-    expect(tailwindConfig).not.toMatch(/['"](Noto Sans Arabic|Noto Kufi Arabic|Tajawal|Inter|IBM Plex Sans Arabic|Readex Pro|Poppins)['"]/);
+    expect(tailwindConfig).not.toMatch(/['"](Noto Sans Arabic|Noto Kufi Arabic|Tajawal|Alexandria|Inter Tight|Readex Pro|Poppins)['"]/);
     expect(styles).not.toMatch(/'Noto (Sans|Kufi) Arabic'/);
   });
 
-  it('leads the text stacks with Alexandria', () => {
+  it('leads the text stacks with IBM Plex Sans Arabic', () => {
     for (const name of ['sans', 'arabic', 'display']) {
-      expect(stack(name)[0], `${name} stack`).toBe('Alexandria');
+      expect(stack(name)[0], `${name} stack`).toBe('IBM Plex Sans Arabic');
     }
     for (const token of ['--font-sans', '--font-ar', '--font-display']) {
-      expect(styles).toMatch(new RegExp(String.raw`${token}:\s*'Alexandria'`));
+      expect(styles).toMatch(new RegExp(String.raw`${token}:\s*'IBM Plex Sans Arabic'`));
     }
   });
 
-  it('draws figures in Inter Tight with Alexandria behind it for any Arabic', () => {
+  it('draws figures in Inter with IBM Plex Sans Arabic behind it for any Arabic', () => {
     for (const name of ['numeric', 'mono']) {
-      expect(stack(name).slice(0, 2), `${name} stack`).toEqual(['Inter Tight', 'Alexandria']);
+      expect(stack(name).slice(0, 2), `${name} stack`).toEqual(['Inter', 'IBM Plex Sans Arabic']);
     }
-    expect(styles).toMatch(/--font-numeric:\s*'Inter Tight',\s*'Alexandria'/);
+    expect(styles).toMatch(/--font-numeric:\s*'Inter',\s*'IBM Plex Sans Arabic'/);
   });
 
-  it('sets page titles in the display face and KPI figures in Inter Tight 800', () => {
+  it('sets page titles in the display face and KPI figures in Inter 800', () => {
     expect(styles).toMatch(/\.page-title\s*\{[^}]*font-family:\s*var\(--font-display\)/s);
     expect(styles).toMatch(/\.kpi-value\s*\{[^}]*font-family:\s*var\(--font-numeric\)/s);
     expect(styles).toMatch(/\.kpi-value\s*\{[^}]*font-weight:\s*800/s);

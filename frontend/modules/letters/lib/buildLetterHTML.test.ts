@@ -103,6 +103,19 @@ describe('buildLetterHTML', () => {
     expect(buildLetterHTML(doc, branding, null, noImages)).toContain(DEFAULT_MANAGER_TITLE);
   });
 
+  it('renders the recipient and manager in the same signature row on an existing voucher', () => {
+    const html = buildLetterHTML({
+      ...doc,
+      templateKey: 'payment_voucher',
+      body: 'سبب الصرف: سلفة\n\nتوقيع المستلم: ........................',
+    }, branding, letterhead, noImages);
+    const rendered = new DOMParser().parseFromString(html, 'text/html');
+    const signers = Array.from(rendered.querySelectorAll('.letter-signatures > .letter-sign'));
+    expect(signers.map((signer) => signer.querySelector('.letter-sign-title')?.textContent))
+      .toEqual(['توقيع المستلم', 'المدير العام']);
+    expect(rendered.querySelector('.letter-body')?.textContent).toBe('سبب الصرف: سلفة');
+  });
+
   it('leaves out the closing and the company signature on an employee-signed document', () => {
     const html = buildLetterHTML({ ...doc, companySigned: false }, branding, letterhead, { stamp: PNG, signature: PNG });
     expect(html).not.toContain('وتقبلوا فائق الاحترام');

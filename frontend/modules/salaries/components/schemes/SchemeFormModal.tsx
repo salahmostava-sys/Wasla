@@ -16,9 +16,11 @@ import { appService } from '@services/appService';
 import { getErrorMessage } from '@services/serviceError';
 import { Scheme, Tier, SchemeType, AppItem } from '@modules/salaries/types/scheme.ui.types';
 import { checkSchemeCurve, toSchemeTierDrafts } from '@modules/salaries/lib/schemeCurveCheck';
-import { createSchemeFormSchema, type SchemeFormValues } from './schemeForm.schema';
+import { createSchemeFormSchema, getSchemeContractRule, type SchemeFormValues } from './schemeForm.schema';
 import { EXAMPLE_BAND_TIERS } from './SchemeSnapshotPinPanel';
 import { SchemeCurveReview } from './SchemeCurveReview';
+
+import { SchemeContractFields } from './SchemeContractFields';
 
 const DEFAULT_TIER: Tier = { from: 1, to: 500, pricePerOrder: 5, tierType: 'total_multiplier' };
 
@@ -34,6 +36,10 @@ interface SchemeFormModalProps {
 const buildDefaultValues = (editing: Scheme | null, initialTiers: Tier[]): SchemeFormValues => {
   if (editing) {
     return {
+      shortfallMode: 'prorate',
+      shareMode: 'percentage',
+      extraRate: 0,
+      ...editing.contract_rule,
       name: editing.name,
       schemeType: editing.scheme_type || 'order_based',
       monthlyAmount: editing.monthly_amount || 2000,
@@ -46,6 +52,9 @@ const buildDefaultValues = (editing: Scheme | null, initialTiers: Tier[]): Schem
   }
   return {
     name: '',
+    shortfallMode: 'prorate',
+    shareMode: 'percentage',
+    extraRate: 0,
     schemeType: 'order_based',
     monthlyAmount: 2000,
     tiers: [DEFAULT_TIER],
@@ -113,11 +122,14 @@ export function SchemeFormModal({
   const onSave = handleSubmit(async (values) => {
     try {
       let schemeId = editing?.id;
+      const contractRule = getSchemeContractRule(values);
       const schemePayload = {
+        ...(contractRule || editing?.contract_rule ? { contract_rule: contractRule } : {}),
         name: values.name,
         scheme_type: values.schemeType,
         monthly_amount: values.schemeType === 'fixed_monthly' ? (values.monthlyAmount ?? null) : null,
-        target_orders: values.schemeType === 'order_based' && values.hasTarget ? (values.targetOrders ?? null) : null,
+        target_orders: (values.schemeType === 'target_salary' || (values.schemeType === 'order_based' && values.hasTarget))
+          ? (values.targetOrders ?? null) : null,
         target_bonus: values.schemeType === 'order_based' && values.hasTarget ? (values.targetBonus ?? null) : null,
       };
 
@@ -174,6 +186,8 @@ export function SchemeFormModal({
               <SelectContent>
                 <SelectItem value="order_based" className="flex items-center gap-1.5"><Package size={12} aria-hidden /> {tr("formUiOrderBased")}</SelectItem>
                 <SelectItem value="fixed_monthly" className="flex items-center gap-1.5"><Calendar size={12} aria-hidden /> {tr("formUiFixedMonthly")}</SelectItem>
+                <SelectItem value="target_salary">{tr('formUiPayrollTarget')}</SelectItem>
+                <SelectItem value="revenue_share">{tr('formUiPayrollRevenueShare')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -192,6 +206,8 @@ export function SchemeFormModal({
               </Select>
             </div>
           )}
+
+          {(schemeType === 'target_salary' || schemeType === 'revenue_share') && <SchemeContractFields form={form} />}
 
           {schemeType === 'fixed_monthly' && (
             <div className="space-y-2 border border-border rounded-lg p-3 bg-muted/30">

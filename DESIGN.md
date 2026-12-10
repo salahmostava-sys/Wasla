@@ -4,7 +4,7 @@
 
 The authenticated OneDashi dashboard, settings, drivers, reports, finance, fleet,
 shifts and HR screens informed the shared components. The light and dark theme
-values were measured on the dashboard. Wasla uses its own blue for actions,
+values were measured on the dashboard. Wasla uses its own leaf green for actions,
 focus and selection. Status colours retain their operational meaning.
 The measured colours, typography, component dimensions and navigation pattern are
 available in [the reference data](design-system/wasla/onedashi-reference.json).
@@ -24,17 +24,17 @@ Colour is **semantic, not decorative** (§8). Values live in `frontend/app/style
 | `--ds-canvas` | `#f2f5f3` | Page canvas behind every surface |
 | `--card` / `--background` / `--ds-surface` | `#ffffff` | Cards, tables, dialogs, inputs |
 | `--muted` / `--ds-surface-container` | `#f0f2f1` | Soft fill: segmented-control track, chips, quiet toolbars |
-| `--accent` / `--ds-tile-primary` | `#e6eefc` | Pale primary: hover, selected rows, active rail item, active chip |
-| `--accent-foreground` | `#1e3a8a` | Primary ink on the pale primary fill |
+| `--accent` / `--ds-tile-primary` | `#e8f4ea` | Pale primary: hover, selected rows, active rail item, active chip |
+| `--accent-foreground` | `#0d6b0a` | Primary ink on the pale primary fill |
 | `--border` / `--ds-border` | `#eaeae8` | Hairline dividers and card edges |
 | `--ds-border-strong` | `#d3d6d2` | Outline buttons, table header rule, hover edges |
 | `--input` / `--ds-field-border` | `#818b84` | Empty-field outlines only (at least 3:1 against the field) |
 | `--foreground` | `#151716` | Primary ink |
-| `--muted-foreground` | `#606862` | Secondary ink: labels, meta and descriptions |
+| `--muted-foreground` | `#5c6660` | Secondary ink: labels, meta and descriptions |
 | `--ds-on-surface-faint` | `#98a19b` | Ink-3: icons and rules only, never text (< 4.5:1) |
 | `--placeholder-foreground` | ~`#667085` | Hints and placeholders (4.7:1) |
-| `--primary` | `#1e40af` | Primary actions, focus rings, links |
-| `--sidebar-background` | `#ffffff` | The white rail (the dark surface in dark mode); rows in secondary ink, `--sidebar-active` `#e6eefc` + `--sidebar-active-foreground` `#1e3a8a` mark the current page |
+| `--primary` | `#25834b` | Primary actions, focus rings, links |
+| `--sidebar-background` | `#ffffff` | The white rail (the dark surface in dark mode); rows in secondary ink, `--sidebar-active` `#e8f4ea` + `--sidebar-active-foreground` `#0d6b0a` mark the current page |
 
 Legacy `text-gray-*` / `bg-gray-*` map onto these ink steps and surfaces (tailwind.config.js),
 so secondary text and quiet fills are no longer flattened to black and white.
@@ -42,7 +42,7 @@ so secondary text and quiet fills are no longer flattened to black and white.
 ### Semantic roles
 | Role | Base (fill) | Text shade | Meaning |
 |---|---|---|---|
-| **Primary** | `#1e40af` | `#1e40af` | CTAs, active states, untiered metrics |
+| **Primary** | `#25834b` | `#25834b` | CTAs, active states, untiered metrics |
 | **Success** | `#1fb815` | `#0d6b0a` | Approved, paid, on-target, positive delta |
 | **Warning** | `#d98a06` | `#8f5400` | Pending, approaching limit, expiring |
 | **Error** | `#c62f2f` | `#c62f2f` | Violation, rejected, overdue, negative delta |
@@ -54,7 +54,7 @@ background; every other card stays white.
 
 | Tile token | Light | Dark |
 |---|---|---|
-| `--ds-tile-primary` | `#e6eefc` | `#172447` |
+| `--ds-tile-primary` | `#e8f4ea` | `#203b2b` |
 | `--ds-tile-success` | `#e6f9e4` | `#16301a` |
 | `--ds-tile-warning` | `#fff1d0` | `#2d2512` |
 | `--ds-tile-destructive` | `#ffe6e6` | `#34191a` |
@@ -76,36 +76,35 @@ Text-on-colour pairs clear WCAG AA (4.5:1); `contrastContract.test.ts` checks th
 steps on cards and canvas in both themes, and the rail labels on the rail.
 
 ## 3. Typography Rules
-- **Text face: Alexandria** (400–800). Every letter — prose, labels, table cells, inputs,
+- **Text face: IBM Plex Sans Arabic** (400–700). Main content — prose, labels, table cells, inputs,
   headings. `--font-sans`, `--font-display` (`.page-title`, `font-display`) and the inline
   stack `LanguageContext` sets on `<html>` (`var(--font-sans)`) all lead with it.
-- **Figure face: Inter Tight** (500–800), via `--font-numeric`, `font-numeric`, `font-mono`,
-  `.tabular-nums`, `.data-table-numeric` and `.kpi-value` (800). Alexandria sits directly
+- **Sidebar labels: Alexandria Variable.** Links use 14px at weight 500, the active link uses weight 600, and group labels use 12px at weight 500.
+- **Figure face: Inter** (500–800), via `--font-numeric`, `font-numeric`, `font-mono`,
+  `.tabular-nums`, `.data-table-numeric` and `.kpi-value` (800). IBM Plex Sans Arabic sits directly
   behind it, so Arabic inside a figure run still renders.
 - Scale: 12 (meta) · 12 (table headers) · 13.5–14 (cells, labels) · 15 (body, card titles
   700) · 22–26 (page title 700, `clamp`) · 20–24 (summary figures).
 - Print documents (salary slips, statements, reports) keep their own Noto print stack for
   now; they load fonts into a separate document.
-- Retired: Noto Sans Arabic / Noto Kufi Arabic in the app shell, IBM Plex Sans Arabic,
-  Readex Pro, Tajawal, the Inter digit subset, and Poppins (`interNumerals.test.ts` and
-  `typographyContract.test.ts` guard against any of them returning).
+- Retired as app-wide fonts: Noto Sans Arabic / Noto Kufi Arabic,
+  Readex Pro, Tajawal, the Inter digit subset, and Poppins.
 - **Banned:** serif faces.
 
 ## 4. Component Stylings
-- **Corners:** 8px chips (`--radius-sm`), 12px controls (`--radius-md`, `rounded-lg`), 20px
-  cards (`--radius-lg`, `rounded-xl`), 20px large panels (`--radius-xl`), 24px dialogs
+- **Corners:** 8px chips (`--radius-sm`), 12px controls (`--radius-md`, `rounded-lg`), 24px
+  cards (`--radius-lg`, `rounded-xl`), 24px large panels (`--radius-xl`), 24px dialogs
   (`--radius-2xl`). `surfaceTokensContract.test.ts` pins the scale.
 - **Cards:** white, 1px `--border`, 20px radius, `--shadow-card` (`shadow-card`): a soft
   neutral two-layer shadow in light mode and a short contact shadow in dark mode.
   Clickable cards swap to `--shadow-card-hover` and `--ds-border-strong` on hover — the
   shadow deepens, the card never moves.
-- **KPI / summary tiles:** the tile is tinted by its tone (`--ds-tile-*`), borderless and
-  shadowless, padded 18px × 20px; no icon. Read top to bottom: a 13px secondary label, the
-  figure in `.kpi-value` (Inter Tight 800, 20px on phones, 24px from 640px), then a 12px caption. A tile that is a filter shows its selected
+- **KPI / summary tiles:** the shared surface uses a tone marker along its start edge. Selected tiles and the declining-growth indicator use a pale tone fill. The shared metric tile uses 18px × 20px padding and a 13px secondary label above the
+  figure in `.kpi-value` (Inter 800, 20px on phones, 24px from 640px), then a 12px caption. A tile that is a filter shows its selected
   state as a 2px inset ring in the tone colour. A tile with no semantic tone (a platform
   colour) stays a white card. No coloured top bars.
 - **Buttons** use 42px height, 12px corners and 600 weight. The compact size is 36px
-  with 14px horizontal padding. The primary fill is Wasla blue. Outline buttons use a
+  with 14px horizontal padding. The primary fill is Wasla green. Outline buttons use a
   white surface and a hairline. On coarse pointers both sizes have a 44px tap target.
 - **Segmented tabs:** a `--muted` soft-fill track with no border; the active tab is a
   white 9px pill with a 1px soft shadow, 13px, full ink 600; the rest secondary ink 500.
@@ -118,7 +117,7 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
   (`--ds-tile-primary`, or `--ds-tile-destructive` for errors), a 15px bold title, one
   13.5px secondary line, and a primary call to action (an outline retry for errors).
 - **Tables:** a white header row (`--ds-table-header-bg`) in secondary ink
-  (`--ds-table-header-text`, `#606862`), 12px / 500, ruled by the card hairline
+  (`--ds-table-header-text`, `#5c6660`), 12px / 500, ruled by the card hairline
   (`--ds-table-header-rule`); standard cells 14px. Column filter triggers sit beside their label, never pinned to the cell edge; cells **start-aligned** by default (figures/actions
   opt into `text-center` / `.data-table-numeric`, on the `th` and its `td`s alike — a header always
   takes its column's alignment; a centred header with a sort/filter control wraps label + control in
@@ -154,21 +153,12 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 ## 4a. App shell
 - **Rail:** white, 250px (64px collapsed), edged by a hairline on the content side. Rows are
   38px with 12px corners in secondary ink 500; the current page is a pale-primary pill with
-  primary ink 600 and a blue start-edge marker. The brand sits in an inset panel.
+  primary ink 600 and a green start-edge marker. The brand sits on the rail surface.
   The navigation places operations and fleet before HR, finance and system tools.
-  Dividers separate groups, and the inset border guides the links within an open group.
-- **Login:** a fixed charcoal backdrop (`.login-shell`, `--login-backdrop` `#23272f`) in
-  both themes. From `lg`, a band of rounded tiles (14px corners, tints of the dark-theme
-  primary at 10 / 18 / 34%) fills the end side in staggered columns and fades toward the
-  centre. Centred over it: the brand mark (64px, light-blue tile with navy route, or the
-  uploaded logo on a white tile) on a soft radial glow, the project name in the display
-  face, the subtitle in `--login-ink-muted` (7:1), and a thin primary accent bar that runs
-  as an indeterminate progress bar while sign-in is pending. Below that, the form card
-  (440px, `bg-card`, 24px corners, `shadow-float`) follows the theme and holds the title,
-  theme and language toggles, fields and submit. Below `lg` the band is hidden. The page
-  never shows live figures: nothing on it may expose data before sign-in.
-  This screen is the **only** sanctioned exception to §5's centred-header rule and §8's
-  bans on glow, gradient and decorative colour; every rule applies everywhere else.
+  Whitespace separates expanded groups. Muted icons support the route labels.
+- **Login** uses the shared canvas, text and primary accent in both themes. The
+  sign-in card uses the shared surface with a 24px corner radius. The decorative
+  tiles and halo use the primary accent and the progress track uses a neutral surface.
 - **Header:** one 56px card-coloured row on desktop over a `--border` hairline — search on the start side; month, alerts,
   theme, language and user on the end side. Below `lg`: brand row, then search and month
   side by side. Pages title themselves; the header carries no breadcrumb.
@@ -176,12 +166,12 @@ steps on cards and canvas in both themes, and the rail labels on the rail.
 - **Mobile navigation** sits beneath the scrolling content below 1024px. Shortcuts
   use the route manifest and effective view permissions. Orders occupies the accent
   position. More opens the full navigation drawer and receives focus when it closes.
-- **Gutters** scale from 16px to 40px. The desktop sidebar occupies 250px.
+- **Gutters** scale from 12px to 24px. The desktop sidebar occupies 250px.
 - **Dialog backdrop** uses a neutral 45% scrim. Centered dialogs use 24px corners.
 
 ## 5. Layout Principles
 
-Page stacks use a 16px gap between the header, filters, and content. Shared headers
+The header and workspace share a 12–24px inline gutter. Page stacks use a 16px gap between the header, filters, and content. Shared headers
 use 4px between title and supporting text and 8px between actions. The actions wrap
 at narrow widths.
 - **Grid-First Architecture:** Rely on CSS Grid to structure complex dashboards. No flexbox percentage math (`calc(33% - ...)`) hacks.
@@ -207,11 +197,11 @@ at narrow widths.
 
 ## 8. Anti-Patterns (Strictly Banned)
 - **NO emojis anywhere.** Use clean SVGs (e.g., Lucide icons) instead.
-- **NO extra typefaces.** Alexandria for text, Inter Tight for figures — see §3.
+- **NO extra typefaces.** IBM Plex Sans Arabic for text, Inter for figures — see §3.
 - **NO shadows beyond the token set** (`--shadow-card`, `--shadow-card-hover`, `--shadow-float`,
   and the orders-grid pinned-column edge, §4). **NO tinted backgrounds except summary tiles**
   mapped to a semantic tone (§2). **NO gradient washes.**
-  *Exception:* the sign-in screen's charcoal backdrop, tile band, faded band edge and the
+  *Exception:* the sign-in screen's tile band, faded band edge and the
   glow behind the brand mark (§4a). They live in `.login-*` classes and nowhere else.
 - **NO pure black (`#000000`) surfaces.** Black is allowed only as the text ink defined in §2; use theme tokens for backgrounds, scrims and shadows.
 - **NO neon/outer glow shadows.**

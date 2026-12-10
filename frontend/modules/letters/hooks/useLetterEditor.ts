@@ -12,6 +12,7 @@ import { buildLetterHTML, buildLetterPrintParts } from '../lib/buildLetterHTML';
 import { formatIsoDateNumeric } from '../lib/letterDates';
 import { downloadBlob, generateLetterPdfBlob, letterPdfFileName } from '../lib/letterPdf';
 import { buildLetterBody, DEFAULT_SALUTATION, LETTER_TEMPLATES } from '../lib/letterTemplates';
+import { paymentAmountInWords } from '../lib/paymentAmountInWords';
 import { lettersQueryKeys } from '../lib/queryKeys';
 import type {
   LetterDocument,
@@ -102,6 +103,7 @@ function prefillFields(key: LetterTemplateKey, autofill: LetterEmployeeAutofill 
   const has = (field: string) => LETTER_TEMPLATES[key].fields.some((f) => f.key === field);
   const out: LetterFieldValues = {};
   const { plate, latestApprovedLeave: leave, employee } = autofill;
+  if (key === 'payment_voucher') return { payee: employee.name, payeeId: employee.idNumber ?? '' };
   if (plate && has('plate')) out.plate = plate;
   if (plate && has('custody')) out.custody = plate;
   if (leave && has('leaveStart')) out.leaveStart = leave.start;
@@ -134,7 +136,7 @@ function draftFromRow(row: LetterRow): Draft {
   return {
     templateKey: row.template_key,
     employeeId: row.employee_id,
-    manual: true,
+    manual: row.template_key !== 'payment_voucher',
     manualEmployee: storedEmployee(row.fields),
     autofill: null,
     fieldEdits: storedFieldValues(row.fields),
@@ -159,6 +161,7 @@ function documentFromRow(row: LetterRow): LetterDocument {
     body: row.body,
     cancelled: row.status === 'cancelled',
     companySigned: isCompanySigned(row.template_key),
+    templateKey: row.template_key,
   };
 }
 
@@ -179,6 +182,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   const [draft, setDraft] = useState<Draft>(() => initialDraft(init.templateKey ?? DEFAULT_TEMPLATE));
   const [busy, setBusy] = useState(false);
   const [autofillLoading, setAutofillLoading] = useState(false);
+  const autofillRequest = useRef(0);
   const outputInFlight = useRef(false);
 
   const locked = isLocked(draft);
@@ -196,7 +200,8 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     () => buildLetterBody(draft.templateKey, employee, fields, { nameAr: branding.nameAr }),
     [draft.templateKey, employee, fields, branding.nameAr],
   );
-  const body = draft.bodyEdited ? draft.bodyDraft : generatedBody;
+  const isPaymentVoucher = draft.templateKey === 'payment_voucher';
+  const body = draft.bodyEdited && (!isPaymentVoucher || locked) ? draft.bodyDraft : generatedBody;
 
   const html = useMemo(
     () =>
@@ -210,6 +215,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
           body,
           cancelled: draft.saved?.status === 'cancelled',
           companySigned: isCompanySigned(draft.templateKey),
+          templateKey: draft.templateKey,
         },
         branding,
         letterhead,
@@ -250,16 +256,25 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   const selectEmployee = useCallback(
     async (employeeId: string | null) => {
       if (isLocked(draft)) return;
-      setDraft((d) => (isLocked(d) ? d : { ...d, employeeId, manual: false, autofill: null }));
+      const request = ++autofillRequest.current;
+      setDraft((d) => {
+        if (isLocked(d)) return d;
+        if (d.templateKey !== 'payment_voucher') return { ...d, employeeId, manual: false, autofill: null };
+        const fieldEdits = { ...d.fieldEdits };
+        delete fieldEdits.payee;
+        delete fieldEdits.payeeId;
+        return { ...d, employeeId, manual: false, autofill: null, fieldEdits };
+      });
+      setAutofillLoading(Boolean(employeeId));
       if (!employeeId) return;
-      setAutofillLoading(true);
       try {
         const autofill = await letterService.getEmployeeAutofill(employeeId);
+        if (request !== autofillRequest.current) return;
         setDraft((d) => (isLocked(d) || d.employeeId !== employeeId ? d : { ...d, autofill }));
       } catch (error) {
-        fail('letterAutofillError', error);
+        if (request === autofillRequest.current) fail('letterAutofillError', error);
       } finally {
-        setAutofillLoading(false);
+        if (request === autofillRequest.current) setAutofillLoading(false);
       }
     },
     [draft, fail],
@@ -278,6 +293,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
       edit((d) => ({
         ...d,
         templateKey,
+        manual: templateKey === 'payment_voucher' ? false : d.manual,
         fieldEdits: {},
         recipient: LETTER_TEMPLATES[templateKey].defaultRecipient,
         salutation: LETTER_TEMPLATES[templateKey].defaultSalutation ?? DEFAULT_SALUTATION,
@@ -327,7 +343,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     salutation: draft.salutation,
     subject: draft.subject,
     body,
-    fields: { ...fields, employee },
+    fields: { ...fields, employee: isPaymentVoucher ? EMPTY_EMPLOYEE : employee },
     // Only reached once the letterhead query settled; null there means none is set up.
     letterhead: letterhead ?? EMPTY_SNAPSHOT,
     source_letter_id: draft.sourceLetterId,
@@ -338,15 +354,26 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     void invalidateLetters();
   };
 
+  const persistDraft = () => draft.saved
+    ? letterService.update(draft.saved.id, draftInput())
+    : letterService.create(draftInput(), { printed: false });
+
+  const canPersistVoucher = () => {
+    if (!isPaymentVoucher || locked) return true;
+    if (autofillLoading) return false;
+    if (fields.payee?.trim() && fields.purpose?.trim() && draft.date && paymentAmountInWords(fields.amount)) {
+      return true;
+    }
+    toast({ title: t('letterVoucherRequired'), variant: 'destructive' });
+    return false;
+  };
+
   const save = async () => {
-    if (locked || !letterheadReady || outputInFlight.current) return;
+    if (locked || !letterheadReady || outputInFlight.current || !canPersistVoucher()) return;
     outputInFlight.current = true;
     setBusy(true);
     try {
-      const input = draftInput();
-      const row = draft.saved
-        ? await letterService.update(draft.saved.id, input)
-        : await letterService.create(input, { printed: false });
+      const row = await persistDraft();
       storeRow(row);
       toast({ title: t('letterSaved'), description: row.letter_number });
     } catch (error) {
@@ -376,13 +403,12 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     [documentFromRow(row), branding, asLetterheadSnapshot(row.letterhead) ?? letterhead, images] as const;
 
   /** Runs one print/PDF at a time; a second press while one is pending is ignored. */
-  const output = async (errorKey: string, run: (row: LetterRow) => Promise<void> | void) => {
-    if (!letterheadReady || outputInFlight.current) return;
+  const output = async (errorKey: string, run: () => Promise<void>) => {
+    if (!letterheadReady || outputInFlight.current || !canPersistVoucher()) return;
     outputInFlight.current = true;
     setBusy(true);
     try {
-      const row = await persistForOutput();
-      await run(row);
+      await run();
     } catch (error) {
       fail(errorKey, error);
     } finally {
@@ -392,7 +418,8 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   };
 
   const print = () =>
-    output('letterPrintError', (row) => {
+    output('letterPrintError', async () => {
+      const row = await persistForOutput();
       const { title, css, bodyHtml } = buildLetterPrintParts(...renderArgs(row));
       printInIframe({
         title,
@@ -404,8 +431,12 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     });
 
   const downloadPdf = () =>
-    output('letterPdfError', async (row) => {
+    output('letterPdfError', async () => {
+      const saved = draft.saved;
+      const row = locked && saved ? saved : await persistDraft();
+      if (!locked) storeRow(row);
       const blob = await generateLetterPdfBlob(buildLetterHTML(...renderArgs(row)));
+      if (!locked && !row.printed_at) storeRow(await letterService.markPrinted(row.id));
       downloadBlob(blob, letterPdfFileName(row.letter_number));
     });
 

@@ -39,8 +39,12 @@ const LETTER_CSS = `
   .letter-subject { margin: 18px 0 14px; text-align: center; font-weight: 700; font-size: 16px; }
   .letter-subject span { border-bottom: 1.5px solid ${PRINT_COLORS.ink}; padding-bottom: 2px; }
   .letter-body { text-align: justify; overflow-wrap: anywhere; white-space: normal; }
-  .letter-closing { margin-top: 20px; }
+  .letter-closing { margin-top: 20px; text-align: center; }
   .letter-sign { margin-top: 28px; margin-inline-start: auto; width: 280px; text-align: center; position: relative; min-height: 150px; }
+  .letter-signatures { display: flex; justify-content: space-between; gap: 32px; margin-top: 28px; break-inside: avoid; }
+  .letter-signatures .letter-sign { display: flex; flex-direction: column; width: 44%; margin: 0; }
+  .letter-signatures .letter-sign-line { margin-top: auto; }
+  .letter-signatures .letter-sign-caption { min-height: 24px; }
   .letter-sign-title { font-weight: 700; }
   .letter-sign-name { margin-top: 2px; }
   .letter-signature { display: block; max-height: 70px; max-width: 200px; margin: 6px auto 0; object-fit: contain; }
@@ -69,6 +73,23 @@ function signatureBlock(letterhead: LetterheadSnapshot | null, images: LetterIma
       <div class="letter-sign-line"></div>
       <div class="letter-sign-caption">${SIGNATURE_CAPTION}</div>
       ${imageOr('letter-stamp', images.stamp, '')}
+    </div>`;
+}
+
+function closingBlock(doc: LetterDocument, letterhead: LetterheadSnapshot | null, images: LetterImages): string {
+  if (doc.companySigned === false) return '';
+  const closing = '<div class="letter-closing">وتقبلوا فائق الاحترام والتقدير،</div>';
+  const official = signatureBlock(letterhead, images);
+  if (doc.templateKey !== 'payment_voucher') return closing + official;
+  return `${closing}
+    <div class="letter-signatures">
+      <div class="letter-sign">
+        <div class="letter-sign-title">توقيع المستلم</div>
+        <div class="letter-signature-space"></div>
+        <div class="letter-sign-line"></div>
+        <div class="letter-sign-caption" aria-hidden="true"></div>
+      </div>
+      ${official}
     </div>`;
 }
 
@@ -107,6 +128,10 @@ export function buildLetterPrintParts(
   const recipient = doc.recipient.trim();
   const salutation = doc.salutation.trim();
   const subject = doc.subject.trim();
+  // Older vouchers stored the recipient's signing line in the body.
+  const body = doc.templateKey === 'payment_voucher'
+    ? doc.body.replace(/(?:^|\r?\n)توقيع المستلم:\s*\.{2,}\s*$/, '')
+    : doc.body;
 
   const bodyHtml = `
 <div class="${LETTER_CONTAINER_CLASS}">
@@ -121,9 +146,8 @@ export function buildLetterPrintParts(
   ${recipient ? `<div class="letter-recipient">${multiline(recipient)}</div>` : ''}
   ${salutation ? `<div class="letter-salutation">${multiline(salutation)}</div>` : ''}
   ${subject ? `<div class="letter-subject"><span>الموضوع: ${escapeHtml(subject)}</span></div>` : ''}
-  <div class="letter-body">${multiline(doc.body)}</div>
-  ${doc.companySigned === false ? '' : `<div class="letter-closing">وتقبلوا فائق الاحترام والتقدير،</div>
-  ${signatureBlock(letterhead, images)}`}
+  <div class="letter-body">${multiline(body)}</div>
+  ${closingBlock(doc, letterhead, images)}
   <div class="letter-spacer"></div>
   ${buildCompanyFooterHtml(branding)}
   ${doc.cancelled ? '<div class="letter-cancelled">ملغى</div>' : ''}

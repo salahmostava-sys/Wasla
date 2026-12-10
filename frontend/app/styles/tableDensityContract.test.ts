@@ -70,7 +70,7 @@ describe('table density contract', () => {
 
   it('draws headers white with secondary ink at 12px / 500', () => {
     expect(styles).toMatch(/:root\s*\{[^}]*--ds-table-header-bg:\s*#ffffff/s);
-    expect(styles).toMatch(/:root\s*\{[^}]*--ds-table-header-text:\s*#606862/s);
+    expect(styles).toMatch(/:root\s*\{[^}]*--ds-table-header-text:\s*#5c6660/s);
     expect(styles).toMatch(/:root\s*\{[^}]*--ds-table-header-rule:\s*#eaeae8/s);
     for (const selector of ['.ta-th', '.data-table thead th', '.dense-grid-table thead th', '.employees-table .ta-th']) {
       expect(declarationValues(selector, 'font-size'), selector).toContain('0.75rem');

@@ -1,14 +1,13 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
 import { validateUploadFile } from '@shared/lib/validation';
+import { LETTERHEAD_IMAGE_MAX_BYTES, LETTERHEAD_IMAGE_TYPES } from '@shared/lib/letterheadImage';
 import { logError } from '@shared/lib/logger';
 import type { LetterheadSnapshot } from '@services/types/letters';
 
 /** Private bucket; objects are read through short-lived signed URLs only. */
 export const LETTERHEAD_BUCKET = 'company-letterhead';
 
-const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-const MAX_BYTES = 1_048_576;
 const SIGNED_URL_TTL_SECONDS = 60;
 
 const EXTENSION_BY_TYPE: Record<string, string> = {
@@ -63,7 +62,7 @@ export const letterheadService = {
    * Old images are kept so letters that froze their paths still print.
    */
   async uploadLetterheadImage(kind: 'stamp' | 'signature', file: File): Promise<string> {
-    const validation = validateUploadFile(file, { allowedTypes: ALLOWED_TYPES, maxSizeBytes: MAX_BYTES });
+    const validation = validateUploadFile(file, { allowedTypes: LETTERHEAD_IMAGE_TYPES, maxSizeBytes: LETTERHEAD_IMAGE_MAX_BYTES });
     if (!validation.valid) {
       throw toServiceError(new Error('error' in validation ? validation.error : 'Invalid file'), 'letterheadService.uploadLetterheadImage.validation');
     }

@@ -7,6 +7,7 @@
  */
 
 import { formatIsoDateNumeric } from './letterDates';
+import { paymentAmountInWords } from './paymentAmountInWords';
 import type {
   LetterCompanyData,
   LetterEmployeeData,
@@ -87,6 +88,28 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
         'وهذا إقرار مني بذلك، والله على ما أقول شهيد.',
         `الاسم: ${v(emp.name)}\nالتوقيع: ....................\nالبصمة: ....................`,
       ].join('\n\n'),
+  },
+
+  payment_voucher: {
+    key: 'payment_voucher',
+    titleKey: 'letterTemplatePaymentVoucher',
+    descriptionKey: 'letterTemplatePaymentVoucherDescription',
+    defaultSubject: 'سند صرف',
+    defaultRecipient: '',
+    defaultSalutation: '',
+    fields: [
+      { key: 'payee', labelKey: 'letterVoucherPayee', kind: 'text', required: true },
+      { key: 'payeeId', labelKey: 'letterVoucherPayeeId', kind: 'text' },
+      { key: 'amount', labelKey: 'letterFieldAmount', kind: 'number', required: true },
+      { key: 'purpose', labelKey: 'letterVoucherPurpose', kind: 'text', required: true },
+    ],
+    buildBody: (_employee, fields) => [
+      `اسم المستلم: ${v(fields.payee)}`,
+      `رقم الإقامة / الهوية: ${v(fields.payeeId)}`,
+      `المبلغ: ${v(fields.amount)} ريال سعودي`,
+      `مبلغ وقدره: ${v(paymentAmountInWords(fields.amount))}`,
+      `سبب الصرف: ${v(fields.purpose)}`,
+    ].join('\n\n'),
   },
 
   leave_start: {

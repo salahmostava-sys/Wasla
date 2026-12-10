@@ -2518,6 +2518,7 @@ export type Database = {
       }
       salary_schemes: {
         Row: {
+          contract_rule: Json | null
           created_at: string
           id: string
           monthly_amount: number | null
@@ -2530,6 +2531,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          contract_rule?: Json | null
           created_at?: string
           id?: string
           monthly_amount?: number | null
@@ -2542,6 +2544,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          contract_rule?: Json | null
           created_at?: string
           id?: string
           monthly_amount?: number | null

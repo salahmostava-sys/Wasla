@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { parseISO, format } from "date-fns";
 import { Users } from "lucide-react";
 import { Button } from "@shared/components/ui/button";
@@ -136,17 +136,18 @@ function EmployeeColumnHeader({ filter, filterActive, onClearFilter, ...labelPro
   const { t } = useTranslation();
   const { col, sortField, sortDir } = labelProps;
   const isName = col.key === "name";
+  const isEmail = col.key === "email";
   return (
     <th
       scope="col"
       aria-sort={ariaSortFor(col.key, sortField, sortDir)}
-      className={`ta-th !px-1 select-none whitespace-nowrap text-center ${isName ? "!px-2 text-start" : ""}`}
+      className={`ta-th !px-1 select-none whitespace-nowrap ${isEmail ? "text-left" : isName ? "!px-2 text-start" : "text-center"}`}
     >
       {/* The filter trigger sits beside the label, not pinned to the cell edge, so a
           long label truncates instead of running under it or reading as the
           neighbouring column's control. In a centred column the trigger stays out of
           the centring (th-centered-control), so the label lines up with the values. */}
-      <div className={headerLayoutClass(isName, Boolean(filter))}>
+      <div className={isEmail ? "flex min-w-0 items-center justify-[left] gap-0.5" : headerLayoutClass(isName, Boolean(filter))}>
         <ColumnHeaderLabel {...labelProps} />
         {filter ? (
           <span className="flex shrink-0 items-center justify-center">
@@ -196,6 +197,41 @@ function EmployeeDetailedTableInner() {
   const { data: availableApps = [] } = useActiveApps();
   const { recordNames: commercialRecordNames = [] } = useCommercialRecords();
   const tableWidth = activeCols.reduce((width, col) => width + EMPLOYEE_COLUMN_WIDTHS[col.key], 0);
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+  const topScrollRef = useRef<HTMLDivElement>(null);
+  const [topScrollWidth, setTopScrollWidth] = useState(0);
+
+  useLayoutEffect(() => {
+    const viewport = tableScrollRef.current;
+    const table = tableRef.current;
+    if (!viewport || !table) return;
+
+    const measure = () => {
+      setTopScrollWidth(viewport.scrollWidth > viewport.clientWidth ? viewport.scrollWidth : 0);
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(viewport);
+    observer?.observe(table);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [tableRef, tableWidth]);
+
+  useLayoutEffect(() => {
+    if (topScrollRef.current && tableScrollRef.current) {
+      topScrollRef.current.scrollLeft = tableScrollRef.current.scrollLeft;
+    }
+  }, [topScrollWidth]);
+
+  function syncScroll(source: HTMLDivElement, target: HTMLDivElement | null) {
+    if (target && target.scrollLeft !== source.scrollLeft) {
+      target.scrollLeft = source.scrollLeft;
+    }
+  }
+
 
   const cityOptions = useMemo(
     () =>
@@ -235,8 +271,22 @@ function EmployeeDetailedTableInner() {
         {t('employeeTableScrollHint')}
       </p>
       <div className="ta-table-wrap employees-table-wrap w-full rounded-xl border border-border/70 bg-card shadow-2xs">
+        {topScrollWidth > 0 && (
+          <div
+            ref={topScrollRef}
+            className="employees-table-scroll-top w-full overflow-x-scroll overflow-y-hidden bg-card"
+            role="region"
+            aria-label={t('employeeTableScrollHint')}
+            tabIndex={0}
+            onScroll={(event) => syncScroll(event.currentTarget, tableScrollRef.current)}
+          >
+            <div aria-hidden="true" className="h-px" style={{ width: topScrollWidth }} />
+          </div>
+        )}
         <div
-          className="employees-table-scroll w-full overflow-x-auto [scrollbar-width:thin]"
+          ref={tableScrollRef}
+          onScroll={(event) => syncScroll(event.currentTarget, topScrollRef.current)}
+          className="employees-table-scroll w-full overflow-x-auto"
           role="region"
           aria-label={t('employeeTable')}
           aria-busy={loading}

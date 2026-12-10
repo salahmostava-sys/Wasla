@@ -239,7 +239,7 @@ export default function LeavesPage() {
   }
 
   return (
-    <div className="ds-page-stack w-full max-w-[1400px]" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="ds-page-stack w-full" dir={isRTL ? 'rtl' : 'ltr'}>
       <LeavePageHeader
         policy={policy}
         search={search}

@@ -34,7 +34,7 @@ const NATIONALITIES = [
   tlKey('فلبيني'), tlKey('فلسطيني'), tlKey('سوري'), tlKey('أردني'), tlKey('إثيوبي'), tlKey('نيبالي'), tlKey('أخرى'),
 ];
 
-const FIELD_CLASS = 'h-10 rounded-xl border-border/80 focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary';
+const FIELD_CLASS = 'rounded-lg focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary';
 
 type Translate = ReturnType<typeof useTl>;
 type QiwaField = 'qiwa_basic_salary' | 'qiwa_housing_allowance' | 'qiwa_transport_allowance' | 'qiwa_other_cash_allowances' | 'qiwa_contract_value';
@@ -70,32 +70,36 @@ export function EmployeeBasicInfoStep() {
   const { t } = useTranslation();
   const tl = useTl();
   return (
-    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-labelledby="employee-basic-step-heading">
-      <div className="sm:col-span-2">
-        <SectionTitle id="employee-basic-step-heading" title={`── ${t('basicData')} ──`} />
-      </div>
-      <FullNameField />
-      <EnglishNameField />
-      <JobTitleField />
-      <PhoneField />
-      <EmailField />
-      <NationalIdField />
-      <TelegramIdField />
-      <NationalityField />
-      <CommercialRecordField />
+    <div className="ds-page-stack">
+      <section className="ds-section !shadow-none grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5" aria-labelledby="employee-basic-step-heading">
+        <div className="sm:col-span-2">
+          <SectionTitle id="employee-basic-step-heading" title={t('basicData')} />
+        </div>
+        <FullNameField />
+        <EnglishNameField />
+        <JobTitleField />
+        <PhoneField />
+        <EmailField />
+        <NationalIdField />
+        <TelegramIdField />
+        <NationalityField />
+        <CommercialRecordField />
 
-      <div className="sm:col-span-2"><SectionTitle title={tl('العقد والبيانات البنكية')} /></div>
-      <QiwaMoneyField id="employee-qiwa-basic-salary" field="qiwa_basic_salary" labelKey="qiwaBasicSalary" />
-      <QiwaMoneyField id="employee-qiwa-housing" field="qiwa_housing_allowance" labelKey="qiwaHousingAllowance" />
-      <QiwaMoneyField id="employee-qiwa-transport" field="qiwa_transport_allowance" labelKey="qiwaTransportAllowance" />
-      <QiwaMoneyField id="employee-qiwa-other" field="qiwa_other_cash_allowances" labelKey="qiwaOtherCashAllowances" />
-      <QiwaMoneyField id="employee-qiwa-contract-value" field="qiwa_contract_value" labelKey="qiwaContractTotal" />
-      <IbanField />
-      <CitiesField />
-      <EmployeeDateField id="employee-join-date" field="join_date" labelKey="joinDate" />
-      <EmployeeDateField id="employee-birth-date" field="birth_date" labelKey="birthDate" />
-      <PayslipLanguageField />
-    </section>
+      </section>
+      <section className="ds-section !shadow-none grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5" aria-labelledby="employee-contract-heading">
+        <div className="sm:col-span-2"><SectionTitle id="employee-contract-heading" title={tl('العقد والبيانات البنكية')} /></div>
+        <QiwaMoneyField id="employee-qiwa-basic-salary" field="qiwa_basic_salary" labelKey="qiwaBasicSalary" />
+        <QiwaMoneyField id="employee-qiwa-housing" field="qiwa_housing_allowance" labelKey="qiwaHousingAllowance" />
+        <QiwaMoneyField id="employee-qiwa-transport" field="qiwa_transport_allowance" labelKey="qiwaTransportAllowance" />
+        <QiwaMoneyField id="employee-qiwa-other" field="qiwa_other_cash_allowances" labelKey="qiwaOtherCashAllowances" />
+        <QiwaMoneyField id="employee-qiwa-contract-value" field="qiwa_contract_value" labelKey="qiwaContractTotal" />
+        <IbanField />
+        <CitiesField />
+        <EmployeeDateField id="employee-join-date" field="join_date" labelKey="joinDate" />
+        <EmployeeDateField id="employee-birth-date" field="birth_date" labelKey="birthDate" />
+        <PayslipLanguageField />
+      </section>
+    </div>
   );
 }
 

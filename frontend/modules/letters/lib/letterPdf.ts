@@ -3,6 +3,7 @@ import { LETTER_CONTAINER_CLASS } from './buildLetterHTML';
 
 /** A frame that never fires `load` would otherwise hang the download. */
 const FRAME_LOAD_TIMEOUT_MS = 15_000;
+const DOWNLOAD_URL_LIFETIME_MS = 30_000;
 /** A4 at 96 dpi; must match the `.letter-page` width in buildLetterHTML. */
 const PAGE_WIDTH_PX = 794;
 const PAGE_HEIGHT_PX = 1123;
@@ -22,13 +23,13 @@ export async function generateLetterPdfBlob(html: string): Promise<Blob> {
 
   const iframe = document.createElement('iframe');
   iframe.style.cssText = `position:fixed;left:-10000px;top:-10000px;width:${PAGE_WIDTH_PX}px;height:${PAGE_HEIGHT_PX}px;border:none`;
-  document.body.appendChild(iframe);
 
   try {
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Letter frame did not load in time')), FRAME_LOAD_TIMEOUT_MS);
       iframe.onload = () => { clearTimeout(timer); resolve(); };
       iframe.srcdoc = html;
+      document.body.appendChild(iframe);
     });
     // Let webfonts and images settle before rasterizing.
     await iframe.contentDocument?.fonts?.ready;
@@ -48,7 +49,9 @@ export async function generateLetterPdfBlob(html: string): Promise<Blob> {
       windowWidth: PAGE_WIDTH_PX,
       autoPaging: 'text',
     });
-    return pdf.output('blob');
+    const blob = pdf.output('blob');
+    if (!blob.size) throw new Error('The generated letter PDF is empty');
+    return blob;
   } finally {
     iframe.remove();
   }
@@ -65,7 +68,11 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   anchor.href = url;
   anchor.download = fileName;
   document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  try {
+    anchor.click();
+  } finally {
+    anchor.remove();
+    // The browser can consume the download URL after the click handler returns.
+    setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS);
+  }
 }

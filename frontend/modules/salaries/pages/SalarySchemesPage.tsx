@@ -1,3 +1,4 @@
+import { SchemeContractSummary } from '@modules/salaries/components/schemes/SchemeContractSummary';
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -389,7 +390,7 @@ const SalarySchemes = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="ds-page-stack">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-foreground">{tr('pageUiSalarySchemes')}</h2>
@@ -442,6 +443,10 @@ const SalarySchemes = () => {
           {visibleSchemes.map(s => {
             const assignedApps = getAssignedApps(s.id);
             const isFixed = s.scheme_type === 'fixed_monthly';
+            const contractRule = s.contract_rule;
+            const contractLabel = contractRule
+              ? tr('targetSalary' in contractRule ? 'formUiPayrollTarget' : 'formUiPayrollRevenueShare')
+              : null;
             const snapYear = clampSnapshotYear(snapshotYearByScheme[s.id] ?? new Date().getFullYear());
             const pinSel = pinSelectionByScheme[s.id] || [];
             if (schemeView === 'archived') {
@@ -454,7 +459,7 @@ const SalarySchemes = () => {
                         <span className="badge-warning">{tr('pageUiArchived')}</span>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {isFixed ? tr('pageUiFixedMonthly') : tr('pageUiSchemeTierCount', { tiers: (tiers[s.id] || []).length })} · {assignedApps.length} {tr('pageUiLinkedPlatformsCount')}
+                        {contractLabel ?? (isFixed ? tr('pageUiFixedMonthly') : tr('pageUiSchemeTierCount', { tiers: (tiers[s.id] || []).length }))} · {assignedApps.length} {tr('pageUiLinkedPlatformsCount')}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -478,7 +483,7 @@ const SalarySchemes = () => {
                     <h3 className="font-semibold text-foreground">{s.name}</h3>
                     <span className={`flex w-fit items-center gap-1 text-xs px-2 py-0.5 rounded-full ${isFixed ? 'bg-accent text-accent-foreground' : 'bg-primary/10 text-primary'}`}>
                       {isFixed ? <Calendar size={11} aria-hidden /> : <Package size={11} aria-hidden />}
-                      {isFixed ? tr('pageUiFixedMonthly') : tr('pageUiPerOrder')}
+                      {contractLabel ?? (isFixed ? tr('pageUiFixedMonthly') : tr('pageUiPerOrder'))}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -523,7 +528,9 @@ const SalarySchemes = () => {
                 </div>
 
                 {/* Fixed Monthly */}
-                {isFixed ? (
+                {contractRule ? (
+                  <SchemeContractSummary rule={contractRule} targetOrders={s.target_orders} />
+                ) : isFixed ? (
                   <div className="bg-accent rounded-lg px-3 py-2 text-sm mb-3">
                     <span className="inline-flex items-center gap-1 text-accent-foreground font-medium"><Calendar size={12} aria-hidden /> {tr('pageUiFullMonthlySalary')}</span>
                     <span className="font-bold ms-2">{(s.monthly_amount || 0).toLocaleString('en-US')} {tr('pageUiSar')}</span>
@@ -552,7 +559,7 @@ const SalarySchemes = () => {
                 )}
 
                 {/* Snapshot section — شبكة أشهر أفقية + سنة + تثبيت / إلغاء تثبيت */}
-                {!isFixed && (
+                {!isFixed && !contractRule && (
                   <SchemeSnapshotPinPanel
                     year={snapYear}
                     onYearChange={(y) => setSchemeSnapshotYear(s.id, y)}

@@ -115,7 +115,6 @@ const HUB_COPY = {
     chooseSection: 'اختر قسم الإعدادات',
     sections: 'أقسام الإعدادات',
     content: 'محتوى الإعدادات',
-    asideBorder: 'border-e',
   },
   en: {
     lang: 'en',
@@ -127,7 +126,6 @@ const HUB_COPY = {
     chooseSection: 'Choose settings section',
     sections: 'Settings sections',
     content: 'Settings content',
-    asideBorder: 'border-e',
   },
 } as const satisfies Record<HubLanguage, { lang: HubLanguage } & Record<string, string>>;
 type HubCopy = (typeof HUB_COPY)[HubLanguage];
@@ -182,7 +180,7 @@ export default function SettingsHub() {
 
       <div
         data-settings-shell={active}
-        className="mx-auto grid w-full grid-cols-1 rounded-xl border border-border/60 bg-card md:grid-cols-[240px_minmax(0,1fr)]"
+        className="mx-auto grid w-full grid-cols-1 rounded-2xl border border-border/60 bg-card md:grid-cols-[240px_minmax(0,1fr)]"
         style={{ maxWidth: SETTINGS_SHELL_MAX_WIDTH }}
       >
         <SettingsSidebar active={active} tabs={visibleTabs} copy={copy} />
@@ -217,14 +215,7 @@ function SettingsSectionSelect({ active, tabs, copy, onSelect }: SectionNavProps
 function SettingsSidebar({ active, tabs, copy }: SectionNavProps) {
   return (
     <aside
-      className={cn(
-        'hidden min-w-0 flex-col px-3 py-4 md:sticky md:top-4 md:flex md:max-h-[calc(100dvh-2rem)] md:self-start md:overflow-y-auto',
-        copy.asideBorder,
-      )}
-      style={{
-        background: 'var(--ds-surface-low)',
-        borderColor: 'var(--ds-surface-container)',
-      }}
+      className="m-2 hidden min-w-0 flex-col rounded-xl border border-border/60 bg-surface-low px-3 py-4 md:sticky md:top-4 md:flex md:max-h-[calc(100dvh-2rem)] md:self-start md:overflow-y-auto"
     >
       <nav className="flex-1 space-y-1" aria-label={copy.sections}>
         {tabs.map((tab) => (
@@ -268,7 +259,7 @@ function SettingsContent({ active, copy }: Readonly<{ active: TabKey; copy: HubC
   return (
     <section
       aria-label={copy.content}
-      className="min-w-0 p-4 md:p-5 lg:p-6"
+      className="min-w-0 rounded-2xl p-4 md:rounded-ss-none md:rounded-es-none md:p-5 lg:p-6"
       style={{ background: 'var(--ds-surface-lowest)' }}
     >
       <Suspense fallback={<SettingsContentFallback />}>

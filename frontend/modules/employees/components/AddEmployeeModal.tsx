@@ -193,7 +193,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
   return (
     <FormProvider {...formApi}>
       <Dialog open onOpenChange={(isOpen) => !isOpen && requestClose()}>
-      <DialogContent className="w-[calc(100%-1rem)] max-w-2xl max-h-[92vh] overflow-hidden p-0 flex flex-col border border-border/80 rounded-2xl shadow-2xl bg-card" dir={dir}>
+      <DialogContent className="w-[calc(100%-1rem)] max-w-3xl max-h-[92dvh] overflow-hidden p-0 flex flex-col border border-border/80 rounded-3xl shadow-float bg-card" dir={dir}>
         <EmployeeModalHeader isEdit={isEdit} />
         <StepIndicator step={step} />
         <EmployeeStepContent step={step} editEmployee={editEmployee} documentUploads={documentUploads} />
@@ -223,7 +223,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
 function EmployeeModalHeader({ isEdit }: Readonly<{ isEdit: boolean }>) {
   const { t } = useTranslation();
   return (
-    <div className="px-6 py-4 pe-14 border-b border-border/70 shrink-0 bg-muted/15">
+    <div className="px-4 py-4 pe-14 sm:px-6 sm:pe-14 shrink-0 bg-card">
       <DialogTitle className="text-lg font-bold text-foreground">
         {isEdit ? t('editEmployee') : t('addEmployee')}
       </DialogTitle>
@@ -240,7 +240,7 @@ function EmployeeStepContent({ step, editEmployee, documentUploads }: Readonly<{
   documentUploads: DocumentUploads;
 }>) {
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-5">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--ds-canvas)] px-3 py-4 sm:px-5">
       {step === 0 && <EmployeeBasicInfoStep />}
       {step === 1 && <EmployeeResidencyStep />}
       {step === 2 && (
@@ -272,7 +272,7 @@ type FooterProps = Readonly<{
 
 function EmployeeModalFooter({ step, saving, isEdit, isRTL, onCancel, onBack, onNext, onSave }: FooterProps) {
   return (
-    <div className="flex items-center justify-between px-6 py-3.5 border-t border-border/70 shrink-0 bg-muted/15">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-border shrink-0 bg-card sm:px-6">
       <BackButton step={step} saving={saving} isRTL={isRTL} onCancel={onCancel} onBack={onBack} />
       <NextButton step={step} saving={saving} isEdit={isEdit} isRTL={isRTL} onNext={onNext} onSave={onSave} />
     </div>
@@ -293,7 +293,7 @@ function BackButton({ step, saving, isRTL, onCancel, onBack }: Readonly<{
       variant="outline"
       onClick={isFirst ? onCancel : onBack}
       disabled={saving}
-      className="min-h-11 gap-1.5 px-4 rounded-xl text-xs font-medium border-border/80 sm:min-h-9"
+      className="min-h-11 gap-1.5 px-4 rounded-lg text-sm font-medium border-border/80 sm:min-h-9"
     >
       {isFirst ? t('cancel') : (
         <>
@@ -319,7 +319,7 @@ function NextButton({ step, saving, isEdit, isRTL, onNext, onSave }: Readonly<{
     <Button
       onClick={isLast ? onSave : onNext}
       disabled={saving}
-      className="min-h-11 gap-2 px-5 rounded-xl text-xs font-semibold shadow-xs sm:min-h-9"
+      className="min-h-11 gap-2 px-5 rounded-lg text-sm font-semibold shadow-xs sm:min-h-9"
     >
       {getFooterActionContent(step, saving, isEdit)}
       {showNextStepIcon && (isRTL ? <ChevronLeft size={15} /> : <ChevronRight size={15} />)}
