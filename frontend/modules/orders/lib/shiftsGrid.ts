@@ -1,5 +1,6 @@
 import type React from 'react';
 import { tl } from '@app/i18n/literals';
+import { parseImportCell } from './hoursGrid';
 
 export function getShiftDayHeaderClass(isToday: boolean, isWeekend: boolean): string {
   if (isToday) return 'bg-primary/20 text-primary font-bold';
@@ -46,10 +47,13 @@ export function processImportRows(
   dayArr: number[],
   nameMap: Map<string, string>,
   setGrid: React.Dispatch<React.SetStateAction<ShiftGrid>>,
-): { imported: number; skipped: number; errors: string[] } {
+  mode: 'attendance' | 'hours' = 'attendance',
+  defaultHours: number | null = null,
+): { imported: number; skipped: number; errors: string[]; warnings: string[] } {
   let imported = 0;
   let skipped = 0;
   const errors: string[] = [];
+  const warnings: string[] = [];
   for (let rowIdx = 1; rowIdx < matrix.length; rowIdx++) {
     const row = Array.isArray(matrix[rowIdx]) ? matrix[rowIdx] : [];
     const empName = String((row as string[])[0] ?? '').trim();
@@ -60,18 +64,26 @@ export function processImportRows(
       errors.push(tl('صف {{value}}: "{{empName}}" غير موجود', { value: rowIdx + 1, empName }));
       continue;
     }
+    let skippedPresent = 0;
     for (let idx = 0; idx < dayArr.length; idx++) {
       const d = dayArr[idx];
       const cellValue = String((row as string[])[idx + 1] ?? '').trim();
       const key = `${empId}::${d}`;
-      const attendance = parseCellToAttendance(cellValue);
-      if (attendance !== null) {
-        setGrid(prev => ({ ...prev, [key]: attendance }));
+      const parsed = parseImportCell(cellValue, mode, defaultHours);
+      if (parsed === 'skip-present') {
+        skippedPresent++;
+      } else if (parsed !== null) {
+        setGrid(prev => ({ ...prev, [key]: parsed }));
         imported++;
       }
     }
+    if (skippedPresent > 0) {
+      warnings.push(tl('صف {{value}}: "{{empName}}" — تم تجاهل {{count}} خانة «حاضر» لأن المنصة بدون ساعات يوم افتراضية؛ اكتب عدد الساعات', {
+        value: rowIdx + 1, empName, count: skippedPresent,
+      }));
+    }
   }
-  return { imported, skipped, errors };
+  return { imported, skipped, errors, warnings };
 }
 
 export function getSelectValue(val: number, isAbsent: boolean): string {

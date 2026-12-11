@@ -252,6 +252,7 @@ export const LITERAL_EN: Readonly<Record<string, string>> = {
   "طلبات": "Orders",
   "دوام": "Shifts",
   "دوام بالساعات": "Hours-based shift",
+  "صف {{value}}: \"{{empName}}\" — تم تجاهل {{count}} خانة «حاضر» لأن المنصة بدون ساعات يوم افتراضية؛ اكتب عدد الساعات": "Row {{value}}: \"{{empName}}\" — skipped {{count}} \"Present\" cells because the platform has no default day hours; enter the hours instead",
   "دوام بالساعات · {{hours}} س": "Hours-based shift · {{hours}} h",
   "تارجت الساعات مطلوب": "A monthly hours target is required",
   "الحد الأقصى 744 ساعة": "Maximum is 744 hours",
