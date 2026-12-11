@@ -5,6 +5,7 @@ import {
   isOrderCapableWorkType,
   isShiftCapableApp,
   isShiftCapableWorkType,
+  isHoursTrackedApp,
 } from './workType';
 
 describe('workType utility', () => {
@@ -48,6 +49,21 @@ describe('workType utility', () => {
       expect(getWorkTypeLabel('hybrid')).toBe('مختلط');
       expect(getWorkTypeLabel('orders')).toBe('طلبات');
       expect(getWorkTypeLabel(null)).toBe('طلبات');
+    });
+
+    it('labels an hours-tracked shift app as hours-based', () => {
+      expect(getWorkTypeLabel('shift', true)).toBe('دوام بالساعات');
+      expect(getWorkTypeLabel('hybrid', true)).toBe('مختلط');
+    });
+  });
+
+  describe('isHoursTrackedApp', () => {
+    it('is true only for a shift app with hours tracking on', () => {
+      expect(isHoursTrackedApp({ work_type: 'shift', track_hours: true })).toBe(true);
+      expect(isHoursTrackedApp({ work_type: 'shift', track_hours: false })).toBe(false);
+      expect(isHoursTrackedApp({ work_type: 'shift' })).toBe(false);
+      expect(isHoursTrackedApp({ work_type: 'hybrid', track_hours: true })).toBe(false);
+      expect(isHoursTrackedApp({ work_type: 'orders', track_hours: true })).toBe(false);
     });
   });
 });

@@ -136,7 +136,7 @@ function ArchivedSchemeSummary({ apps, schemeType }: Readonly<{ apps: AppItem[];
           {t('formUiSchemeKind')}
         </p>
         <p className="mt-1 font-semibold">
-          {t(({ fixed_monthly: 'formUiFixedSalary', order_based: 'formUiOrderSalary', target_salary: 'formUiPayrollTarget', revenue_share: 'formUiPayrollRevenueShare' })[schemeType])}
+          {t(({ fixed_monthly: 'formUiFixedSalary', order_based: 'formUiOrderSalary', target_salary: 'formUiPayrollTarget', revenue_share: 'formUiPayrollRevenueShare', hours_target: 'formUiPayrollHoursTarget' })[schemeType])}
         </p>
       </div>
       <div className="rounded-lg border border-border/60 bg-muted/20 p-3">

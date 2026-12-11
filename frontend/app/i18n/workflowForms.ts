@@ -1,6 +1,7 @@
 export const WORKFLOW_FORM_TRANSLATIONS = [
   ["formUiPayrollTarget","راتب التارجت","Target salary"],
   ["formUiPayrollRevenueShare","حصة الشركة من الدخل","Company revenue share"],
+  ["formUiPayrollHoursTarget","راتب مقابل ساعات الدوام","Salary for shift hours"],
   ["formUiPayrollExtraRate","سعر الطلب بعد التارجت","Rate per order above target"],
   ["formUiPayrollBelowTarget","طريقة الحساب تحت التارجت","Below-target calculation"],
   ["formUiPayrollProrate","حسب نسبة الإنجاز","Proportional to completed orders"],

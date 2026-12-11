@@ -1,9 +1,10 @@
 import type { WorkType } from '@shared/types/shifts';
 import type { CustomColumn } from '@shared/lib/customColumns';
+import type { AppHoursSettings } from '@services/appService';
 
 export type { CustomColumn };
 
-export interface AppData {
+export interface AppData extends Partial<AppHoursSettings> {
   id: string;
   name: string;
   name_en: string | null;

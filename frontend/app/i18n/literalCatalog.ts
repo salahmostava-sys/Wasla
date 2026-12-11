@@ -251,6 +251,7 @@ export const LITERAL_EN: Readonly<Record<string, string>> = {
   "مؤجل": "Deferred",
   "طلبات": "Orders",
   "دوام": "Shifts",
+  "دوام بالساعات": "Hours-based shift",
   "يناير": "January",
   "فبراير": "February",
   "مارس": "March",

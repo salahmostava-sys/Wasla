@@ -6,6 +6,16 @@ import { monthBounds } from '@shared/lib/businessMonth';
 import type { ShiftFilter } from '@shared/types/shifts';
 
 export const shiftService = {
+  /** Whether any shift was ever recorded for the app (guards switching it to hours mode). */
+  hasAnyForApp: async (appId: string): Promise<boolean> => {
+    const { count, error } = await supabase
+      .from('daily_shifts')
+      .select('id', { count: 'exact', head: true })
+      .eq('app_id', appId);
+    if (error) throw toServiceError(error, 'shiftService.hasAnyForApp');
+    return (count ?? 0) > 0;
+  },
+
   getAll: async () => {
     const { data, error } = await supabase
       .from('daily_shifts')

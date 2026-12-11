@@ -411,42 +411,51 @@ export type Database = {
           brand_color: string
           created_at: string
           custom_columns: Json | null
+          default_shift_hours: number | null
           id: string
           is_active: boolean
           is_archived: boolean
           logo_url: string | null
+          monthly_hours_target: number | null
           name: string
           name_en: string | null
           scheme_id: string | null
           text_color: string
+          track_hours: boolean
           work_type: string | null
         }
         Insert: {
           brand_color?: string
           created_at?: string
           custom_columns?: Json | null
+          default_shift_hours?: number | null
           id?: string
           is_active?: boolean
           is_archived?: boolean
           logo_url?: string | null
+          monthly_hours_target?: number | null
           name: string
           name_en?: string | null
           scheme_id?: string | null
           text_color?: string
+          track_hours?: boolean
           work_type?: string | null
         }
         Update: {
           brand_color?: string
           created_at?: string
           custom_columns?: Json | null
+          default_shift_hours?: number | null
           id?: string
           is_active?: boolean
           is_archived?: boolean
           logo_url?: string | null
+          monthly_hours_target?: number | null
           name?: string
           name_en?: string | null
           scheme_id?: string | null
           text_color?: string
+          track_hours?: boolean
           work_type?: string | null
         }
         Relationships: [

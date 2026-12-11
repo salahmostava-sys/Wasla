@@ -8,7 +8,7 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
 import { authService } from '@services/authService';
-import { appService } from '@services/appService';
+import { appService, type AppHoursSettings } from '@services/appService';
 import { createPagedResult } from '@shared/types/pagination';
 import { monthBounds } from '@shared/lib/businessMonth';
 import { sanitizeLikeQuery } from '@shared/lib/security';
@@ -68,7 +68,7 @@ type ActiveApp = {
   name_en: string | null;
   logo_url?: string | null;
   work_type?: 'orders' | 'shift' | 'hybrid' | null;
-};
+} & Partial<AppHoursSettings>;
 
 type EmployeeAppRow = {
   employee_id: string;

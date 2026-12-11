@@ -26,7 +26,14 @@ type RevenueShareRule = {
   companyShare: number;
 };
 
-export type SchemeContractRule = TargetSalaryRule | RevenueShareRule;
+export type HoursContractRule = {
+  targetSalary: number;
+  extraRate: number;
+  shortfallMode: 'prorate' | 'deduct' | 'hourly' | 'none';
+  shortfallRate?: number;
+};
+
+export type SchemeContractRule = TargetSalaryRule | RevenueShareRule | HoursContractRule;
 
 export type Scheme = {
   id: string;
