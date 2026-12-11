@@ -18,11 +18,12 @@ const row: SalaryRow = {
 describe('buildBatchSlipHTML', () => {
   it('uses the company header and address for batch slips instead of legacy template text', () => {
     const branding = tradeRegisterToBranding({ name: 'شركة الاختبار', address: 'جدة، السعودية' });
-    const html = buildBatchSlipHTML(row, 'أغسطس 2026', 'وصلة', branding, {
+    const legacyTemplate = {
       header_html: '<strong>ترويسة الرواتب المعتمدة</strong>',
       footer_html: 'نهاية الكشف',
       selected_columns: [],
-    });
+    };
+    const html = buildBatchSlipHTML(row, 'أغسطس 2026', 'وصلة', branding, legacyTemplate);
 
     expect(html).toContain('شركة الاختبار');
     expect(html).not.toContain('ترويسة الرواتب المعتمدة');

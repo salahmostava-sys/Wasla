@@ -43,15 +43,16 @@ describe('buildSalarySlipHTML', () => {
     expect(html).toMatch(/\.document-title\{[^}]*text-align:center/u);
   });
 
-  it('uses establishment branding even when the template contains a legacy header', () => {
+  it('uses establishment branding even when a stored template row contains legacy HTML fields', () => {
+    const legacyTemplate = {
+      header_html: '<strong>قالب الرواتب الرسمي</strong>',
+      footer_html: 'نهاية القالب',
+      selected_columns: ['name', 'nationalId', 'netSalary'],
+    };
     const html = buildSalarySlipHTML({
       ...slipOptions,
       branding: tradeRegisterToBranding({ name: 'شركة الاختبار', cr_number: '12345678', address: 'جدة، السعودية' }),
-      template: {
-        header_html: '<strong>قالب الرواتب الرسمي</strong>',
-        footer_html: 'نهاية القالب',
-        selected_columns: ['name', 'nationalId', 'netSalary'],
-      },
+      template: legacyTemplate,
     });
 
     expect(html).toContain('شركة الاختبار');

@@ -50,10 +50,8 @@ export interface BuildSalarySlipOptions {
   projectName?: string;
   /** Company branding (bilingual official header + footer address). */
   branding?: CompanyBranding;
-  /** Template overrides from database. */
+  /** Selected slip columns from database settings. */
   template?: {
-    header_html?: string;
-    footer_html?: string;
     selected_columns?: string[];
   };
   /** AI Analysis results for UI highlighting. */
@@ -165,9 +163,9 @@ th:not(:first-child){text-align:center}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const fmt = (n: number | string): string => {
-  if (typeof n === 'number') return n.toLocaleString('en-US');
-  return escapeHtml(String(n));
+const formatSlipValue = (rawValue: number | string): string => {
+  if (typeof rawValue === 'number') return rawValue.toLocaleString('en-US');
+  return escapeHtml(String(rawValue));
 };
 
 const colorStyle = (color?: string): string => {
@@ -223,7 +221,7 @@ const buildInfoGrid = (infoFields: SlipField[]): string => {
       ${infoFields.map(f => `
         <div class="info-row">
           <span class="info-label">${escapeHtml(f.label)}</span>
-          <span class="info-value">${fmt(f.value)}</span>
+          <span class="info-value">${formatSlipValue(f.value)}</span>
         </div>`).join('')}
     </section>`;
 };
@@ -260,23 +258,28 @@ const buildPlatformsTable = (platforms: SlipPlatformRow[]): string => {
     </table></div></section>`;
 };
 
-const buildAmountSection = (title: string, fields: SlipField[], deduction = false): string => {
+type AmountSectionKind = 'earnings' | 'deductions' | 'summary';
+
+const formatAmountField = (field: SlipField, kind: AmountSectionKind): string => {
+  const isTotal = field.type === 'total';
+  const isDeduction = kind === 'deductions';
+  const prefix = isDeduction ? '- ' : field.type === 'earning' ? '+ ' : '';
+  const showSignedAmount = !isDeduction || isTotal || (typeof field.value === 'number' && field.value > 0);
+  const formattedAmount = showSignedAmount ? `${prefix}${formatSlipValue(field.value)} ر.س` : formatSlipValue(field.value);
+  const color = field.color ?? (isDeduction ? 'red' : field.type === 'earning' ? 'green' : undefined);
+  return `<div class="amount-field${isTotal ? ' amount-field-total' : ''}">
+            <dt>${escapeHtml(field.label)}</dt>
+            <dd style="${colorStyle(color)}"><bdi dir="ltr">${formattedAmount}</bdi></dd>
+          </div>`;
+};
+
+const buildAmountSection = (title: string, fields: SlipField[], kind: AmountSectionKind): string => {
   if (fields.length === 0) return '';
   return `
     <section class="slip-section">
       <h2 class="section-title">${escapeHtml(title)}</h2>
       <dl class="amount-grid">
-        ${fields.map(field => {
-          const total = field.type === 'total';
-          const prefix = deduction ? '- ' : field.type === 'earning' ? '+ ' : '';
-          const showSignedAmount = !deduction || total || (typeof field.value === 'number' && field.value > 0);
-          const value = showSignedAmount ? `${prefix}${fmt(field.value)} ر.س` : fmt(field.value);
-          const color = field.color ?? (deduction ? 'red' : field.type === 'earning' ? 'green' : undefined);
-          return `<div class="amount-field${total ? ' amount-field-total' : ''}">
-            <dt>${escapeHtml(field.label)}</dt>
-            <dd style="${colorStyle(color)}"><bdi dir="ltr">${value}</bdi></dd>
-          </div>`;
-        }).join('')}
+        ${fields.map((field) => formatAmountField(field, kind)).join('')}
       </dl>
     </section>`;
 };
@@ -286,7 +289,7 @@ const buildNetTable = (netFields: SlipField[]): string => {
   return netFields.map(f => `
     <section class="net-summary">
       <span class="net-summary-label">${escapeHtml(f.label)}</span>
-      <strong class="net-summary-value">${fmt(f.value)} ر.س</strong>
+      <strong class="net-summary-value">${formatSlipValue(f.value)} ر.س</strong>
     </section>`).join('');
 };
 
@@ -349,9 +352,9 @@ export function buildSalarySlipHTML(options: BuildSalarySlipOptions): string {
       ${buildRiskBanner(analysis)}
       ${buildInfoGrid(infoFields)}
       ${!selectedColumns || selectedColumns.includes('orders') || selectedColumns.includes('platformTotal') ? buildPlatformsTable(platforms) : ''}
-      ${buildAmountSection('الإضافات والمستحقات', [...earningFields, ...earningTotals])}
-      ${buildAmountSection('المستقطعات', [...deductionFields, ...deductionTotals], true)}
-      ${buildAmountSection('الصرف والتحويل', miscTotals)}
+      ${buildAmountSection('الإضافات والمستحقات', [...earningFields, ...earningTotals], 'earnings')}
+      ${buildAmountSection('المستقطعات', [...deductionFields, ...deductionTotals], 'deductions')}
+      ${buildAmountSection('الصرف والتحويل', miscTotals, 'summary')}
       ${buildNetTable(netFields)}
     </div>
     ${buildFooter(branding)}

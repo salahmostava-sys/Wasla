@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
+import { toast } from '@shared/components/ui/sonner';
 import { ResidencyFinesPanel } from './ResidencyFinesPanel';
 
 const mocks = vi.hoisted(() => ({
@@ -82,7 +83,8 @@ describe('ResidencyFinesPanel', () => {
     expect(screen.queryByRole('menuitem', { name: i18n.t('importExcel') })).not.toBeInTheDocument();
   });
 
-  it('downloads a blank import template and submits rows using the same headers', async () => {
+  it('downloads a blank import template and reports imported rows after submitting the spreadsheet', async () => {
+    const successToast = vi.spyOn(toast, 'success').mockImplementation(() => '');
     mocks.list.mockResolvedValue([]);
     mocks.read.mockResolvedValue([headers, ['Ahmed Ali', '2400000000', '2026-12-10', 125, '2027-01', '']]);
     mocks.importMany.mockResolvedValue(1);
@@ -92,8 +94,10 @@ describe('ResidencyFinesPanel', () => {
     expect(mocks.download).toHaveBeenCalledWith([headers], expect.objectContaining({ fileName: 'template_residency_fines.xlsx' }));
 
     fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new File([], 'fines.xlsx')] } });
-    await waitFor(() => expect(mocks.importMany).toHaveBeenCalledExactlyOnceWith([
+    await waitFor(() => expect(successToast).toHaveBeenCalledWith(i18n.t('residencyFineImportResult', { imported: 1, skipped: 0 })));
+    expect(mocks.importMany).toHaveBeenCalledExactlyOnceWith([
       { employeeId: 'e1', renewalDate: '2026-12-10', applyMonth: '2027-01', amount: 125, note: '' },
-    ]));
+    ]);
+    successToast.mockRestore();
   });
 });

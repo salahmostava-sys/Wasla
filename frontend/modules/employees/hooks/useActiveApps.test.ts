@@ -1,16 +1,23 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
+import { TemporalProvider, useTemporalContext } from '@app/providers/TemporalContext';
 import { appService } from '@services/appService';
 import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
 import { useActiveApps } from './useActiveApps';
 
-const month = vi.hoisted(() => ({ selectedMonth: '2026-12' }));
-vi.mock('@app/providers/TemporalContext', () => ({ useTemporalContext: () => month }));
 vi.mock('@shared/hooks/useAuthQueryGate', () => ({
   useAuthQueryGate: () => ({ enabled: true, userId: 'operator' }),
   authQueryUserId: (id: string) => id,
 }));
 vi.mock('@services/appService', () => ({ appService: { getMonthlyApps: vi.fn() } }));
+
+function createWrapper() {
+  const QueryWrapper = createQueryClientWrapper();
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return createElement(QueryWrapper, null, createElement(TemporalProvider, null, children));
+  };
+}
 
 it('includes a platform activated for the selected month and removes it on a month with no activation', async () => {
   const getMonthlyApps = vi.mocked(appService.getMonthlyApps);
@@ -28,10 +35,14 @@ it('includes a platform activated for the selected month and removes it on a mon
     is_active_this_month: selectedMonth === '2026-12',
   }]);
 
-  const { result, rerender } = renderHook(useActiveApps, { wrapper: createQueryClientWrapper() });
-  await waitFor(() => expect(result.current.data?.map((app) => app.name)).toEqual(['Amazon']));
+  const { result } = renderHook(
+    () => ({ activeApps: useActiveApps(), temporal: useTemporalContext() }),
+    { wrapper: createWrapper() },
+  );
 
-  month.selectedMonth = '2027-01';
-  rerender();
-  await waitFor(() => expect(result.current.data).toEqual([]));
+  act(() => result.current.temporal.setSelectedMonth('2026-12'));
+  await waitFor(() => expect(result.current.activeApps.data?.map((app) => app.name)).toEqual(['Amazon']));
+
+  act(() => result.current.temporal.setSelectedMonth('2027-01'));
+  await waitFor(() => expect(result.current.activeApps.data).toEqual([]));
 });

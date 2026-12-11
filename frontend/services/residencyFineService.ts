@@ -65,7 +65,7 @@ async function importedFineId(key: string) {
 
 export const residencyFineService = {
   list: (): Promise<ResidencyFine[]> => fetchAllPages<ResidencyFine>(async (offset, size) => {
-    const result = await supabase
+    const pageResponse = await supabase
       .from('external_deductions')
       .select('id, employee_id, amount, incident_date, apply_month, payment_status, note, employees:employee_id(name, national_id)')
       .eq('type', 'fine')
@@ -74,8 +74,8 @@ export const residencyFineService = {
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(offset, offset + size - 1);
-    if (result.error) throw toServiceError(result.error, 'residencyFineService.list');
-    return result;
+    if (pageResponse.error) throw toServiceError(pageResponse.error, 'residencyFineService.list');
+    return pageResponse;
   }),
 
   create: async (input: ResidencyFineInput) => {

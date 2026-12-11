@@ -15,8 +15,7 @@
  * with `allow-same-origin` voids the sandbox entirely: a `srcdoc` frame inherits
  * the parent origin, so scripted content could reach `parent.document` and strip
  * the sandbox attribute off its own frame. Withholding `allow-scripts` keeps the
- * frame inert independently of the escaping in buildSalarySlipHTML —
- * which matters more while the installed dompurify has a known bypass advisory.
+ * frame inert independently of the escaping in buildSalarySlipHTML.
  */
 export function previewSlipInIframe(container: HTMLElement, html: string): void {
   // Clear previous content safely

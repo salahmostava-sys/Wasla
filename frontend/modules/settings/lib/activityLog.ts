@@ -22,9 +22,9 @@ export interface UserProfile {
 
 export type ReferenceLabels = Record<string, string>;
 
-export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const actionColors: Record<string, string> = {
+const actionColors: Record<string, string> = {
   INSERT: 'bg-success/10 text-success border-success/20',
   UPDATE: 'bg-warning/10 text-warning border-warning/20',
   DELETE: 'bg-destructive/10 text-destructive border-destructive/20',
@@ -164,7 +164,7 @@ export const isAuditTableFilter = (value: unknown): value is string =>
   typeof value === 'string' && (value === 'all' || value in tableLabels);
 
 /** Arabic labels for common DB field names */
-export const FIELD_LABELS: Record<string, string> = {
+const FIELD_LABELS: Record<string, string> = {
   name: 'الاسم',
   name_en: 'الاسم (إنجليزي)',
   status: 'الحالة',
@@ -260,7 +260,7 @@ export const FIELD_LABELS: Record<string, string> = {
   value: 'القيمة',
 };
 
-export const TECHNICAL_FIELDS = new Set([
+const TECHNICAL_FIELDS = new Set([
   'id',
   'created_at',
   'updated_at',
@@ -334,7 +334,7 @@ export const collectAuditReferenceIds = (logs: AuditLog[]) => {
   };
 };
 
-export const changedEntriesForKeys = (
+const changedEntriesForKeys = (
   log: AuditLog,
   keys: string[],
   referenceLabels: ReferenceLabels,
@@ -358,7 +358,7 @@ function hasRecordedFieldChange(log: AuditLog, key: string): boolean {
   return JSON.stringify(log.old_value?.[key]) !== JSON.stringify(log.new_value?.[key]);
 }
 
-export const auditPayloadKeys = (log: AuditLog) =>
+const auditPayloadKeys = (log: AuditLog) =>
   Array.from(new Set([...Object.keys(log.old_value ?? {}), ...Object.keys(log.new_value ?? {})]));
 
 export const changedEntries = (log: AuditLog, referenceLabels: ReferenceLabels = {}) =>

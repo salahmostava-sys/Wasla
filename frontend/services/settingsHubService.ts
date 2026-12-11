@@ -116,33 +116,36 @@ const getNameLabelsById = async (
   return Object.fromEntries((data ?? []).map((row) => [row.id, row.name] as const));
 };
 
-async function fetchActivityRows(
-  filterAction: string,
-  filterTable: string,
-  search: string,
-  filterUserId: string,
-  pagination: { from: number; to: number } | { limit: number },
-) {
+interface ActivityLogQuery {
+  action: string;
+  table: string;
+  search: string;
+  userId: string;
+  pagination: { from: number; to: number } | { limit: number };
+}
+
+async function fetchActivityRows(queryOptions: ActivityLogQuery) {
   const cutoff = subMonths(new Date(), 2).toISOString();
-  const fetchFrom = (table: 'activity_log_entries' | 'audit_log') => {
-    const base = table === 'activity_log_entries'
+  const { action, table, search, userId, pagination } = queryOptions;
+  const fetchFrom = (source: 'activity_log_entries' | 'audit_log') => {
+    const base = source === 'activity_log_entries'
       ? supabase.from('activity_log_entries').select('*', { count: 'exact' })
       : supabase.from('audit_log').select('*', { count: 'exact' });
     let query = base.gte('created_at', cutoff)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false });
-    if (filterAction !== 'all') query = query.eq('action', filterAction);
-    if (filterTable !== 'all') query = query.eq('table_name', filterTable);
-    if (filterUserId !== 'all') query = query.eq('user_id', filterUserId);
+    if (action !== 'all') query = query.eq('action', action);
+    if (table !== 'all') query = query.eq('table_name', table);
+    if (userId !== 'all') query = query.eq('user_id', userId);
     if (search.trim()) query = query.or(auditSearchFilter(search));
     return 'limit' in pagination ? query.limit(pagination.limit) : query.range(pagination.from, pagination.to);
   };
 
-  const result = await fetchFrom('activity_log_entries');
-  if (result.error?.code === 'PGRST205' || result.error?.code === '42P01') {
+  const activityResponse = await fetchFrom('activity_log_entries');
+  if (activityResponse.error?.code === 'PGRST205' || activityResponse.error?.code === '42P01') {
     return fetchFrom('audit_log');
   }
-  return result;
+  return activityResponse;
 }
 
 export const settingsHubService = {
@@ -160,7 +163,13 @@ export const settingsHubService = {
     search: string,
     filterUserId = 'all',
   ) => {
-    const { data, error, count } = await fetchActivityRows(filterAction, filterTable, search, filterUserId, { from, to });
+    const { data, error, count } = await fetchActivityRows({
+      action: filterAction,
+      table: filterTable,
+      search,
+      userId: filterUserId,
+      pagination: { from, to },
+    });
     if (error) throw toServiceError(error, 'settingsHubService.getAuditLogs');
     return createPagedResult({
       rows: data,
@@ -211,7 +220,13 @@ export const settingsHubService = {
    * Export up to 2000 matching audit logs with resolved user names and a truncation flag.
    */
   getAuditLogsForExport: async (filterAction = 'all', filterTable = 'all', search = '', filterUserId = 'all') => {
-    const { data, error, count } = await fetchActivityRows(filterAction, filterTable, search, filterUserId, { limit: 2000 });
+    const { data, error, count } = await fetchActivityRows({
+      action: filterAction,
+      table: filterTable,
+      search,
+      userId: filterUserId,
+      pagination: { limit: 2000 },
+    });
     if (error) throw toServiceError(error, 'settingsHubService.getAuditLogsForExport');
     const rows = data ?? [];
 
