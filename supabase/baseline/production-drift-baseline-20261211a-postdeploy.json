@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261210214500",
   "drift_count": 180,
@@ -1448,7 +1448,7 @@
     }
   ],
   "generated_at": "2026-12-11T01:43:12.234Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-12-11T02:06:01.331Z",
+  "approved_by": "salah",
+  "approval_reason": "Post-deploy baseline after 20261210214500 (adds execute_acl representation for save_employee_platform_assignments with anon_exec=false)"
 }
