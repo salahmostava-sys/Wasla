@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261211160000",
   "drift_count": 180,
@@ -1448,7 +1448,7 @@
     }
   ],
   "generated_at": "2026-12-11T16:00:35.803Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-12-11T16:14:59.128Z",
+  "approved_by": "salah",
+  "approval_reason": "Post-deploy baseline after 20261211160000 (hours-based shifts schema): 180 drifts, identical hash to the previous approved baseline; no new drift."
 }
