@@ -1,6 +1,6 @@
 -- Hours-based shifts: a shift app can track worked hours against a monthly
 -- target, and the hours_target salary scheme prices those hours.
--- Schema only; the pay routine ships separately (20261211090100).
+-- Schema only; the pay routine ships separately (20261211160100).
 BEGIN;
 
 ALTER TABLE public.apps

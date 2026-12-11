@@ -18,7 +18,7 @@ metadata for audit and baseline bootstrap seeding only.
 | **Forward after cutoff** | 66 |
 | **Earliest version** | `20260106000000` |
 | **Immutable through (Production)** | `20261211143000` |
-| **Generated** | 2026-12-11T04:46:37.960Z |
+| **Generated** | 2026-12-11T04:46:39.457Z |
 
 ---
 
@@ -97,9 +97,9 @@ security repairs. It is **not** a literal byte-for-byte Production snapshot at t
 - `20261210030000` — `20261210030000_salary_contract_pay_function.sql`
 - `20261210214500` — `20261210214500_employee_platform_assignment_permissions.sql`
 - `20261211011500` — `20261211011500_employee_apps_rls_initplan.sql`
-- `20261211090000` — `20261211090000_hours_based_shifts_schema.sql`
-- `20261211090100` — `20261211090100_hours_contract_pay_function.sql`
 - `20261211143000` — `20261211143000_extend_business_activity_log.sql`
+- `20261211160000` — `20261211160000_hours_based_shifts_schema.sql`
+- `20261211160100` — `20261211160100_hours_contract_pay_function.sql`
 
 ---
 

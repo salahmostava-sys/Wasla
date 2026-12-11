@@ -1,6 +1,6 @@
 -- Hours-based shifts, part 2: price an hours app's month against its target
 -- and treat the hours settings as payroll-affecting app configuration.
--- Split from 20261211090000 so the schema change and these routines deploy as
+-- Split from 20261211160000 so the schema change and these routines deploy as
 -- separate gate batches.
 BEGIN;
 

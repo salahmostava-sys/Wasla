@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- New migrations must be newer than `20261210030000`. Use `20261211090000` (schema, MEDIUM) and `20261211090100` (routine, HIGH). They deploy as two separate gate batches.
+- New migrations must be newer than `20261210030000`. Use `20261211160000` (schema, MEDIUM) and `20261211160100` (routine, HIGH); renumbered from 090000/090100 so they sort after the Codex migration `20261211143000`. They deploy as two separate gate batches.
 - `track_hours = true` only with `work_type = 'shift'`.
 - `monthly_hours_target` must be in (0, 744] when `track_hours`; otherwise it is NULL.
 - `default_shift_hours` must be in (0, 24] or NULL, and is NULL when not `track_hours`.
@@ -39,7 +39,7 @@
 ### Task 1: Schema migration (batch 1)
 
 **Files:**
-- Create: `supabase/migrations/20261211090000_hours_based_shifts_schema.sql`
+- Create: `supabase/migrations/20261211160000_hours_based_shifts_schema.sql`
 - Create: `supabase/tests/hours_based_shifts_schema.test.sql`
 - Modify: regenerate `supabase/baseline/legacy-migrations.json` and `LEGACY_MIGRATION_MANIFEST.md` with `npm run manifest:legacy-migrations`
 
@@ -75,7 +75,7 @@
 ### Task 2: Hours pay routine (batch 2)
 
 **Files:**
-- Create: `supabase/migrations/20261211090100_hours_contract_pay_function.sql`
+- Create: `supabase/migrations/20261211160100_hours_contract_pay_function.sql`
 - Create: `supabase/tests/hours_contract_pay.test.sql`
 
 **Interfaces:**

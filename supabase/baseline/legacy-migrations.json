@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T04:46:37.960Z",
+  "generatedAt": "2026-12-11T04:46:39.457Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -10,7 +10,7 @@
   "forwardAfterCutoffCount": 66,
   "totalMigrationCount": 350,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261211143000",
+  "latestVersion": "20261211160100",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2104,22 +2104,22 @@
       "sha256": "2dd16aa84158f82469b31685c05b5d54342b284f9ab49d6d91f79398a84013c0"
     },
     {
-      "version": "20261211090000",
-      "filename": "20261211090000_hours_based_shifts_schema.sql",
-      "relativePath": "supabase/migrations/20261211090000_hours_based_shifts_schema.sql",
-      "sha256": "bdb42e9dfba75f7a3f2022fcef40721a6ec21d578398a8f4b4a2d38f0d56bae8"
-    },
-    {
-      "version": "20261211090100",
-      "filename": "20261211090100_hours_contract_pay_function.sql",
-      "relativePath": "supabase/migrations/20261211090100_hours_contract_pay_function.sql",
-      "sha256": "3404707fc7b3544d590259c89fed49bb8a045b2a9491a0ae0fd241ab4bf5bebd"
-    },
-    {
       "version": "20261211143000",
       "filename": "20261211143000_extend_business_activity_log.sql",
       "relativePath": "supabase/migrations/20261211143000_extend_business_activity_log.sql",
       "sha256": "d24df3c78e1f840f49502466ca73f48b028ac233ef478724cb33df3f6fdc76c8"
+    },
+    {
+      "version": "20261211160000",
+      "filename": "20261211160000_hours_based_shifts_schema.sql",
+      "relativePath": "supabase/migrations/20261211160000_hours_based_shifts_schema.sql",
+      "sha256": "4570ac38faf57602b5ffc642392c5990fc7d88dfcb55bf9f49b89996643d62ed"
+    },
+    {
+      "version": "20261211160100",
+      "filename": "20261211160100_hours_contract_pay_function.sql",
+      "relativePath": "supabase/migrations/20261211160100_hours_contract_pay_function.sql",
+      "sha256": "1b4a7fac3a838c90cf0f7265395cf6e20288b30448e6c60f9ba89d74790d63d7"
     }
   ]
 }
