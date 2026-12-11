@@ -53,7 +53,7 @@ export function ArchivedSchemePreviewDialog({
         <ArchivedSchemeSummary apps={apps} schemeType={scheme.scheme_type} />
 
         {scheme.contract_rule ? (
-          <SchemeContractSummary rule={scheme.contract_rule} targetOrders={scheme.target_orders} />
+          <SchemeContractSummary rule={scheme.contract_rule} targetOrders={scheme.target_orders} schemeType={scheme.scheme_type} />
         ) : isFixed ? (
           <section
             className="rounded-lg border border-border/60 p-4"

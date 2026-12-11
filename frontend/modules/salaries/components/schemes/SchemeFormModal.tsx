@@ -66,7 +66,10 @@ const buildDefaultValues = (editing: Scheme | null, initialTiers: Tier[]): Schem
 };
 
 const isContractScheme = (schemeType?: SchemeType): boolean =>
-  schemeType === 'target_salary' || schemeType === 'revenue_share';
+  schemeType === 'target_salary' || schemeType === 'revenue_share' || schemeType === 'hours_target';
+
+/** Previews of an hours scheme fall back to this target when no app is linked. */
+const DEFAULT_PREVIEW_HOURS_TARGET = 260;
 
 const buildSchemePayload = (values: SchemeFormValues, editing: Scheme | null) => {
   const contractRule = getSchemeContractRule(values);
@@ -112,6 +115,12 @@ export function SchemeFormModal({
   const targetOrders = useWatch({ control, name: 'targetOrders' });
   const targetBonus = useWatch({ control, name: 'targetBonus' });
   const assignAppId = useWatch({ control, name: 'assignAppId' });
+
+  /** The hours target of the app this scheme is (or is about to be) linked to. */
+  const linkedHoursTarget = useMemo(() => {
+    const linked = apps.find((a) => a.id === assignAppId) ?? (editing ? apps.find((a) => a.scheme_id === editing.id) : undefined);
+    return linked?.monthly_hours_target ?? null;
+  }, [apps, assignAppId, editing]);
 
   useEffect(() => {
     if (open) {
@@ -188,7 +197,7 @@ export function SchemeFormModal({
           <div className="space-y-2">
             <Label>{tr("formUiSchemeType")}</Label>
             <Select value={schemeType} onValueChange={v => setValue('schemeType', v as SchemeType, { shouldDirty: true, shouldValidate: true })}>
-              <SelectTrigger>
+              <SelectTrigger aria-label={tr("formUiSchemeType")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -196,6 +205,7 @@ export function SchemeFormModal({
                 <SelectItem value="fixed_monthly" className="flex items-center gap-1.5"><Calendar size={12} aria-hidden /> {tr("formUiFixedMonthly")}</SelectItem>
                 <SelectItem value="target_salary">{tr('formUiPayrollTarget')}</SelectItem>
                 <SelectItem value="revenue_share">{tr('formUiPayrollRevenueShare')}</SelectItem>
+                <SelectItem value="hours_target">{tr('formUiPayrollHoursTarget')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -215,7 +225,13 @@ export function SchemeFormModal({
             </div>
           )}
 
-          {(schemeType === 'target_salary' || schemeType === 'revenue_share') && <SchemeContractFields form={form} />}
+          {isContractScheme(schemeType) && (
+            <SchemeContractFields
+              form={form}
+              linkedHoursTarget={linkedHoursTarget}
+              defaultHoursTarget={DEFAULT_PREVIEW_HOURS_TARGET}
+            />
+          )}
 
           {schemeType === 'fixed_monthly' && (
             <div className="space-y-2 border border-border rounded-lg p-3 bg-muted/30">

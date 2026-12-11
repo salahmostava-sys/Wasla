@@ -211,7 +211,7 @@ export const appService = {
   getActiveWithScheme: async () => {
     const { data, error } = await supabase
       .from('apps')
-      .select('id, name, scheme_id')
+      .select('id, name, scheme_id, monthly_hours_target')
       .eq('is_active', true)
       .eq('is_archived', false)
       .order('name');

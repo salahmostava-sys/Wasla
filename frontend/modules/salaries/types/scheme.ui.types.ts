@@ -49,7 +49,7 @@ export type Scheme = {
 };
 
 export type Snapshot = { month_year: string };
-export type AppItem = { id: string; name: string; scheme_id: string | null };
+export type AppItem = { id: string; name: string; scheme_id: string | null; monthly_hours_target?: number | null };
 export type SalarySchemeTierRow = {
   scheme_id: string;
   from_orders: number;

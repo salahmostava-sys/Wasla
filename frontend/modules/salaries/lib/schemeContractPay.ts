@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js';
-import type { SchemeContractRule } from '@modules/salaries/types/scheme.ui.types';
+import type { HoursContractRule, SchemeContractRule } from '@modules/salaries/types/scheme.ui.types';
 
 type TargetRule = Extract<SchemeContractRule, { targetSalary: number }>;
 type RevenueRule = Exclude<SchemeContractRule, TargetRule>;
@@ -40,4 +40,30 @@ export function calculateSchemeContractPay(rule: SchemeContractRule, orders: num
   return 'targetSalary' in rule
     ? calculateTargetSalaryPay(rule, orders, targetOrders)
     : calculateRevenueSharePay(rule, orders);
+}
+
+/**
+ * Mirrors private.calculate_hours_contract_pay: the month's worked hours against
+ * the app's monthly hours target. Hours may be fractional (9.5 h days).
+ */
+export function calculateHoursContractPay(rule: HoursContractRule, hours: number, targetHours: number): number {
+  if (!isFinitePositive(hours) || !isFinitePositive(targetHours)) return 0;
+  if (!isFinitePositive(rule.targetSalary) || !isFiniteNonNegative(rule.extraRate)) return 0;
+  const salary = new Decimal(rule.targetSalary);
+  const difference = new Decimal(hours).minus(targetHours);
+  if (difference.gte(0)) return wholeRiyals(salary.plus(new Decimal(rule.extraRate).times(difference)));
+  switch (rule.shortfallMode) {
+    case 'prorate':
+      return wholeRiyals(salary.times(hours).div(targetHours));
+    case 'deduct':
+      return isFinitePositive(rule.shortfallRate)
+        ? wholeRiyals(salary.plus(new Decimal(rule.shortfallRate).times(difference)))
+        : 0;
+    case 'hourly':
+      return isFinitePositive(rule.shortfallRate)
+        ? wholeRiyals(new Decimal(rule.shortfallRate).times(hours))
+        : 0;
+    default:
+      return 0;
+  }
 }
