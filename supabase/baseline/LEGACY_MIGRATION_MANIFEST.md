@@ -17,8 +17,8 @@ metadata for audit and baseline bootstrap seeding only.
 | **Covered historical count** | 284 |
 | **Forward after cutoff** | 64 |
 | **Earliest version** | `20260106000000` |
-| **Immutable through (Production)** | `20261210214500` |
-| **Generated** | 2026-12-11T02:56:06.783Z |
+| **Immutable through (Production)** | `20261211143000` |
+| **Generated** | 2026-12-11T04:26:38.154Z |
 
 ---
 
