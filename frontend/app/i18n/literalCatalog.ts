@@ -879,7 +879,7 @@ export const LITERAL_EN: Readonly<Record<string, string>> = {
   "المستخدم": "User",
   "كل المستخدمين": "All users",
   "البحث في سجل النشاط": "Search the activity log",
-  "بحث بالاسم أو رقم السجل…": "Search by name or record ID…",
+  "بحث بالاسم أو رقم الخطاب أو السجل…": "Search by name, letter number, or record ID…",
   "العملية": "Action",
   "كل العمليات": "All actions",
   "الوحدة": "Module",

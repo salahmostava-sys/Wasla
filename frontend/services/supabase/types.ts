@@ -3456,6 +3456,10 @@ export type Database = {
       }
     }
     Views: {
+      activity_log_entries: {
+        Row: Database["public"]["Tables"]["audit_log"]["Row"]
+        Relationships: []
+      }
       employee_wallet_balances: {
         Row: {
           balance: number | null

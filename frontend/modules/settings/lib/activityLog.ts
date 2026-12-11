@@ -45,6 +45,11 @@ export const actionLabels: Record<string, { ar: string; en: string }> = {
   'employees.import_arabic_template': { ar: 'استيراد الموظفين', en: 'Import employees' },
   'employees.update': { ar: 'تعديل موظف', en: 'Update employee' },
   'employees.create': { ar: 'إضافة موظف', en: 'Create employee' },
+  telegram_campaign_delivery_completed: { ar: 'اكتمال إرسال حملة تيليجرام', en: 'Telegram campaign delivery completed' },
+  telegram_delivery_retry_invoked: { ar: 'إعادة محاولة إرسال تيليجرام', en: 'Retry Telegram delivery' },
+  telegram_actor_mapping_updated: { ar: 'تحديث ربط مستخدم تيليجرام', en: 'Update Telegram user mapping' },
+  telegram_actor_mapping_revoked: { ar: 'إلغاء ربط مستخدم تيليجرام', en: 'Revoke Telegram user mapping' },
+  telegram_operations_alert_config_updated: { ar: 'تحديث تنبيهات التشغيل في تيليجرام', en: 'Update Telegram operations alerts' },
 };
 
 export const getActionColor = (action: string) => {
@@ -59,6 +64,8 @@ export const getActionColor = (action: string) => {
 export const tableLabels: Record<string, { ar: string; en: string }> = {
   // Core HR
   employees: { ar: 'الموظفون', en: 'Employees' },
+  letters: { ar: 'الخطابات', en: 'Letters' },
+  company_letterhead: { ar: 'ختم وتوقيع المنشأة', en: 'Company stamp and signature' },
   employee_scheme: { ar: 'سكيم الموظف', en: 'Employee Scheme' },
   employee_tiers: { ar: 'الاتصالات', en: 'Communications' },
   employee_roles: { ar: 'أدوار الموظفين', en: 'Employee Roles' },
@@ -165,6 +172,20 @@ export const FIELD_LABELS: Record<string, string> = {
   amount: 'المبلغ',
   date: 'التاريخ',
   notes: 'ملاحظات',
+  letter_number: 'رقم الخطاب',
+  template_key: 'نوع النموذج',
+  letter_date: 'تاريخ الخطاب',
+  printed_at: 'تاريخ إصدار الخطاب',
+  recipient: 'المستلم',
+  salutation: 'التحية',
+  subject: 'عنوان الخطاب',
+  body: 'نص الخطاب',
+  fields: 'بيانات النموذج',
+  letterhead: 'بيانات التوقيع والختم',
+  manager_name: 'اسم المدير',
+  manager_title: 'مسمى المدير',
+  stamp_path: 'ختم المنشأة',
+  signature_path: 'توقيع المدير',
   employee_id: 'اسم الموظف',
   app_id: 'التطبيق',
   hours_worked: 'ساعات العمل',
@@ -410,7 +431,7 @@ function compactChangeSummary(summaries: string[]): string {
 /** Identify the affected record before presenting the individual changes. */
 export function auditRecordLabel(log: AuditLog, referenceLabels: ReferenceLabels = {}): string {
   const payload = log.new_value ?? log.old_value ?? {};
-  for (const key of ['name', 'employee_id', 'license_plate', 'app_id', 'key']) {
+  for (const key of ['letter_number', 'name', 'employee_id', 'license_plate', 'app_id', 'key']) {
     const value = payload[key];
     const label = auditRecordFieldLabel(key, value, referenceLabels);
     if (label) return label;

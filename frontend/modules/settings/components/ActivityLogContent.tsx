@@ -396,7 +396,7 @@ function ActivityLogFilters({
           value={search}
           onChange={(e) => handleSetSearch(e.target.value)}
           aria-label={tl('البحث في سجل النشاط')}
-          placeholder={tl('بحث بالاسم أو رقم السجل…')}
+          placeholder={tl('بحث بالاسم أو رقم الخطاب أو السجل…')}
           className={`h-8 text-sm ${isRTL ? 'pr-8' : 'pl-8'}`}
         />
       </div>

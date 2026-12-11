@@ -102,7 +102,18 @@ describe('settingsHubService', () => {
       expect(gteMock).toHaveBeenCalledWith('created_at', expect.any(String));
       expect(rangeMock).toHaveBeenCalledWith(0, 10);
       expect(orMock).toHaveBeenCalledWith(expect.stringContaining('new_value->>name.ilike.%test%'));
+      expect(orMock).toHaveBeenCalledWith(expect.stringContaining('new_value->>letter_number.ilike.%test%'));
       expect(orMock.mock.calls[0][0]).not.toContain('record_id.ilike');
+    });
+
+    it('keeps the original log readable until the combined view is deployed', async () => {
+      tableMocks.activity_log_entries = { error: { code: 'PGRST205' } };
+      tableMocks.audit_log = { data: [{ id: 'old-event' }], count: 1, error: null };
+
+      const result = await settingsHubService.getAuditLogs(0, 24, 'all', 'all', '');
+
+      expect(result.rows).toEqual([{ id: 'old-event' }]);
+      expect(result.total).toBe(1);
     });
   });
 
@@ -148,7 +159,7 @@ describe('settingsHubService', () => {
   describe('getAuditLogsForExport', () => {
     it('returns formatted export rows', async () => {
       fromMock.mockImplementation((table: string) => {
-        if (table === 'audit_log') {
+        if (table === 'activity_log_entries') {
           return {
              select: vi.fn().mockReturnThis(),
              gte: vi.fn().mockReturnThis(),
