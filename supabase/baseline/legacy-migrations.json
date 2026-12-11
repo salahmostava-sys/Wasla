@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T04:46:37.001Z",
+  "generatedAt": "2026-12-11T04:46:37.960Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,8 +7,8 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261211143000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 65,
-  "totalMigrationCount": 349,
+  "forwardAfterCutoffCount": 66,
+  "totalMigrationCount": 350,
   "earliestVersion": "20260106000000",
   "latestVersion": "20261211143000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
@@ -2108,6 +2108,12 @@
       "filename": "20261211090000_hours_based_shifts_schema.sql",
       "relativePath": "supabase/migrations/20261211090000_hours_based_shifts_schema.sql",
       "sha256": "bdb42e9dfba75f7a3f2022fcef40721a6ec21d578398a8f4b4a2d38f0d56bae8"
+    },
+    {
+      "version": "20261211090100",
+      "filename": "20261211090100_hours_contract_pay_function.sql",
+      "relativePath": "supabase/migrations/20261211090100_hours_contract_pay_function.sql",
+      "sha256": "3404707fc7b3544d590259c89fed49bb8a045b2a9491a0ae0fd241ab4bf5bebd"
     },
     {
       "version": "20261211143000",
