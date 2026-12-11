@@ -821,8 +821,15 @@ select is(
         select 1
         from supabase_migrations.schema_migrations
         where version = '20261027120000'
-      ) then 2 else 0 end,
-  'the corrective migration preserves all 238 RLS policies, plus later split policies when present'
+      ) then 2 else 0 end
+    -- 20261210214500 adds employee-page SELECT, INSERT and DELETE policies on
+    -- public.employee_apps.
+    + case when exists (
+        select 1
+        from supabase_migrations.schema_migrations
+        where version = '20261210214500'
+      ) then 3 else 0 end,
+  'the corrective migration preserves all 238 RLS policies, plus later split and employee-apps policies when present'
 );
 
 select is(
