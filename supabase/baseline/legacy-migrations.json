@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T04:26:38.154Z",
+  "generatedAt": "2026-12-11T04:46:37.001Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,8 +7,8 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261211143000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 64,
-  "totalMigrationCount": 348,
+  "forwardAfterCutoffCount": 65,
+  "totalMigrationCount": 349,
   "earliestVersion": "20260106000000",
   "latestVersion": "20261211143000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
@@ -2102,6 +2102,12 @@
       "filename": "20261211011500_employee_apps_rls_initplan.sql",
       "relativePath": "supabase/migrations/20261211011500_employee_apps_rls_initplan.sql",
       "sha256": "2dd16aa84158f82469b31685c05b5d54342b284f9ab49d6d91f79398a84013c0"
+    },
+    {
+      "version": "20261211090000",
+      "filename": "20261211090000_hours_based_shifts_schema.sql",
+      "relativePath": "supabase/migrations/20261211090000_hours_based_shifts_schema.sql",
+      "sha256": "bdb42e9dfba75f7a3f2022fcef40721a6ec21d578398a8f4b4a2d38f0d56bae8"
     },
     {
       "version": "20261211143000",
