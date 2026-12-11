@@ -57,6 +57,23 @@ describe('residencyFineService', () => {
     expect(inserted()).toMatchObject({ payroll_note: RESIDENCY_FINE_DESCRIPTION, note: null });
   });
 
+  it('submits one approved deduction per unique fine and uses a stable conflict key on retry', async () => {
+    const existing = { employee_id: input.employeeId, incident_date: input.renewalDate, apply_month: input.applyMonth, amount: input.amount };
+    const next = { ...input, amount: 750 };
+    fromMock.mockImplementationOnce(() => createQueryBuilder({ data: [existing], error: null }));
+    state.result = { data: [{ id: 'new-fine' }], error: null };
+
+    await expect(residencyFineService.importMany([input, next, next])).resolves.toBe(1);
+    const first = state.calls.find(([method]) => method === 'upsert');
+    expect(first).toEqual(['upsert', [[expect.objectContaining({
+      id: expect.any(String), amount: 750, approval_status: 'approved', apply_month: '2026-10',
+    })], { onConflict: 'id', ignoreDuplicates: true }]]);
+
+    fromMock.mockImplementationOnce(() => createQueryBuilder({ data: [existing], error: null }));
+    await residencyFineService.importMany([next]);
+    expect(state.calls.filter(([method]) => method === 'upsert').at(-1)).toEqual(first);
+  });
+
   it('deletes only a residency fine row', async () => {
     await residencyFineService.remove('f1');
     expect(state.calls).toContainEqual(['delete', []]);

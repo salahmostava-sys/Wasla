@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { User, Session } from '@supabase/supabase-js';
 import { authService } from '@services/authService';
 import { useQueryClient } from '@tanstack/react-query';
+import { settingsQueryKeys } from '@shared/lib/queryKeys/settings';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { onAuthFailure } from '@shared/lib/auth/authFailureBus';
 import { logError } from '@shared/lib/logger';
@@ -170,7 +171,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // the inactive path; the awaited promise below still rejects into the catch.
     const rolesPromise = cached ? null : Promise.all([
       withTimeout(fetchRole(userId), AUTH_ACTIVE_CHECK_TIMEOUT_MS, 'authService.fetchUserRole'),
-      withTimeout(authService.fetchIsSuperAdmin(userId), AUTH_ACTIVE_CHECK_TIMEOUT_MS, 'authService.fetchIsSuperAdmin'),
+      withTimeout(authService.fetchProfile(userId), AUTH_ACTIVE_CHECK_TIMEOUT_MS, 'authService.fetchProfile'),
     ]);
     rolesPromise?.catch(() => undefined);
     try {
@@ -178,19 +179,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!active) {
         return false;
       }
-      setSession(sessionToApply);
-      setUser(sessionToApply.user);
       let r: AppRole | null;
       let superAdmin = false;
       if (cached || !rolesPromise) {
         r = cached?.role ?? null;
         superAdmin = cached?.isSuperAdmin ?? false;
       } else {
-        const [fetchedRole, fetchedSuperAdmin] = await rolesPromise;
+        const [fetchedRole, profile] = await rolesPromise;
         r = fetchedRole;
-        superAdmin = fetchedSuperAdmin;
+        superAdmin = profile?.is_super_admin === true && profile.is_active === true;
+        const profileKey = settingsQueryKeys.profile(userId);
+        if (queryClient.getQueryData(profileKey) === undefined) {
+          queryClient.setQueryData(profileKey, profile ? { name: profile.name, avatar_url: profile.avatar_url } : null);
+        }
         cachedRoleRef.current = { userId, role: r, isSuperAdmin: superAdmin };
       }
+      setSession(sessionToApply);
+      setUser(sessionToApply.user);
       setRole(r);
       setIsSuperAdmin(superAdmin);
       return true;
@@ -198,7 +203,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       logError(`[Auth] checkActiveAndApplySession failed (${context})`, e);
       return false;
     }
-  }, [verifyCurrentUserActive]);
+  }, [queryClient, verifyCurrentUserActive]);
 
   const recoverSessionSilently = useCallback((opts?: { refetchActiveQueries?: boolean }) => {
     if (recoverInFlightRef.current !== null) return recoverInFlightRef.current;

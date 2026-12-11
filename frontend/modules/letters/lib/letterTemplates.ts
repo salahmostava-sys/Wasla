@@ -11,6 +11,7 @@ import { paymentAmountInWords } from './paymentAmountInWords';
 import type {
   LetterCompanyData,
   LetterEmployeeData,
+  LetterFieldDef,
   LetterFieldValues,
   LetterTemplateDef,
   LetterTemplateKey,
@@ -20,6 +21,20 @@ export const LETTER_PLACEHOLDER = '………';
 export const DEFAULT_SALUTATION = 'السلام عليكم ورحمة الله وبركاته';
 
 const TO_WHOM_IT_MAY_CONCERN = 'لمن يهمه الأمر';
+
+const PAYMENT_METHOD_OPTIONS = [
+  { value: 'نقداً', labelKey: 'letterPaymentMethodCash' },
+  { value: 'بتحويل بنكي', labelKey: 'letterPaymentMethodBankTransfer' },
+  { value: 'بشيك', labelKey: 'letterPaymentMethodCheque' },
+] as const;
+
+const PAYMENT_METHOD_FIELD: LetterFieldDef = {
+  key: 'paymentMethod',
+  labelKey: 'letterFieldPaymentMethod',
+  kind: 'select',
+  options: PAYMENT_METHOD_OPTIONS,
+  defaultValue: PAYMENT_METHOD_OPTIONS[0].value,
+};
 
 /** Trimmed value, or the placeholder when empty. */
 const v = (value: string | undefined | null): string => value?.trim() || LETTER_PLACEHOLDER;
@@ -79,12 +94,12 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
     fields: [
       { key: 'amount', labelKey: 'letterFieldAmount', kind: 'number', required: true },
       { key: 'description', labelKey: 'letterFieldDuesDescription', kind: 'textarea', required: true },
-      { key: 'paymentMethod', labelKey: 'letterFieldPaymentMethod', kind: 'text' },
+      PAYMENT_METHOD_FIELD,
     ],
     buildBody: (emp, f, company) =>
       [
         `أقر أنا ${selfIdentity(emp, company)}، بأنني استلمت من ${companyName(company)} مبلغاً وقدره (${v(f.amount)}) ريال سعودي، وذلك عن: ${v(f.description)}.`,
-        `وقد تم الاستلام عن طريق: ${v(f.paymentMethod)}، وبذلك أبرئ ذمة المؤسسة من المبلغ المذكور أعلاه، ولا يحق لي المطالبة به مستقبلاً.`,
+        `وقد تم الاستلام ${v(f.paymentMethod)}، وبذلك أبرئ ذمة المؤسسة من المبلغ المذكور أعلاه، ولا يحق لي المطالبة به مستقبلاً.`,
         'وهذا إقرار مني بذلك، والله على ما أقول شهيد.',
         `الاسم: ${v(emp.name)}\nالتوقيع: ....................\nالبصمة: ....................`,
       ].join('\n\n'),
@@ -102,12 +117,14 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
       { key: 'payeeId', labelKey: 'letterVoucherPayeeId', kind: 'text' },
       { key: 'amount', labelKey: 'letterFieldAmount', kind: 'number', required: true },
       { key: 'purpose', labelKey: 'letterVoucherPurpose', kind: 'text', required: true },
+      PAYMENT_METHOD_FIELD,
     ],
     buildBody: (_employee, fields) => [
       `اسم المستلم: ${v(fields.payee)}`,
       `رقم الإقامة / الهوية: ${v(fields.payeeId)}`,
       `المبلغ: ${v(fields.amount)} ريال سعودي`,
       `مبلغ وقدره: ${v(paymentAmountInWords(fields.amount))}`,
+      `طريقة الاستلام: ${v(fields.paymentMethod)}`,
       `سبب الصرف: ${v(fields.purpose)}`,
     ].join('\n\n'),
   },

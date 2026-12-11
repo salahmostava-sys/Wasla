@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
 import type { TablesInsert } from '@services/supabase/types';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 /**
  * Residency (iqama) renewal fines.
@@ -33,35 +34,75 @@ export type ResidencyFineInput = {
   note: string;
 };
 
+function fineInsert(input: ResidencyFineInput): TablesInsert<'external_deductions'> {
+  const note = input.note.trim();
+  return {
+    employee_id: input.employeeId,
+    amount: input.amount,
+    type: 'fine',
+    apply_month: input.applyMonth,
+    incident_date: input.renewalDate,
+    violation_description: RESIDENCY_FINE_DESCRIPTION,
+    payroll_note: note ? `${RESIDENCY_FINE_DESCRIPTION}: ${note}` : RESIDENCY_FINE_DESCRIPTION,
+    note: note || null,
+    payment_status: 'unpaid',
+    approval_status: 'approved',
+  };
+}
+
+function fineKey(employeeId: string, renewalDate: string | null, applyMonth: string, amount: number) {
+  return JSON.stringify([RESIDENCY_FINE_DESCRIPTION, employeeId, renewalDate, applyMonth, Math.round(amount * 100)]);
+}
+
+async function importedFineId(key: string) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))).slice(0, 16);
+  // UUID version 8 identifies the deterministic, application-defined layout.
+  digest[6] = (digest[6] & 0x0f) | 0x80;
+  digest[8] = (digest[8] & 0x3f) | 0x80;
+  const hex = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+
 export const residencyFineService = {
-  list: async (): Promise<ResidencyFine[]> => {
-    const { data, error } = await supabase
+  list: (): Promise<ResidencyFine[]> => fetchAllPages<ResidencyFine>(async (offset, size) => {
+    const pageResponse = await supabase
       .from('external_deductions')
       .select('id, employee_id, amount, incident_date, apply_month, payment_status, note, employees:employee_id(name, national_id)')
       .eq('type', 'fine')
       .eq('violation_description', RESIDENCY_FINE_DESCRIPTION)
       .order('apply_month', { ascending: false })
-      .order('created_at', { ascending: false });
-    if (error) throw toServiceError(error, 'residencyFineService.list');
-    return data ?? [];
-  },
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + size - 1);
+    if (pageResponse.error) throw toServiceError(pageResponse.error, 'residencyFineService.list');
+    return pageResponse;
+  }),
 
   create: async (input: ResidencyFineInput) => {
-    const note = input.note.trim();
-    const payload: TablesInsert<'external_deductions'> = {
-      employee_id: input.employeeId,
-      amount: input.amount,
-      type: 'fine',
-      apply_month: input.applyMonth,
-      incident_date: input.renewalDate,
-      violation_description: RESIDENCY_FINE_DESCRIPTION,
-      payroll_note: note ? `${RESIDENCY_FINE_DESCRIPTION}: ${note}` : RESIDENCY_FINE_DESCRIPTION,
-      note: note || null,
-      payment_status: 'unpaid',
-      approval_status: 'approved',
-    };
-    const { error } = await supabase.from('external_deductions').insert(payload);
+    const { error } = await supabase.from('external_deductions').insert(fineInsert(input));
     if (error) throw toServiceError(error, 'residencyFineService.create');
+  },
+
+  importMany: async (inputs: ResidencyFineInput[]) => {
+    const existing = await residencyFineService.list();
+    const seen = new Set(existing.map((fine) =>
+      fineKey(fine.employee_id, fine.incident_date, fine.apply_month, Number(fine.amount))));
+    const unique = inputs.flatMap((input) => {
+      const key = fineKey(input.employeeId, input.renewalDate, input.applyMonth, input.amount);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{ input, key }];
+    });
+    if (unique.length === 0) return 0;
+    const rows = await Promise.all(unique.map(async ({ input, key }) => ({
+      ...fineInsert(input),
+      id: await importedFineId(key),
+    })));
+    // One transaction; duplicate retries or simultaneous imports keep the existing row.
+    const { data, error } = await supabase.from('external_deductions')
+      .upsert(rows, { onConflict: 'id', ignoreDuplicates: true }).select('id');
+    if (error) throw toServiceError(error, 'residencyFineService.importMany');
+    return data.length;
   },
 
   remove: async (id: string) => {

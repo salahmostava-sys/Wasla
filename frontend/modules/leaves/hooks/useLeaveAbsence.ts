@@ -47,8 +47,9 @@ export function useInvalidateAbsence() {
     ]);
 }
 
-export function useLeaveAbsence() {
-  const { data, isLoading, error, refetch, uid, today } = useAbsenceRequestsQuery();
+export function useLeaveAbsence(showAbsence = true) {
+  const { enabled } = useAuthQueryGate();
+  const { data, isLoading, error, refetch, uid, today } = useAbsenceRequestsQuery(showAbsence);
   const requests = useMemo<AbsenceRequest[]>(() => data ?? [], [data]);
 
   // Only riders past their expected return need the attendance hint.
@@ -72,7 +73,7 @@ export function useLeaveAbsence() {
 
   const hintsQuery = useQuery({
     queryKey: leaveQueryKeys.attendanceHints(uid, `${hintFrom}:${hintEmployeeIds.join(',')}`),
-    enabled: hintEmployeeIds.length > 0,
+    enabled: enabled && showAbsence && hintEmployeeIds.length > 0,
     queryFn: () => attendanceService.getAttendanceForEmployees(hintEmployeeIds, hintFrom, today),
     retry: defaultQueryRetry,
     staleTime: ABSENCE_STALE_MS,
@@ -80,6 +81,7 @@ export function useLeaveAbsence() {
 
   const activeRidersQuery = useQuery({
     queryKey: leaveQueryKeys.activeRiders(uid),
+    enabled: enabled && showAbsence,
     queryFn: () => attendanceService.getActiveEmployeesCount(),
     retry: defaultQueryRetry,
     staleTime: ACTIVE_RIDERS_STALE_MS,

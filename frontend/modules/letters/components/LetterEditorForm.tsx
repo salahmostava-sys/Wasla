@@ -6,13 +6,14 @@ import { Combobox, type ComboboxOption } from '@shared/components/ui/combobox';
 import { DateField } from '@shared/components/ui/date-field';
 import { Input } from '@shared/components/ui/input';
 import { Label } from '@shared/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@shared/components/ui/select';
 import { Switch } from '@shared/components/ui/switch';
 import { Textarea } from '@shared/components/ui/textarea';
 import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import type { useLetterEditor } from '../hooks/useLetterEditor';
 import { LETTER_NUMBER_PENDING } from '../lib/letterNumber';
 import { LETTER_TEMPLATES } from '../lib/letterTemplates';
-import type { LetterEmployeeData, LetterFieldDef } from '../types/letter.types';
+import type { LetterEmployeeData, LetterFieldDef, LetterFieldOption } from '../types/letter.types';
 
 export type LetterEditor = ReturnType<typeof useLetterEditor>;
 
@@ -77,6 +78,42 @@ function AreaField({
   );
 }
 
+function SelectField({
+  label,
+  value,
+  options,
+  onChange,
+  disabled,
+}: Readonly<{
+  label: string;
+  value: string;
+  options: readonly LetterFieldOption[];
+  onChange: (value: string) => void;
+  disabled: boolean;
+}>) {
+  const { t } = useTranslation();
+  const id = useId();
+  const hasCustomValue = Boolean(value) && !options.some((option) => option.value === value);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={value} onValueChange={onChange} disabled={disabled}>
+        <SelectTrigger id={id} aria-label={label}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {hasCustomValue ? <SelectItem value={value}>{value}</SelectItem> : null}
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {t(option.labelKey)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 function TemplateField({
   def,
   value,
@@ -90,6 +127,9 @@ function TemplateField({
   }
   if (def.kind === 'textarea') {
     return <AreaField label={label} value={value} onChange={onChange} disabled={disabled} />;
+  }
+  if (def.kind === 'select' && def.options) {
+    return <SelectField label={label} value={value} options={def.options} onChange={onChange} disabled={disabled} />;
   }
   return (
     <TextField
@@ -272,7 +312,8 @@ function permissionHint(canEdit: boolean, locked: boolean): OutputHint | null {
 
 function outputHints(editor: LetterEditor, canEdit: boolean): OutputHint[] {
   const autofill: OutputHint | null = editor.state.autofillLoading ? { key: 'letterEmployeeLoading', className: QUIET_HINT } : null;
-  return [autofill, letterheadHint(editor.letterhead), permissionHint(canEdit, editor.state.locked)].filter(
+  const pdfHint = canEdit || editor.state.locked ? { key: 'letterPrintPdfHint', className: QUIET_HINT } : null;
+  return [autofill, letterheadHint(editor.letterhead), permissionHint(canEdit, editor.state.locked), pdfHint].filter(
     (hint): hint is OutputHint => hint !== null,
   );
 }
@@ -301,7 +342,7 @@ export function LetterToolbar({ editor, canEdit, employeeOptions, onNewLetter }:
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <EmployeePicker editor={editor} disabled={disabled} employeeOptions={employeeOptions} />
+        {editor.state.templateKey !== 'payment_voucher' && <EmployeePicker editor={editor} disabled={disabled} employeeOptions={employeeOptions} />}
         <OutputActions editor={editor} canEdit={canEdit} onNewLetter={onNewLetter} />
       </div>
       <OutputHints editor={editor} canEdit={canEdit} />
@@ -311,12 +352,13 @@ export function LetterToolbar({ editor, canEdit, employeeOptions, onNewLetter }:
 }
 
 /** Letter number, hand-typed employee, the template's fields, letter details and body. */
-export function LetterEditorForm({ editor, canEdit }: Readonly<{ editor: LetterEditor; canEdit: boolean }>) {
+export function LetterEditorForm({ editor, canEdit, employeeOptions }: Readonly<{ editor: LetterEditor; canEdit: boolean; employeeOptions: ComboboxOption[] }>) {
   const { t } = useTranslation();
   const { state } = editor;
   const disabled = !canEdit || state.locked || state.busy;
   const template = LETTER_TEMPLATES[state.templateKey];
   const isPaymentVoucher = state.templateKey === 'payment_voucher';
+  const payeeId = useId();
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
 
   return (
@@ -335,17 +377,34 @@ export function LetterEditorForm({ editor, canEdit }: Readonly<{ editor: LetterE
         <section className={SECTION} aria-label={t('letterTemplateFields')}>
           <h3 className={SECTION_TITLE}>{t('letterTemplateFields')}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
-            {template.fields.map((def) => (
+            {isPaymentVoucher && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={payeeId}>{t('letterVoucherPayee')}</Label>
+                <Combobox
+                  id={payeeId}
+                  options={employeeOptions}
+                  value={employeeOptions.some(({ value }) => value === state.employeeId) ? state.employeeId ?? '' : state.fields.payee ?? ''}
+                  placeholder={t('letterEmployeePlaceholder')}
+                  disabled={disabled}
+                  allowCustomValue
+                  onChange={(value, option) => {
+                    if (option) void editor.selectEmployee(option.value);
+                    else {
+                      if (state.employeeId) void editor.selectEmployee(null);
+                      editor.setField('payee', value);
+                    }
+                  }}
+                />
+              </div>
+            )}
+            {template.fields.filter(({ key }) => !isPaymentVoucher || key !== 'payee').map((def) => (
               <TemplateField key={def.key} def={def} value={state.fields[def.key] ?? ''} onChange={(value) => editor.setField(def.key, value)} disabled={disabled} />
             ))}
-            {isPaymentVoucher && (
-              <DateField label={t('letterDate')} value={state.date} onChange={(date) => editor.setMeta({ date })} isDisabled={disabled} isRequired />
-            )}
           </div>
         </section>
       ) : null}
 
-      {!isPaymentVoucher && <section className={SECTION} aria-label={t('letterDetails')}>
+      <section className={SECTION} aria-label={t('letterDetails')}>
         <h3 className={SECTION_TITLE}>{t('letterDetails')}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <DateField label={t('letterDate')} value={state.date} onChange={(date) => editor.setMeta({ date })} isDisabled={disabled} isRequired />
@@ -373,7 +432,7 @@ export function LetterEditorForm({ editor, canEdit }: Readonly<{ editor: LetterE
             }}
           />
         </div>
-      </section>}
+      </section>
     </div>
   );
 }

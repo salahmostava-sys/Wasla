@@ -17,6 +17,34 @@ const A4_HEIGHT_MM = 297;
 /** 2× keeps Arabic text crisp when printed without making the file heavy. */
 const RENDER_SCALE = 2;
 const JPEG_QUALITY = 0.92;
+const LETTER_FONT_FACES = [
+  '400 15px Alexandria',
+  '600 13px Alexandria',
+  '700 16px Alexandria',
+  '800 16px Alexandria',
+] as const;
+
+/**
+ * Loads the Alexandria weights used on letters in BOTH the iframe and the
+ * parent document: html2canvas paints onto a parent-document canvas, so
+ * unloaded weights in the parent distort bold/Arabic word spacing.
+ */
+async function waitForLetterFonts(frameDoc: Document | null | undefined): Promise<void> {
+  const tasks: Promise<unknown>[] = [];
+  if (document.fonts?.load) {
+    for (const face of LETTER_FONT_FACES) {
+      tasks.push(document.fonts.load(face, 'أبجد ABC 123').catch(() => undefined));
+    }
+  }
+  if (frameDoc?.fonts?.ready) {
+    tasks.push(frameDoc.fonts.ready.catch(() => undefined));
+  }
+  if (tasks.length === 0) return;
+  await Promise.race([
+    Promise.all(tasks),
+    new Promise((resolve) => setTimeout(resolve, FONT_READY_TIMEOUT_MS)),
+  ]);
+}
 
 /**
  * Renders a letter document to a PDF Blob via a hidden sandboxed `srcdoc`
@@ -39,10 +67,7 @@ export async function generateLetterPdfBlob(html: string): Promise<Blob> {
       document.body.appendChild(iframe);
     });
     // Let webfonts and images settle before rasterizing, bounded so a stalled CDN never hangs.
-    const fontsReady = iframe.contentDocument?.fonts?.ready;
-    if (fontsReady) {
-      await Promise.race([fontsReady, new Promise((resolve) => setTimeout(resolve, FONT_READY_TIMEOUT_MS))]);
-    }
+    await waitForLetterFonts(iframe.contentDocument);
     await new Promise((resolve) => setTimeout(resolve, 200));
 
     const container = iframe.contentDocument?.querySelector(`.${LETTER_CONTAINER_CLASS}`) as HTMLElement | null;
@@ -51,6 +76,7 @@ export async function generateLetterPdfBlob(html: string): Promise<Blob> {
     container.style.minHeight = `${FIRST_PAGE_HEIGHT_PX}px`;
     container.style.paddingTop = '0';
     container.style.paddingBottom = '0';
+    const contentHeight = Math.max(FIRST_PAGE_HEIGHT_PX, container.scrollHeight, Math.ceil(container.getBoundingClientRect().height));
     // Rasterize instead of `pdf.html()`: that path re-draws text with jsPDF's built-in
     // Helvetica, which has no Arabic glyphs (the PDF came out as mojibake). A canvas
     // keeps the browser's own Arabic shaping, RTL layout and webfonts.
@@ -60,7 +86,9 @@ export async function generateLetterPdfBlob(html: string): Promise<Blob> {
       useCORS: true,
       backgroundColor: '#ffffff',
       windowWidth: PAGE_WIDTH_PX,
+      windowHeight: contentHeight,
       width: PAGE_WIDTH_PX,
+      height: contentHeight,
     });
     addCanvasPages(pdf, canvas);
     const blob = pdf.output('blob');

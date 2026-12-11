@@ -217,48 +217,50 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
 
         {/* Listbox Popup (role="listbox") */}
         {isOpen && (
-          <div
-            id={listboxId}
-            role="listbox"
-            tabIndex={-1}
-            className="absolute z-50 mt-1.5 max-h-60 w-full overflow-y-auto rounded-xl border border-border bg-popover text-popover-foreground shadow-lg animate-in fade-in-50 zoom-in-95 p-1 space-y-0.5"
-          >
-            {filteredOptions.length > 0 ? (
-              filteredOptions.map((opt, index) => {
-                const isSelected = opt.value === value;
-                const isActive = index === activeIndex;
-                const optionId = `${listboxId}-option-${index}`;
+          <div className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg animate-in fade-in-50 zoom-in-95">
+            <div
+              id={listboxId}
+              role="listbox"
+              tabIndex={-1}
+              className="max-h-60 space-y-0.5 overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg [scrollbar-gutter:stable]"
+            >
+              {filteredOptions.length > 0 ? (
+                filteredOptions.map((opt, index) => {
+                  const isSelected = opt.value === value;
+                  const isActive = index === activeIndex;
+                  const optionId = `${listboxId}-option-${index}`;
 
-                return (
-                  <div
-                    key={opt.value}
-                    id={optionId}
-                    role="option"
-                    aria-selected={isSelected}
-                    aria-disabled={opt.disabled}
-                    onClick={() => !opt.disabled && handleSelectOption(opt)}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    className={cn(
-                      "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium cursor-pointer transition-colors select-none pointer-coarse:min-h-11",
-                      isSelected
-                        ? "bg-primary/10 text-primary font-semibold"
-                        : "hover:bg-accent hover:text-accent-foreground text-foreground",
-                      isActive && !isSelected && "bg-accent text-accent-foreground",
-                      opt.disabled && "opacity-40 cursor-not-allowed"
-                    )}
-                  >
-                    <span className="truncate">{opt.label}</span>
-                    {isSelected && (
-                      <Check className="h-3.5 w-3.5 text-primary stroke-[3]" />
-                    )}
-                  </div>
-                );
-              })
-            ) : (
-              <div className="p-3 text-center text-xs text-muted-foreground">
-                No matching results found
-              </div>
-            )}
+                  return (
+                    <div
+                      key={opt.value}
+                      id={optionId}
+                      role="option"
+                      aria-selected={isSelected}
+                      aria-disabled={opt.disabled}
+                      onClick={() => !opt.disabled && handleSelectOption(opt)}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      className={cn(
+                        "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium cursor-pointer transition-colors select-none pointer-coarse:min-h-11",
+                        isSelected
+                          ? "bg-primary/10 text-primary font-semibold"
+                          : "hover:bg-accent hover:text-accent-foreground text-foreground",
+                        isActive && !isSelected && "bg-accent text-accent-foreground",
+                        opt.disabled && "opacity-40 cursor-not-allowed"
+                      )}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {isSelected && (
+                        <Check className="h-3.5 w-3.5 text-primary stroke-[3]" />
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="p-3 text-center text-xs text-muted-foreground">
+                  No matching results found
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

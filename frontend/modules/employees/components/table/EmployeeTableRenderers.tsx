@@ -37,6 +37,7 @@ import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { readablePlatformText } from '@shared/lib/colorContrast';
 
 export type CellContext = {
+  avatarUrl?: string;
   col: ColumnDef;
   colIdx: number;
   emp: Employee;
@@ -45,7 +46,6 @@ export type CellContext = {
   res: { days: number | null };
   daysColor: string;
   permissions: { can_edit: boolean; can_delete: boolean };
-  canEditPlatforms: boolean;
   cityOptions: { value: string; label: string }[];
   uniqueVals: { job_title: string[]; nationality: string[]; sponsorship_status: string[]; license_status: string[]; status: string[]; city: string[] };
   emptyCell: React.ReactNode;
@@ -86,7 +86,7 @@ function renderNameCell(ctx: CellContext): React.ReactNode {
         onClick={() => setSelectedEmployee(emp.id)}
         className="flex h-auto min-h-9 items-center justify-start gap-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:text-primary text-start px-2 py-1 w-full"
       >
-        <span className="shrink-0"><EmployeeAvatar path={emp.personal_photo_url} name={emp.name} /></span>
+        <span className="shrink-0"><EmployeeAvatar signedUrl={ctx.avatarUrl} name={emp.name} /></span>
         {/* Full name, never truncated: a name longer than the column wraps to a second line. */}
         <span dir="auto" className="min-w-0 whitespace-normal break-words leading-snug">{emp.name}</span>
       </Button>
@@ -95,7 +95,7 @@ function renderNameCell(ctx: CellContext): React.ReactNode {
 }
 
 function renderPlatformAppsCell(ctx: CellContext): React.ReactNode {
-  const { emp, emptyCell, permissions, canEditPlatforms, availableApps, saveField, t } = ctx;
+  const { emp, emptyCell, permissions, availableApps, saveField, t } = ctx;
   const renderDisplay = () => (
       <div className="flex min-h-[22px] items-center justify-center gap-1 flex-wrap">
         {emp.platform_apps?.length
@@ -115,10 +115,11 @@ function renderPlatformAppsCell(ctx: CellContext): React.ReactNode {
   const apps = [...availableApps, ...(emp.platform_apps ?? []).filter(app => !availableApps.some(option => option.id === app.id))];
   return (
     <td key="platform_apps" className="ta-td !px-1">
-      {permissions.can_edit && canEditPlatforms ? (
+      {permissions.can_edit ? (
         <InlineMultiSelectEditor
           label={t('platform')}
           values={(emp.platform_apps ?? []).map(app => app.id)}
+          canRemoveExisting={permissions.can_delete}
           options={apps.map(app => ({ value: app.id, label: app.name }))}
           onSave={ids => saveField(emp.id, { field: 'platform_apps', value: apps.filter(app => ids.includes(app.id)) })}
           renderDisplay={renderDisplay}

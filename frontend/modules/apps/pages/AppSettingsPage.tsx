@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { readablePlatformText } from '@shared/lib/colorContrast';
 import { PageHeader } from '@shared/components/layout/PageScaffold';
+import { appCatalogQueryKey } from '@shared/hooks/useAppColors';
 
 const APP_SETTINGS_SKELETON_KEYS = ['sk-1', 'sk-2', 'sk-3'] as const;
 
@@ -29,7 +30,7 @@ export function AppSettingsPage() {
   const [workTypeUpdating, setWorkTypeUpdating] = useState(false);
 
   const { data: apps = [], isLoading, error } = useQuery({
-    queryKey: ['apps', 'all', uid],
+    queryKey: appCatalogQueryKey(uid),
     queryFn: () => appService.getAll(),
     enabled,
   });
@@ -100,7 +101,7 @@ export function AppSettingsPage() {
             <Button
               variant="outline"
               className="mt-4"
-              onClick={() => queryClient.invalidateQueries({ queryKey: ['apps', 'all', uid] })}
+              onClick={() => queryClient.invalidateQueries({ queryKey: appCatalogQueryKey(uid) })}
             >
               {t('retry')}
             </Button>

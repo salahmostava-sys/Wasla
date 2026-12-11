@@ -39,12 +39,21 @@ export interface LetterEmployeeData {
 /** Template-specific values, keyed by `LetterFieldDef.key`. */
 export type LetterFieldValues = Record<string, string>;
 
+export interface LetterFieldOption {
+  /** Arabic wording stored in `fields` and inserted into the letter body. */
+  value: string;
+  /** `t()` key for the UI dropdown label. */
+  labelKey: string;
+}
+
 export interface LetterFieldDef {
   key: string;
   /** `t()` key for the field label. */
   labelKey: string;
-  kind: 'text' | 'date' | 'number' | 'textarea';
+  kind: 'text' | 'date' | 'number' | 'textarea' | 'select';
   required?: boolean;
+  options?: readonly LetterFieldOption[];
+  defaultValue?: string;
 }
 
 export interface LetterCompanyData {

@@ -11,7 +11,7 @@ export function buildBatchSlipHTML(
   batchMonth: string,
   projectName: string,
   branding?: CompanyBranding,
-  template?: Pick<SalarySlipTemplate, 'header_html' | 'footer_html' | 'selected_columns'>,
+  template?: Pick<SalarySlipTemplate, 'selected_columns'>,
 ): string {
   const t = getSlipTranslations(row.preferredLanguage);
 

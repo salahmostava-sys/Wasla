@@ -7,98 +7,10 @@
  */
 
 import { formatStandardDateTime } from '@shared/lib/formatters';
+import { PRINT_FONT_STYLESHEET_HREF } from '@shared/lib/printing';
 
-import DOMPurify, { type Config } from 'dompurify';
 import { escapeHtml } from '@shared/lib/security';
-import { buildCompanyFooterHtml, buildCompanyHeaderHtml, type CompanyBranding } from '@shared/lib/documentBranding';
-
-// Restrictive allowlist: allow img for company logo
-const SANITIZE_CONFIG: Config = {
-  ALLOWED_TAGS: ['div', 'span', 'h1', 'h2', 'h3', 'p', 'br', 'strong', 'em', 'small', 'table', 'tr', 'td', 'th', 'img'],
-  ALLOWED_ATTR: ['class', 'alt', 'src', 'style'],
-  FORBID_ATTR: ['onerror', 'onload', 'onclick'],
-  ALLOW_DATA_ATTR: false,
-  ALLOW_UNKNOWN_PROTOCOLS: false,
-};
-
-export const renderSalarySlipTemplateSection = (
-  html?: string,
-  section: 'header' | 'footer' = 'header',
-  logoUrl?: string | null,
-): string => {
-  if (!html) return '';
-  const trimmed = html.trim();
-  if (!trimmed) return '';
-
-  const hasHtmlTags = /<[a-z][\s\S]*>/i.test(trimmed);
-  if (hasHtmlTags) {
-    const content = String(DOMPurify.sanitize(trimmed, SANITIZE_CONFIG));
-    return `<div class="custom-template-block custom-template-${section}">${content}</div>`;
-  }
-
-  if (section === 'footer') {
-    const lines = trimmed.split('\n').map(l => escapeHtml(l.trim())).filter(Boolean).join('<br/>');
-    return `
-      <div class="custom-template-block custom-template-footer" style="
-        text-align: center;
-        border-top: 1px solid #e2e8f0;
-        padding-top: 10px;
-        margin-top: auto;
-        font-size: 11px;
-        line-height: 1.6;
-        color: #475569;
-        font-weight: 500;
-      ">
-        ${lines}
-      </div>`;
-  }
-
-  // Header plain text processing: 3-column layout (Right: Arabic | Center: Logo | Left: English)
-  const rawLines = trimmed.split('\n').map(l => l.trim()).filter(Boolean);
-  const arabicLines: string[] = [];
-  const englishLines: string[] = [];
-
-  rawLines.forEach(line => {
-    const hasArabic = /[\u0600-\u06FF]/.test(line);
-    const hasEnglish = /[a-zA-Z]/.test(line);
-    if (hasArabic) {
-      arabicLines.push(escapeHtml(line));
-    } else if (hasEnglish) {
-      englishLines.push(escapeHtml(line));
-    } else {
-      if (englishLines.length > 0 && arabicLines.length > 0) {
-        englishLines.push(escapeHtml(line));
-      } else {
-        arabicLines.push(escapeHtml(line));
-      }
-    }
-  });
-
-  const logoHtml = logoUrl
-    ? `<div style="flex:0 0 auto;text-align:center;max-width:150px;padding:0 8px;display:flex;align-items:center;justify-content:center;">
-         <img src="${escapeHtml(logoUrl)}" alt="Logo" style="max-height:65px;max-width:140px;object-fit:contain;" />
-       </div>`
-    : '';
-
-  const firstLine = (l: string) => `<div style="font-size:16px;font-weight:800;color:#0f172a;line-height:1.3;">${l}</div>`;
-  const metaLineDiv = (l: string) => `<div style="font-size:11px;color:#334155;line-height:1.6;">${l}</div>`;
-  const renderLines = (lines: string[]) => lines.map((l, i) => i === 0 ? firstLine(l) : metaLineDiv(l)).join('');
-
-  const rightHtml = arabicLines.length > 0
-    ? `<div style="flex:1;text-align:right;direction:rtl;">${renderLines(arabicLines)}</div>`
-    : '<div style="flex:1;"></div>';
-
-  const leftHtml = englishLines.length > 0
-    ? `<div style="flex:1;text-align:left;direction:ltr;">${renderLines(englishLines)}</div>`
-    : '<div style="flex:1;"></div>';
-
-  return `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
-      ${rightHtml}
-      ${logoHtml}
-      ${leftHtml}
-    </div>`;
-};
+import { buildCompanyFooterHtml, buildCompanyHeaderHtml, tradeRegisterToBranding, type CompanyBranding } from '@shared/lib/documentBranding';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -138,10 +50,8 @@ export interface BuildSalarySlipOptions {
   projectName?: string;
   /** Company branding (bilingual official header + footer address). */
   branding?: CompanyBranding;
-  /** Template overrides from database. */
+  /** Selected slip columns from database settings. */
   template?: {
-    header_html?: string;
-    footer_html?: string;
     selected_columns?: string[];
   };
   /** AI Analysis results for UI highlighting. */
@@ -181,20 +91,19 @@ const TEMPLATE_COLUMN_ALIASES: Record<string, string> = {
 // ─── CSS ─────────────────────────────────────────────────────────────────────
 
 const SLIP_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap');
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{min-height:100%;direction:rtl;font-family:'Alexandria',system-ui,sans-serif;font-size:12px;color:#172033;background:#edf2f7;padding:0}
-.slip-container{min-height:100vh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:28px 32px 24px;background:#fff;box-shadow:0 18px 55px rgba(15,23,42,.08)}
+html,body{min-height:100%;direction:rtl;font-family:'Alexandria',system-ui,sans-serif;font-size:12px;line-height:1.55;color:#151716;background:#f2f5f3}
+.slip-container{min-height:100vh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:24px clamp(12px,4vw,32px);background:#fff}
 .slip-body{flex:1 0 auto}
-.document-heading{margin:4px 0 18px;padding:15px 18px 16px;border:1px solid #dbe4ee;border-right:4px solid #0f766e;background:linear-gradient(90deg,#fff 0%,#f8fbfc 100%)}
-.document-heading-row{position:relative;display:block;text-align:center;padding:0 68px}
-.document-kicker{display:block;margin-bottom:3px;color:#0f766e;font-size:10px;font-weight:800;letter-spacing:1.6px}
-.document-title{color:#0f172a;font-size:21px;font-weight:900;line-height:1.25;letter-spacing:-.25px;text-align:center}
-.employee-identity{margin-top:7px;display:flex;align-items:baseline;justify-content:center;gap:7px;color:#475569}
-.employee-identity-label{font-size:10px;font-weight:600}
-.employee-name{color:#0f172a;font-size:14px;font-weight:800}
+.document-heading{margin:0 0 16px;padding:12px 0;border-bottom:1px solid #eaeae8}
+.document-heading-row{display:grid;grid-template-columns:1fr minmax(0,4fr) 1fr;align-items:start;gap:8px;text-align:center}
+.document-heading-row>div{grid-column:2;min-width:0}
+.document-title{color:#151716;font-size:19px;font-weight:700;line-height:1.45;text-align:center;overflow-wrap:anywhere}
+.employee-identity{margin-top:5px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 7px;color:#5c6660}
+.employee-identity-label{font-size:11px;font-weight:500}
+.employee-name{color:#151716;font-size:13px;font-weight:700;overflow-wrap:anywhere}
 .badge{display:inline-flex;align-items:center;padding:5px 10px;border-radius:4px;font-size:10px;font-weight:800;border:1px solid transparent}
-.document-heading-row>.badge{position:absolute;top:2px;left:0}
+.document-heading-row>.badge{justify-self:end}
 .badge-pending{background:#fffbeb;color:#a16207;border-color:#fde68a}
 .badge-approved{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
 .badge-paid{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
@@ -202,43 +111,61 @@ html,body{min-height:100%;direction:rtl;font-family:'Alexandria',system-ui,sans-
 .info-row{min-height:55px;padding:10px 12px;border-left:1px solid #e7edf3;border-bottom:1px solid #e7edf3;display:flex;flex-direction:column;justify-content:center}
 .info-row:nth-child(3n){border-left:0}
 .info-label{font-size:10px;color:#7b8798;margin-bottom:3px;font-weight:600}
-.info-value{font-size:11px;font-weight:700;color:#172033;font-variant-numeric:tabular-nums}
+.info-value{font-size:11px;font-weight:700;color:#151716;overflow-wrap:anywhere}
 .slip-section{margin:0 0 17px}
-.section-title{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:800;color:#1e293b;margin:0 0 7px}
-.section-title:before{content:'';width:4px;height:15px;background:#0f766e;border-radius:1px}
+.section-title{font-size:12px;font-weight:700;color:#151716;margin:0 0 5px}
 .table-shell{overflow:hidden;border:1px solid #dbe4ee;border-radius:6px}
 table{width:100%;border-collapse:collapse}
-td,th{padding:7px 10px;border-left:1px solid #e7edf3;border-bottom:1px solid #e7edf3;font-size:10.5px;text-align:right}
+td,th{padding:6px 9px;border-inline-end:1px solid #eaeae8;border-bottom:1px solid #eaeae8;font-size:11px;text-align:start;overflow-wrap:anywhere}
 tr:last-child td{border-bottom:0}
-td:last-child,th:last-child{border-left:0}
-th{background:#f3f7f9;color:#526174;font-weight:800;text-align:center}
-.label-cell{background:#fbfcfd;font-weight:600;width:55%}
-.value-cell{font-weight:700;text-align:center}
+td:last-child,th:last-child{border-inline-end:0}
+th{background:#f0f2f1;color:#425049;font-weight:700}
+th:not(:first-child){text-align:center}
+.value-cell{font-weight:600;text-align:center}
+.value-cell,.amount-field dd,.net-summary-value{font-family:'Inter Tight','Alexandria',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .total-row td{background:#eef6f6;color:#134e4a;font-weight:800;font-size:11px}
-.deduction-total td{background:#fff5f5;font-weight:800}
-.net-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:4px;padding:14px 18px;background:#123c3a;color:#fff;border-radius:6px}
-.net-summary-label{font-size:11px;font-weight:700;color:#ccfbf1}
-.net-summary-value{font-size:21px;font-weight:900;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
-.misc-table{margin-top:8px}
+.amount-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.amount-field{min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:space-between;padding:7px 10px;border:1px solid #eaeae8;border-radius:6px;overflow-wrap:anywhere;break-inside:avoid}
+.amount-field dt{font-size:11px;color:#5c6660}
+.amount-field dd{font-size:13px;font-weight:700}
+.amount-field-total{background:#f0f2f1}
+.net-summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:12px;padding:10px 14px;background:#e8f4ea;color:#0d6b0a;border:1px solid #d3e7d7;border-radius:8px}
+.net-summary-label{font-size:12px;font-weight:700}
+.net-summary-value{font-size:20px;font-weight:800}
 .risk-banner{margin-bottom:12px;padding:8px 12px;border-radius:6px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:8px}
 .risk-underpaid{background:#fff1f2;color:#be123c;border:1px solid #fda4af}
 .risk-overpaid{background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd}
-.footer-section{margin-top:auto;padding-top:16px}
+.footer-section{margin-top:auto;padding-top:16px;break-inside:avoid}
+.footer-signatures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;margin-bottom:10px;text-align:center;font-size:11px;color:#5c6660}
 .signature-box{text-align:center}
-.signature-line{width:120px;border-bottom:1px solid #999;display:inline-block;margin-bottom:4px;height:20px}
+.signature-line{width:min(100%,120px);border-bottom:1px solid #818b84;display:inline-block;margin-bottom:4px;height:20px}
+@media screen and (max-width:420px){
+  .document-heading-row{grid-template-columns:minmax(0,1fr)}
+  .document-heading-row>div{grid-column:1}
+  .document-heading-row>.badge{justify-self:center}
+  .info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .amount-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .info-row:nth-child(3n){border-left:1px solid #e7edf3}
+  .info-row:nth-child(2n){border-left:0}
+  .footer-signatures{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .footer-signatures>div:last-child{grid-column:1/-1}
+}
 @media print{
   @page{size:A4 portrait;margin:8mm 10mm}
-  html,body{height:100%;padding:0;background:#fff}
-  .slip-container{min-height:98vh;max-width:100%;padding:10px 16px;box-shadow:none;justify-content:space-between;page-break-after:always;page-break-inside:avoid}
+  html,body{min-height:0;background:#fff;print-color-adjust:exact}
+  .slip-container{min-height:0;max-width:100%;padding:0}
+  .document-heading,.net-summary,tr{break-inside:avoid}
+  .section-title{break-after:avoid}
+  .table-shell{overflow:visible}
   .no-print{display:none!important}
 }
 `.trim();
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const fmt = (n: number | string): string => {
-  if (typeof n === 'number') return n.toLocaleString('en-US');
-  return escapeHtml(String(n));
+const formatSlipValue = (rawValue: number | string): string => {
+  if (typeof rawValue === 'number') return rawValue.toLocaleString('en-US');
+  return escapeHtml(String(rawValue));
 };
 
 const colorStyle = (color?: string): string => {
@@ -255,34 +182,23 @@ const keyIncludes = (field: SlipField, term: string): boolean =>
 const buildHeader = (
   employee: SlipEmployeeInfo,
   projectName?: string,
-  templateHeader?: string,
   branding?: CompanyBranding,
 ): string => {
-  let topHeaderHtml = '';
-  if (templateHeader && templateHeader.trim()) {
-    topHeaderHtml = renderSalarySlipTemplateSection(templateHeader, 'header', branding?.logoUrl);
-  } else if (branding) {
-    topHeaderHtml = buildCompanyHeaderHtml(branding);
-  } else {
-    topHeaderHtml = `
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
-        <div style="font-size:16px;font-weight:800;color:#0f172a;">${escapeHtml(employee.companyName || projectName || 'شركة مهمة التوصيل')}</div>
-        <div style="font-size:12px;color:#64748b;">Wasla Logistics</div>
-      </div>`;
-  }
+  const topHeaderHtml = buildCompanyHeaderHtml(branding ?? tradeRegisterToBranding({
+    name: employee.companyName || projectName || '',
+  }));
 
   const subHeaderHtml = `
     <header class="document-heading">
       <div class="document-heading-row">
         <div>
-          <span class="document-kicker">بيان المستحقات الشهرية</span>
           <h1 class="document-title">راتب شهر ${escapeHtml(employee.month)}</h1>
           <div class="employee-identity">
             <span class="employee-identity-label">الموظف</span>
             <strong class="employee-name">${escapeHtml(employee.name)}</strong>
           </div>
         </div>
-        <span class="badge ${STATUS_CLASSES[employee.status] || 'badge-pending'}">${STATUS_LABELS[employee.status] || employee.status}</span>
+        <span class="badge ${STATUS_CLASSES[employee.status] || 'badge-pending'}">${STATUS_LABELS[employee.status] || escapeHtml(employee.status)}</span>
       </div>
     </header>`;
 
@@ -305,7 +221,7 @@ const buildInfoGrid = (infoFields: SlipField[]): string => {
       ${infoFields.map(f => `
         <div class="info-row">
           <span class="info-label">${escapeHtml(f.label)}</span>
-          <span class="info-value">${fmt(f.value)}</span>
+          <span class="info-value">${formatSlipValue(f.value)}</span>
         </div>`).join('')}
     </section>`;
 };
@@ -342,42 +258,30 @@ const buildPlatformsTable = (platforms: SlipPlatformRow[]): string => {
     </table></div></section>`;
 };
 
-const buildEarningsTable = (earningFields: SlipField[], totalFields: SlipField[]): string => {
-  if (earningFields.length === 0 && totalFields.length === 0) return '';
-  return `
-    <section class="slip-section">
-    <div class="section-title">الإضافات والمستحقات</div>
-    <div class="table-shell"><table>
-      ${earningFields.map(f => `
-        <tr>
-          <td class="label-cell">${escapeHtml(f.label)}</td>
-          <td class="value-cell" style="${colorStyle(f.color || 'green')}">+ ${fmt(f.value)} ر.س</td>
-        </tr>`).join('')}
-      ${totalFields.filter(f => !keyIncludes(f, 'deduction')).map(f => `
-        <tr class="total-row">
-          <td class="label-cell">${escapeHtml(f.label)}</td>
-          <td class="value-cell" style="${colorStyle(f.color || 'blue')}">${fmt(f.value)} ر.س</td>
-        </tr>`).join('')}
-    </table></div></section>`;
+type AmountSectionKind = 'earnings' | 'deductions' | 'summary';
+
+const formatAmountField = (field: SlipField, kind: AmountSectionKind): string => {
+  const isTotal = field.type === 'total';
+  const isDeduction = kind === 'deductions';
+  const prefix = isDeduction ? '- ' : field.type === 'earning' ? '+ ' : '';
+  const showSignedAmount = !isDeduction || isTotal || (typeof field.value === 'number' && field.value > 0);
+  const formattedAmount = showSignedAmount ? `${prefix}${formatSlipValue(field.value)} ر.س` : formatSlipValue(field.value);
+  const color = field.color ?? (isDeduction ? 'red' : field.type === 'earning' ? 'green' : undefined);
+  return `<div class="amount-field${isTotal ? ' amount-field-total' : ''}">
+            <dt>${escapeHtml(field.label)}</dt>
+            <dd style="${colorStyle(color)}"><bdi dir="ltr">${formattedAmount}</bdi></dd>
+          </div>`;
 };
 
-const buildDeductionsTable = (deductionFields: SlipField[], totalFields: SlipField[]): string => {
-  if (deductionFields.length === 0) return '';
+const buildAmountSection = (title: string, fields: SlipField[], kind: AmountSectionKind): string => {
+  if (fields.length === 0) return '';
   return `
     <section class="slip-section">
-    <div class="section-title">المستقطعات</div>
-    <div class="table-shell"><table>
-      ${deductionFields.map(f => `
-        <tr>
-          <td class="label-cell">${escapeHtml(f.label)}</td>
-          <td class="value-cell" style="${colorStyle(f.color || 'red')}">${typeof f.value === 'number' && f.value > 0 ? `- ${fmt(f.value)} ر.س` : fmt(f.value)}</td>
-        </tr>`).join('')}
-      ${totalFields.filter(f => keyIncludes(f, 'deduction')).map(f => `
-        <tr class="deduction-total">
-          <td class="label-cell">${escapeHtml(f.label)}</td>
-          <td class="value-cell" style="${colorStyle(f.color || 'red')}">- ${fmt(f.value)} ر.س</td>
-        </tr>`).join('')}
-    </table></div></section>`;
+      <h2 class="section-title">${escapeHtml(title)}</h2>
+      <dl class="amount-grid">
+        ${fields.map((field) => formatAmountField(field, kind)).join('')}
+      </dl>
+    </section>`;
 };
 
 const buildNetTable = (netFields: SlipField[]): string => {
@@ -385,46 +289,27 @@ const buildNetTable = (netFields: SlipField[]): string => {
   return netFields.map(f => `
     <section class="net-summary">
       <span class="net-summary-label">${escapeHtml(f.label)}</span>
-      <strong class="net-summary-value">${fmt(f.value)} ر.س</strong>
+      <strong class="net-summary-value">${formatSlipValue(f.value)} ر.س</strong>
     </section>`).join('');
 };
 
-const buildMiscTable = (miscTotals: SlipField[]): string => {
-  if (miscTotals.length === 0) return '';
-  return `
-    <div class="table-shell misc-table"><table>
-      ${miscTotals.map(f => `
-        <tr>
-          <td class="label-cell">${escapeHtml(f.label)}</td>
-          <td class="value-cell" style="${colorStyle(f.color)}">${fmt(f.value)} ر.س</td>
-        </tr>`).join('')}
-    </table></div>`;
-};
-
-const buildFooter = (templateFooter?: string, branding?: CompanyBranding): string => {
+const buildFooter = (branding?: CompanyBranding): string => {
   const standardSignatures = `
-    <div class="footer-signatures" style="display:flex;justify-content:space-between;margin-top:20px;margin-bottom:10px;font-size:11px;color:#555;">
-      <div class="signature-box" style="text-align:center;">
-        <div class="signature-line" style="width:120px;border-bottom:1px solid #999;display:inline-block;margin-bottom:4px;height:20px;"></div>
+    <div class="footer-signatures">
+      <div class="signature-box">
+        <div class="signature-line"></div>
         <div>توقيع المندوب</div>
       </div>
-      <div class="signature-box" style="text-align:center;">
-        <div class="signature-line" style="width:120px;border-bottom:1px solid #999;display:inline-block;margin-bottom:4px;height:20px;"></div>
+      <div class="signature-box">
+        <div class="signature-line"></div>
         <div>اعتماد الإدارة</div>
       </div>
       <div>التاريخ: ${formatStandardDateTime()}</div>
     </div>`;
 
-  let addressFooter = '';
-  if (templateFooter && templateFooter.trim()) {
-    addressFooter = renderSalarySlipTemplateSection(templateFooter, 'footer');
-  } else if (branding && branding.address) {
-    addressFooter = buildCompanyFooterHtml(branding);
-  }
-
   return `<div class="footer-section">
     ${standardSignatures}
-    ${addressFooter}
+    ${branding ? buildCompanyFooterHtml(branding) : ''}
   </div>`;
 };
 
@@ -446,7 +331,9 @@ export function buildSalarySlipHTML(options: BuildSalarySlipOptions): string {
   const deductionFields = fields.filter(f => f.type === 'deduction');
   const totalFields = fields.filter(f => f.type === 'total');
   const netFields = fields.filter(f => f.type === 'net');
-  const miscTotals = totalFields.filter(f => !keyIncludes(f, 'earning') && !keyIncludes(f, 'deduction'));
+  const earningTotals = totalFields.filter(f => keyIncludes(f, 'earning') || f.key === 'platformTotal');
+  const deductionTotals = totalFields.filter(f => keyIncludes(f, 'deduction'));
+  const miscTotals = totalFields.filter(f => !earningTotals.includes(f) && !deductionTotals.includes(f));
 
   // ── Full Document ─────────────────────────────────────────────────────────
   return `<!DOCTYPE html>
@@ -455,21 +342,22 @@ export function buildSalarySlipHTML(options: BuildSalarySlipOptions): string {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>كشف راتب — ${escapeHtml(employee.name)}</title>
+  <link rel="stylesheet" href="${escapeHtml(PRINT_FONT_STYLESHEET_HREF)}">
   <style>${SLIP_CSS}</style>
 </head>
 <body>
   <div class="slip-container">
     <div class="slip-body">
-      ${buildHeader(employee, projectName, template?.header_html, branding)}
+      ${buildHeader(employee, projectName, branding)}
       ${buildRiskBanner(analysis)}
       ${buildInfoGrid(infoFields)}
       ${!selectedColumns || selectedColumns.includes('orders') || selectedColumns.includes('platformTotal') ? buildPlatformsTable(platforms) : ''}
-      ${buildEarningsTable(earningFields, totalFields)}
-      ${buildDeductionsTable(deductionFields, totalFields)}
+      ${buildAmountSection('الإضافات والمستحقات', [...earningFields, ...earningTotals], 'earnings')}
+      ${buildAmountSection('المستقطعات', [...deductionFields, ...deductionTotals], 'deductions')}
+      ${buildAmountSection('الصرف والتحويل', miscTotals, 'summary')}
       ${buildNetTable(netFields)}
-      ${buildMiscTable(miscTotals)}
     </div>
-    ${buildFooter(template?.footer_html, branding)}
+    ${buildFooter(branding)}
   </div>
 </body>
 </html>`;

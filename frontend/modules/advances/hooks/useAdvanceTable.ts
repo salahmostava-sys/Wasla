@@ -159,10 +159,8 @@ export function useAdvanceTable({
   }, [filtered, advances, t, showWrittenOff]);
 
   const handleTemplate = useCallback(async () => {
-    const filteredEmployeeIds = new Set(filtered.map((summary) => summary.employeeId));
-    const rows = buildAdvanceIoRows(advances, filteredEmployeeIds, showWrittenOff);
-    await downloadAoaWorkbook([ADVANCE_IO_COLUMNS.map((c) => c.label), ...rows], { sheetName: t('advanceTemplateSheet'), fileName: 'template_advances.xlsx' });
-  }, [filtered, advances, t, showWrittenOff]);
+    await downloadAoaWorkbook([ADVANCE_IO_COLUMNS.map((c) => c.label)], { sheetName: t('advanceTemplateSheet'), fileName: 'template_advances.xlsx' });
+  }, [t]);
 
   const handlePrintTable = useCallback(() => {
     const table = tableRef.current;

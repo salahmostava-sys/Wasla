@@ -28,6 +28,7 @@ function auditSearchFilter(search: string): string {
     'table_name', 'action', 'old_value->>name', 'new_value->>name',
     'old_value->>id', 'new_value->>id', 'old_value->>notes', 'new_value->>notes',
     'old_value->>license_plate', 'new_value->>license_plate',
+    'old_value->>letter_number', 'new_value->>letter_number',
   ];
   const filters = fields.map(field => `${field}.ilike.%${term}%`);
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(search.trim())) {
@@ -115,6 +116,38 @@ const getNameLabelsById = async (
   return Object.fromEntries((data ?? []).map((row) => [row.id, row.name] as const));
 };
 
+interface ActivityLogQuery {
+  action: string;
+  table: string;
+  search: string;
+  userId: string;
+  pagination: { from: number; to: number } | { limit: number };
+}
+
+async function fetchActivityRows(queryOptions: ActivityLogQuery) {
+  const cutoff = subMonths(new Date(), 2).toISOString();
+  const { action, table, search, userId, pagination } = queryOptions;
+  const fetchFrom = (source: 'activity_log_entries' | 'audit_log') => {
+    const base = source === 'activity_log_entries'
+      ? supabase.from('activity_log_entries').select('*', { count: 'exact' })
+      : supabase.from('audit_log').select('*', { count: 'exact' });
+    let query = base.gte('created_at', cutoff)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false });
+    if (action !== 'all') query = query.eq('action', action);
+    if (table !== 'all') query = query.eq('table_name', table);
+    if (userId !== 'all') query = query.eq('user_id', userId);
+    if (search.trim()) query = query.or(auditSearchFilter(search));
+    return 'limit' in pagination ? query.limit(pagination.limit) : query.range(pagination.from, pagination.to);
+  };
+
+  const activityResponse = await fetchFrom('activity_log_entries');
+  if (activityResponse.error?.code === 'PGRST205' || activityResponse.error?.code === '42P01') {
+    return fetchFrom('audit_log');
+  }
+  return activityResponse;
+}
+
 export const settingsHubService = {
   getCurrentUserId: async () => {
     const { data, error } = await supabase.auth.getSession();
@@ -130,23 +163,13 @@ export const settingsHubService = {
     search: string,
     filterUserId = 'all',
   ) => {
-    const retentionCutoff = subMonths(new Date(), 2).toISOString();
-    let query = supabase
-      .from('audit_log')
-      .select('*', { count: 'exact' })
-      .gte('created_at', retentionCutoff)
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .range(from, to);
-
-    if (filterAction !== 'all') query = query.eq('action', filterAction);
-    if (filterTable !== 'all') query = query.eq('table_name', filterTable);
-    if (filterUserId !== 'all') query = query.eq('user_id', filterUserId);
-    if (search.trim()) {
-      query = query.or(auditSearchFilter(search));
-    }
-
-    const { data, error, count } = await query;
+    const { data, error, count } = await fetchActivityRows({
+      action: filterAction,
+      table: filterTable,
+      search,
+      userId: filterUserId,
+      pagination: { from, to },
+    });
     if (error) throw toServiceError(error, 'settingsHubService.getAuditLogs');
     return createPagedResult({
       rows: data,
@@ -197,19 +220,13 @@ export const settingsHubService = {
    * Export up to 2000 matching audit logs with resolved user names and a truncation flag.
    */
   getAuditLogsForExport: async (filterAction = 'all', filterTable = 'all', search = '', filterUserId = 'all') => {
-    const retentionCutoff = subMonths(new Date(), 2).toISOString();
-    let query = supabase
-      .from('audit_log')
-      .select('*', { count: 'exact' })
-      .gte('created_at', retentionCutoff)
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(2000);
-    if (filterAction !== 'all') query = query.eq('action', filterAction);
-    if (filterTable !== 'all') query = query.eq('table_name', filterTable);
-    if (filterUserId !== 'all') query = query.eq('user_id', filterUserId);
-    if (search.trim()) query = query.or(auditSearchFilter(search));
-    const { data, error, count } = await query;
+    const { data, error, count } = await fetchActivityRows({
+      action: filterAction,
+      table: filterTable,
+      search,
+      userId: filterUserId,
+      pagination: { limit: 2000 },
+    });
     if (error) throw toServiceError(error, 'settingsHubService.getAuditLogsForExport');
     const rows = data ?? [];
 

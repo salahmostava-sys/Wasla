@@ -1004,6 +1004,8 @@ const TRANSLATION_ENTRIES: readonly TranslationEntry[] = [
   ['uploadLogo', 'رفع شعار', 'Upload Logo'],
   ['saveSettings', 'حفظ الإعدادات', 'Save Settings'],
   ['settingsSaved', 'تم حفظ الإعدادات', 'Settings Saved'],
+  ['payslipSettingsLoadError', 'تعذر تحميل إعدادات كشف الراتب', 'Could not load payslip settings'],
+  ['payslipSettingsSaveError', 'تعذر حفظ إعدادات كشف الراتب', 'Could not save payslip settings'],
   ['lightTheme', 'فاتح', 'Light'],
   ['darkTheme', 'داكن', 'Dark'],
   ['welcomeBack', 'مرحباً بك مجدداً، يرجى إدخال بياناتك للمتابعة', 'Welcome back, please enter your details to continue'],

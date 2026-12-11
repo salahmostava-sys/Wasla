@@ -59,6 +59,7 @@
   }
 .app-content-shell {
     width: 100%;
+    scrollbar-gutter: stable;
     background: var(--ds-canvas);
     padding-inline: var(--page-gutter);
     padding-block: var(--space-md) var(--space-lg);

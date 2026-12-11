@@ -135,8 +135,8 @@ export function useEmployeeActions(params: {
         const revertRow = async () => {
           const revertUpdate = previousInlineUpdate(prev, normalizedUpdate.field);
           const revertPatch = inlineUpdatePatch(revertUpdate);
-          applyPatch(id, revertPatch);
           await employeeService.updateInlineEmployeeField(id, revertUpdate);
+          applyPatch(id, revertPatch);
           if (normalizedUpdate.field === 'platform_apps') await refreshDependentQueries?.();
           if (affectsPayroll(normalizedUpdate)) await onPayrollInputChanged?.();
         };

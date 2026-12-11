@@ -81,8 +81,7 @@ interface WorkspaceProps {
 }
 
 /** The toolbar row above the live preview, in one card. */
-function ToolbarCard({ editor, canEdit, onNewLetter }: Readonly<WorkspaceProps>) {
-  const employeeOptions = useEmployeeOptions(true);
+function ToolbarCard({ editor, canEdit, onNewLetter, employeeOptions }: Readonly<WorkspaceProps & { employeeOptions: ReturnType<typeof useEmployeeOptions> }>) {
   return (
     <Card className="ds-section">
       <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
@@ -94,11 +93,11 @@ function ToolbarCard({ editor, canEdit, onNewLetter }: Readonly<WorkspaceProps>)
 }
 
 /** The letter's fields, under the preview. */
-function FieldsCard({ editor, canEdit }: Readonly<Omit<WorkspaceProps, 'onNewLetter'>>) {
+function FieldsCard({ editor, canEdit, employeeOptions }: Readonly<Omit<WorkspaceProps, 'onNewLetter'> & { employeeOptions: ReturnType<typeof useEmployeeOptions> }>) {
   return (
     <Card className="ds-section">
       <CardContent className="p-4 sm:p-5">
-        <LetterEditorForm editor={editor} canEdit={canEdit} />
+        <LetterEditorForm editor={editor} canEdit={canEdit} employeeOptions={employeeOptions} />
       </CardContent>
     </Card>
   );
@@ -110,6 +109,7 @@ function FieldsCard({ editor, canEdit }: Readonly<Omit<WorkspaceProps, 'onNewLet
  * then the letter's fields. Below `xl` the cards stack above the letter.
  */
 function LetterWorkspace({ editor, canEdit, onNewLetter }: Readonly<WorkspaceProps>) {
+  const employeeOptions = useEmployeeOptions(true);
   const pickerDisabled = !canEdit || editor.state.locked || editor.state.busy;
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_310px] 2xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -121,8 +121,8 @@ function LetterWorkspace({ editor, canEdit, onNewLetter }: Readonly<WorkspacePro
       />
       <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
         <LetterheadNotice letterhead={editor.letterhead} />
-        <ToolbarCard editor={editor} canEdit={canEdit} onNewLetter={onNewLetter} />
-        <FieldsCard editor={editor} canEdit={canEdit} />
+        <ToolbarCard editor={editor} canEdit={canEdit} onNewLetter={onNewLetter} employeeOptions={employeeOptions} />
+        <FieldsCard editor={editor} canEdit={canEdit} employeeOptions={employeeOptions} />
       </div>
     </div>
   );

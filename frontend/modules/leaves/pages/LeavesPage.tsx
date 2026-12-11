@@ -78,14 +78,14 @@ export default function LeavesPage() {
   const { authLoading, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const queryClient = useQueryClient();
+  const { tab, onTabChange } = useUrlTab(isLeaveTab, 'absence', { replace: false });
   const { balances, totals, policy, loading, error, search, setSearch, permissions, refetch } =
-    useLeaveBalances();
+    useLeaveBalances(tab === 'balances');
   const [ledgerFor, setLedgerFor] = useState<LeaveBalance | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
-  const { tab, onTabChange } = useUrlTab(isLeaveTab, 'absence', { replace: false });
   const [settleFor, setSettleFor] = useState<LeaveBalance | null>(null);
-  const absence = useLeaveAbsence();
+  const absence = useLeaveAbsence(tab === 'absence' && permissions.can_view);
   const invalidateAbsence = useInvalidateAbsence();
   const [recordFor, setRecordFor] = useState<AbsenceRequest | null>(null);
   const [suggestedReturn, setSuggestedReturn] = useState<string | null>(null);
@@ -93,6 +93,7 @@ export default function LeavesPage() {
   const leaveTypesQuery = useQuery({
     queryKey: leaveQueryKeys.types(uid),
     queryFn: () => leaveService.getLeaveTypes(),
+    enabled: tab === 'absence' && absence.requests.some((request) => Boolean(request.leave_type_id)),
     retry: defaultQueryRetry,
     staleTime: 300_000,
   });

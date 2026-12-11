@@ -1,7 +1,7 @@
 {
-  "immutableThrough": "20261210030000",
+  "immutableThrough": "20261211143000",
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261210b-postdeploy.json",
+  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261211b-postdeploy.json",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
   "baselineSqlFiles": [
@@ -90,7 +90,10 @@
     "20261209120000_letters_delete.sql",
     "20261209221617_salary_scheme_contract_rules.sql",
     "20261210014013_letter_payment_voucher.sql",
-    "20261210030000_salary_contract_pay_function.sql"
+    "20261210030000_salary_contract_pay_function.sql",
+    "20261210214500_employee_platform_assignment_permissions.sql",
+    "20261211011500_employee_apps_rls_initplan.sql",
+    "20261211143000_extend_business_activity_log.sql"
   ],
   "appliedStateExceptions": [
     {

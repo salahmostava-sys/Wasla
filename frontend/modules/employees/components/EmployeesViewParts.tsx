@@ -1,7 +1,6 @@
 import type React from 'react';
 import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
 import { getInitials } from '@shared/components/ui/avatar-group';
-import { useSignedUrl, extractStoragePath } from '@shared/hooks/useSignedUrl';
 import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
 import { cityLabel } from '@modules/employees/lib/employeeCity';
 import { useTranslation } from 'react-i18next';
@@ -65,15 +64,12 @@ export const StatusBadge = ({ status }: { status?: string | null }) => {
   return <span className="text-muted-foreground/60">{status || '•'}</span>;
 };
 
-export const EmployeeAvatar = ({ path, name }: { path?: string | null; name: string }) => {
-  const storagePath = extractStoragePath(path);
-  const signedUrl = useSignedUrl('employee-documents', storagePath);
+export const EmployeeAvatar = ({ signedUrl, name }: { signedUrl?: string; name: string }) => {
   const fallback = (
     <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0 text-xs font-semibold text-muted-foreground select-none" aria-hidden="true">
       {getInitials(name)}
     </div>
   );
-  if (!path) return fallback;
   if (!signedUrl) {
     return fallback;
   }

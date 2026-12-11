@@ -85,4 +85,19 @@ describe('letterPdf', () => {
     );
     expect(document.querySelector('iframe')).toBeNull();
   });
+
+  it('preloads parent Alexandria font weights before rasterizing without failing when font loading rejects', async () => {
+    const load = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
+    html2canvasMock.mockResolvedValue({ width: 210, height: 200 });
+
+    try {
+      const blob = await generateLetterPdfBlob('<div class="letter-page"></div>');
+      expect(blob.size).toBeGreaterThan(0);
+      expect(load).toHaveBeenCalledWith('800 16px Alexandria', 'أبجد ABC 123');
+      expect(load).toHaveBeenCalledTimes(4);
+    } finally {
+      Object.defineProperty(document, 'fonts', { configurable: true, value: undefined });
+    }
+  });
 });

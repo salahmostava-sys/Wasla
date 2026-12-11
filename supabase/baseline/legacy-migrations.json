@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-10T19:02:06.670Z",
+  "generatedAt": "2026-12-11T04:26:38.154Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20261210030000",
+  "immutableThrough": "20261211143000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 61,
-  "totalMigrationCount": 345,
+  "forwardAfterCutoffCount": 64,
+  "totalMigrationCount": 348,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261210030000",
+  "latestVersion": "20261211143000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2090,6 +2090,24 @@
       "filename": "20261210030000_salary_contract_pay_function.sql",
       "relativePath": "supabase/migrations/20261210030000_salary_contract_pay_function.sql",
       "sha256": "eb2a551a7f42e158da3c1d0c2abac7ea49935317bfda154eb3b2b2c4c62d4be7"
+    },
+    {
+      "version": "20261210214500",
+      "filename": "20261210214500_employee_platform_assignment_permissions.sql",
+      "relativePath": "supabase/migrations/20261210214500_employee_platform_assignment_permissions.sql",
+      "sha256": "9b3529072f211994119902345b7b824212ff3fecdbaf4f628a123dd1df463c62"
+    },
+    {
+      "version": "20261211011500",
+      "filename": "20261211011500_employee_apps_rls_initplan.sql",
+      "relativePath": "supabase/migrations/20261211011500_employee_apps_rls_initplan.sql",
+      "sha256": "2dd16aa84158f82469b31685c05b5d54342b284f9ab49d6d91f79398a84013c0"
+    },
+    {
+      "version": "20261211143000",
+      "filename": "20261211143000_extend_business_activity_log.sql",
+      "relativePath": "supabase/migrations/20261211143000_extend_business_activity_log.sql",
+      "sha256": "d24df3c78e1f840f49502466ca73f48b028ac233ef478724cb33df3f6fdc76c8"
     }
   ]
 }

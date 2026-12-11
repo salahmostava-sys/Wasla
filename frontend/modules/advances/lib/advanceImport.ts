@@ -15,7 +15,7 @@ export class AdvanceImportError extends Error {
   }
 }
 
-const cellText = (cell: unknown): string => cell == null ? '' : String(cell).trim();
+export const cellText = (cell: unknown): string => cell == null ? '' : String(cell).trim();
 
 function findEmployee(row: unknown[], employees: AdvanceImportEmployee[], rowNumber: number) {
   const name = cellText(row[0]);
@@ -29,11 +29,11 @@ function findEmployee(row: unknown[], employees: AdvanceImportEmployee[], rowNum
   return matches[0];
 }
 
-function positiveAmount(cell: unknown, rowNumber: number) {
+export function positiveAmount(cell: unknown, rowNumber: number, errorKey = 'advanceImportAmountInvalid') {
   const text = normalizeArabicDigits(cellText(cell));
   const amount = Number(text);
   if (!/^\d+(?:\.\d{1,2})?$/.test(text) || !Number.isFinite(amount) || amount <= 0 || amount > 99999999.99) {
-    throw new AdvanceImportError('advanceImportAmountInvalid', rowNumber);
+    throw new AdvanceImportError(errorKey, rowNumber);
   }
   return amount;
 }
@@ -55,7 +55,7 @@ function isValidImportDate(text: string, precision: DatePrecision): boolean {
     && isValid(parseISO(precision === 'month' ? `${text}-01` : text));
 }
 
-function importDate(cell: unknown, fallback: string, rowNumber: number, precision: DatePrecision = 'day') {
+export function importDate(cell: unknown, fallback: string, rowNumber: number, precision: DatePrecision = 'day') {
   const text = dateCellText(cell, rowNumber);
   if (!text) return fallback;
   const dateText = dateAtPrecision(cell, text, precision);
@@ -65,10 +65,10 @@ function importDate(cell: unknown, fallback: string, rowNumber: number, precisio
   return dateText;
 }
 
-function validateHeaders(row: unknown[]) {
+export function validateHeaders(row: unknown[], expected: readonly string[]) {
   const headers = [...row].map(cellText);
   while (headers.at(-1) === '') headers.pop();
-  if (headers.length !== ADVANCE_IO_COLUMNS.length || headers.some((header, index) => header !== ADVANCE_IO_COLUMNS[index].label)) {
+  if (headers.length !== expected.length || headers.some((header, index) => header !== expected[index])) {
     throw new AdvanceImportError('advanceImportHeadersInvalid');
   }
 }
@@ -95,7 +95,7 @@ function prepareAdvanceRow(row: unknown[], employees: AdvanceImportEmployee[], r
 
 /** Validate the entire spreadsheet before dispatching any financial writes. */
 export function prepareAdvanceImport(matrix: unknown[][], employees: AdvanceImportEmployee[], today = new Date()): AdvancePayload[] {
-  validateHeaders(matrix[0] ?? []);
+  validateHeaders(matrix[0] ?? [], ADVANCE_IO_COLUMNS.map((column) => column.label));
   const payloads: AdvancePayload[] = [];
   for (let index = 1; index < matrix.length; index++) {
     const row = matrix[index];

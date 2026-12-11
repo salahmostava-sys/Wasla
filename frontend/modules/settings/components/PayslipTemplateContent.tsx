@@ -40,16 +40,16 @@ export default function PayslipTemplateContent() {
     <div dir={isRTL ? 'rtl' : 'ltr'}>
       <SectionHeader
         icon={<FileText size={20} />}
-        title={isRTL ? 'تخصيص كشف الراتب' : 'Payslip Template'}
-        subtitle={isRTL ? 'صمّم قوالب كشوف الرواتب واختر أعمدتها' : 'Design payslip templates and choose their columns'}
+        title={isRTL ? 'تخصيص كشف الراتب' : 'Payslip Settings'}
+        subtitle={isRTL ? 'اختر الأعمدة الظاهرة في كشف الراتب' : 'Choose the columns shown on the payslip'}
       />
 
       <div className="flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-xs text-muted-foreground mb-4">
         <Info size={15} className="mt-0.5 flex-shrink-0 text-primary" />
         <span>
           {isRTL
-            ? 'ترويسة الشركة الرسمية (الاسم، الرقم الموحّد، السجل، الضريبة) والعنوان في الفوتر تُضاف تلقائيًا من «بيانات المنشأة». حقول HTML هنا اختيارية لأي إضافات فوق الترويسة الرسمية.'
-            : 'The official company header (name, unified number, CR, VAT) and footer address are added automatically from Organization Info. The HTML fields here are optional extras above the official header.'}
+            ? 'تظهر الترويسة وعنوان الشركة أسفل الكشف تلقائيًا من «بيانات المنشأة».'
+            : 'The company header and footer address are filled automatically from Organization Info.'}
         </span>
       </div>
 

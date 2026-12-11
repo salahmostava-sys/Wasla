@@ -1,5 +1,6 @@
 import { escapeHtml } from '@shared/lib/security';
 import { formatCurrency, formatStandardDateTime } from '@shared/lib/formatters';
+import { buildCompanyFooterHtml, buildCompanyHeaderHtml, tradeRegisterToBranding, type CompanyBranding } from '@shared/lib/documentBranding';
 
 import { getManualDeductionTotal } from '@modules/salaries/lib/salaryDomain';
 import { getStatusStyleForPrint } from '@modules/salaries/lib/salaryConstants';
@@ -14,6 +15,7 @@ export interface PrintTableParams {
   platformColors: Record<string, { header: string; headerText: string }>;
   monthLabel: string;
   projectName: string;
+  branding?: CompanyBranding;
   computeRow: (r: SalaryRow) => ReturnType<typeof computeSalaryRow>;
 }
 
@@ -23,7 +25,6 @@ const PRINT_STYLES = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Alexandria', sans-serif; padding: 24px; color: #061735; background: #fff; font-size: 12px; }
   .header { display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 3px solid #4f46e5; padding-bottom: 14px; margin-bottom: 20px; }
-  .company-name { font-size: 22px; font-weight: 900; color: #4f46e5; }
   .report-title { font-size: 15px; font-weight: 700; color: #333; margin-top: 4px; }
   .report-meta { font-size: 11px; color: #777; margin-top: 2px; }
   .summary { display: flex; gap: 16px; margin-bottom: 18px; }
@@ -100,7 +101,7 @@ function buildRowHtml(
  * template lives in its own file and the hook stays focused on logic.
  */
 export function buildSalaryTablePrintHtml(params: PrintTableParams): string {
-  const { rows, platforms, monthLabel, projectName, computeRow } = params;
+  const { rows, platforms, monthLabel, projectName, branding, computeRow } = params;
 
   const staticLeadColCount = 12;
 
@@ -121,9 +122,9 @@ export function buildSalaryTablePrintHtml(params: PrintTableParams): string {
     <title>تقرير رواتب — ${monthLabel}</title>
     <style>${PRINT_STYLES}</style>
   </head><body>
+    ${buildCompanyHeaderHtml(branding ?? tradeRegisterToBranding({ name: projectName }))}
     <div class="header">
       <div>
-        <div class="company-name">${escapeHtml(projectName || 'تقرير الرواتب')}</div>
         <div class="report-title">تقرير الرواتب الشهرية</div>
         <div class="report-meta">${monthLabel} • تاريخ الطباعة: ${formatStandardDateTime()} • عدد الموظفين: ${rows.length}</div>
       </div>
@@ -198,5 +199,6 @@ export function buildSalaryTablePrintHtml(params: PrintTableParams): string {
       <span>توقيع المدير العام: _______________________</span>
       <span>تاريخ الاعتماد: _______________________</span>
     </div>
+    ${branding ? buildCompanyFooterHtml(branding) : ''}
   </body></html>`;
 }

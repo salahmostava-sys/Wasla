@@ -29,18 +29,17 @@ const LETTER_CSS = `
   .${LETTER_CONTAINER_CLASS} { position: relative; width: 794px; min-height: 1123px; margin: 0 auto; padding: 48px 56px 40px; display: flex; flex-direction: column; direction: rtl; font-size: 15px; line-height: 2; overflow: hidden; }
   /* Printed: the page margins above give every page (not just the first) its top and bottom
      space; the container drops its own vertical padding and fills exactly the first page. */
-  @media print { .${LETTER_CONTAINER_CLASS} { min-height: 270mm; padding-top: 0; padding-bottom: 0; overflow: visible; } }
+  @media print { .${LETTER_CONTAINER_CLASS} { width: 100%; min-height: 270mm; padding-top: 0; padding-bottom: 0; overflow: visible; } }
   .letter-meta { display: flex; justify-content: flex-end; margin: 4px 0 22px; }
   .letter-meta table { border-collapse: collapse; font-size: 13px; line-height: 1.8; }
   .letter-meta th { text-align: start; font-weight: 600; color: ${PRINT_COLORS.muted}; padding-inline-end: 10px; white-space: nowrap; }
   .letter-meta td { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Alexandria', monospace; white-space: nowrap; }
   .letter-recipient { font-weight: 700; font-size: 16px; }
   .letter-salutation { margin-top: 6px; }
-  .letter-subject { margin: 18px 0 14px; text-align: center; font-weight: 700; font-size: 16px; }
-  .letter-subject span { border-bottom: 1.5px solid ${PRINT_COLORS.ink}; padding-bottom: 2px; }
-  .letter-body { text-align: justify; overflow-wrap: anywhere; white-space: normal; }
+  .letter-subject { margin: 18px 0 14px; text-align: center; font-weight: 700; font-size: 16px; break-after: avoid; }
+  .letter-body { text-align: justify; overflow-wrap: anywhere; white-space: normal; orphans: 2; widows: 2; }
   .letter-closing { margin-top: 20px; text-align: center; }
-  .letter-sign { margin-top: 28px; margin-inline-start: auto; width: 280px; text-align: center; position: relative; min-height: 150px; }
+  .letter-sign { margin-top: 28px; margin-inline-start: auto; width: 280px; text-align: center; position: relative; min-height: 150px; break-inside: avoid; }
   .letter-signatures { display: flex; justify-content: space-between; gap: 32px; margin-top: 28px; break-inside: avoid; }
   .letter-signatures .letter-sign { display: flex; flex-direction: column; width: 44%; margin: 0; }
   .letter-signatures .letter-sign-line { margin-top: auto; }
@@ -145,7 +144,7 @@ export function buildLetterPrintParts(
   </div>
   ${recipient ? `<div class="letter-recipient">${multiline(recipient)}</div>` : ''}
   ${salutation ? `<div class="letter-salutation">${multiline(salutation)}</div>` : ''}
-  ${subject ? `<div class="letter-subject"><span>الموضوع: ${escapeHtml(subject)}</span></div>` : ''}
+  ${subject ? `<h1 class="letter-subject">${escapeHtml(subject)}</h1>` : ''}
   <div class="letter-body">${multiline(body)}</div>
   ${closingBlock(doc, letterhead, images)}
   <div class="letter-spacer"></div>

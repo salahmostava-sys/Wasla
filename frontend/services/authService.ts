@@ -189,7 +189,7 @@ export const authService = {
       return data.is_active === true && !data.sessions_revoked_at;
     }),
 
-  fetchProfile: async (userId: string): Promise<UserProfile | null> => {
+  fetchProfile: (userId: string): Promise<UserProfile | null> => dedupe(`profile:${userId}`, async () => {
     const { data, error } = await supabase
       .from("profiles")
       .select("id, name, email, avatar_url, is_active, is_super_admin")
@@ -198,7 +198,7 @@ export const authService = {
     throwIfError(error, "authService.fetchProfile");
     if (!data) return null;
     return { ...data, is_super_admin: data.is_super_admin === true };
-  },
+  }),
 
   fetchIsSuperAdmin: (userId: string): Promise<boolean> =>
     dedupe(`superadmin:${userId}`, async () => {

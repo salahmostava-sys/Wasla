@@ -57,6 +57,13 @@ describe('buildLetterHTML', () => {
     expect(buildLetterHTML(doc, branding, letterhead, noImages)).toContain('سطر أول<br>سطر ثانٍ');
   });
 
+  it('shows the title as written and omits the heading when the title is cleared', () => {
+    const titled = buildLetterHTML({ ...doc, subject: 'سند صرف' }, branding, letterhead, noImages);
+    expect(titled).toContain('<h1 class="letter-subject">سند صرف</h1>');
+    expect(titled).not.toContain('الموضوع:');
+    expect(buildLetterHTML({ ...doc, subject: '' }, branding, letterhead, noImages)).not.toContain('class="letter-subject"');
+  });
+
   it.each([
     ['body', { ...doc, body: XSS }, letterhead, branding],
     ['subject', { ...doc, subject: XSS }, letterhead, branding],

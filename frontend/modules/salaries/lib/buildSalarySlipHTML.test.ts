@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildSalarySlipHTML, type BuildSalarySlipOptions } from './buildSalarySlipHTML';
+import { tradeRegisterToBranding } from '@shared/lib/documentBranding';
 
 const slipOptions: BuildSalarySlipOptions = {
   employee: {
@@ -42,18 +43,23 @@ describe('buildSalarySlipHTML', () => {
     expect(html).toMatch(/\.document-title\{[^}]*text-align:center/u);
   });
 
-  it('applies the selected columns and header from the salary template', () => {
+  it('uses establishment branding even when a stored template row contains legacy HTML fields', () => {
+    const legacyTemplate = {
+      header_html: '<strong>قالب الرواتب الرسمي</strong>',
+      footer_html: 'نهاية القالب',
+      selected_columns: ['name', 'nationalId', 'netSalary'],
+    };
     const html = buildSalarySlipHTML({
       ...slipOptions,
-      template: {
-        header_html: '<strong>قالب الرواتب الرسمي</strong>',
-        footer_html: 'نهاية القالب',
-        selected_columns: ['name', 'nationalId', 'netSalary'],
-      },
+      branding: tradeRegisterToBranding({ name: 'شركة الاختبار', cr_number: '12345678', address: 'جدة، السعودية' }),
+      template: legacyTemplate,
     });
 
-    expect(html).toContain('قالب الرواتب الرسمي');
-    expect(html).toContain('نهاية القالب');
+    expect(html).toContain('شركة الاختبار');
+    expect(html).toContain('12345678');
+    expect(html).not.toContain('قالب الرواتب الرسمي');
+    expect(html).toContain('جدة، السعودية');
+    expect(html).not.toContain('نهاية القالب');
     expect(html).toContain('2599208333');
     expect(html).toContain('صافي الراتب');
     expect(html).not.toContain('تفاصيل منصات التوصيل');
@@ -67,5 +73,34 @@ describe('buildSalarySlipHTML', () => {
     });
 
     expect(html).toContain('إجمالي مستحقات المنصات');
+  });
+
+  it('shows the transferred amount once, separately from earnings', () => {
+    const html = buildSalarySlipHTML({
+      ...slipOptions,
+      fields: [...slipOptions.fields, { key: 'transfer', label: 'المبلغ المحوّل', value: 60, type: 'total' }],
+    });
+
+    expect(html.match(/المبلغ المحوّل/gu)).toHaveLength(1);
+    expect(html.indexOf('المبلغ المحوّل')).toBeGreaterThan(html.indexOf('الصرف والتحويل'));
+  });
+
+  it('keeps each deduction label above its own amount when many deductions are selected', () => {
+    const deductions = Array.from({ length: 8 }, (_, index) => ({
+      key: `deduction-${index}`,
+      label: index === 0 ? 'قسط السلفة' : `خصم ${index}`,
+      value: 125 + index,
+      type: 'deduction' as const,
+    }));
+    const html = buildSalarySlipHTML({ ...slipOptions, fields: [...slipOptions.fields, ...deductions] });
+    const document = new DOMParser().parseFromString(html, 'text/html');
+    const deductionGroup = [...document.querySelectorAll('section')].find(
+      (section) => section.querySelector('h2')?.textContent === 'المستقطعات',
+    );
+    const entries = [...(deductionGroup?.querySelectorAll('dl > div') ?? [])];
+
+    expect(entries).toHaveLength(8);
+    expect([...entries[0].children].map((element) => [element.tagName, element.textContent?.trim()]))
+      .toEqual([['DT', 'قسط السلفة'], ['DD', '- 125 ر.س']]);
   });
 });

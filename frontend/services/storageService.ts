@@ -50,6 +50,21 @@ export const storageService = {
     return data.signedUrl;
   },
 
+  createSignedUrls: async (bucket: StorageBucket, paths: string[], expiresInSeconds = 300) => {
+    const safeBucket = assertStorageBucket(bucket);
+    const safePaths = [...new Set(paths.map(sanitizeStoragePath).filter((path): path is string => path !== null))];
+    const urls = new Map<string, string>();
+    if (safePaths.length === 0) return urls;
+
+    const { data, error } = await supabase.storage.from(safeBucket).createSignedUrls(safePaths, expiresInSeconds);
+    if (error) throw toServiceError(error, 'storageService.createSignedUrls');
+
+    for (const item of data ?? []) {
+      if (item.path && item.signedUrl && !item.error) urls.set(item.path, item.signedUrl);
+    }
+    return urls;
+  },
+
   createSignedDownloadUrl: async (bucket: StorageBucket, path: string, expiresInSeconds = 300) => {
     const safeBucket = assertStorageBucket(bucket);
     const safePath = storageService.sanitizePathOrThrow(path);

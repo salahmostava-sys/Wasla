@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { leaveService } from '@services/leaveService';
 import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
@@ -7,8 +7,9 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 import { defaultQueryRetry } from '@shared/lib/query';
 import type { LeaveBalance } from '@modules/leaves/types/leave.types';
 
-export function useLeaveBalances() {
+export function useLeaveBalances(showBalances = true) {
   const { enabled, userId } = useAuthQueryGate();
+  const queryClient = useQueryClient();
   const uid = authQueryUserId(userId);
   const { permissions } = usePermissions('leaves');
   const [search, setSearch] = useState('');
@@ -17,10 +18,9 @@ export function useLeaveBalances() {
     data: balances = [],
     isLoading,
     error,
-    refetch,
   } = useQuery({
     queryKey: leaveQueryKeys.balances(uid),
-    enabled,
+    enabled: enabled && showBalances,
     queryFn: () => leaveService.getBalances(),
     retry: defaultQueryRetry,
     staleTime: 5 * 60_000,
@@ -64,6 +64,9 @@ export function useLeaveBalances() {
     search,
     setSearch,
     permissions,
-    refetch: () => Promise.all([refetch(), refetchPolicy()]),
+    refetch: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: leaveQueryKeys.balances(uid) }),
+      refetchPolicy(),
+    ]),
   };
 }

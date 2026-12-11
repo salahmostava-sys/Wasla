@@ -40,7 +40,7 @@ import type JSZip from 'jszip';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { useUrlParamState } from '@shared/hooks/useUrlParamState';
 import { usePersistentState } from '@shared/hooks/usePersistentState';
-import { salarySlipTemplateService } from '@services/salarySlipTemplateService';
+import { salarySlipSettingsKey, salarySlipTemplateService } from '@services/salarySlipTemplateService';
 import {
   getSalarySlipPayrollStatus,
   type SalarySlipPayrollDeliveryStatus,
@@ -91,7 +91,7 @@ const Salaries = () => {
   const { selectedMonth } = useTemporalContext();
   const queryClient = useQueryClient();
   const { data: salarySlipTemplate = null } = useQuery({
-    queryKey: ['salary-slip-template', 'default', uid],
+    queryKey: salarySlipSettingsKey(uid),
     queryFn: () => salarySlipTemplateService.getDefault(),
     enabled: _enabled,
     staleTime: 5 * 60_000,

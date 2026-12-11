@@ -31,14 +31,22 @@ describe('useEmployeeTableView', () => {
     expect(result.current.hasActiveFilters).toBe(true);
   });
 
-  it('ignores a persisted filter on a name column, which has no filter control to clear it', () => {
-    localStorage.setItem('table:employees:filters:v1', JSON.stringify({ name: 'Zaid', name_en: 'Zaid' }));
+  it('ignores a persisted English name column filter with no control to clear it', () => {
+    localStorage.setItem('table:employees:filters:v1', JSON.stringify({ name_en: 'Zaid' }));
     const employees = [employee('1', 'Ahmed', 'jeddah'), employee('2', 'Zaid', 'jeddah')];
 
     const { result } = renderHook(() => useEmployeeTableView(employees));
 
     expect(result.current.filtered.map((row) => row.id)).toEqual(['1', '2']);
     expect(result.current.hasActiveFilters).toBe(false);
+  });
+
+  it('keeps typed search text and finds a departed employee outside the monthly list', () => {
+    const employees = [employee('1', 'أحمد', 'jeddah'), { ...employee('2', 'هاشم', 'jeddah'), status: 'ended' } as Employee];
+    const { result } = renderHook(() => useEmployeeTableView(employees, new Set<string>()));
+    act(() => result.current.setColFilters({ name: 'هاشم' }));
+    expect(result.current.colFilters.name).toBe('هاشم');
+    expect(result.current.filtered.map((row) => row.id)).toEqual(['2']);
   });
 
   it('paginates without mixing page state into the page component', () => {

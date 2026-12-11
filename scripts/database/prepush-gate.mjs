@@ -53,7 +53,9 @@ function git(args) {
   return execFileSync(GIT_EXECUTABLE, args, { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
 }
 
-function runCommand(command, { cwd = REPO_ROOT, env = process.env } = {}) {
+const COMMAND_MAX_BUFFER = 16 * 1024 * 1024;
+
+function runCommand(command, { cwd = REPO_ROOT, env = process.env, maxBuffer = COMMAND_MAX_BUFFER } = {}) {
   const [file, ...args] = command.split(' ');
   const result = spawnSync(file, args, {
     cwd,
@@ -61,13 +63,14 @@ function runCommand(command, { cwd = REPO_ROOT, env = process.env } = {}) {
     stdio: 'pipe',
     shell: process.platform === 'win32',
     env,
+    maxBuffer,
   });
   return {
-    ok: result.status === 0,
+    ok: result.status === 0 && !result.error,
     status: result.status ?? 1,
     stdout: `${result.stdout ?? ''}`.trim(),
     stderr: `${result.stderr ?? ''}`.trim(),
-    output: `${result.stdout ?? ''}${result.stderr ?? ''}`.trim(),
+    output: `${result.stdout ?? ''}${result.stderr ?? ''}${result.error ? `\n${result.error.message}` : ''}`.trim(),
   };
 }
 

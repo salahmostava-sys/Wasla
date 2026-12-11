@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { format } from 'date-fns';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,12 +11,17 @@ import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 import { DestructiveConfirmDialog } from '@shared/components/DestructiveConfirmDialog';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
+import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { toast } from '@shared/components/ui/sonner';
 import { formatCurrency } from '@shared/lib/formatters';
+import { printHtmlTable } from '@shared/lib/printTable';
+import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { getErrorMessage } from '@services/serviceError';
 import { residencyFineService, type ResidencyFine } from '@services/residencyFineService';
 import { payrollChangedForAllMonths } from '@modules/salaries/lib/payrollFreshness';
+import { AdvanceImportError } from '../lib/advanceImport';
+import { prepareResidencyFineImport, residencyFineExportRow, RESIDENCY_FINE_HEADERS } from '../lib/residencyFineImport';
 
 type EmployeeOption = { id: string; name: string; national_id?: string | null };
 type Translate = ReturnType<typeof useTranslation>['t'];
@@ -71,8 +76,11 @@ export function ResidencyFinesPanel({
   canEdit: boolean;
   canDelete: boolean;
 }>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
+  const tableRef = useRef<HTMLTableElement>(null);
+  const importPending = useRef(false);
+  const [importing, setImporting] = useState(false);
   const [adding, setAdding] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<ResidencyFine | null>(null);
 
@@ -90,6 +98,51 @@ export function ResidencyFinesPanel({
     ]);
   };
 
+  const exportFines = async () => {
+    if (!fines.length) {
+      toast.message(t('pageUiNoExportData'));
+      return;
+    }
+    await downloadAoaWorkbook(
+      [[...RESIDENCY_FINE_HEADERS], ...fines.map(residencyFineExportRow)],
+      { sheetName: t('residencyFines'), fileName: `residency_fines_${format(new Date(), 'yyyy-MM-dd')}.xlsx` },
+    );
+  };
+  const downloadTemplate = () => downloadAoaWorkbook([[...RESIDENCY_FINE_HEADERS]], {
+    sheetName: t('residencyFines'),
+    fileName: 'template_residency_fines.xlsx',
+  });
+  const printFines = () => {
+    if (!tableRef.current || !fines.length) {
+      toast.message(t('residencyFineEmpty'));
+      return;
+    }
+    const table = tableRef.current.cloneNode(true) as HTMLTableElement;
+    table.querySelectorAll('[data-fine-actions]').forEach((cell) => cell.remove());
+    printHtmlTable(table, { title: t('residencyFines'), lang: i18n.resolvedLanguage, dir: i18n.dir() });
+  };
+  const importFines = async (file: File) => {
+    if (!canEdit || importPending.current) return;
+    importPending.current = true;
+    setImporting(true);
+    try {
+      const inputs = prepareResidencyFineImport(await readExcelMatrix(file), employees);
+      const imported = await residencyFineService.importMany(inputs);
+      const summary = t('residencyFineImportResult', { imported, skipped: inputs.length - imported });
+      if (imported > 0) toast.success(summary);
+      else toast.message(summary);
+      await refresh().catch(() => toast.error(t('residencyFineLoadError')));
+    } catch (importError) {
+      const description = importError instanceof AdvanceImportError
+        ? t(importError.translationKey, { row: importError.row })
+        : getErrorMessage(importError);
+      toast.error(t('residencyFineImportError'), { description });
+    } finally {
+      importPending.current = false;
+      setImporting(false);
+    }
+  };
+
   if (error) {
     return <QueryErrorRetry error={error} onRetry={() => refetch()} title={t('residencyFineLoadError')} />;
   }
@@ -98,14 +151,23 @@ export function ResidencyFinesPanel({
     <section className="space-y-4" aria-label={t('residencyFines')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">{t('residencyFineHint')}</p>
-        {canEdit ? (
-          <Button className="gap-2" onClick={() => setAdding(true)}>
-            <Plus size={15} aria-hidden /> {t('residencyFineAdd')}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <FileActionsMenu
+            loading={importing}
+            onDownloadTemplate={downloadTemplate}
+            onImportFile={canEdit ? importFines : undefined}
+            onExport={exportFines}
+            onPrint={printFines}
+          />
+          {canEdit && (
+            <Button size="sm" className="gap-2" onClick={() => setAdding(true)}>
+              <Plus size={15} aria-hidden /> {t('residencyFineAdd')}
+            </Button>
+          )}
+        </div>
       </div>
       <ResidencyFineStats fines={fines} />
-      <ResidencyFinesTable fines={fines} isLoading={isLoading} canDelete={canDelete} onDelete={setPendingDelete} />
+      <ResidencyFinesTable tableRef={tableRef} fines={fines} isLoading={isLoading} canDelete={canDelete} onDelete={setPendingDelete} />
       <AddResidencyFineDialog open={adding} employees={employees} onClose={() => setAdding(false)} onSaved={refresh} />
       <DeleteResidencyFineDialog fine={pendingDelete} onClose={() => setPendingDelete(null)} onDeleted={refresh} />
     </section>
@@ -131,20 +193,21 @@ function ResidencyFineStats({ fines }: Readonly<{ fines: readonly ResidencyFine[
 }
 
 type FinesTableProps = Readonly<{
+  tableRef: Ref<HTMLTableElement>;
   fines: readonly ResidencyFine[];
   isLoading: boolean;
   canDelete: boolean;
   onDelete: (fine: ResidencyFine) => void;
 }>;
 
-function ResidencyFinesTable({ fines, isLoading, canDelete, onDelete }: FinesTableProps) {
+function ResidencyFinesTable({ tableRef, fines, isLoading, canDelete, onDelete }: FinesTableProps) {
   const { t } = useTranslation();
   if (!isLoading && fines.length === 0) {
     return <TableStatusPanel status="empty" title={t('residencyFineEmpty')} description={t('residencyFineEmptyHint')} />;
   }
   return (
     <TableScrollRegion ariaLabel={t('residencyFineTable')} className="data-table-wrapper">
-      <table className="data-table" aria-busy={isLoading}>
+      <table ref={tableRef} className="data-table" aria-busy={isLoading}>
         <ResidencyFinesTableHead canDelete={canDelete} />
         <tbody>
           {fines.map((fine) => <ResidencyFineRow key={fine.id} fine={fine} canDelete={canDelete} onDelete={onDelete} />)}
@@ -165,7 +228,7 @@ function ResidencyFinesTableHead({ canDelete }: Readonly<{ canDelete: boolean }>
         <th scope="col" className="data-table-numeric">{t('advanceAmount', { currency: t('currencySar') })}</th>
         <th scope="col">{t('residencyFineDeductionMonth')}</th>
         <th scope="col">{t('notes')}</th>
-        {canDelete ? <th scope="col"><span className="table-col-compact sr-only">{t('actions')}</span></th> : null}
+        {canDelete ? <th scope="col" data-fine-actions><span className="table-col-compact sr-only">{t('actions')}</span></th> : null}
       </tr>
     </thead>
   );
@@ -188,7 +251,7 @@ function ResidencyFineRow({ fine, canDelete, onDelete }: Readonly<{
       <td className="tabular-nums"><span dir="ltr">{fine.apply_month}</span></td>
       <td className="max-w-64 truncate" title={fine.note || undefined}>{orDash(fine.note)}</td>
       {canDelete ? (
-        <td className="text-end">
+        <td className="text-end" data-fine-actions>
           <Button
             type="button"
             variant="ghost"
