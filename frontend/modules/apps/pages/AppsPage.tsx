@@ -22,6 +22,9 @@ import { useAppsPage } from '@modules/apps/hooks/useAppsPage';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
 import { Skeleton } from '@shared/components/ui/skeleton';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import type { WorkTypeChoice } from '@shared/lib/workType';
+import type { AppData } from '@modules/apps/types';
 import { useLanguage } from '@app/providers/LanguageContext';
 
 type AppRemovalDialogProps = Pick<ReturnType<typeof useAppsPage>,
@@ -85,6 +88,7 @@ const AppRemovalDialog = ({
 
 const AppsPage = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { isRTL, lang } = useLanguage();
   const {
     permissions,
@@ -179,7 +183,14 @@ const AppsPage = () => {
                       event.stopPropagation();
                       setDeleteApp(item);
                     }}
-                    onWorkTypeChange={handleWorkTypeChange}
+                    onWorkTypeChange={(item: AppData, choice: WorkTypeChoice) => {
+                      // An hours app needs a monthly target, so that choice is made on the settings page.
+                      if (choice === 'shift_hours') {
+                        navigate(`/apps/settings?app=${encodeURIComponent(item.id)}`);
+                        return;
+                      }
+                      void handleWorkTypeChange(item, choice);
+                    }}
                   />
                   {isAppSelected && (
                     <div className="col-span-2 md:col-span-3 lg:col-span-5 w-full mt-2 mb-4">

@@ -74,7 +74,15 @@ export const appService = {
   },
 
   update: async (id: string, payload: AppUpsertPayload) => {
-    const { error } = await supabase.from('apps').update(payload).eq('id', id);
+    // Callers often spread a loaded app; hours settings are written only through
+    // updateHoursSettings, so a stale copy here can never re-enable or clear them.
+    const {
+      track_hours: _trackHours,
+      monthly_hours_target: _monthlyHoursTarget,
+      default_shift_hours: _defaultShiftHours,
+      ...appFields
+    } = payload as AppUpsertPayload & Partial<AppHoursSettings>;
+    const { error } = await supabase.from('apps').update(appFields).eq('id', id);
     if (error) handleSupabaseError(error, 'appService.update');
   },
 

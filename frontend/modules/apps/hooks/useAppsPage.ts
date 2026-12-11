@@ -9,6 +9,7 @@ import { appService } from '@services/appService';
 import { getErrorMessage } from '@services/serviceError';
 import { logger } from '@shared/lib/logger';
 import type { WorkType } from '@shared/types/shifts';
+import { isHoursTrackedApp } from '@shared/lib/workType';
 import { appsPageService } from '@modules/apps/lib/appsPageService';
 import { appsRootQueryKey, appsOverviewQueryKey, appEmployeesQueryKey } from '@modules/apps/lib/queryKeys';
 import { normalizeCustomColumns, toAppUpsertPayload } from '@modules/apps/lib/appsModel';
@@ -149,6 +150,14 @@ export const useAppsPage = () => {
 
   const handleWorkTypeChange = async (app: AppData, workType: WorkType) => {
     try {
+      // Hours tracking is only valid on a shift app: switch it off before the type changes.
+      if (isHoursTrackedApp(app)) {
+        await appService.updateHoursSettings(app.id, {
+          track_hours: false,
+          monthly_hours_target: null,
+          default_shift_hours: null,
+        });
+      }
       await appService.update(app.id, {
         ...toAppUpsertPayload({
           name: app.name,

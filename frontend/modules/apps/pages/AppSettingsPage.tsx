@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, AlertCircle, Package, Clock, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AlertCircle, Package, Clock, RefreshCw, Timer } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@shared/components/ui/button';
 import { Card, CardContent } from '@shared/components/ui/card';
 import { Skeleton } from '@shared/components/ui/skeleton';
@@ -9,6 +10,7 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 import { appService } from '@services/appService';
 import { AppWorkTypeSettings } from '@modules/settings/components/AppWorkTypeSettings';
 import type { WorkType } from '@shared/types/shifts';
+import { getHoursWorkTypeLabel, isHoursTrackedApp } from '@shared/lib/workType';
 import { toast } from '@shared/components/ui/sonner';
 import { getErrorMessage } from '@services/serviceError';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +28,9 @@ export function AppSettingsPage() {
   const uid = authQueryUserId(userId);
   const queryClient = useQueryClient();
   const { permissions: { can_edit } = {} } = usePermissions('apps');
-  const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
+  // ?app=<id> opens that app's settings directly (the apps page sends hours choices here).
+  const [searchParams] = useSearchParams();
+  const [selectedAppId, setSelectedAppId] = useState<string | null>(() => searchParams.get('app'));
   const [workTypeUpdating, setWorkTypeUpdating] = useState(false);
 
   const { data: apps = [], isLoading, error } = useQuery({
@@ -145,7 +149,16 @@ export function AppSettingsPage() {
           appId={selectedApp.id}
           appName={selectedApp.name}
           currentWorkType={(selectedApp.work_type || 'orders') as WorkType}
+          trackHours={selectedApp.track_hours ?? false}
+          monthlyHoursTarget={selectedApp.monthly_hours_target ?? null}
+          defaultShiftHours={selectedApp.default_shift_hours ?? null}
           onWorkTypeChange={handleWorkTypeChange}
+          onHoursSettingsSaved={async () => {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['apps'] }),
+              queryClient.invalidateQueries({ queryKey: ['orders'] }),
+            ]);
+          }}
         />
       </div>
     );
@@ -172,7 +185,8 @@ export function AppSettingsPage() {
               <h3 className="font-medium">{app.name}</h3>
               <p className="flex items-center gap-1 text-xs text-muted-foreground">
                 {app.work_type === 'orders' && <><Package size={11} aria-hidden />{t('workTypeOrders')}</>}
-                {app.work_type === 'shift' && <><Clock size={11} aria-hidden />{t('workTypeShift')}</>}
+                {isHoursTrackedApp(app) && <><Timer size={11} aria-hidden />{getHoursWorkTypeLabel(app.monthly_hours_target)}</>}
+                {app.work_type === 'shift' && !isHoursTrackedApp(app) && <><Clock size={11} aria-hidden />{t('workTypeShift')}</>}
                 {app.work_type === 'hybrid' && <><RefreshCw size={11} aria-hidden />{t('workTypeHybrid')}</>}
                 {!app.work_type && <><Package size={11} aria-hidden />{t('workTypeOrdersDefault')}</>}
               </p>

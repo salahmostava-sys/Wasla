@@ -10,6 +10,8 @@ import { Button } from '@shared/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@shared/components/ui/card';
 import { toast } from '@shared/components/ui/sonner';
 import { hybridRuleService } from '@services/hybridRuleService';
+import { appService } from '@services/appService';
+import { shiftService } from '@services/shiftService';
 import { logger } from '@shared/lib/logger';
 import type { WorkType } from '@shared/types/shifts';
 import { getErrorMessage } from '@services/serviceError';
@@ -21,8 +23,18 @@ type Props = {
   appId: string;
   appName: string;
   currentWorkType: WorkType;
+  /** Only meaningful for a shift app: it records worked hours against a monthly target. */
+  trackHours?: boolean;
+  monthlyHoursTarget?: number | null;
+  defaultShiftHours?: number | null;
   onWorkTypeChange: (workType: WorkType) => Promise<void>;
+  /** Called after the hours settings were written, so the page can refetch the app. */
+  onHoursSettingsSaved?: () => void | Promise<void>;
 };
+
+type WorkTypeChoice = HybridRuleFormValues['workType'];
+
+const HOURS_OFF = { track_hours: false, monthly_hours_target: null, default_shift_hours: null } as const;
 
 const DEFAULT_MIN_HOURS_FOR_SHIFT = 11;
 const DEFAULT_SHIFT_RATE = 150;
@@ -34,14 +46,30 @@ const DEFAULT_VALUES: HybridRuleFormValues = {
   fallback_to_orders: true,
 };
 
-export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTypeChange }: Readonly<Props>) {
+export function AppWorkTypeSettings({
+  appId,
+  appName,
+  currentWorkType,
+  trackHours = false,
+  monthlyHoursTarget = null,
+  defaultShiftHours = null,
+  onWorkTypeChange,
+  onHoursSettingsSaved,
+}: Readonly<Props>) {
   const tl = useTl();
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
+  const isHoursApp = currentWorkType === 'shift' && trackHours;
+  const currentChoice: WorkTypeChoice = isHoursApp ? 'shift_hours' : currentWorkType;
 
   const form = useForm<HybridRuleFormValues>({
     resolver: zodResolver(hybridRuleFormSchema),
-    defaultValues: { ...DEFAULT_VALUES, workType: currentWorkType },
+    defaultValues: {
+      ...DEFAULT_VALUES,
+      workType: currentChoice,
+      monthly_hours_target: monthlyHoursTarget ?? undefined,
+      default_shift_hours: defaultShiftHours ?? undefined,
+    },
     mode: 'onBlur',
   });
   const { control, formState, handleSubmit, reset, setValue } = form;
@@ -49,14 +77,14 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
   const saving = formState.isSubmitting;
 
   const values = useWatch({ control });
-  const workType = values.workType ?? currentWorkType;
+  const workType = values.workType ?? currentChoice;
 
   const loadHybridRule = useCallback(async () => {
     setLoading(true);
     try {
       const rule = await hybridRuleService.getByAppId(appId);
       reset({
-        workType: currentWorkType,
+        workType: currentChoice,
         min_hours_for_shift: rule?.min_hours_for_shift ?? DEFAULT_MIN_HOURS_FOR_SHIFT,
         shift_rate: rule?.shift_rate ?? DEFAULT_SHIFT_RATE,
         fallback_to_orders: rule?.fallback_to_orders ?? true,
@@ -66,19 +94,43 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
     } finally {
       setLoading(false);
     }
-  }, [appId, currentWorkType, reset]);
+  }, [appId, currentChoice, reset]);
 
   useEffect(() => {
-    setValue('workType', currentWorkType);
+    setValue('workType', currentChoice);
+    setValue('monthly_hours_target', monthlyHoursTarget ?? undefined);
+    setValue('default_shift_hours', defaultShiftHours ?? undefined);
     if (currentWorkType === 'hybrid') {
       loadHybridRule().catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentWorkType]);
+  }, [currentChoice, monthlyHoursTarget, defaultShiftHours]);
 
   const onSave = handleSubmit(async (submitted) => {
     try {
+      if (submitted.workType === 'shift_hours') {
+        // Recorded day codes (1 = present) would read as 1 worked hour, so an app
+        // that already has shifts cannot become an hours app from here.
+        if (!isHoursApp && await shiftService.hasAnyForApp(appId)) {
+          toast.error(tl('المنصة عليها دوام مسجّل، لا يمكن تحويلها إلى دوام بالساعات'));
+          return;
+        }
+        if (currentWorkType !== 'shift') await onWorkTypeChange('shift');
+        await appService.updateHoursSettings(appId, {
+          track_hours: true,
+          monthly_hours_target: submitted.monthly_hours_target ?? null,
+          default_shift_hours: submitted.default_shift_hours ?? null,
+        });
+        await hybridRuleService.delete(appId);
+        await onHoursSettingsSaved?.();
+        toast.success(t('settingsSavedSuccessfully'));
+        return;
+      }
+
+      // Hours tracking is only valid on a shift app, so clear it before the type changes.
+      if (isHoursApp) await appService.updateHoursSettings(appId, HOURS_OFF);
       await onWorkTypeChange(submitted.workType);
+      if (isHoursApp) await onHoursSettingsSaved?.();
 
       if (submitted.workType === 'hybrid') {
         await hybridRuleService.upsert({
@@ -111,7 +163,7 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
       <CardContent className="space-y-6">
         <div className="space-y-3">
           <Label>{t('workType')}</Label>
-          <RadioGroup value={workType} onValueChange={(v) => setValue('workType', v as WorkType, { shouldDirty: true, shouldValidate: true })}>
+          <RadioGroup value={workType} onValueChange={(v) => setValue('workType', v as WorkTypeChoice, { shouldDirty: true, shouldValidate: true })}>
             <RadioGroupItem value="orders" className="flex items-center gap-2">
               <span className="block cursor-pointer font-normal">
                 <span className="block font-medium">{t('ordersOnly')}</span>
@@ -124,6 +176,12 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
                 <span className="block text-xs text-muted-foreground">{t('shiftsOnlyDescription')}</span>
               </span>
             </RadioGroupItem>
+            <RadioGroupItem value="shift_hours" className="flex items-center gap-2">
+              <span className="block cursor-pointer font-normal">
+                <span className="block font-medium">{tl('دوام بالساعات')}</span>
+                <span className="block text-xs text-muted-foreground">{tl('تُسجَّل ساعات العمل يومياً، ويُقاس الموظف بتارجت ساعات شهري')}</span>
+              </span>
+            </RadioGroupItem>
             <RadioGroupItem value="hybrid" className="flex items-center gap-2">
               <span className="block cursor-pointer font-normal">
                 <span className="block font-medium">{t('hybridWorkType')}</span>
@@ -132,6 +190,52 @@ export function AppWorkTypeSettings({ appId, appName, currentWorkType, onWorkTyp
             </RadioGroupItem>
           </RadioGroup>
         </div>
+
+        {workType === 'shift_hours' && (
+          <div className="space-y-4 border-t pt-4">
+            <h4 className="font-medium text-sm">{tl('إعدادات الدوام بالساعات')}</h4>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="monthlyHoursTarget">{tl('تارجت الساعات الشهري')}</Label>
+                <Input
+                  id="monthlyHoursTarget"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.5"
+                  min="1"
+                  max="744"
+                  value={values.monthly_hours_target ?? ''}
+                  onChange={(e) =>
+                    setValue('monthly_hours_target', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true })
+                  }
+                  placeholder="260"
+                  aria-invalid={Boolean(errors.monthly_hours_target)}
+                />
+                {errors.monthly_hours_target?.message && <p className="text-xs text-destructive">{tl(errors.monthly_hours_target.message)}</p>}
+                <p className="text-xs text-muted-foreground">{tl('يصبح الموظف «صالح» عند الوصول لهذا العدد في الشهر')}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="defaultShiftHours">{tl('ساعات اليوم الافتراضية')}</Label>
+                <Input
+                  id="defaultShiftHours"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.5"
+                  min="0.5"
+                  max="24"
+                  value={values.default_shift_hours ?? ''}
+                  onChange={(e) =>
+                    setValue('default_shift_hours', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true })
+                  }
+                  placeholder="10"
+                  aria-invalid={Boolean(errors.default_shift_hours)}
+                />
+                {errors.default_shift_hours?.message && <p className="text-xs text-destructive">{tl(errors.default_shift_hours.message)}</p>}
+                <p className="text-xs text-muted-foreground">{tl('تُكتب تلقائياً عند اختيار «حاضر» في جدول الدوام')}</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {workType === 'hybrid' && (
           <div className="space-y-4 border-t pt-4">

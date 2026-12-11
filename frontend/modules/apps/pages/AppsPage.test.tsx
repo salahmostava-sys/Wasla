@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useSearchParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
 import { LanguageProvider } from '@app/providers/LanguageContext';
@@ -15,6 +15,8 @@ const remote = vi.hoisted(() => ({
   getAppDependencies: vi.fn().mockResolvedValue({ hasAnyDependencies: false }),
   delete: vi.fn(),
   permanentDelete: vi.fn(),
+  update: vi.fn(),
+  updateHoursSettings: vi.fn(),
 }));
 
 vi.mock('@services/appService', () => ({ appService: remote }));
@@ -116,5 +118,85 @@ describe('platform removal', () => {
     fireEvent.click(screen.getByRole('button', { name: i18n.t('deletePermanently') }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.queryByRole('heading', { name: 'Amazon' })).not.toBeInTheDocument();
+  });
+});
+
+describe('hours-based shift on the platform card', () => {
+  const hoursApp: AppData = {
+    ...app, id: 'app-h', name: 'Hours', work_type: 'shift', track_hours: true, monthly_hours_target: 260, default_shift_hours: 10,
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: false, media, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
+    await i18n.changeLanguage('ar');
+    remote.update.mockResolvedValue(undefined);
+    remote.updateHoursSettings.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  function renderCards(apps: AppData[]) {
+    remote.getMonthlyApps.mockResolvedValue(apps);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <MemoryRouter initialEntries={['/apps']}>
+        <QueryClientProvider client={client}>
+          <LanguageProvider>
+            <Routes>
+              <Route path="/apps" element={<AppsPage />} />
+              <Route path="/apps/settings" element={<SettingsProbe />} />
+            </Routes>
+            <Toaster />
+          </LanguageProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  function SettingsProbe() {
+    const [params] = useSearchParams();
+    return <p>settings for {params.get('app')}</p>;
+  }
+
+  const openWorkTypeMenu = async (name: string) => {
+    await screen.findByRole('heading', { name });
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(i18n.t('workType')) }));
+  };
+
+  it('labels an hours app with its monthly target', async () => {
+    renderCards([hoursApp]);
+    await screen.findByRole('heading', { name: 'Hours' });
+    expect(screen.getAllByText('دوام بالساعات · 260 س').length).toBeGreaterThan(0);
+  });
+
+  it('clears the hours settings before moving an hours app to plain shifts', async () => {
+    const calls: string[] = [];
+    remote.updateHoursSettings.mockImplementation(async () => { calls.push('hours'); });
+    remote.update.mockImplementation(async (_id: string, payload: { work_type: string }) => { calls.push(`type:${payload.work_type}`); });
+    renderCards([hoursApp]);
+    await openWorkTypeMenu('Hours');
+
+    fireEvent.click(await screen.findByRole('option', { name: i18n.t('workTypeShift') }));
+
+    await waitFor(() => expect(calls).toEqual(['hours', 'type:shift']));
+    expect(remote.updateHoursSettings).toHaveBeenCalledWith('app-h', {
+      track_hours: false, monthly_hours_target: null, default_shift_hours: null,
+    });
+  });
+
+  it('sends a new hours app to the settings page, since it needs a target', async () => {
+    renderCards([app]);
+    await openWorkTypeMenu('Amazon');
+
+    fireEvent.click(await screen.findByRole('option', { name: /دوام بالساعات/ }));
+
+    expect(await screen.findByText('settings for app-1')).toBeInTheDocument();
+    expect(remote.update).not.toHaveBeenCalled();
+    expect(remote.updateHoursSettings).not.toHaveBeenCalled();
   });
 });
