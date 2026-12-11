@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef, type KeyboardEvent } from 'react';
 import { Loader2, Save, Clock, X } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
 import { Button } from '@shared/components/ui/button';
@@ -8,7 +8,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { printInIframe, buildPrintCss } from '@shared/lib/printing';
 import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
-import { isShiftCapableApp } from '@shared/lib/workType';
+import { isHoursTrackedApp, isShiftCapableApp } from '@shared/lib/workType';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@shared/components/ui/alert-dialog';
+import { HoursCellMenu } from '@modules/orders/components/HoursCellMenu';
+import { HoursStatusCounters, HoursSummaryCell } from '@modules/orders/components/HoursSummary';
+import { hoursStatus, monthHours, type HoursStatusKind } from '@modules/orders/lib/hoursGrid';
+import { formatHours } from '@modules/orders/lib/hoursFormat';
 import type { App, Employee } from '@modules/orders/types';
 import { getErrorMessage } from '@services/serviceError';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
@@ -16,6 +30,19 @@ import { SkeletonPage } from '@shared/components/ui/skeleton';
 import { tl, useTl } from '@app/i18n/literals';
 import { getDaysInMonth, todayDayInMonth } from '@modules/orders/lib/dateMonth';
 import { getShiftDayHeaderClass, ShiftRow, ShiftGrid, processImportRows, getSelectValue, getShiftCellDisplay, getShiftCellClassName, buildGridFromShifts, gridToShiftRows } from '@modules/orders/lib/shiftsGrid';
+
+const DIGIT_KEY = /^[0-9\u0660-\u0669\u06F0-\u06F9]$/;
+
+/** An hours cell as text: the hours themselves, or the leave / absence word. */
+function getHoursExportValue(value: number, hasExplicitValue: boolean): string | number {
+  if (value > 0) return value;
+  return getAttendanceExportLabel(value, hasExplicitValue);
+}
+
+function getHoursCellDisplay(value: number, isAbsent: boolean) {
+  if (value > 0) return { label: formatHours(value), colorClass: 'text-success tabular-nums' };
+  return getShiftCellDisplay(value, isAbsent);
+}
 
 /** Human label for a grid value */
 const ATTENDANCE_LABELS: Record<number, string> = {
@@ -32,6 +59,9 @@ type Props = {
   employees: Employee[];
   allEmployees?: Employee[];
   apps: App[];
+  /** The shift app this grid edits and saves; one app at a time. */
+  selectedAppId: string;
+  onSelectApp: (appId: string) => void;
   loading: boolean;
   onPrevMonth: () => void;
   onNextMonth: () => void;
@@ -47,7 +77,8 @@ function buildNameMap(employees: Employee[]): Map<string, string> {
     nameMap.set(emp.name.trim().replaceAll(/\s+/g, ' '), emp.id);
   });
   return nameMap;
-}function getAttendanceExportLabel(value: number, hasExplicitValue: boolean): string {
+}
+function getAttendanceExportLabel(value: number, hasExplicitValue: boolean): string {
   if (value > 0) return tl('حاضر');
   if (value === -1) return tl('إجازة براتب');
   if (value === -2) return tl('إجازة مرضى');
@@ -62,6 +93,8 @@ export function ShiftsTab({
   employees,
   allEmployees,
   apps,
+  selectedAppId,
+  onSelectApp,
   loading,
   onPrevMonth: _onPrevMonth,
   onNextMonth: _onNextMonth,
@@ -71,7 +104,11 @@ export function ShiftsTab({
 }: Readonly<Props>) {
   const tl = useTl();
   const shiftApps = useMemo(() => apps.filter(isShiftCapableApp), [apps]);
-  const shiftAppId = shiftApps[0]?.id ?? '';
+  const selectedApp = shiftApps.find((app) => app.id === selectedAppId) ?? shiftApps[0];
+  const shiftAppId = selectedApp?.id ?? '';
+  const hoursMode = selectedApp ? isHoursTrackedApp(selectedApp) : false;
+  const hoursTarget = selectedApp?.monthly_hours_target ?? 0;
+  const defaultHours = selectedApp?.default_shift_hours ?? null;
 
   const allShiftEmployees = useMemo(() => {
     const empIds = new Set(employees.map((e) => e.id));
@@ -95,9 +132,16 @@ export function ShiftsTab({
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = usePersistentState('grid:shifts:search:v1', '', isStringValue);
   const [editingCell, setEditingCell] = useState<string | null>(null);
+  /** Digits typed on a focused hours cell before its menu opened. */
+  const [editingInput, setEditingInput] = useState<string | undefined>(undefined);
+  /** Edits not yet saved; switching apps would drop them, so it asks first. */
+  const [dirty, setDirty] = useState(false);
+  const [pendingAppId, setPendingAppId] = useState<string | null>(null);
 
   useEffect(() => {
     setGrid(buildGridFromShifts(shifts));
+    setDirty(false);
+    setEditingCell(null);
   }, [shifts]);
 
   const days = getDaysInMonth(year, month);
@@ -125,17 +169,39 @@ export function ShiftsTab({
     [dayArr, getVal],
   );
 
-  // Keep backward compat — total = حاضر days only
-  const _empMonthTotal = empPresentTotal;
+  const empHoursTotal = useCallback((empId: string) => monthHours(grid, empId, days), [grid, days]);
 
   const handleCellClick = (empId: string, day: number) => {
     if (!canEdit) return;
     const key = `${empId}::${day}`;
+    setEditingInput(undefined);
     if (editingCell === key) {
       setEditingCell(null);
       return;
     }
     setEditingCell(key);
+  };
+
+  /** Hours cells take typing directly: a digit opens the menu with it, Delete clears. */
+  const handleHoursCellKeyDown = (event: KeyboardEvent<HTMLButtonElement>, key: string) => {
+    if (!canEdit || !hoursMode) return;
+    if (DIGIT_KEY.test(event.key)) {
+      event.preventDefault();
+      setEditingInput(event.key);
+      setEditingCell(key);
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      commitAttendance(key, null);
+    }
+  };
+
+  const requestAppChange = (appId: string) => {
+    if (appId === shiftAppId) return;
+    if (dirty) {
+      setPendingAppId(appId);
+      return;
+    }
+    onSelectApp(appId);
   };
 
   /** Set an explicit attendance value; pass null to clear the cell entirely */
@@ -145,11 +211,13 @@ export function ShiftsTab({
       if (value === null) {
         delete next[key]; // "فاضي" — remove from grid
       } else {
-        next[key] = value; // 0=غائب, 1=حاضر, -1=إجازة براتب, -2=إجازة مرضى
+        next[key] = value; // 0=غائب, >0=حاضر/ساعات, -1=إجازة براتب, -2=إجازة مرضى
       }
       return next;
     });
+    setDirty(true);
     setEditingCell(null);
+    setEditingInput(undefined);
   };
 
   const handleSave = async () => {
@@ -157,6 +225,7 @@ export function ShiftsTab({
     try {
       const rows = gridToShiftRows(grid, year, month, shiftAppId);
       await onSave(rows);
+      setDirty(false);
     } finally {
       setSaving(false);
     }
@@ -165,15 +234,15 @@ export function ShiftsTab({
   const tableRef = useRef<HTMLTableElement>(null);
 
   const exportExcel = async () => {
-    const headers = ['الموظف', ...dayArr.map(String), 'الحاضر', 'الإجازة'];
+    const headers = ['الموظف', ...dayArr.map(String), hoursMode ? 'الساعات' : 'الحاضر', 'الإجازة'];
     const rows = filteredEmployees.map((emp) => {
       const values: Array<string | number> = [emp.name];
       dayArr.forEach((d) => {
         const v = getVal(emp.id, d);
         const key = `${emp.id}::${d}`;
-        values.push(getAttendanceExportLabel(v, grid[key] !== undefined));
+        values.push(hoursMode ? getHoursExportValue(v, grid[key] !== undefined) : getAttendanceExportLabel(v, grid[key] !== undefined));
       });
-      values.push(empPresentTotal(emp.id), empLeaveTotal(emp.id));
+      values.push(hoursMode ? empHoursTotal(emp.id) : empPresentTotal(emp.id), empLeaveTotal(emp.id));
       return values;
     });
     await downloadAoaWorkbook([headers, ...rows], { sheetName: 'الدوام', fileName: `دوام_${month}_${year}.xlsx` });
@@ -190,12 +259,16 @@ export function ShiftsTab({
 
       const importEmployeeList = allEmployees && allEmployees.length > 0 ? allEmployees : allShiftEmployees;
       const nameMap = buildNameMap(importEmployeeList);
-      const { imported, skipped, errors } = processImportRows(matrix, dayArr, nameMap, setGrid);
+      const { imported, skipped, errors, warnings } = processImportRows(
+        matrix, dayArr, nameMap, setGrid, hoursMode ? 'hours' : 'attendance', defaultHours,
+      );
       const totalRows = matrix.length - 1;
+      if (imported > 0) setDirty(true);
+      const problems = [...errors, ...warnings];
 
-      if (errors.length > 0) {
+      if (problems.length > 0) {
         toast.warning(tl('تم الاستيراد مع تحذيرات'), {
-          description: tl('نجح: {{imported}} خلية | تخطي: {{skipped}} صف\n{{value}}', { imported, skipped, value: errors.slice(0, 5).join('\n') }),
+          description: tl('نجح: {{imported}} خلية | تخطي: {{skipped}} صف\n{{value}}', { imported, skipped, value: problems.slice(0, 5).join('\n') }),
           duration: 10000,
         });
       } else {
@@ -212,12 +285,16 @@ export function ShiftsTab({
       emp.name,
       ...dayArr.map((day) => {
         const key = `${emp.id}::${day}`;
-        return getAttendanceExportLabel(getVal(emp.id, day), grid[key] !== undefined);
+        return hoursMode
+          ? getHoursExportValue(getVal(emp.id, day), grid[key] !== undefined)
+          : getAttendanceExportLabel(getVal(emp.id, day), grid[key] !== undefined);
       }),
     ]);
     await downloadAoaWorkbook([headers, ...rows], { sheetName: 'قالب الدوام', fileName: `قالب_دوام_${month}_${year}.xlsx` });
     toast.success(tl('تم تنزيل القالب'), {
-      description: tl('القيم المقبولة: حاضر / غائب / إجازة براتب / إجازة مرضى'),
+      description: hoursMode
+        ? tl('القيم المقبولة: عدد الساعات (مثلاً 9.5) / حاضر / غائب / إجازة براتب / إجازة مرضى')
+        : tl('القيم المقبولة: حاضر / غائب / إجازة براتب / إجازة مرضى'),
     });
   };
 
@@ -239,9 +316,18 @@ export function ShiftsTab({
   const today = todayDayInMonth(year, month);
 
   const grandTotal = useMemo(
-    () => filteredEmployees.reduce((s, e) => s + empPresentTotal(e.id), 0),
-    [filteredEmployees, empPresentTotal],
+    () => filteredEmployees.reduce((s, e) => s + (hoursMode ? empHoursTotal(e.id) : empPresentTotal(e.id)), 0),
+    [filteredEmployees, empPresentTotal, empHoursTotal, hoursMode],
   );
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<HoursStatusKind, number> = { ok: 0, near: 0, far: 0 };
+    if (!hoursMode) return counts;
+    filteredEmployees.forEach((e) => { counts[hoursStatus(empHoursTotal(e.id), hoursTarget).kind] += 1; });
+    return counts;
+  }, [filteredEmployees, empHoursTotal, hoursMode, hoursTarget]);
+
+  const summaryWidth = hoursMode ? 178 : 80;
 
   if (shiftApps.length === 0) {
     return (
@@ -279,6 +365,16 @@ export function ShiftsTab({
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2.5 justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
+          <Select value={shiftAppId} onValueChange={(v) => requestAppChange(String(v))}>
+            <SelectTrigger aria-label={tl('المنصة')} className="h-9 w-auto min-w-36 gap-1.5 rounded-lg border-border/80 bg-card px-3 text-xs shadow-2xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {shiftApps.map((app) => (
+                <SelectItem key={app.id} value={app.id}>{app.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <div className="flex items-center gap-2">
             <Input
               placeholder={tl('بحث عن موظف…')}
@@ -295,6 +391,7 @@ export function ShiftsTab({
               </Button>
             )}
           </div>
+          {hoursMode && <HoursStatusCounters target={hoursTarget} counts={statusCounts} />}
         </div>
 
         {!actionsContainer && shiftActions}
@@ -305,7 +402,7 @@ export function ShiftsTab({
         {loading ? (
           <SkeletonPage label={tl('جاري التحميل…')} variant="section" />
         ) : (
-          <table ref={tableRef} className="dense-grid-table w-full leading-tight" style={{ minWidth: `${36 + 132 + days * 44 + 80}px` }}>
+          <table ref={tableRef} className="dense-grid-table w-full leading-tight" style={{ minWidth: `${36 + 132 + days * 44 + summaryWidth}px` }}>
             <thead className="sticky top-0 z-20">
               <tr className="bg-muted border-b-2 border-border">
                 <th className="ta-th sticky start-0 z-40 bg-muted px-0.5 border-e border-border" style={{ minWidth: 36, width: 36 }}>
@@ -329,8 +426,8 @@ export function ShiftsTab({
                     </th>
                   );
                 })}
-                <th className="ta-th sticky end-0 z-30 font-bold text-primary bg-muted border-s-2 border-border" style={{ minWidth: 80 }}>
-                  {tl('الملخص')}
+                <th className="ta-th sticky end-0 z-30 font-bold text-primary bg-muted border-s-2 border-border" style={{ minWidth: summaryWidth }}>
+                  {hoursMode ? tl('الساعات / التارجت') : tl('الملخص')}
                 </th>
               </tr>
             </thead>
@@ -380,7 +477,23 @@ export function ShiftsTab({
                         const isWeekend = dow === 5 || dow === 6;
                         const isToday = d === today;
                         const isAbsent = val === 0 && grid[cellKey] !== undefined;
-                        const display = getShiftCellDisplay(val, isAbsent);
+                        const display = hoursMode ? getHoursCellDisplay(val, isAbsent) : getShiftCellDisplay(val, isAbsent);
+                        const cellButton = (
+                          <Button variant="ghost"
+                            type="button"
+                            disabled={!canEdit}
+                            aria-label={tl('{{name}} — يوم {{day}}: {{value}}', { name: emp.name, day: d, value: display ? display.label : tl('لم يُحدد') })}
+                            onClick={() => handleCellClick(emp.id, d)}
+                            onKeyDown={(event) => handleHoursCellKeyDown(event, cellKey)}
+                            className="w-full h-7 text-xs p-0 text-center font-semibold rounded hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                          >
+                            {display ? (
+                              <span className={display.colorClass}>{display.label}</span>
+                            ) : (
+                              <span className="text-muted-foreground/60">·</span>
+                            )}
+                          </Button>
+                        );
 
                         return (
                           <td
@@ -388,42 +501,27 @@ export function ShiftsTab({
                             className={getShiftCellClassName(isToday, isWeekend, isEditing, canEdit)}
                             style={{ minWidth: 44 }}
                           >
-                            {isEditing ? (
-                              <Select
+                            {isEditing && hoursMode ? (
+                              <HoursCellMenu
                                 open
-                                value={getSelectValue(val, isAbsent) || '__empty_shift__'}
-                                onValueChange={(v) => {
-                                  if (v === '__empty_shift__') {
-                                    commitAttendance(cellKey, null);
-                                  } else {
-                                    commitAttendance(cellKey, Number(v));
-                                  }
-                                }}
-                              >
-                                  <SelectTrigger className="h-7 w-full p-1 text-xs">
-                                    <SelectValue placeholder={display ? display.label : '—'} />
-                                  </SelectTrigger>
-                                <SelectContent dir="rtl">
-                                  <SelectItem value="1">{tl('حاضر (1)')}</SelectItem>
-                                  <SelectItem value="0">{tl('غائب (0)')}</SelectItem>
-                                  <SelectItem value="-1">{tl('إجازة براتب')}</SelectItem>
-                                  <SelectItem value="-2">{tl('إجازة مرضى')}</SelectItem>
-                                  <SelectItem value="__empty_shift__">{tl('فارغ (مسح)')}</SelectItem>
-                                </SelectContent>
-                              </Select>
+                                trigger={cellButton}
+                                employeeName={emp.name}
+                                day={d}
+                                value={grid[cellKey]}
+                                defaultHours={defaultHours}
+                                initialInput={editingInput}
+                                onCommit={(value) => commitAttendance(cellKey, value)}
+                                onClose={() => { setEditingCell(null); setEditingInput(undefined); }}
+                              />
+                            ) : isEditing ? (
+                              <AttendanceCellSelect
+                                val={val}
+                                isAbsent={isAbsent}
+                                placeholder={display ? display.label : '—'}
+                                onCommit={(value) => commitAttendance(cellKey, value)}
+                              />
                             ) : (
-                              <Button variant="ghost"
-                                type="button"
-                                disabled={!canEdit}
-                                onClick={() => handleCellClick(emp.id, d)}
-                                className="w-full h-7 text-xs p-0 text-center font-semibold rounded hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                              >
-                                {display ? (
-                                  <span className={display.colorClass}>{display.label}</span>
-                                ) : (
-                                  <span className="text-muted-foreground/60">·</span>
-                                )}
-                              </Button>
+                              cellButton
                             )}
                           </td>
                         );
@@ -432,8 +530,11 @@ export function ShiftsTab({
                       {/* Summary column */}
                       <td
                         className="ta-td sticky end-0 z-10 border-s-2 border-border bg-muted"
-                        style={{ minWidth: 80 }}
+                        style={{ minWidth: summaryWidth }}
                       >
+                        {hoursMode ? (
+                          <HoursSummaryCell hours={empHoursTotal(emp.id)} target={hoursTarget} />
+                        ) : (
                         <div className="flex flex-col items-center leading-tight">
                           <div className="flex items-center gap-0.5 tabular-nums">
                             <span className="text-success font-bold text-xs">{presentTotal}</span>
@@ -446,6 +547,7 @@ export function ShiftsTab({
                             <span className="text-muted-foreground/60 text-xs">/{days}</span>
                           </div>
                         </div>
+                        )}
                       </td>
                     </tr>
                   );
@@ -462,7 +564,11 @@ export function ShiftsTab({
                     {tl('الإجمالي')}
                   </td>
                   {dayArr.map((d) => {
-                    const presentCount = filteredEmployees.reduce((s, e) => s + (getVal(e.id, d) > 0 ? 1 : 0), 0);
+                    const presentCount = filteredEmployees.reduce((s, e) => {
+                      const v = getVal(e.id, d);
+                      if (v <= 0) return s;
+                      return s + (hoursMode ? v : 1);
+                    }, 0);
                     const leaveCount  = filteredEmployees.reduce((s, e) => s + (getVal(e.id, d) < 0 ? 1 : 0), 0);
                     const isToday = d === today;
                     return (
@@ -473,7 +579,7 @@ export function ShiftsTab({
                       >
                         <div className="flex flex-col items-center leading-tight">
                           {presentCount > 0 ? (
-                            <span className="font-bold text-success text-xs">{presentCount}</span>
+                            <span className="font-bold text-success text-xs tabular-nums">{hoursMode ? formatHours(presentCount) : presentCount}</span>
                           ) : (
                             <span className="text-muted-foreground/60 text-xs">0</span>
                           )}
@@ -484,8 +590,8 @@ export function ShiftsTab({
                       </td>
                     );
                   })}
-                  <td className="ta-td sticky end-0 z-10 px-1.5 font-bold text-primary border-s-2 border-border bg-muted" style={{ minWidth: 80 }}>
-                    {grandTotal}
+                  <td className="ta-td sticky end-0 z-10 px-1.5 font-bold text-primary border-s-2 border-border bg-muted tabular-nums" style={{ minWidth: summaryWidth }}>
+                    {hoursMode ? tl('{{hours}} س', { hours: formatHours(grandTotal) }) : grandTotal}
                   </td>
                 </tr>
               )}
@@ -494,28 +600,95 @@ export function ShiftsTab({
         )}
       </div>
 
-      {/* Legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground px-1">
-        <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-success inline-block" />{' '}{tl('حاضر')}
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-destructive inline-block" />{' '}{tl('غائب')}
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-info inline-block" />{' '}{tl('إجازة براتب')}
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-warning inline-block" />{' '}{tl('إجازة مرضى')}
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-muted-foreground/20 inline-block" />{' '}{tl('لم يُحدد')}
-        </span>
-        <span className="text-muted-foreground">{tl('• ج = أيام إجازة (لا تُحسب في الحاضر)')}</span>
-        <span className="text-muted-foreground">{tl('• اضغط على الخلية لتغيير الحالة')}</span>
-      </div>
+      <ShiftsLegend hoursMode={hoursMode} />
+
+      <AlertDialog open={pendingAppId !== null} onOpenChange={(open) => { if (!open) setPendingAppId(null); }}>
+        <AlertDialogContent dir="rtl" className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tl('تعديلات غير محفوظة')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {tl('عندك تعديلات على دوام {{app}} لم تُحفظ. لو غيّرت المنصة ستضيع.', { app: selectedApp?.name ?? '' })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>{tl('إلغاء')}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                const next = pendingAppId;
+                setPendingAppId(null);
+                if (next) onSelectApp(next);
+              }}
+            >
+              {tl('تجاهل التعديلات')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
 
 export { ATTENDANCE_LABELS };
+
+function AttendanceCellSelect({ val, isAbsent, placeholder, onCommit }: Readonly<{
+  val: number;
+  isAbsent: boolean;
+  placeholder: string;
+  onCommit: (value: number | null) => void;
+}>) {
+  const tl = useTl();
+  return (
+    <Select
+      open
+      value={getSelectValue(val, isAbsent) || '__empty_shift__'}
+      onValueChange={(v) => onCommit(v === '__empty_shift__' ? null : Number(v))}
+    >
+      <SelectTrigger className="h-7 w-full p-1 text-xs">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent dir="rtl">
+        <SelectItem value="1">{tl('حاضر (1)')}</SelectItem>
+        <SelectItem value="0">{tl('غائب (0)')}</SelectItem>
+        <SelectItem value="-1">{tl('إجازة براتب')}</SelectItem>
+        <SelectItem value="-2">{tl('إجازة مرضى')}</SelectItem>
+        <SelectItem value="__empty_shift__">{tl('فارغ (مسح)')}</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}
+
+function ShiftsLegend({ hoursMode }: Readonly<{ hoursMode: boolean }>) {
+  const tl = useTl();
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground px-1">
+      <span className="flex items-center gap-1">
+        <span className="w-2.5 h-2.5 rounded-full bg-success inline-block" />{' '}{hoursMode ? tl('ساعات الدوام') : tl('حاضر')}
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="w-2.5 h-2.5 rounded-full bg-destructive inline-block" />{' '}{tl('غائب')}
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="w-2.5 h-2.5 rounded-full bg-info inline-block" />{' '}{tl('إجازة براتب')}
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="w-2.5 h-2.5 rounded-full bg-warning inline-block" />{' '}{tl('إجازة مرضى')}
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="w-2.5 h-2.5 rounded-full bg-muted-foreground/20 inline-block" />{' '}{tl('لم يُحدد')}
+      </span>
+      {hoursMode ? (
+        <>
+          <span className="text-muted-foreground">{tl('• اضغط على الخلية: تفتح القائمة — اكتب الساعات أو اختار رقم سريع أو حالة')}</span>
+          <span className="text-muted-foreground">{tl('• أو قف على الخلية واكتب الرقم ← Enter · Delete للمسح')}</span>
+          <span className="text-muted-foreground">{tl('• الملخص = مجموع ساعات الشهر من التارجت')}</span>
+        </>
+      ) : (
+        <>
+          <span className="text-muted-foreground">{tl('• ج = أيام إجازة (لا تُحسب في الحاضر)')}</span>
+          <span className="text-muted-foreground">{tl('• اضغط على الخلية لتغيير الحالة')}</span>
+        </>
+      )}
+    </div>
+  );
+}
