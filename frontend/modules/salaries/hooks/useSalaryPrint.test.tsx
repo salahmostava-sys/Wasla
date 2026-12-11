@@ -2,6 +2,10 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSalaryPrint, type UseSalaryPrintParams } from './useSalaryPrint';
 
+vi.mock('@shared/hooks/useCompanyBranding', () => ({
+  useCompanyBranding: () => ({ branding: undefined }),
+}));
+
 vi.mock('@modules/salaries/lib/salaryPrintTemplate', () => ({
   buildSalaryTablePrintHtml: () => '<!DOCTYPE html><html><head></head><body><p>salaries</p></body></html>',
 }));

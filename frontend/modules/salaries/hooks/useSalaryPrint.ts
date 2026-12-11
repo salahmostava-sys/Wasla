@@ -8,6 +8,7 @@ import { loadJsZip } from '@modules/salaries/lib/salaryPdfLoaders';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import type { computeSalaryRow } from '@modules/salaries/hooks/useSalaryTable';
 import { tl as tlNow } from '@app/i18n/literals';
+import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 
 // ─── Params ──────────────────────────────────────────────────────────────────
 
@@ -29,6 +30,7 @@ export interface UseSalaryPrintParams {
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
 export function useSalaryPrint(params: UseSalaryPrintParams) {
+  const { branding } = useCompanyBranding();
   const {
     filtered,
     computeRow,
@@ -74,6 +76,7 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
       platformColors,
       monthLabel,
       projectName,
+      branding,
       computeRow: (r) => map.get(r.id) ?? computeRow(r),
     });
 
@@ -88,7 +91,7 @@ export function useSalaryPrint(params: UseSalaryPrintParams) {
         doc.close();
       },
     });
-  }, [filtered, selectedMonth, platforms, platformColors, projectName, computeRow, toast, getComputedRowsMap]);
+  }, [filtered, selectedMonth, platforms, platformColors, projectName, branding, computeRow, toast, getComputedRowsMap]);
 
   // ── Batch ZIP export ──────────────────────────────────────────────────────
 

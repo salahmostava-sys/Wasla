@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import i18n from '@app/i18n';
 import type { SalaryRow } from '@modules/salaries/types/salary.types';
 import { buildBatchSlipHTML } from './buildBatchSlipHTML';
+import { tradeRegisterToBranding } from '@shared/lib/documentBranding';
 
 const row: SalaryRow = {
   id: 'employee-1', dbId: null, dbVersion: null, employeeId: 'employee-1',
@@ -15,15 +16,18 @@ const row: SalaryRow = {
 };
 
 describe('buildBatchSlipHTML', () => {
-  it('includes the configured default header and footer in rider salary slips', () => {
-    const html = buildBatchSlipHTML(row, 'أغسطس 2026', 'وصلة', undefined, {
+  it('uses the company header and address for batch slips instead of legacy template text', () => {
+    const branding = tradeRegisterToBranding({ name: 'شركة الاختبار', address: 'جدة، السعودية' });
+    const html = buildBatchSlipHTML(row, 'أغسطس 2026', 'وصلة', branding, {
       header_html: '<strong>ترويسة الرواتب المعتمدة</strong>',
       footer_html: 'نهاية الكشف',
       selected_columns: [],
     });
 
-    expect(html).toContain('ترويسة الرواتب المعتمدة');
-    expect(html).toContain('نهاية الكشف');
+    expect(html).toContain('شركة الاختبار');
+    expect(html).not.toContain('ترويسة الرواتب المعتمدة');
+    expect(html).toContain('جدة، السعودية');
+    expect(html).not.toContain('نهاية الكشف');
   });
 
   it('renders the canonical non-negative net in the batch slip output', () => {

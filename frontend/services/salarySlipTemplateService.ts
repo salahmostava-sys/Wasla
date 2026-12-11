@@ -12,6 +12,8 @@ export interface SalarySlipTemplate {
   updated_at?: string;
 }
 
+export const salarySlipSettingsKey = (uid: string) => ['salary-slip-template', 'default', uid] as const;
+
 export const salarySlipTemplateService = {
   /** Get all templates. */
   async getAll(): Promise<SalarySlipTemplate[]> {
@@ -34,6 +36,29 @@ export const salarySlipTemplateService = {
 
     if (error) handleSupabaseError(error, 'salarySlipTemplateService.getDefault');
     return data as unknown as SalarySlipTemplate | null;
+  },
+
+  async saveDefaultColumns(id: string | undefined, selectedColumns: string[]): Promise<SalarySlipTemplate> {
+    if (id) return salarySlipTemplateService.update(id, { selected_columns: selectedColumns });
+
+    const { data, error } = await supabase
+      .from('salary_slip_templates')
+      .insert({
+        name: 'إعداد كشف الراتب',
+        is_default: true,
+        header_html: '',
+        footer_html: '',
+        selected_columns: selectedColumns,
+      })
+      .select()
+      .single();
+
+    if (error?.code === '23505') {
+      const current = await salarySlipTemplateService.getDefault();
+      if (current?.id) return salarySlipTemplateService.update(current.id, { selected_columns: selectedColumns });
+    }
+    if (error) handleSupabaseError(error, 'salarySlipTemplateService.saveDefaultColumns');
+    return data as unknown as SalarySlipTemplate;
   },
 
   /** Create a new template. */

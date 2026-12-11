@@ -238,6 +238,31 @@ describe('salarySlipTemplateService', () => {
     });
   });
 
+  it('saves the selected columns on the current default without changing its status', async () => {
+    const updated = template({ is_default: true, selected_columns: ['name'] });
+    tableResults[TABLE] = { data: updated, error: null };
+
+    await expect(salarySlipTemplateService.saveDefaultColumns('tpl-1', ['name'])).resolves.toEqual(updated);
+    expect(chain().filter(([method]) => method === 'update')).toEqual([
+      ['update', { selected_columns: ['name'] }],
+    ]);
+  });
+
+  it('uses the default created by a concurrent first save', async () => {
+    const current = template({ is_default: true });
+    const updated = { ...current, selected_columns: ['netSalary'] };
+    tableQueues[TABLE] = [
+      { data: null, error: { code: '23505', message: 'Default already exists' } },
+      { data: current, error: null },
+      { data: updated, error: null },
+    ];
+
+    await expect(salarySlipTemplateService.saveDefaultColumns(undefined, ['netSalary'])).resolves.toEqual(updated);
+    expect(chain().filter(([method]) => method === 'update')).toEqual([
+      ['update', { selected_columns: ['netSalary'] }],
+    ]);
+  });
+
   describe('update', () => {
     it('updates only the addressed row when is_default is not part of the patch', async () => {
       const updated = template({ name: 'Renamed' });
