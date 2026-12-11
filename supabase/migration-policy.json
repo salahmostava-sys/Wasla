@@ -1,7 +1,7 @@
 {
-  "immutableThrough": "20261211143000",
+  "immutableThrough": "20261211160000",
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261211b-postdeploy.json",
+  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261211c-postdeploy.json",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
   "baselineSqlFiles": [
@@ -93,7 +93,8 @@
     "20261210030000_salary_contract_pay_function.sql",
     "20261210214500_employee_platform_assignment_permissions.sql",
     "20261211011500_employee_apps_rls_initplan.sql",
-    "20261211143000_extend_business_activity_log.sql"
+    "20261211143000_extend_business_activity_log.sql",
+    "20261211160000_hours_based_shifts_schema.sql"
   ],
   "appliedStateExceptions": [
     {

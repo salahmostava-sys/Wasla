@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-11T04:46:39.457Z",
+  "generatedAt": "2026-12-11T15:53:35.369Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20261211143000",
+  "immutableThrough": "20261211160000",
   "coveredHistoricalCount": 284,
   "forwardAfterCutoffCount": 66,
   "totalMigrationCount": 350,
