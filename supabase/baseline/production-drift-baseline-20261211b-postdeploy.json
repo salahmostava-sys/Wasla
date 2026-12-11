@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261211143000",
   "drift_count": 180,
@@ -1448,7 +1448,7 @@
     }
   ],
   "generated_at": "2026-12-11T04:33:54.219Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-12-11T04:35:55.012Z",
+  "approved_by": "salah",
+  "approval_reason": "Post-deploy drift baseline refresh through 20261211143000 with 0 new drift (identical 180 entries); approved by human operator (موافق، نفّذ على الإنتاج)."
 }
