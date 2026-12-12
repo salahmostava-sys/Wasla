@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261211201700",
   "drift_count": 185,
@@ -1488,7 +1488,7 @@
     }
   ],
   "generated_at": "2026-12-12T09:18:19.390Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-12-12T09:19:56.722Z",
+  "approved_by": "salah",
+  "approval_reason": "Post-deploy historical drift baseline after applying 20261211201700_letters_new_template_keys.sql to Production (zero new drift; 185 entries unchanged)."
 }
