@@ -100,7 +100,7 @@ describe('LettersPage', () => {
     mocks.getLetterhead.mockResolvedValue(COMPLETE_LETTERHEAD);
     mocks.getLetterheadImageDataUrl.mockResolvedValue('data:image/png;base64,AA==');
     mocks.getActiveEmployees.mockResolvedValue([{ id: 'e1', name: 'أحمد علي' }]);
-    mocks.letterService.stats.mockResolvedValue({ thisMonth: 3, total: 12, cancelled: 1, pendingStamp: 0 });
+    mocks.letterService.stats.mockResolvedValue({ thisMonth: 3, total: 42, cancelled: 1, pendingStamp: 0 });
     mocks.letterService.list.mockResolvedValue({ rows: [], total: 0 });
     mocks.letterService.listApprovers.mockResolvedValue([{ id: 'm1', name: 'المدير التنفيذي' }]);
     mocks.letterService.getEmployeeAutofill.mockResolvedValue({
@@ -123,7 +123,7 @@ describe('LettersPage', () => {
     expect(screen.getByRole('heading', { name: 'نماذج الخطابات' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'خطاب جديد' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'المحفوظة' })).toBeInTheDocument();
-    expect(await screen.findByText('12')).toBeInTheDocument();
+    expect(await screen.findByText('42')).toBeInTheDocument();
     for (const name of ['سند صرف', 'تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'مخالصة نهائية وإبراء ذمة', 'إقرار تنازل وإبراء ذمة', 'تعهد وإقرار بمخالفة أنظمة العمل', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'إنذار انقطاع عن العمل', 'بلاغ هروب مندوب', 'سند لأمر', 'خطاب فارغ']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
