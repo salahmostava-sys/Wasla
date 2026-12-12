@@ -56,6 +56,29 @@ describe('appService', () => {
   });
 
   describe('update', () => {
+    it('never writes the hours settings, even when the caller spreads a loaded app', async () => {
+      const calls: Array<[string, unknown[]]> = [];
+      fromMock.mockImplementationOnce(() => createQueryBuilder({ data: null, error: null }, (m, args) => calls.push([m, args])));
+      const loaded = {
+        name: 'App', name_en: null, brand_color: '#000', text_color: '#fff', is_active: true, custom_columns: [],
+        work_type: 'orders' as const, track_hours: true, monthly_hours_target: 260, default_shift_hours: 10,
+      };
+      await appService.update('a1', loaded);
+      const written = calls.find(([m]) => m === 'update')?.[1][0] as Record<string, unknown>;
+      expect(written).toMatchObject({ name: 'App', work_type: 'orders' });
+      expect(written).not.toHaveProperty('track_hours');
+      expect(written).not.toHaveProperty('monthly_hours_target');
+      expect(written).not.toHaveProperty('default_shift_hours');
+    });
+
+    it('updateHoursSettings writes exactly the three hours columns', async () => {
+      const calls: Array<[string, unknown[]]> = [];
+      fromMock.mockImplementationOnce(() => createQueryBuilder({ data: null, error: null }, (m, args) => calls.push([m, args])));
+      await appService.updateHoursSettings('a1', { track_hours: true, monthly_hours_target: 260, default_shift_hours: null });
+      expect(calls.find(([m]) => m === 'update')?.[1][0]).toEqual({ track_hours: true, monthly_hours_target: 260, default_shift_hours: null });
+      expect(calls.find(([m]) => m === 'eq')?.[1]).toEqual(['id', 'a1']);
+    });
+
     it('updates app', async () => {
       await appService.update('a1', { name: 'App', name_en: null, brand_color: '#000', text_color: '#fff', is_active: true, custom_columns: [] });
       expect(fromMock).toHaveBeenCalledWith('apps');

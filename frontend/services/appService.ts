@@ -14,6 +14,13 @@ export interface AppUpsertPayload {
   work_type?: 'orders' | 'shift' | 'hybrid';
 }
 
+/** Hours tracking for a shift app; payroll-affecting (needs salary scheme permission). */
+export interface AppHoursSettings {
+  track_hours: boolean;
+  monthly_hours_target: number | null;
+  default_shift_hours: number | null;
+}
+
 export const appService = {
   getActiveApps: async () => {
     const { data, error } = await supabase
@@ -28,7 +35,7 @@ export const appService = {
   getAll: async () => {
     const { data, error } = await supabase
       .from('apps')
-      .select('id, name, name_en, brand_color, text_color, is_active, is_archived, custom_columns, work_type, logo_url')
+      .select('id, name, name_en, brand_color, text_color, is_active, is_archived, custom_columns, work_type, logo_url, track_hours, monthly_hours_target, default_shift_hours')
       .eq('is_archived', false)
       .order('name');
     if (error) handleSupabaseError(error, 'appService.getAll');
@@ -39,7 +46,7 @@ export const appService = {
     const [appsResult, activationsResult] = await Promise.all([
       supabase
         .from('apps')
-        .select('id, name, name_en, brand_color, text_color, is_active, is_archived, custom_columns, work_type, logo_url')
+        .select('id, name, name_en, brand_color, text_color, is_active, is_archived, custom_columns, work_type, logo_url, track_hours, monthly_hours_target, default_shift_hours')
         .eq('is_archived', false)
         .order('name'),
       supabase
@@ -67,8 +74,21 @@ export const appService = {
   },
 
   update: async (id: string, payload: AppUpsertPayload) => {
-    const { error } = await supabase.from('apps').update(payload).eq('id', id);
+    // Callers often spread a loaded app; hours settings are written only through
+    // updateHoursSettings, so a stale copy here can never re-enable or clear them.
+    const {
+      track_hours: _trackHours,
+      monthly_hours_target: _monthlyHoursTarget,
+      default_shift_hours: _defaultShiftHours,
+      ...appFields
+    } = payload as AppUpsertPayload & Partial<AppHoursSettings>;
+    const { error } = await supabase.from('apps').update(appFields).eq('id', id);
     if (error) handleSupabaseError(error, 'appService.update');
+  },
+
+  updateHoursSettings: async (id: string, settings: AppHoursSettings) => {
+    const { error } = await supabase.from('apps').update(settings).eq('id', id);
+    if (error) handleSupabaseError(error, 'appService.updateHoursSettings');
   },
 
   toggleMonthlyActive: async (appId: string, monthYear: string, isActive: boolean) => {
@@ -191,7 +211,7 @@ export const appService = {
   getActiveWithScheme: async () => {
     const { data, error } = await supabase
       .from('apps')
-      .select('id, name, scheme_id')
+      .select('id, name, scheme_id, monthly_hours_target')
       .eq('is_active', true)
       .eq('is_archived', false)
       .order('name');

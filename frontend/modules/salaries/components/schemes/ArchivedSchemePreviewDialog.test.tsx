@@ -43,4 +43,26 @@ describe('ArchivedSchemePreviewDialog', () => {
     expect(screen.getByText('3 أشهر مثبتة')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /استعادة/ })).not.toBeInTheDocument();
   });
+
+  it('summarises an hours scheme in hours, without an orders target', () => {
+    render(
+      <ArchivedSchemePreviewDialog
+        open
+        onOpenChange={vi.fn()}
+        scheme={{
+          id: 'scheme-h', name: 'أمازون ساعات', status: 'archived', scheme_type: 'hours_target',
+          contract_rule: { targetSalary: 2100, extraRate: 8, shortfallMode: 'hourly', shortfallRate: 6 },
+        }}
+        tiers={[]}
+        apps={[]}
+        snapshotCount={0}
+      />,
+    );
+
+    expect(screen.getByText('راتب مقابل ساعات الدوام')).toBeInTheDocument();
+    expect(screen.getByText('سعر الساعة بعد التارجت')).toBeInTheDocument();
+    expect(screen.getByText('سعر الساعة تحت التارجت')).toBeInTheDocument();
+    expect(screen.getByText('6 ر.س')).toBeInTheDocument();
+    expect(screen.queryByText('عدد الطلبات المستهدف')).toBeNull();
+  });
 });

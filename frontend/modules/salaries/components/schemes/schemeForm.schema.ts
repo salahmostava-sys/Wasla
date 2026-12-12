@@ -23,7 +23,7 @@ interface TierValues {
 }
 
 interface ValidatableSchemeValues {
-  schemeType: 'order_based' | 'fixed_monthly' | 'target_salary' | 'revenue_share';
+  schemeType: 'order_based' | 'fixed_monthly' | 'target_salary' | 'revenue_share' | 'hours_target';
   monthlyAmount?: number;
   tiers: TierValues[];
   hasTarget: boolean;
@@ -31,7 +31,7 @@ interface ValidatableSchemeValues {
   targetBonus?: number;
   targetSalary?: number;
   extraRate?: number;
-  shortfallMode?: 'prorate' | 'deduct';
+  shortfallMode?: 'prorate' | 'deduct' | 'hourly' | 'none';
   shortfallRate?: number;
   platformRate?: number;
   shareMode?: 'percentage' | 'fixed';
@@ -66,8 +66,22 @@ function validateTargetSalaryScheme(values: ValidatableSchemeValues, addIssue: A
   if (!isNonNegativeAmount(values.extraRate)) {
     addIssue(['extraRate'], values.extraRate === undefined ? 'formUiRequired' : 'formUiNonNegative');
   }
-  if (!values.shortfallMode) addIssue(['shortfallMode'], 'formUiRequired');
+  if (values.shortfallMode !== 'prorate' && values.shortfallMode !== 'deduct') {
+    addIssue(['shortfallMode'], 'formUiRequired');
+  }
   if (values.shortfallMode === 'deduct' && !isPositiveAmount(values.shortfallRate)) {
+    addIssue(['shortfallRate'], 'formUiRequired');
+  }
+}
+
+/** The hours target itself lives on the app (monthly_hours_target), not on the scheme. */
+function validateHoursTargetScheme(values: ValidatableSchemeValues, addIssue: AddIssueFn): void {
+  if (!isPositiveAmount(values.targetSalary)) addIssue(['targetSalary'], 'formUiMonthlySalaryRequired');
+  if (!isNonNegativeAmount(values.extraRate)) {
+    addIssue(['extraRate'], values.extraRate === undefined ? 'formUiRequired' : 'formUiNonNegative');
+  }
+  if (!values.shortfallMode) addIssue(['shortfallMode'], 'formUiRequired');
+  if ((values.shortfallMode === 'deduct' || values.shortfallMode === 'hourly') && !isPositiveAmount(values.shortfallRate)) {
     addIssue(['shortfallRate'], 'formUiRequired');
   }
 }
@@ -105,7 +119,7 @@ export const createSchemeFormSchema = (t: TFunction) => {
   return z
     .object({
       name: z.string().trim().min(1, t('formUiSchemeNameRequired')),
-      schemeType: z.enum(['order_based', 'fixed_monthly', 'target_salary', 'revenue_share']),
+      schemeType: z.enum(['order_based', 'fixed_monthly', 'target_salary', 'revenue_share', 'hours_target']),
       monthlyAmount: optionalNumber,
       tiers: z.array(tierShapeSchema),
       hasTarget: z.boolean(),
@@ -114,7 +128,7 @@ export const createSchemeFormSchema = (t: TFunction) => {
       assignAppId: z.string().optional(),
       targetSalary: optionalNumber,
       extraRate: optionalNumber,
-      shortfallMode: z.enum(['prorate', 'deduct']).optional(),
+      shortfallMode: z.enum(['prorate', 'deduct', 'hourly', 'none']).optional(),
       shortfallRate: optionalNumber,
       platformRate: optionalNumber,
       shareMode: z.enum(['percentage', 'fixed']).optional(),
@@ -130,6 +144,8 @@ export const createSchemeFormSchema = (t: TFunction) => {
         validateOrderBasedScheme(values, addIssue);
       } else if (values.schemeType === 'target_salary') {
         validateTargetSalaryScheme(values, addIssue);
+      } else if (values.schemeType === 'hours_target') {
+        validateHoursTargetScheme(values, addIssue);
       } else {
         validateRevenueShareScheme(values, addIssue);
       }
@@ -141,8 +157,19 @@ export const schemeFormSchema = createSchemeFormSchema(i18n.getFixedT('ar'));
 export type SchemeFormValues = z.infer<typeof schemeFormSchema>;
 
 export function getSchemeContractRule(values: SchemeFormValues): SchemeContractRule | null {
-  if (values.schemeType === 'target_salary') {
+  if (values.schemeType === 'hours_target') {
     const shortfallMode = values.shortfallMode ?? 'prorate';
+    const shortfallRate = finiteNumberOrUndefined(values.shortfallRate);
+    const needsRate = shortfallMode === 'deduct' || shortfallMode === 'hourly';
+    return {
+      targetSalary: finiteNumberOrUndefined(values.targetSalary) ?? 0,
+      extraRate: finiteNumberOrUndefined(values.extraRate) ?? 0,
+      shortfallMode,
+      ...(needsRate && shortfallRate !== undefined ? { shortfallRate } : {}),
+    };
+  }
+  if (values.schemeType === 'target_salary') {
+    const shortfallMode = values.shortfallMode === 'deduct' ? 'deduct' : 'prorate';
     const shortfallRate = finiteNumberOrUndefined(values.shortfallRate);
     return {
       targetSalary: finiteNumberOrUndefined(values.targetSalary) ?? 0,

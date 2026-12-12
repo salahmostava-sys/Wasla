@@ -32,6 +32,9 @@ it('includes a platform activated for the selected month and removes it on a mon
     custom_columns: null,
     work_type: 'orders',
     logo_url: null,
+    track_hours: false,
+    monthly_hours_target: null,
+    default_shift_hours: null,
     is_active_this_month: selectedMonth === '2026-12',
   }]);
 

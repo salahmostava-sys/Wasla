@@ -26,7 +26,14 @@ type RevenueShareRule = {
   companyShare: number;
 };
 
-export type SchemeContractRule = TargetSalaryRule | RevenueShareRule;
+export type HoursContractRule = {
+  targetSalary: number;
+  extraRate: number;
+  shortfallMode: 'prorate' | 'deduct' | 'hourly' | 'none';
+  shortfallRate?: number;
+};
+
+export type SchemeContractRule = TargetSalaryRule | RevenueShareRule | HoursContractRule;
 
 export type Scheme = {
   id: string;
@@ -42,7 +49,7 @@ export type Scheme = {
 };
 
 export type Snapshot = { month_year: string };
-export type AppItem = { id: string; name: string; scheme_id: string | null };
+export type AppItem = { id: string; name: string; scheme_id: string | null; monthly_hours_target?: number | null };
 export type SalarySchemeTierRow = {
   scheme_id: string;
   from_orders: number;

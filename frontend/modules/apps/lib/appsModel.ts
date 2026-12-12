@@ -23,6 +23,9 @@ type AppOverviewSource = {
   custom_columns?: Json | null;
   work_type?: WorkType | null;
   logo_url?: string | null;
+  track_hours?: boolean | null;
+  monthly_hours_target?: number | null;
+  default_shift_hours?: number | null;
 };
 
 import { getContrastText } from '@shared/hooks/useAppColors';
@@ -101,6 +104,9 @@ export const buildAppsOverview = (
       employeeCount: employeeIdsByApp.get(app.id)?.size ?? 0,
       ordersCount: stats?.ordersCount ?? 0,
       work_type: app.work_type ?? null,
+      track_hours: app.track_hours ?? false,
+      monthly_hours_target: app.monthly_hours_target ?? null,
+      default_shift_hours: app.default_shift_hours ?? null,
       logo_url: app.logo_url ?? null,
       custom_columns: normalizeCustomColumns(app.custom_columns),
     };

@@ -447,6 +447,7 @@ const SalarySchemes = () => {
             let contractLabel: string | null = null;
             if (s.scheme_type === 'target_salary') contractLabel = tr('formUiPayrollTarget');
             else if (s.scheme_type === 'revenue_share') contractLabel = tr('formUiPayrollRevenueShare');
+            else if (s.scheme_type === 'hours_target') contractLabel = tr('formUiPayrollHoursTarget');
             const snapYear = clampSnapshotYear(snapshotYearByScheme[s.id] ?? new Date().getFullYear());
             const pinSel = pinSelectionByScheme[s.id] || [];
             if (schemeView === 'archived') {
@@ -529,7 +530,7 @@ const SalarySchemes = () => {
 
                 {/* Fixed Monthly */}
                 {contractRule ? (
-                  <SchemeContractSummary rule={contractRule} targetOrders={s.target_orders} />
+                  <SchemeContractSummary rule={contractRule} targetOrders={s.target_orders} schemeType={s.scheme_type} />
                 ) : isFixed ? (
                   <div className="bg-accent rounded-lg px-3 py-2 text-sm mb-3">
                     <span className="inline-flex items-center gap-1 text-accent-foreground font-medium"><Calendar size={12} aria-hidden /> {tr('pageUiFullMonthlySalary')}</span>

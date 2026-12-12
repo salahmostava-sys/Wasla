@@ -1,5 +1,5 @@
 import type React from 'react';
-import { Edit, Plus, Power, PowerOff, Trash2, Package, Clock, RefreshCw } from 'lucide-react';
+import { Edit, Plus, Power, PowerOff, Trash2, Package, Clock, RefreshCw, Timer } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from '@shared/components/ui/select';
 import type { AppData } from '@modules/apps/types';
-import type { WorkType } from '@shared/types/shifts';
+import { getHoursWorkTypeLabel, getWorkTypeChoice, type WorkTypeChoice } from '@shared/lib/workType';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
 import { Card } from '@shared/components/ui/card';
@@ -22,7 +22,7 @@ interface AppCardProps {
   onEdit: (app: AppData) => void;
   onToggleActive: (app: AppData, event: React.MouseEvent) => void;
   onDelete: (app: AppData, event: React.MouseEvent) => void;
-  onWorkTypeChange?: (app: AppData, workType: WorkType) => void;
+  onWorkTypeChange?: (app: AppData, workType: WorkTypeChoice) => void;
 }
 
 export const AppCard = ({
@@ -37,8 +37,12 @@ export const AppCard = ({
 }: Readonly<AppCardProps>) => {
   const isActiveInMonth = app.is_active_this_month;
   const { t } = useTranslation();
+  const workTypeChoice = getWorkTypeChoice(app);
+  const hoursLabel = getHoursWorkTypeLabel(workTypeChoice === 'shift_hours' ? app.monthly_hours_target : null);
   let workTypeLabel: string;
-  if (app.work_type === 'shift') {
+  if (workTypeChoice === 'shift_hours') {
+    workTypeLabel = hoursLabel;
+  } else if (app.work_type === 'shift') {
     workTypeLabel = t('workTypeShift');
   } else if (app.work_type === 'hybrid') {
     workTypeLabel = t('workTypeHybrid');
@@ -132,16 +136,16 @@ export const AppCard = ({
               }}
             >
             <Select
-              aria-label={t('workType')}
-              value={app.work_type || 'orders'}
-              onValueChange={(v) => onWorkTypeChange(app, v as WorkType)}
+              value={workTypeChoice}
+              onValueChange={(v) => onWorkTypeChange(app, v as WorkTypeChoice)}
             >
-              <SelectTrigger className="h-7 w-auto min-w-[96px] border border-border bg-card text-foreground text-xs font-semibold px-2.5 py-0.5 gap-1.5 rounded-full hover:bg-muted focus:ring-0 focus:ring-offset-0 whitespace-nowrap">
+              <SelectTrigger aria-label={t('workType')} className="h-7 w-auto min-w-[96px] border border-border bg-card text-foreground text-xs font-semibold px-2.5 py-0.5 gap-1.5 rounded-full hover:bg-muted focus:ring-0 focus:ring-offset-0 whitespace-nowrap">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="orders" className="flex flex-row items-center gap-2 text-start justify-start"><Package size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeOrders')}</span></SelectItem>
                 <SelectItem value="shift" className="flex flex-row items-center gap-2 text-start justify-start"><Clock size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeShift')}</span></SelectItem>
+                <SelectItem value="shift_hours" className="flex flex-row items-center gap-2 text-start justify-start"><Timer size={14} className="shrink-0" aria-hidden /> <span>{hoursLabel}</span></SelectItem>
                 <SelectItem value="hybrid" className="flex flex-row items-center gap-2 text-start justify-start"><RefreshCw size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeHybrid')}</span></SelectItem>
               </SelectContent>
             </Select>

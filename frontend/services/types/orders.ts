@@ -29,6 +29,9 @@ export type App = {
   text_color?: string;
   logo_url?: string | null;
   work_type?: WorkType | null;
+  track_hours?: boolean | null;
+  monthly_hours_target?: number | null;
+  default_shift_hours?: number | null;
   created_at?: string;
   updated_at?: string;
 };

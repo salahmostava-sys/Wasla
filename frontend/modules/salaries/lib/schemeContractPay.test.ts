@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateSchemeContractPay } from './schemeContractPay';
+import { calculateHoursContractPay, calculateSchemeContractPay } from './schemeContractPay';
 
 describe('monthly salary contract preview', () => {
   const target = { targetSalary: 3000, extraRate: 8, shortfallMode: 'prorate' } as const;
@@ -48,5 +48,27 @@ describe('monthly salary contract preview', () => {
     expect(calculateSchemeContractPay({ platformRate: 4.1, shareMode: 'fixed', companyShare: 0 }, 15)).toBe(62);
     expect(calculateSchemeContractPay({ platformRate: 3, shareMode: 'percentage', companyShare: 50 }, 1)).toBe(2);
     expect(calculateSchemeContractPay({ targetSalary: 5, extraRate: 0, shortfallMode: 'prorate' }, 1, 2)).toBe(3);
+  });
+});
+
+describe('hours contract pay (mirrors private.calculate_hours_contract_pay)', () => {
+  const base = { targetSalary: 2100, extraRate: 8 } as const;
+
+  it.each([
+    ['above target at the extra rate', { ...base, shortfallMode: 'prorate' }, 286, 2308],
+    ['prorate below target', { ...base, shortfallMode: 'prorate' }, 240, 1938],
+    ['deduct per missing hour', { ...base, shortfallMode: 'deduct', shortfallRate: 10 }, 240, 1900],
+    ['hourly below target', { ...base, shortfallMode: 'hourly', shortfallRate: 6 }, 240, 1440],
+    ['none below target', { ...base, shortfallMode: 'none' }, 240, 0],
+    ['no hours', { ...base, shortfallMode: 'hourly', shortfallRate: 6 }, 0, 0],
+    ['deduct floors at zero', { ...base, shortfallMode: 'deduct', shortfallRate: 100 }, 10, 0],
+    ['halves round up', { targetSalary: 2100, extraRate: 1, shortfallMode: 'prorate' }, 260.5, 2101],
+  ] as const)('%s', (_label, rule, hours, expected) => {
+    expect(calculateHoursContractPay(rule, hours, 260)).toBe(expected);
+  });
+
+  it('pays nothing without a valid target', () => {
+    expect(calculateHoursContractPay({ ...base, shortfallMode: 'prorate' }, 200, 0)).toBe(0);
+    expect(calculateHoursContractPay({ ...base, shortfallMode: 'prorate' }, 200, Number.NaN)).toBe(0);
   });
 });

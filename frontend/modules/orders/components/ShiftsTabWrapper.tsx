@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@shared/components/ui/sonner';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
@@ -48,24 +48,24 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
     enabled,
   });
 
-  const shiftAppIds = useMemo(
-    () => new Set(apps.filter(isShiftCapableApp).map((a) => a.id)),
-    [apps],
-  );
+  const [chosenAppId, setChosenAppId] = useState<string | null>(null);
 
-  /** ID of the first shift-capable app — used for full-month sync on save */
-  const shiftAppId = useMemo(
-    () => apps.find(isShiftCapableApp)?.id ?? '',
-    [apps],
-  );
+  /**
+   * The shift app the grid edits. Saving replaces this app's month, so the grid
+   * must hold only this app's shifts and employees — never a mix of shift apps.
+   */
+  const shiftAppId = useMemo(() => {
+    const shiftApps = apps.filter(isShiftCapableApp);
+    return shiftApps.find((a) => a.id === chosenAppId)?.id ?? shiftApps[0]?.id ?? '';
+  }, [apps, chosenAppId]);
 
   const shiftEmployeeIds = useMemo(() => {
     const ids = new Set<string>();
     employeeApps.forEach((ea) => {
-      if (shiftAppIds.has(ea.app_id)) ids.add(ea.employee_id);
+      if (ea.app_id === shiftAppId) ids.add(ea.employee_id);
     });
     return ids;
-  }, [employeeApps, shiftAppIds]);
+  }, [employeeApps, shiftAppId]);
 
   const shiftEmployees = useMemo(
     () => employees.filter((e) => shiftEmployeeIds.has(e.id)),
@@ -77,6 +77,14 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
     queryFn: () => shiftService.getByMonth(globalMonth),
     enabled,
   });
+
+  // A stable array: ShiftsTab rebuilds its grid whenever this identity changes.
+  const appShifts = useMemo(
+    () => shifts
+      .filter((s) => s.app_id === shiftAppId)
+      .map((s) => ({ ...s, date: toShiftDate((s as Record<string, unknown>).date) })),
+    [shifts, shiftAppId],
+  );
 
   const handlePrevMonth = useCallback(() => {
     const n = shiftYearMonth(year, month, -1);
@@ -128,16 +136,12 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
     <ShiftsTab
       year={year}
       month={month}
-      shifts={shifts.map((s) => {
-        const raw = s as Record<string, unknown>;
-        return {
-          ...s,
-          date: toShiftDate(raw.date),
-        };
-      })}
+      shifts={appShifts}
       employees={shiftEmployees}
       allEmployees={employees}
       apps={apps}
+      selectedAppId={shiftAppId}
+      onSelectApp={setChosenAppId}
       loading={isLoading}
       onPrevMonth={handlePrevMonth}
       onNextMonth={handleNextMonth}
