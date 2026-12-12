@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-12T00:09:50.809Z",
+  "generatedAt": "2026-12-12T02:19:41.262Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20261211160000",
+  "immutableThrough": "20261211201500",
   "coveredHistoricalCount": 284,
   "forwardAfterCutoffCount": 67,
   "totalMigrationCount": 351,
@@ -2125,7 +2125,7 @@
       "version": "20261211201500",
       "filename": "20261211201500_letters_workflow_and_templates.sql",
       "relativePath": "supabase/migrations/20261211201500_letters_workflow_and_templates.sql",
-      "sha256": "1045fcd494d549327ee3b44ec0bb734657e9b5c8f67fa30b596ebc72d9058320"
+      "sha256": "2f09608f7da59f8185093ec21514a7190c24806aa8a08e848f2b00186662b73a"
     }
   ]
 }
