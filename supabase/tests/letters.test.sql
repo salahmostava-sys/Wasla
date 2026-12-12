@@ -10,13 +10,19 @@ select exists (
   select 1
   from supabase_migrations.schema_migrations
   where version = '20261211201500'
-)::text as letters_upgrade_applied \gset
+)::text as letters_upgrade_applied,
+exists (
+  select 1
+  from supabase_migrations.schema_migrations
+  where version = '20261211201600'
+)::text as letters_new_templates_applied,
+(
+  37
+  + case when exists (select 1 from supabase_migrations.schema_migrations where version = '20261211201500') then 20 else 0 end
+  + case when exists (select 1 from supabase_migrations.schema_migrations where version = '20261211201600') then 1 else 0 end
+)::int as expected_plan \gset
 
-\if :letters_upgrade_applied
-select plan(58);
-\else
-select plan(37);
-\endif
+select plan(:expected_plan);
 
 insert into auth.users (id, email)
 values
@@ -454,14 +460,20 @@ select set_config(
 );
 set local role authenticated;
 
+insert into public.letters (id, template_key, letter_date, subject, body, created_by_name, stamp_status)
+values
+  ('1e700000-0000-0000-0000-00000000c001', 'blank', '2026-07-03', 'مخالصة نهائية وإبراء ذمة', 'نص المخالصة', 'spoofed', 'approved');
+
+\if :letters_new_templates_applied
 select lives_ok(
-  $$insert into public.letters (id, template_key, letter_date, subject, body, created_by_name, stamp_status)
+  $$insert into public.letters (id, template_key, letter_date, subject, body)
     values
-      ('1e700000-0000-0000-0000-00000000c001', 'final_settlement', '2026-07-03', 'مخالصة نهائية وإبراء ذمة', 'نص المخالصة', 'spoofed', 'approved'),
-      ('1e700000-0000-0000-0000-00000000c002', 'waiver_release', '2026-07-04', 'إقرار تنازل وإبراء ذمة', 'نص التنازل', null, 'none'),
-      ('1e700000-0000-0000-0000-00000000c003', 'policy_violation_pledge', '2026-07-05', 'تعهد وإقرار بمخالفة أنظمة العمل', 'نص التعهد', null, 'none')$$,
+      ('1e700000-0000-0000-0000-00000000c004', 'final_settlement', '2026-07-03', 'مخالصة نهائية وإبراء ذمة', 'نص المخالصة'),
+      ('1e700000-0000-0000-0000-00000000c002', 'waiver_release', '2026-07-04', 'إقرار تنازل وإبراء ذمة', 'نص التنازل'),
+      ('1e700000-0000-0000-0000-00000000c003', 'policy_violation_pledge', '2026-07-05', 'تعهد وإقرار بمخالفة أنظمة العمل', 'نص التعهد')$$,
   'final_settlement, waiver_release, and policy_violation_pledge letters can be created'
 );
+\endif
 
 select results_eq(
   $$select created_by_name, stamp_status from public.letters

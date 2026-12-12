@@ -1,35 +1,18 @@
--- Letters upgrade:
--- 1. Add final_settlement, waiver_release, and policy_violation_pledge templates.
--- 2. Allow restoring a cancelled letter back to active while preserving content
+-- Letters upgrade (part 1: schema-only security & workflow):
+-- 1. Allow restoring a cancelled letter back to active while preserving content
 --    immutability on printed or stamp-approved letters.
--- 3. Record immutable server-populated created_by_name on new letters.
--- 4. Add manager stamp-approval workflow gated by has_permission('letters', 'approve')
+-- 2. Record immutable server-populated created_by_name on new letters.
+-- 3. Add manager stamp-approval workflow gated by has_permission('letters', 'approve')
 --    through SECURITY DEFINER RPCs (request, cancel request, approve, reject, list approvers).
--- 5. Track stamp workflow transitions in private.log_letter_activity().
+-- 4. Track stamp workflow transitions in private.log_letter_activity().
+-- Split from the template CHECK constraint update (part 2) so this batch stays
+-- pure schema/security routines under the HIGH schema-only recovery gate.
 
 BEGIN;
 
 -- ---------------------------------------------------------------------------
--- 1. Schema: templates constraint, creator snapshot, stamp approval columns
+-- 1. Schema: creator snapshot, stamp approval columns & pending index
 -- ---------------------------------------------------------------------------
-
-ALTER TABLE public.letters
-  DROP CONSTRAINT IF EXISTS letters_template_key_check,
-  ADD CONSTRAINT letters_template_key_check CHECK (template_key IN (
-    'traffic_authorization',
-    'dues_receipt',
-    'final_settlement',
-    'waiver_release',
-    'policy_violation_pledge',
-    'payment_voucher',
-    'leave_start',
-    'return_to_work',
-    'email_approval',
-    'absence_warning',
-    'absconding_report',
-    'promissory_note',
-    'blank'
-  ));
 
 ALTER TABLE public.letters
   ADD COLUMN IF NOT EXISTS created_by_name text,
