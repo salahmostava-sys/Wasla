@@ -6,6 +6,8 @@
  * Output is a standalone HTML string suitable for iframe, print, and PDF export.
  */
 
+// ui-audit-ignore-file inter-for-text -- standalone print document; it cannot load index.css, and Inter Tight is applied to amount cells only
+
 import { formatStandardDateTime } from '@shared/lib/formatters';
 import { PRINT_FONT_STYLESHEET_HREF } from '@shared/lib/printing';
 
