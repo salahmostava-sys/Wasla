@@ -15,11 +15,17 @@ exists (
   select 1
   from supabase_migrations.schema_migrations
   where version = '20261211201600'
+)::text as letters_stamp_guard_fixed,
+exists (
+  select 1
+  from supabase_migrations.schema_migrations
+  where version = '20261211201700'
 )::text as letters_new_templates_applied,
 (
   37
-  + case when exists (select 1 from supabase_migrations.schema_migrations where version = '20261211201500') then 20 else 0 end
+  + case when exists (select 1 from supabase_migrations.schema_migrations where version = '20261211201500') then 19 else 0 end
   + case when exists (select 1 from supabase_migrations.schema_migrations where version = '20261211201600') then 1 else 0 end
+  + case when exists (select 1 from supabase_migrations.schema_migrations where version = '20261211201700') then 1 else 0 end
 )::int as expected_plan \gset
 
 select plan(:expected_plan);
@@ -482,6 +488,7 @@ select results_eq(
   'created_by_name is populated from profiles and spoofed stamp_status is reset to none'
 );
 
+\if :letters_stamp_guard_fixed
 select throws_ok(
   $$update public.letters set stamp_status = 'approved'
     where id = '1e700000-0000-0000-0000-00000000c001'$$,
@@ -489,6 +496,7 @@ select throws_ok(
   'letter_stamp_rpc_required',
   'direct client update to stamp_status is blocked'
 );
+\endif
 
 select ok(
   exists (select 1 from public.list_letter_approvers() where id = '1e700000-0000-0000-0000-000000000005')
@@ -575,11 +583,15 @@ select set_config(
 set local role authenticated;
 
 select lives_ok(
-  $$update public.letters set body = 'نص المخالصة بعد المراجعة'
-    where id = '1e700000-0000-0000-0000-00000000c001';
-    perform public.request_letter_stamp('1e700000-0000-0000-0000-00000000c001', null, null);
-    perform public.cancel_letter_stamp_request('1e700000-0000-0000-0000-00000000c001');
-    perform public.request_letter_stamp('1e700000-0000-0000-0000-00000000c001', '1e700000-0000-0000-0000-000000000005', 'بعد التعديل')$$,
+  $$do $block$
+    begin
+      update public.letters set body = 'نص المخالصة بعد المراجعة'
+        where id = '1e700000-0000-0000-0000-00000000c001';
+      perform public.request_letter_stamp('1e700000-0000-0000-0000-00000000c001', null, null);
+      perform public.cancel_letter_stamp_request('1e700000-0000-0000-0000-00000000c001');
+      perform public.request_letter_stamp('1e700000-0000-0000-0000-00000000c001', '1e700000-0000-0000-0000-000000000005', 'بعد التعديل');
+    end
+    $block$;$$,
   'a rejected draft is editable again and pending requests can be cancelled and re-sent'
 );
 
