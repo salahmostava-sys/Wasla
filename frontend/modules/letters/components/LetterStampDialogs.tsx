@@ -43,7 +43,7 @@ export function LetterStampRequestDialog({
     queryFn: () => letterService.listApprovers(),
     enabled: enabled && open,
     retry: defaultQueryRetry,
-    staleTime: 60_000,
+    staleTime: 300_000,
   });
 
   const approvers = approversQuery.data ?? [];
