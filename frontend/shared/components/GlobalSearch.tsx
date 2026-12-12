@@ -147,7 +147,7 @@ export default function GlobalSearch() {
           dir={isRTL ? 'rtl' : 'ltr'}
         />
         {!query && (
-          <kbd aria-hidden="true" className="hidden md:inline-flex shrink-0 items-center rounded-md border border-border bg-muted px-1.5 py-0.5 font-numeric text-[11px] font-semibold text-muted-foreground" dir="ltr">Ctrl K</kbd>
+          <kbd aria-hidden="true" className="hidden md:inline-flex shrink-0 items-center rounded-md border border-border bg-muted px-1.5 py-0.5 font-numeric text-xs font-semibold text-muted-foreground" dir="ltr">Ctrl K</kbd>
         )}
         {query && (
           <Button type="button" variant="ghost" size="icon" aria-label={t('clearSearch')} onClick={() => { updateQuery(''); inputRef.current?.focus(); }} className="h-11 w-11 md:h-7 md:w-7 text-muted-foreground hover:text-foreground flex-shrink-0">
