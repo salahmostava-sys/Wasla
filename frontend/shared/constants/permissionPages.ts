@@ -32,7 +32,7 @@ export const PERMISSION_PAGE_ENTRIES: { key: string; labelAr: string; labelEn: s
  * (has_permission('<key>', 'approve' | 'pay')). Every other page only has
  * view / edit / delete, so its approve and pay flags are always false.
  */
-const APPROVAL_PAGE_KEYS: ReadonlySet<string> = new Set(['salaries', 'leaves']);
+const APPROVAL_PAGE_KEYS: ReadonlySet<string> = new Set(['salaries', 'leaves', 'letters']);
 const PAYMENT_PAGE_KEYS: ReadonlySet<string> = new Set(['salaries']);
 
 export function pageHasApproval(pageKey: string): boolean {

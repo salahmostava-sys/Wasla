@@ -1713,6 +1713,7 @@ export type Database = {
           body: string
           created_at: string
           created_by: string | null
+          created_by_name: string | null
           employee_id: string | null
           fields: Json
           id: string
@@ -1726,6 +1727,15 @@ export type Database = {
           recipient: string | null
           salutation: string | null
           source_letter_id: string | null
+          stamp_approved_at: string | null
+          stamp_approved_by: string | null
+          stamp_approved_by_name: string | null
+          stamp_rejection_reason: string | null
+          stamp_request_note: string | null
+          stamp_requested_at: string | null
+          stamp_requested_to: string | null
+          stamp_requested_to_name: string | null
+          stamp_status: string
           status: string
           subject: string
           template_key: string
@@ -1736,6 +1746,7 @@ export type Database = {
           body: string
           created_at?: string
           created_by?: string | null
+          created_by_name?: string | null
           employee_id?: string | null
           fields?: Json
           id?: string
@@ -1749,6 +1760,15 @@ export type Database = {
           recipient?: string | null
           salutation?: string | null
           source_letter_id?: string | null
+          stamp_approved_at?: string | null
+          stamp_approved_by?: string | null
+          stamp_approved_by_name?: string | null
+          stamp_rejection_reason?: string | null
+          stamp_request_note?: string | null
+          stamp_requested_at?: string | null
+          stamp_requested_to?: string | null
+          stamp_requested_to_name?: string | null
+          stamp_status?: string
           status?: string
           subject: string
           template_key: string
@@ -1759,6 +1779,7 @@ export type Database = {
           body?: string
           created_at?: string
           created_by?: string | null
+          created_by_name?: string | null
           employee_id?: string | null
           fields?: Json
           id?: string
@@ -1772,6 +1793,15 @@ export type Database = {
           recipient?: string | null
           salutation?: string | null
           source_letter_id?: string | null
+          stamp_approved_at?: string | null
+          stamp_approved_by?: string | null
+          stamp_approved_by_name?: string | null
+          stamp_rejection_reason?: string | null
+          stamp_request_note?: string | null
+          stamp_requested_at?: string | null
+          stamp_requested_to?: string | null
+          stamp_requested_to_name?: string | null
+          stamp_status?: string
           status?: string
           subject?: string
           template_key?: string
@@ -3594,6 +3624,26 @@ export type Database = {
       }
     }
     Functions: {
+      approve_letter_stamp: {
+        Args: { p_letter_id: string }
+        Returns: Database["public"]["Tables"]["letters"]["Row"]
+      }
+      cancel_letter_stamp_request: {
+        Args: { p_letter_id: string }
+        Returns: Database["public"]["Tables"]["letters"]["Row"]
+      }
+      list_letter_approvers: {
+        Args: Record<PropertyKey, never>
+        Returns: { id: string; name: string }[]
+      }
+      reject_letter_stamp: {
+        Args: { p_letter_id: string; p_reason: string }
+        Returns: Database["public"]["Tables"]["letters"]["Row"]
+      }
+      request_letter_stamp: {
+        Args: { p_approver_id?: string | null; p_letter_id: string; p_note?: string | null }
+        Returns: Database["public"]["Tables"]["letters"]["Row"]
+      }
       create_advance_with_installments: {
         Args: { p_request_id: string; p_payload: Json }
         Returns: number

@@ -1,7 +1,7 @@
 import { PageHeader } from '@shared/components/layout/PageScaffold';
 import { useCallback, useMemo, useReducer, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Ban, CalendarClock, Eye, EyeOff, FileSignature, Files } from 'lucide-react';
+import { Ban, CalendarClock, Eye, EyeOff, FileSignature, Files, Stamp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { employeeService } from '@services/employeeService';
@@ -26,8 +26,9 @@ import { useLetterStats } from '../hooks/useLettersList';
 import { lettersQueryKeys } from '../lib/queryKeys';
 import { LETTER_TEMPLATE_KEYS, type LetterTemplateKey } from '../types/letter.types';
 
-type PageTab = 'new' | 'saved';
-const isLettersTab = (value: string | null): value is PageTab => value === 'new' || value === 'saved';
+type PageTab = 'new' | 'saved' | 'approvals';
+const isLettersTab = (value: string | null): value is PageTab =>
+  value === 'new' || value === 'saved' || value === 'approvals';
 const isTemplateKey = (value: string | null): value is LetterTemplateKey =>
   value !== null && (LETTER_TEMPLATE_KEYS as readonly string[]).includes(value);
 
@@ -77,15 +78,16 @@ function PreviewPanel({ html }: Readonly<{ html: string }>) {
 interface WorkspaceProps {
   editor: LetterEditor;
   canEdit: boolean;
+  canApprove: boolean;
   onNewLetter: () => void;
 }
 
 /** The toolbar row above the live preview, in one card. */
-function ToolbarCard({ editor, canEdit, onNewLetter, employeeOptions }: Readonly<WorkspaceProps & { employeeOptions: ReturnType<typeof useEmployeeOptions> }>) {
+function ToolbarCard({ editor, canEdit, canApprove, onNewLetter, employeeOptions }: Readonly<WorkspaceProps & { employeeOptions: ReturnType<typeof useEmployeeOptions> }>) {
   return (
     <Card className="ds-section">
       <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
-        <LetterToolbar editor={editor} canEdit={canEdit} employeeOptions={employeeOptions} onNewLetter={onNewLetter} />
+        <LetterToolbar editor={editor} canEdit={canEdit} canApprove={canApprove} employeeOptions={employeeOptions} onNewLetter={onNewLetter} />
         <PreviewPanel html={editor.html} />
       </CardContent>
     </Card>
@@ -93,7 +95,7 @@ function ToolbarCard({ editor, canEdit, onNewLetter, employeeOptions }: Readonly
 }
 
 /** The letter's fields, under the preview. */
-function FieldsCard({ editor, canEdit, employeeOptions }: Readonly<Omit<WorkspaceProps, 'onNewLetter'> & { employeeOptions: ReturnType<typeof useEmployeeOptions> }>) {
+function FieldsCard({ editor, canEdit, employeeOptions }: Readonly<Omit<WorkspaceProps, 'onNewLetter' | 'canApprove'> & { employeeOptions: ReturnType<typeof useEmployeeOptions> }>) {
   return (
     <Card className="ds-section">
       <CardContent className="p-4 sm:p-5">
@@ -108,7 +110,7 @@ function FieldsCard({ editor, canEdit, employeeOptions }: Readonly<Omit<Workspac
  * the letter: the letterhead notice, a card with the toolbar and the live preview,
  * then the letter's fields. Below `xl` the cards stack above the letter.
  */
-function LetterWorkspace({ editor, canEdit, onNewLetter }: Readonly<WorkspaceProps>) {
+function LetterWorkspace({ editor, canEdit, canApprove, onNewLetter }: Readonly<WorkspaceProps>) {
   const employeeOptions = useEmployeeOptions(true);
   const pickerDisabled = !canEdit || editor.state.locked || editor.state.busy;
   return (
@@ -121,7 +123,7 @@ function LetterWorkspace({ editor, canEdit, onNewLetter }: Readonly<WorkspacePro
       />
       <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-1">
         <LetterheadNotice letterhead={editor.letterhead} />
-        <ToolbarCard editor={editor} canEdit={canEdit} onNewLetter={onNewLetter} employeeOptions={employeeOptions} />
+        <ToolbarCard editor={editor} canEdit={canEdit} canApprove={canApprove} onNewLetter={onNewLetter} employeeOptions={employeeOptions} />
         <FieldsCard editor={editor} canEdit={canEdit} employeeOptions={employeeOptions} />
       </div>
     </div>
@@ -134,6 +136,8 @@ interface LettersTabsProps {
   onTabChange: (tab: string) => void;
   canView: boolean;
   canEdit: boolean;
+  canApprove: boolean;
+  pendingStampCount: number;
   onNewLetter: () => void;
   onOpenLetter: (letterId: string) => void;
 }
@@ -142,7 +146,17 @@ interface LettersTabsProps {
  * Owns the editor above the tabs: TabsContent unmounts inactive panels, so a draft
  * kept inside the «خطاب جديد» panel would be lost on a visit to «المحفوظة».
  */
-function LettersTabs({ init, tab, onTabChange, canView, canEdit, onNewLetter, onOpenLetter }: Readonly<LettersTabsProps>) {
+function LettersTabs({
+  init,
+  tab,
+  onTabChange,
+  canView,
+  canEdit,
+  canApprove,
+  pendingStampCount,
+  onNewLetter,
+  onOpenLetter,
+}: Readonly<LettersTabsProps>) {
   const { t } = useTranslation();
   const editor = useLetterEditor(init);
   return (
@@ -150,16 +164,45 @@ function LettersTabs({ init, tab, onTabChange, canView, canEdit, onNewLetter, on
       <TabsList>
         <TabsTrigger value="new">{t('lettersTabNew')}</TabsTrigger>
         <TabsTrigger value="saved">{t('lettersTabSaved')}</TabsTrigger>
+        <TabsTrigger value="approvals" className="gap-1.5">
+          <span>{t('lettersTabApprovals')}</span>
+          {pendingStampCount > 0 ? (
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-warning/20 px-1.5 text-xs font-semibold tabular-nums text-warning">
+              {pendingStampCount}
+            </span>
+          ) : null}
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="new">
-        <LetterWorkspace editor={editor} canEdit={canEdit} onNewLetter={onNewLetter} />
+        <LetterWorkspace editor={editor} canEdit={canEdit} canApprove={canApprove} onNewLetter={onNewLetter} />
       </TabsContent>
 
       <TabsContent value="saved">
         <Card className="ds-section overflow-hidden">
           <CardContent className="p-0">
-            <SavedLettersTable canView={canView} canEdit={canEdit} onOpen={onOpenLetter} />
+            <SavedLettersTable
+              canView={canView}
+              canEdit={canEdit}
+              canApprove={canApprove}
+              onOpen={onOpenLetter}
+              onStatusChanged={editor.refreshSavedIfMatches}
+            />
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      <TabsContent value="approvals">
+        <Card className="ds-section overflow-hidden">
+          <CardContent className="p-0">
+            <SavedLettersTable
+              canView={canView}
+              canEdit={canEdit}
+              canApprove={canApprove}
+              mode="pending_stamp"
+              onOpen={onOpenLetter}
+              onStatusChanged={editor.refreshSavedIfMatches}
+            />
           </CardContent>
         </Card>
       </TabsContent>
@@ -224,9 +267,10 @@ export default function LettersPage() {
         description={t('lettersSubtitle')}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryMetricCard icon={CalendarClock} label={t('lettersStatMonth')} value={metric(stats.data?.thisMonth)} tone="primary" loading={stats.isLoading} />
         <SummaryMetricCard icon={Files} label={t('lettersStatTotal')} value={metric(stats.data?.total)} tone="info" loading={stats.isLoading} />
+        <SummaryMetricCard icon={Stamp} label={t('lettersStatPendingStamp')} value={metric(stats.data?.pendingStamp)} tone="warning" loading={stats.isLoading} />
         <SummaryMetricCard icon={Ban} label={t('lettersStatCancelled')} value={metric(stats.data?.cancelled)} tone="destructive" loading={stats.isLoading} />
       </div>
 
@@ -237,6 +281,8 @@ export default function LettersPage() {
         onTabChange={onTabChange}
         canView={permissions.can_view}
         canEdit={permissions.can_edit}
+        canApprove={Boolean(permissions.can_approve)}
+        pendingStampCount={stats.data?.pendingStamp ?? 0}
         onNewLetter={newLetter}
         onOpenLetter={openLetter}
       />

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LETTER_CONTAINER_CLASS } from './buildLetterHTML';
-import { generateLetterPdfBlob, letterPdfFileName } from './letterPdf';
+import { generateLetterPdfBlob, letterFileStem, letterPdfFileName } from './letterPdf';
 
 const { addPage, addImage, output, html2canvasMock } = vi.hoisted(() => ({
   addPage: vi.fn(),
@@ -57,9 +57,27 @@ describe('letterPdf', () => {
     vi.restoreAllMocks();
   });
 
-  it('sanitizes letter numbers into safe PDF filenames', () => {
-    expect(letterPdfFileName('2026/0007')).toBe('letter-2026-0007.pdf');
-    expect(letterPdfFileName('LTR 01/2026')).toBe('letter-LTR-01-2026.pdf');
+  it('formats readable Arabic PDF filenames with form title, person name, date, and number', () => {
+    expect(
+      letterPdfFileName({
+        title: 'سند لأمر',
+        personName: 'عبدالرحمن أحمد',
+        date: '2026-12-11',
+        letterNumber: '2026/0007',
+      }),
+    ).toBe('سند لأمر - عبدالرحمن أحمد - 2026-12-11 - 2026-0007.pdf');
+
+    expect(
+      letterPdfFileName({
+        title: 'سند صرف: عهدة*',
+        personName: '  ',
+        date: '2026-12-11',
+        letterNumber: 'LTR 01/2026',
+      }),
+    ).toBe('سند صرف عهدة - 2026-12-11 - LTR 01-2026.pdf');
+
+    expect(letterFileStem({ title: 'CON' })).toBe('letter');
+    expect(letterPdfFileName({})).toBe('letter.pdf');
   });
 
   it('slices tall letters across A4 pages, ignores <4px trailing slivers, and removes the sandboxed iframe', async () => {

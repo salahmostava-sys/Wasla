@@ -105,6 +105,99 @@ export const LETTER_TEMPLATES: Record<LetterTemplateKey, LetterTemplateDef> = {
       ].join('\n\n'),
   },
 
+  final_settlement: {
+    key: 'final_settlement',
+    titleKey: 'letterTemplateFinalSettlement',
+    descriptionKey: 'letterTemplateFinalSettlementDescription',
+    defaultSubject: 'مخالصة نهائية وإبراء ذمة',
+    defaultRecipient: TO_WHOM_IT_MAY_CONCERN,
+    fields: [
+      { key: 'lastWorkDay', labelKey: 'letterFieldLastWorkDay', kind: 'date' },
+      { key: 'amount', labelKey: 'letterFieldFinalSettlementAmount', kind: 'number' },
+      PAYMENT_METHOD_FIELD,
+      { key: 'notes', labelKey: 'letterFieldNotes', kind: 'textarea' },
+    ],
+    buildBody: (emp, f, company) => {
+      const amount = f.amount?.trim();
+      const amountClause = amount
+        ? `، بما في ذلك مبلغ المخالصة النهائية وقدره (${amount}) ريال سعودي وقد تم استلامه ${v(f.paymentMethod)}`
+        : '';
+      const notes = f.notes?.trim();
+      return [
+        `أقر أنا ${selfIdentity(emp, company)}، وبكامل أهليتي الشرعية والنظامية، بأنني قد استلمت من ${companyName(company)} جميع مستحقاتي المالية والنظامية كاملةً غير منقوصة عن كامل فترة عملي لديها حتى تاريخ ${d(f.lastWorkDay)}، وتشمل كافة الرواتب والأجور والعمولات والبدلات ومكافأة نهاية الخدمة ورصيد الإجازات وأي مستحقات أو تعويضات أخرى مهما كان نوعها أو مسماها${amountClause}.`,
+        `وبموجب هذا الإقرار أُبرئ ذمة ${companyName(company)} إبراءً نهائياً وشاملاً ولا رجعة فيه من أي حق أو مطالبة مالية أو عمالية أو تعويضية، وأقرّ بأنه لم يعد لي في ذمة الشركة أي مستحقات أخرى حاضرة أو مستقبلة، ولا يحق لي المطالبة بأي مبالغ إضافية أمام أي جهة إدارية أو قضائية.`,
+        ...(notes ? [`ملاحظات إضافية: ${notes}.`] : []),
+        'وهذا إقرار ومخالصة نهائية مني بذلك عن طواعية ورضا تام، والله على ما أقول شهيد.',
+        `الاسم: ${v(emp.name)}\nرقم الهوية/الإقامة: ${v(emp.idNumber)}\nالتوقيع: ....................\nالبصمة: ....................`,
+      ].join('\n\n');
+    },
+  },
+
+  waiver_release: {
+    key: 'waiver_release',
+    titleKey: 'letterTemplateWaiverRelease',
+    descriptionKey: 'letterTemplateWaiverReleaseDescription',
+    defaultSubject: 'إقرار تنازل وإبراء ذمة',
+    defaultRecipient: '',
+    defaultSalutation: '',
+    companySigned: false,
+    fields: [
+      {
+        key: 'waiverReason',
+        labelKey: 'letterFieldWaiverReason',
+        kind: 'textarea',
+        defaultValue:
+          'يأتي هذا التنازل تعويضاً وإبراءً للذمة وتسويةً ودية شاملة مقابل الأخطاء الصادرة مني تجاه الشركة، والتي تسببت في أضرار مادية ومعنوية.',
+      },
+    ],
+    buildBody: (emp, f, company) =>
+      [
+        `• الاسم: ${v(emp.name)}\n• رقم الهوية / الإقامة: ${v(emp.idNumber)}\n• الجنسية: ${v(emp.nationality)}`,
+        `موضوع التنازل:\nبموجب هذه الوثيقة، وبمحض إرادتي الحرة المعتبرة شرعاً وقانوناً، أعلن تنازلي النهائي والقطعي وغير القابل للرجوع عنه عن كافة حقوقي (المالية، والقانونية، والمدنية) تجاه ${companyName(company)}.`,
+        `أسباب التنازل:\n${v(f.waiverReason)}`,
+        [
+          'بنود الإقرار:',
+          '1. إبراء الذمة: يُعد هذا الإقرار إبراءً كاملاً ونهائياً لذمة الشركة من أي مطالبات حالية أو مستقبلية تتعلق بالعلاقة بيننا حتى تاريخه.',
+          '2. عدم الملاحقة: أتعهد بعدم رفع أي دعوى قضائية أو مطالبة حقوقية أمام أي جهة رسمية أو قضائية بخصوص الحقوق المتنازل عنها.',
+          '3. يسري هذا التنازل من تاريخ توقيعه، ويُعد ملزماً لي ولخلفي العام والخاص.',
+        ].join('\n'),
+        `المقر بما فيه: ${v(emp.name)}\nالتوقيع: ....................\nالبصمة: ....................`,
+      ].join('\n\n'),
+  },
+
+  policy_violation_pledge: {
+    key: 'policy_violation_pledge',
+    titleKey: 'letterTemplatePolicyViolationPledge',
+    descriptionKey: 'letterTemplatePolicyViolationPledgeDescription',
+    defaultSubject: 'تعهد وإقرار بمخالفة أنظمة العمل',
+    defaultRecipient: '',
+    defaultSalutation: '',
+    companySigned: false,
+    fields: [
+      { key: 'email', labelKey: 'letterFieldEmail', kind: 'text' },
+      {
+        key: 'violationDetails',
+        labelKey: 'letterFieldViolationDetails',
+        kind: 'textarea',
+        defaultValue: 'عدم المحافظة على ممتلكات الشركة',
+      },
+    ],
+    buildBody: (emp, f, company) =>
+      [
+        `الاسم: ${v(emp.name)}\nالبريد الإلكتروني: ${v(f.email)}\nالجنسية: ${v(emp.nationality)}\nرقم الهوية / الإقامة: ${v(emp.idNumber)}\nالمهنة: ${v(emp.jobTitle)}\nأعمل لدى: ${companyName(company)}`,
+        `أعتذر أنا: ${v(emp.name)} عن ما صدر مني من أفعال أو أقوال في حق الشركة، وعلى علم بما صدر مني في ${v(f.violationDetails)}.`,
+        [
+          'أقرّ وأتعهد بالآتي:',
+          '1. الالتزام بكافة بنود عقد العمل الموقّع مع المنشأة وبما نص عليه نظام العمل السعودي.',
+          '2. المحافظة على أوقات العمل الرسمية وعدم التأخر أو الانصراف إلا بإذن خطي مسبق.',
+          '3. الإقرار بأن الانقطاع عن العمل لمدة (15) يوماً متصلة أو (30) يوماً متقطعة خلال السنة العقدية دون عذر شرعي يمنح صاحب العمل الحق في إنهاء التعاقد ورفع بلاغ «انقطاع عن عمل» عبر المنصات الرسمية.',
+          '4. أتحمل كافة المسؤولية القانونية والمادية في حال تركي للعمل دون إتمام فترة الإشعار المتفق عليها في العقد.',
+          '5. الإقرار بأن كافة مراسلات المنشأة عبر (البريد الإلكتروني / الواتساب / العنوان الوطني) تُعد وسيلة تبليغ رسمية ومعتمدة.',
+        ].join('\n'),
+        `الاسم: ${v(emp.name)}\nالتوقيع: ....................\nالبصمة: ....................`,
+      ].join('\n\n'),
+  },
+
   payment_voucher: {
     key: 'payment_voucher',
     titleKey: 'letterTemplatePaymentVoucher',

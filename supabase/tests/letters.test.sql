@@ -6,7 +6,17 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
+select exists (
+  select 1
+  from supabase_migrations.schema_migrations
+  where version = '20261211201500'
+)::text as letters_upgrade_applied \gset
+
+\if :letters_upgrade_applied
+select plan(58);
+\else
 select plan(37);
+\endif
 
 insert into auth.users (id, email)
 values
@@ -145,6 +155,47 @@ select lives_ok(
   'a printed letter can be cancelled'
 );
 
+\if :letters_upgrade_applied
+select throws_ok(
+  $$update public.letters set status = 'active', body = 'tampered during restore'
+    where id = '1e700000-0000-0000-0000-00000000a001'$$,
+  'P0001',
+  'letter_locked',
+  'restoring a cancelled letter cannot alter its content in the same update'
+);
+
+select lives_ok(
+  $$update public.letters set status = 'active'
+    where id = '1e700000-0000-0000-0000-00000000a001'$$,
+  'a cancelled printed letter can be restored to active'
+);
+
+select throws_ok(
+  $$update public.letters set body = 'after restore'
+    where id = '1e700000-0000-0000-0000-00000000a001'$$,
+  'P0001',
+  'letter_locked',
+  'a restored printed letter remains locked against content edits'
+);
+
+select lives_ok(
+  $$update public.letters set status = 'cancelled'
+    where id = '1e700000-0000-0000-0000-00000000a001'$$,
+  'a restored letter can be cancelled again'
+);
+
+select lives_ok(
+  $$update public.letters set status = 'cancelled'
+    where id = '1e700000-0000-0000-0000-00000000a002';
+    update public.letters set status = 'active'
+    where id = '1e700000-0000-0000-0000-00000000a002';
+    update public.letters set body = 'B2 restored'
+    where id = '1e700000-0000-0000-0000-00000000a002';
+    update public.letters set body = 'B2'
+    where id = '1e700000-0000-0000-0000-00000000a002'$$,
+  'an unprinted draft becomes editable again after cancelling and restoring'
+);
+\else
 select throws_ok(
   $$update public.letters set status = 'active'
     where id = '1e700000-0000-0000-0000-00000000a001'$$,
@@ -152,6 +203,7 @@ select throws_ok(
   'letter_status_invalid',
   'a cancelled letter cannot be reactivated'
 );
+\endif
 
 select lives_ok(
   $$insert into public.letters (template_key, letter_date, subject, body, printed_at)
@@ -254,6 +306,20 @@ select lives_ok(
   'a letters viewer update runs but matches no rows'
 );
 
+\if :letters_upgrade_applied
+select lives_ok(
+  $$update public.letters set status = 'active'
+    where id = '1e700000-0000-0000-0000-00000000a001'$$,
+  'a letters viewer restore runs but matches no rows'
+);
+
+select is(
+  (select status from public.letters where id = '1e700000-0000-0000-0000-00000000a001'),
+  'cancelled',
+  'a letters viewer cannot restore a cancelled letter'
+);
+\endif
+
 select lives_ok(
   $$delete from public.letters where id = '1e700000-0000-0000-0000-00000000a002'$$,
   'a letters viewer deletes nothing: the delete runs'
@@ -352,6 +418,197 @@ select results_eq(
   $$values (null::uuid, null::uuid), (null::uuid, null::uuid)$$,
   'printer and creator links are cleared, not left pointing at a deleted user'
 );
+
+\if :letters_upgrade_applied
+-- ---------------------------------------------------------------------------
+-- New templates, server-owned created_by_name, and stamp approval workflow
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email)
+values
+  ('1e700000-0000-0000-0000-000000000005', 'letters-approver@example.test'),
+  ('1e700000-0000-0000-0000-000000000006', 'letters-approver-2@example.test');
+
+update public.profiles
+   set is_active = true,
+       name = case id
+         when '1e700000-0000-0000-0000-000000000001' then 'محرر الخطابات'
+         when '1e700000-0000-0000-0000-000000000005' then 'مدير الاعتماد الأول'
+         when '1e700000-0000-0000-0000-000000000006' then 'مدير الاعتماد الثاني'
+         else name
+       end
+ where id in (
+   '1e700000-0000-0000-0000-000000000001',
+   '1e700000-0000-0000-0000-000000000005',
+   '1e700000-0000-0000-0000-000000000006'
+ );
+
+insert into public.user_permissions (user_id, permission_key, can_view, can_edit, can_delete, can_approve)
+values
+  ('1e700000-0000-0000-0000-000000000005', 'letters', true, false, false, true),
+  ('1e700000-0000-0000-0000-000000000006', 'letters', true, false, false, true);
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"1e700000-0000-0000-0000-000000000001","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+select lives_ok(
+  $$insert into public.letters (id, template_key, letter_date, subject, body, created_by_name, stamp_status)
+    values
+      ('1e700000-0000-0000-0000-00000000c001', 'final_settlement', '2026-07-03', 'مخالصة نهائية وإبراء ذمة', 'نص المخالصة', 'spoofed', 'approved'),
+      ('1e700000-0000-0000-0000-00000000c002', 'waiver_release', '2026-07-04', 'إقرار تنازل وإبراء ذمة', 'نص التنازل', null, 'none'),
+      ('1e700000-0000-0000-0000-00000000c003', 'policy_violation_pledge', '2026-07-05', 'تعهد وإقرار بمخالفة أنظمة العمل', 'نص التعهد', null, 'none')$$,
+  'final_settlement, waiver_release, and policy_violation_pledge letters can be created'
+);
+
+select results_eq(
+  $$select created_by_name, stamp_status from public.letters
+    where id = '1e700000-0000-0000-0000-00000000c001'$$,
+  $$values ('محرر الخطابات'::text, 'none'::text)$$,
+  'created_by_name is populated from profiles and spoofed stamp_status is reset to none'
+);
+
+select throws_ok(
+  $$update public.letters set stamp_status = 'approved'
+    where id = '1e700000-0000-0000-0000-00000000c001'$$,
+  'P0001',
+  'letter_stamp_rpc_required',
+  'direct client update to stamp_status is blocked'
+);
+
+select ok(
+  exists (select 1 from public.list_letter_approvers() where id = '1e700000-0000-0000-0000-000000000005')
+  and not exists (select 1 from public.list_letter_approvers() where id = '1e700000-0000-0000-0000-000000000001'),
+  'list_letter_approvers returns only active letters approvers'
+);
+
+select throws_ok(
+  $$select public.request_letter_stamp('1e700000-0000-0000-0000-00000000c001', '1e700000-0000-0000-0000-000000000002', 'please')$$,
+  'P0001',
+  'letter_approver_invalid',
+  'requesting stamp approval from a user without letters.approve is rejected'
+);
+
+select throws_ok(
+  $$select public.approve_letter_stamp('1e700000-0000-0000-0000-00000000c001')$$,
+  'P0001',
+  'letter_stamp_approve_denied',
+  'a letters editor without letters.approve cannot approve a stamp'
+);
+
+select is(
+  (select (public.request_letter_stamp(
+    '1e700000-0000-0000-0000-00000000c001',
+    '1e700000-0000-0000-0000-000000000005',
+    'يرجى اعتماد الختم'
+  )).stamp_status),
+  'pending',
+  'request_letter_stamp moves the letter to pending'
+);
+
+select throws_ok(
+  $$update public.letters set body = 'tampered while pending'
+    where id = '1e700000-0000-0000-0000-00000000c001'$$,
+  'P0001',
+  'letter_locked',
+  'content cannot be edited while stamp approval is pending'
+);
+
+-- Wrong approver cannot approve a request assigned to another manager.
+reset role;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"1e700000-0000-0000-0000-000000000006","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+select throws_ok(
+  $$select public.approve_letter_stamp('1e700000-0000-0000-0000-00000000c001')$$,
+  'P0001',
+  'letter_stamp_wrong_approver',
+  'a different non-super-admin approver cannot approve a request assigned to another manager'
+);
+
+-- Assigned approver rejects (requires reason), then editor edits & re-requests, then approver approves.
+reset role;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"1e700000-0000-0000-0000-000000000005","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+select throws_ok(
+  $$select public.reject_letter_stamp('1e700000-0000-0000-0000-00000000c001', '   ')$$,
+  'P0001',
+  'letter_rejection_reason_required',
+  'rejecting a stamp request requires a non-empty reason'
+);
+
+select is(
+  (select (public.reject_letter_stamp('1e700000-0000-0000-0000-00000000c001', 'يرجى مراجعة المبلغ')).stamp_status),
+  'rejected',
+  'the assigned approver can reject a pending stamp request with a reason'
+);
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"1e700000-0000-0000-0000-000000000001","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+select lives_ok(
+  $$update public.letters set body = 'نص المخالصة بعد المراجعة'
+    where id = '1e700000-0000-0000-0000-00000000c001';
+    perform public.request_letter_stamp('1e700000-0000-0000-0000-00000000c001', null, null);
+    perform public.cancel_letter_stamp_request('1e700000-0000-0000-0000-00000000c001');
+    perform public.request_letter_stamp('1e700000-0000-0000-0000-00000000c001', '1e700000-0000-0000-0000-000000000005', 'بعد التعديل')$$,
+  'a rejected draft is editable again and pending requests can be cancelled and re-sent'
+);
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"1e700000-0000-0000-0000-000000000005","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+select results_eq(
+  $$select stamp_status, stamp_approved_by_name from public.approve_letter_stamp('1e700000-0000-0000-0000-00000000c001')$$,
+  $$values ('approved'::text, 'مدير الاعتماد الأول'::text)$$,
+  'a manager with letters.approve (even without letters.edit) can approve the stamp'
+);
+
+reset role;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"1e700000-0000-0000-0000-000000000001","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+select throws_ok(
+  $$update public.letters set body = 'tampered after approval'
+    where id = '1e700000-0000-0000-0000-00000000c001'$$,
+  'P0001',
+  'letter_locked',
+  'an approved letter is locked against content edits before printing'
+);
+
+select lives_ok(
+  $$update public.letters set printed_at = now()
+    where id = '1e700000-0000-0000-0000-00000000c001' and printed_at is null$$,
+  'a stamp-approved unprinted letter can still be marked printed'
+);
+
+reset role;
+\endif
 
 select * from finish();
 rollback;

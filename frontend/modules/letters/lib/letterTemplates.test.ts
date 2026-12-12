@@ -107,16 +107,18 @@ describe('buildLetterBody', () => {
     expect(body).toContain('لدى الاطلاع في مدينة جدة');
   });
 
-  it('has the employee alone sign the promissory note', () => {
+  it('has the employee alone sign the promissory note, waiver release, and violation pledge by default', () => {
     const unsigned = LETTER_TEMPLATE_KEYS.filter((key) => LETTER_TEMPLATES[key].companySigned === false);
-    expect(unsigned).toEqual(['promissory_note']);
+    expect(unsigned.sort()).toEqual(['policy_violation_pledge', 'promissory_note', 'waiver_release']);
   });
 
-  it('opens only promissory notes and payment vouchers without a recipient or greeting', () => {
+  it('opens only promissory notes, payment vouchers, waivers, and violation pledges without a recipient or greeting', () => {
     const withoutGreeting = LETTER_TEMPLATE_KEYS.filter((key) => LETTER_TEMPLATES[key].defaultSalutation === '');
-    expect(withoutGreeting.sort()).toEqual(['payment_voucher', 'promissory_note']);
+    expect(withoutGreeting.sort()).toEqual(['payment_voucher', 'policy_violation_pledge', 'promissory_note', 'waiver_release']);
     expect(LETTER_TEMPLATES.payment_voucher.defaultRecipient).toBe('');
     expect(LETTER_TEMPLATES.promissory_note.defaultRecipient).toBe('');
+    expect(LETTER_TEMPLATES.waiver_release.defaultRecipient).toBe('');
+    expect(LETTER_TEMPLATES.policy_violation_pledge.defaultRecipient).toBe('');
   });
 
   it('builds a payment voucher with payee, ID, amount, words, payment method and purpose', () => {
@@ -147,5 +149,42 @@ describe('buildLetterBody', () => {
     expect(buildLetterBody('traffic_authorization', fullEmployee, fields, company)).not.toContain('اللوحة');
     expect(buildLetterBody('traffic_authorization', fullEmployee, { ...fields, plate: 'أ ب ج 1234' }, company))
       .toContain('اللوحة رقم (أ ب ج 1234)');
+  });
+
+  it('builds a final settlement and full clearance letter with and without an optional payout amount', () => {
+    const withoutAmount = buildLetterBody('final_settlement', fullEmployee, { lastWorkDay: '2026-12-11' }, company);
+    expect(withoutAmount).toContain('11/12/2026');
+    expect(withoutAmount).toContain('جميع مستحقاتي المالية والنظامية');
+    expect(withoutAmount).toContain('لم يعد لي في ذمة الشركة أي مستحقات أخرى');
+    expect(withoutAmount).not.toContain('مبلغ المخالصة النهائية');
+    expect(withoutAmount).not.toContain('ملاحظات إضافية:');
+
+    const withAmount = buildLetterBody('final_settlement', fullEmployee, {
+      lastWorkDay: '2026-12-11',
+      amount: '4500',
+      paymentMethod: 'بتحويل بنكي',
+      notes: 'تم تسليم العهدة بالكامل',
+    }, company);
+    expect(withAmount).toContain('مبلغ المخالصة النهائية وقدره (4500) ريال سعودي');
+    expect(withAmount).toContain('بتحويل بنكي');
+    expect(withAmount).toContain('ملاحظات إضافية: تم تسليم العهدة بالكامل.');
+  });
+
+  it('builds the waiver & release declaration and work policy violation pledge in Wasla style', () => {
+    const waiver = buildLetterBody('waiver_release', fullEmployee, { waiverReason: 'تسوية ودية مقابل الأخطاء' }, company);
+    expect(waiver).toContain('موضوع التنازل:');
+    expect(waiver).toContain('تسوية ودية مقابل الأخطاء');
+    expect(waiver).toContain('1. إبراء الذمة:');
+    expect(waiver).toContain('2. عدم الملاحقة:');
+    expect(waiver).toContain(company.nameAr);
+
+    const pledge = buildLetterBody('policy_violation_pledge', fullEmployee, {
+      email: 'rider@example.test',
+      violationDetails: 'عدم المحافظة على ممتلكات الشركة',
+    }, company);
+    expect(pledge).toContain('rider@example.test');
+    expect(pledge).toContain('عدم المحافظة على ممتلكات الشركة');
+    expect(pledge).toContain('(15) يوماً متصلة أو (30) يوماً متقطعة');
+    expect(pledge).toContain('البريد الإلكتروني / الواتساب / العنوان الوطني');
   });
 });

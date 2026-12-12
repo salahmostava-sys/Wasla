@@ -2,8 +2,10 @@ import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import type {
+  LetterApprover,
   LetterEmployeeData,
   LetterheadSnapshot,
+  LetterStampStatus,
   LetterStatus,
   LetterTemplateKey,
 } from '@services/types/letters';
@@ -26,6 +28,16 @@ export interface LetterRow {
   source_letter_id: string | null;
   created_at: string;
   created_by: string | null;
+  created_by_name?: string | null;
+  stamp_status?: LetterStampStatus;
+  stamp_requested_to?: string | null;
+  stamp_requested_to_name?: string | null;
+  stamp_requested_at?: string | null;
+  stamp_request_note?: string | null;
+  stamp_approved_by?: string | null;
+  stamp_approved_by_name?: string | null;
+  stamp_approved_at?: string | null;
+  stamp_rejection_reason?: string | null;
 }
 
 export interface LetterDraftInput {
@@ -45,6 +57,7 @@ export interface LetterListFilters {
   search?: string;
   templateKey?: LetterTemplateKey;
   status?: LetterStatus;
+  stampStatus?: LetterStampStatus;
   from?: string;
   to?: string;
   page: number;
@@ -58,7 +71,7 @@ export interface LetterEmployeeAutofill {
 }
 
 const LETTER_COLUMNS =
-  'id, letter_number, letter_date, template_key, employee_id, recipient, salutation, subject, body, fields, letterhead, status, printed_at, source_letter_id, created_at, created_by';
+  'id, letter_number, letter_date, template_key, employee_id, recipient, salutation, subject, body, fields, letterhead, status, printed_at, source_letter_id, created_at, created_by, created_by_name, stamp_status, stamp_requested_to, stamp_requested_to_name, stamp_requested_at, stamp_request_note, stamp_approved_by, stamp_approved_by_name, stamp_approved_at, stamp_rejection_reason';
 
 const letters = () => supabase.from('letters');
 
@@ -84,6 +97,7 @@ export const letterService = {
     let query = letters().select(LETTER_COLUMNS, { count: 'exact' }).order('created_at', { ascending: false });
     if (filters.templateKey) query = query.eq('template_key', filters.templateKey);
     if (filters.status) query = query.eq('status', filters.status);
+    if (filters.stampStatus) query = query.eq('stamp_status', filters.stampStatus);
     if (filters.from) query = query.gte('letter_date', filters.from);
     if (filters.to) query = query.lte('letter_date', filters.to);
     if (filters.search?.trim()) {
@@ -93,6 +107,7 @@ export const letterService = {
           `letter_number.ilike.%${term}%`,
           `subject.ilike.%${term}%`,
           `recipient.ilike.%${term}%`,
+          `created_by_name.ilike.%${term}%`,
           `fields->employee->>name.ilike.%${term}%`,
           `fields->>payee.ilike.%${term}%`,
         ].join(','),
@@ -138,6 +153,17 @@ export const letterService = {
     if (error) throw toServiceError(error, 'letterService.cancel');
   },
 
+  /** Restores a cancelled letter back to active; zero updated rows throws `letter_not_restored`. */
+  async restore(id: string): Promise<void> {
+    const { data, error } = await letters()
+      .update({ status: 'active' })
+      .eq('id', id)
+      .eq('status', 'cancelled')
+      .select('id');
+    if (error) throw toServiceError(error, 'letterService.restore');
+    if (!data?.length) throw toServiceError(new Error('letter_not_restored'), 'letterService.restore');
+  },
+
   /**
    * Deletes the letter for good; its number is not reused. RLS turns a delete the
    * caller may not make into zero rows, not an error, so an empty result throws
@@ -150,16 +176,56 @@ export const letterService = {
   },
 
   /** Counts for the header tiles; `monthStart` is the first day of the current month (yyyy-MM-dd). */
-  async stats(monthStart: string): Promise<{ thisMonth: number; total: number; cancelled: number }> {
+  async stats(monthStart: string): Promise<{ thisMonth: number; total: number; cancelled: number; pendingStamp: number }> {
     const head = () => letters().select('id', { count: 'exact', head: true });
-    const [total, thisMonth, cancelled] = await Promise.all([
+    const [total, thisMonth, cancelled, pendingStamp] = await Promise.all([
       head(),
       head().gte('letter_date', monthStart),
       head().eq('status', 'cancelled'),
+      head().eq('status', 'active').eq('stamp_status', 'pending'),
     ]);
-    const error = total.error ?? thisMonth.error ?? cancelled.error;
+    const error = total.error ?? thisMonth.error ?? cancelled.error ?? pendingStamp.error;
     if (error) throw toServiceError(error, 'letterService.stats');
-    return { total: total.count ?? 0, thisMonth: thisMonth.count ?? 0, cancelled: cancelled.count ?? 0 };
+    return {
+      total: total.count ?? 0,
+      thisMonth: thisMonth.count ?? 0,
+      cancelled: cancelled.count ?? 0,
+      pendingStamp: pendingStamp.count ?? 0,
+    };
+  },
+
+  async listApprovers(): Promise<LetterApprover[]> {
+    const { data, error } = await supabase.rpc('list_letter_approvers');
+    if (error) throw toServiceError(error, 'letterService.listApprovers');
+    return data ?? [];
+  },
+
+  async requestStamp(id: string, approverId?: string | null, note?: string | null): Promise<LetterRow> {
+    const { data, error } = await supabase.rpc('request_letter_stamp', {
+      p_letter_id: id,
+      p_approver_id: approverId ?? null,
+      p_note: note ?? null,
+    });
+    if (error || !data) throw toServiceError(error ?? new Error('Letter stamp request failed'), 'letterService.requestStamp');
+    return asRow(data);
+  },
+
+  async cancelStampRequest(id: string): Promise<LetterRow> {
+    const { data, error } = await supabase.rpc('cancel_letter_stamp_request', { p_letter_id: id });
+    if (error || !data) throw toServiceError(error ?? new Error('Letter stamp cancel failed'), 'letterService.cancelStampRequest');
+    return asRow(data);
+  },
+
+  async approveStamp(id: string): Promise<LetterRow> {
+    const { data, error } = await supabase.rpc('approve_letter_stamp', { p_letter_id: id });
+    if (error || !data) throw toServiceError(error ?? new Error('Letter stamp approval failed'), 'letterService.approveStamp');
+    return asRow(data);
+  },
+
+  async rejectStamp(id: string, reason: string): Promise<LetterRow> {
+    const { data, error } = await supabase.rpc('reject_letter_stamp', { p_letter_id: id, p_reason: reason });
+    if (error || !data) throw toServiceError(error ?? new Error('Letter stamp rejection failed'), 'letterService.rejectStamp');
+    return asRow(data);
   },
 
   async getEmployeeAutofill(employeeId: string): Promise<LetterEmployeeAutofill> {

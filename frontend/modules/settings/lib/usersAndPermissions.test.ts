@@ -78,13 +78,15 @@ describe('countActiveSuperAdmins', () => {
 });
 
 describe('isPermissionFieldApplicable', () => {
-  it('shows approval on salaries and leaves, and payment on salaries only', () => {
+  it('shows approval on salaries, leaves, and letters, and payment on salaries only', () => {
     expect(isPermissionFieldApplicable('orders', 'can_approve')).toBe(false);
     expect(isPermissionFieldApplicable('salaries', 'can_approve')).toBe(true);
     expect(isPermissionFieldApplicable('leaves', 'can_approve')).toBe(true);
+    expect(isPermissionFieldApplicable('letters', 'can_approve')).toBe(true);
     expect(isPermissionFieldApplicable('orders', 'can_pay')).toBe(false);
     expect(isPermissionFieldApplicable('salaries', 'can_pay')).toBe(true);
     expect(isPermissionFieldApplicable('leaves', 'can_pay')).toBe(false);
+    expect(isPermissionFieldApplicable('letters', 'can_pay')).toBe(false);
   });
 
   it('shows every other field on every page', () => {

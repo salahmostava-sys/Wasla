@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { fromMock } = vi.hoisted(() => ({ fromMock: vi.fn() }));
+const { fromMock, rpcMock } = vi.hoisted(() => ({ fromMock: vi.fn(), rpcMock: vi.fn() }));
 
-vi.mock('@services/supabase/client', () => ({ supabase: { from: fromMock } }));
+vi.mock('@services/supabase/client', () => ({ supabase: { from: fromMock, rpc: rpcMock } }));
 
 import { letterService, type LetterDraftInput } from './letterService';
 
@@ -70,6 +70,21 @@ describe('letterService', () => {
     expect(q.delete).not.toHaveBeenCalled();
   });
 
+  it('restores a cancelled letter back to active and checks a row was updated', async () => {
+    const q = chain({ data: [{ id: 'l1' }], error: null });
+    fromMock.mockReturnValue(q);
+    await letterService.restore('l1');
+    expect(q.update).toHaveBeenCalledWith({ status: 'active' });
+    expect(q.eq).toHaveBeenCalledWith('id', 'l1');
+    expect(q.eq).toHaveBeenCalledWith('status', 'cancelled');
+    expect(q.select).toHaveBeenCalledWith('id');
+  });
+
+  it('treats a restore that updated nothing as refused', async () => {
+    fromMock.mockReturnValue(chain({ data: [], error: null }));
+    await expect(letterService.restore('l1')).rejects.toThrow('letter_not_restored');
+  });
+
   it('deletes a letter for good and checks a row was removed', async () => {
     const q = chain({ data: [{ id: 'l1' }], error: null });
     fromMock.mockReturnValue(q);
@@ -103,8 +118,35 @@ describe('letterService', () => {
     expect(q.range).toHaveBeenCalledWith(40, 59);
     const orFilter: string = q.or.mock.calls[0][0];
     expect(orFilter).toContain('letter_number.ilike.');
+    expect(orFilter).toContain('created_by_name.ilike.');
     expect(orFilter).not.toContain('محمد%%');
     expect(result).toMatchObject({ rows: [row], total: 1 });
+  });
+
+  it('calls stamp approval RPCs with exact parameter names', async () => {
+    rpcMock.mockResolvedValueOnce({ data: [{ id: 'm1', name: 'مدير' }], error: null });
+    expect(await letterService.listApprovers()).toEqual([{ id: 'm1', name: 'مدير' }]);
+    expect(rpcMock).toHaveBeenCalledWith('list_letter_approvers');
+
+    rpcMock.mockResolvedValueOnce({ data: { ...row, stamp_status: 'pending' }, error: null });
+    expect((await letterService.requestStamp('l1', 'm1', 'عاجل')).stamp_status).toBe('pending');
+    expect(rpcMock).toHaveBeenCalledWith('request_letter_stamp', {
+      p_letter_id: 'l1',
+      p_approver_id: 'm1',
+      p_note: 'عاجل',
+    });
+
+    rpcMock.mockResolvedValueOnce({ data: { ...row, stamp_status: 'none' }, error: null });
+    expect((await letterService.cancelStampRequest('l1')).stamp_status).toBe('none');
+    expect(rpcMock).toHaveBeenCalledWith('cancel_letter_stamp_request', { p_letter_id: 'l1' });
+
+    rpcMock.mockResolvedValueOnce({ data: { ...row, stamp_status: 'approved' }, error: null });
+    expect((await letterService.approveStamp('l1')).stamp_status).toBe('approved');
+    expect(rpcMock).toHaveBeenCalledWith('approve_letter_stamp', { p_letter_id: 'l1' });
+
+    rpcMock.mockResolvedValueOnce({ data: { ...row, stamp_status: 'rejected' }, error: null });
+    expect((await letterService.rejectStamp('l1', 'خطأ في المبلغ')).stamp_status).toBe('rejected');
+    expect(rpcMock).toHaveBeenCalledWith('reject_letter_stamp', { p_letter_id: 'l1', p_reason: 'خطأ في المبلغ' });
   });
 
   it('throws a service error when the insert fails', async () => {

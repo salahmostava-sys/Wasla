@@ -12,7 +12,12 @@ const { svc, printInIframe, generateLetterPdfBlob, downloadBlob, letterheadState
     markPrinted: vi.fn(),
     get: vi.fn(),
     cancel: vi.fn(),
+    restore: vi.fn(),
     getEmployeeAutofill: vi.fn(),
+    requestStamp: vi.fn(),
+    cancelStampRequest: vi.fn(),
+    approveStamp: vi.fn(),
+    rejectStamp: vi.fn(),
   },
   printInIframe: vi.fn(),
   generateLetterPdfBlob: vi.fn(),
@@ -34,7 +39,7 @@ vi.mock('./useLetterhead', () => ({
   useLetterhead: (snapshot?: unknown) => ({
     branding: { nameAr: 'شركة النخبة', nameEn: 'Elite', unifiedNumber: '', crNumber: '1', taxNumber: '', address: '', logoUrl: null },
     letterhead: snapshot ?? { managerName: 'خالد', managerTitle: 'المدير العام', stampPath: 's.png', signaturePath: null },
-    images: { stamp: null, signature: null },
+    images: { stamp: 'data:image/png;base64,AA==', signature: null },
     missing: [],
     failedImages: [],
     loading: !letterheadState.ready,
@@ -65,6 +70,8 @@ const row = (over: Record<string, unknown> = {}) => ({
   source_letter_id: null,
   created_at: '2026-12-08T00:00:00Z',
   created_by: 'u1',
+  created_by_name: 'أحمد المحرر',
+  stamp_status: 'none',
   ...over,
 });
 
@@ -223,11 +230,30 @@ describe('useLetterEditor', () => {
   it('prints with the number the database allocated', async () => {
     const { result } = await manualEmailLetter();
     await act(async () => { await result.current.print(); });
-    expect(printInIframe.mock.calls[0][0].title).toBeTruthy();
+    expect(printInIframe.mock.calls[0][0].title).toBe(
+      `اعتماد بريد إلكتروني - سالم - ${result.current.state.date} - 2026-0007`,
+    );
     const doc = document.implementation.createHTMLDocument('');
     printInIframe.mock.calls[0][0].render(doc);
     expect(doc.body.innerHTML).toContain('2026/0007');
     expect(result.current.state.locked).toBe(true);
+  });
+
+  it('uses the voucher payee name in the downloaded PDF filename', async () => {
+    const { result } = renderHook(() => useLetterEditor({ templateKey: 'payment_voucher' }), { wrapper });
+    const pdf = new Blob(['%PDF'], { type: 'application/pdf' });
+    generateLetterPdfBlob.mockResolvedValueOnce(pdf);
+    act(() => {
+      result.current.setField('payee', 'عبدالرحمن أحمد');
+      result.current.setField('purpose', 'سلفة');
+      result.current.setField('amount', '100');
+    });
+
+    await act(async () => { await result.current.downloadPdf(); });
+    expect(downloadBlob).toHaveBeenCalledWith(
+      pdf,
+      `سند صرف - عبدالرحمن أحمد - ${result.current.state.date} - 2026-0007.pdf`,
+    );
   });
 
   it('keeps the same draft editable when PDF generation fails and downloads it on retry', async () => {
@@ -244,7 +270,10 @@ describe('useLetterEditor', () => {
     await act(async () => { await result.current.downloadPdf(); });
     expect(svc.create).toHaveBeenCalledTimes(1);
     expect(svc.markPrinted).toHaveBeenCalledWith('l1');
-    expect(downloadBlob).toHaveBeenCalledWith(pdf, 'letter-2026-0007.pdf');
+    expect(downloadBlob).toHaveBeenCalledWith(
+      pdf,
+      `اعتماد بريد إلكتروني - سالم - ${result.current.state.date} - 2026-0007.pdf`,
+    );
   });
 
   it('saves an unprinted letter and then updates it in place', async () => {
@@ -363,5 +392,96 @@ describe('useLetterEditor', () => {
     await act(async () => { await result.current.save(); });
     expect(svc.update.mock.calls[0][1].letterhead.managerName).toBe('خالد');
     expect(result.current.html).toContain('خالد');
+  });
+
+  it('restores a cancelled printed letter to active while keeping it locked', async () => {
+    svc.get
+      .mockResolvedValueOnce(row({ status: 'cancelled', printed_at: '2026-12-01T00:00:00Z' }))
+      .mockResolvedValueOnce(row({ status: 'active', printed_at: '2026-12-01T00:00:00Z' }));
+    svc.restore.mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useLetterEditor({ letterId: 'l1' }), { wrapper });
+    await waitFor(() => expect(result.current.state.saved?.status).toBe('cancelled'));
+    expect(result.current.html).toContain('ملغى');
+
+    let restored = false;
+    await act(async () => { restored = await result.current.restoreLetter(); });
+    expect(restored).toBe(true);
+    expect(svc.restore).toHaveBeenCalledWith('l1');
+    expect(result.current.state.saved?.status).toBe('active');
+    expect(result.current.state.locked).toBe(true);
+    expect(result.current.html).not.toContain('ملغى');
+  });
+
+  it('unlocks an unprinted cancelled draft after restoring it', async () => {
+    svc.get
+      .mockResolvedValueOnce(row({ status: 'cancelled', printed_at: null }))
+      .mockResolvedValueOnce(row({ status: 'active', printed_at: null }));
+    svc.restore.mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useLetterEditor({ letterId: 'l1' }), { wrapper });
+    await waitFor(() => expect(result.current.state.locked).toBe(true));
+
+    await act(async () => { await result.current.restoreLetter(); });
+    expect(result.current.state.saved?.status).toBe('active');
+    expect(result.current.state.locked).toBe(false);
+    act(() => result.current.setBody('نص محرر بعد الاستعادة'));
+    expect(result.current.state.body).toBe('نص محرر بعد الاستعادة');
+  });
+
+  it('toggles manager signature and preparer name on the preview and hides the stamp until approved', async () => {
+    const { result } = await manualEmailLetter();
+    expect(result.current.state.showManagerSignature).toBe(true);
+    expect(result.current.html).toContain('المدير العام');
+    expect(result.current.html).not.toContain('class="letter-stamp"');
+
+    act(() => result.current.setShowManagerSignature(false));
+    expect(result.current.html).not.toContain('المدير العام');
+
+    svc.requestStamp.mockResolvedValueOnce(row({
+      stamp_status: 'pending',
+      stamp_requested_to: 'm1',
+      stamp_requested_to_name: 'مدير العمليات',
+      fields: { email: 'a@b.test', employee: { name: 'سالم' }, showManagerSignature: true, showPreparedBy: true },
+    }));
+    act(() => {
+      result.current.setShowManagerSignature(true);
+      result.current.setShowPreparedBy(true);
+    });
+    expect(await act(async () => result.current.requestStampApproval('m1', 'عاجل'))).toBe(true);
+    expect(result.current.state.locked).toBe(true);
+    expect(result.current.html).toContain('أُعدّ بواسطة: أحمد المحرر');
+    expect(result.current.html).not.toContain('class="letter-stamp"');
+
+    svc.approveStamp.mockResolvedValueOnce(row({
+      stamp_status: 'approved',
+      stamp_approved_by: 'm1',
+      stamp_approved_by_name: 'مدير العمليات',
+      printed_at: null,
+      fields: { email: 'a@b.test', employee: { name: 'سالم' }, showManagerSignature: true, showPreparedBy: true },
+    }));
+    expect(await act(async () => result.current.approveStamp())).toBe(true);
+    expect(result.current.html).toContain('class="letter-stamp"');
+
+    // A stamp-approved unprinted letter can still be printed and marked printed once.
+    await act(async () => { await result.current.print(); });
+    expect(svc.markPrinted).toHaveBeenCalledWith('l1');
+    expect(printInIframe).toHaveBeenCalledTimes(1);
+  });
+
+  it('unlocks a draft when a pending stamp request is rejected or cancelled', async () => {
+    svc.get.mockResolvedValueOnce(row({ stamp_status: 'pending', printed_at: null }));
+    svc.rejectStamp.mockResolvedValueOnce(row({
+      stamp_status: 'rejected',
+      stamp_approved_by_name: 'مدير',
+      stamp_rejection_reason: 'يرجى تعديل السبب',
+      printed_at: null,
+    }));
+    const { result } = renderHook(() => useLetterEditor({ letterId: 'l1' }), { wrapper });
+    await waitFor(() => expect(result.current.state.locked).toBe(true));
+
+    expect(await act(async () => result.current.rejectStamp('يرجى تعديل السبب'))).toBe(true);
+    expect(result.current.state.locked).toBe(false);
+    expect(result.current.state.saved?.stamp_rejection_reason).toBe('يرجى تعديل السبب');
   });
 });

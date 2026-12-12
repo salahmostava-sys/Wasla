@@ -6,4 +6,5 @@ export const lettersQueryKeys = {
   stats: (uid: string, monthStart: string) => ['letters', uid, 'stats', monthStart] as const,
   detail: (uid: string, id: string) => ['letters', uid, 'detail', id] as const,
   employees: (uid: string) => ['letters', uid, 'employees'] as const,
+  approvers: (uid: string) => ['letters', uid, 'approvers'] as const,
 };

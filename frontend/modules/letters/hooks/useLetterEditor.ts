@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { letterService, type LetterDraftInput, type LetterEmployeeAutofill, type LetterRow } from '@services/letterService';
+import { useAuth } from '@app/providers/AuthContext';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
 import { useToast } from '@shared/hooks/use-toast';
 import { getErrorMessage } from '@shared/lib/query';
@@ -10,7 +11,7 @@ import { logError } from '@shared/lib/logger';
 import { printInIframe } from '@shared/lib/printing';
 import { buildLetterHTML, buildLetterPrintParts } from '../lib/buildLetterHTML';
 import { formatIsoDateNumeric } from '../lib/letterDates';
-import { downloadBlob, generateLetterPdfBlob, letterPdfFileName } from '../lib/letterPdf';
+import { downloadBlob, generateLetterPdfBlob, letterFileStem, letterPdfFileName, type LetterFileNameParts } from '../lib/letterPdf';
 import { buildLetterBody, DEFAULT_SALUTATION, LETTER_TEMPLATES } from '../lib/letterTemplates';
 import { paymentAmountInWords } from '../lib/paymentAmountInWords';
 import { lettersQueryKeys } from '../lib/queryKeys';
@@ -43,9 +44,12 @@ export interface LetterEditorState {
   subject: string;
   body: string;
   bodyEdited: boolean;
+  showManagerSignature: boolean;
+  showPreparedBy: boolean;
+  preparedByName: string | null;
   saved: LetterRow | null;
   sourceLetterId: string | null;
-  /** Printed or cancelled: read-only, re-print only. */
+  /** Printed, cancelled, pending stamp, or stamp-approved: content is read-only. */
   locked: boolean;
   busy: boolean;
   autofillLoading: boolean;
@@ -66,6 +70,8 @@ interface Draft {
   subject: string;
   bodyDraft: string;
   bodyEdited: boolean;
+  showManagerSignature: boolean;
+  showPreparedBy: boolean;
   saved: LetterRow | null;
   sourceLetterId: string | null;
 }
@@ -98,12 +104,22 @@ function initialDraft(templateKey: LetterTemplateKey = DEFAULT_TEMPLATE): Draft 
     subject: template.defaultSubject,
     bodyDraft: '',
     bodyEdited: false,
+    showManagerSignature: template.companySigned !== false,
+    showPreparedBy: false,
     saved: null,
     sourceLetterId: null,
   };
 }
 
-const isLocked = (d: Draft) => Boolean(d.saved && (d.saved.printed_at || d.saved.status === 'cancelled'));
+const isLocked = (d: Draft) => Boolean(
+  d.saved
+  && (
+    d.saved.printed_at
+    || d.saved.status === 'cancelled'
+    || d.saved.stamp_status === 'pending'
+    || d.saved.stamp_status === 'approved'
+  ),
+);
 
 /** Field values Wasla can fill for a template from the employee's records. */
 function prefillFields(key: LetterTemplateKey, autofill: LetterEmployeeAutofill | null): LetterFieldValues {
@@ -140,6 +156,28 @@ function storedEmployee(fields: Record<string, unknown>): LetterEmployeeData {
   return EMPTY_EMPLOYEE;
 }
 
+function letterPersonName(row: LetterRow): string {
+  if (row.template_key === 'payment_voucher' && typeof row.fields.payee === 'string') {
+    const payee = row.fields.payee.trim();
+    if (payee) return payee;
+  }
+  return storedEmployee(row.fields).name.trim();
+}
+
+function letterFileParts(row: LetterRow): LetterFileNameParts {
+  const fallbackSubject = LETTER_TEMPLATES[row.template_key]?.defaultSubject;
+  return {
+    title: row.subject.trim() || fallbackSubject || null,
+    personName: letterPersonName(row) || null,
+    date: row.letter_date,
+    letterNumber: row.letter_number,
+  };
+}
+
+function storedBool(fields: Record<string, unknown>, key: string, fallback: boolean): boolean {
+  return typeof fields[key] === 'boolean' ? fields[key] : fallback;
+}
+
 function draftFromRow(row: LetterRow): Draft {
   return {
     templateKey: row.template_key,
@@ -154,12 +192,15 @@ function draftFromRow(row: LetterRow): Draft {
     subject: row.subject,
     bodyDraft: row.body,
     bodyEdited: true,
+    showManagerSignature: storedBool(row.fields, 'showManagerSignature', isCompanySigned(row.template_key)),
+    showPreparedBy: storedBool(row.fields, 'showPreparedBy', false),
     saved: row,
     sourceLetterId: row.source_letter_id,
   };
 }
 
-function documentFromRow(row: LetterRow): LetterDocument {
+function documentFromRow(row: LetterRow, fallbackPreparedBy: string | null): LetterDocument {
+  const showPreparedBy = storedBool(row.fields, 'showPreparedBy', false);
   return {
     number: row.letter_number,
     date: row.letter_date,
@@ -168,7 +209,9 @@ function documentFromRow(row: LetterRow): LetterDocument {
     subject: row.subject,
     body: row.body,
     cancelled: row.status === 'cancelled',
-    companySigned: isCompanySigned(row.template_key),
+    companySigned: storedBool(row.fields, 'showManagerSignature', isCompanySigned(row.template_key)),
+    stampApproved: row.stamp_status === 'approved',
+    preparedByName: showPreparedBy ? (row.created_by_name ?? fallbackPreparedBy) : null,
     templateKey: row.template_key,
   };
 }
@@ -185,7 +228,12 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { userId } = useAuthQueryGate();
+  const { user } = useAuth();
   const uid = authQueryUserId(userId);
+  const currentUserName = useMemo(() => {
+    const metaName = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name.trim() : '';
+    return metaName || user?.email?.trim() || null;
+  }, [user]);
 
   const [draft, setDraft] = useState<Draft>(() => initialDraft(init.templateKey ?? DEFAULT_TEMPLATE));
   const [busy, setBusy] = useState(false);
@@ -194,9 +242,12 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   const outputInFlight = useRef(false);
 
   const locked = isLocked(draft);
-  // Only a printed/cancelled letter is pinned to the letterhead it was issued with;
-  // an unprinted draft follows the live letterhead until its first print.
-  const lockedSnapshot = locked && draft.saved ? asLetterheadSnapshot(draft.saved.letterhead) : null;
+  const preparedByName = draft.saved?.created_by_name ?? currentUserName;
+  // Printed, cancelled, or stamp-approved letters stay pinned to their frozen letterhead;
+  // unprinted drafts (and pending drafts before approval) follow the live letterhead.
+  const lockedSnapshot = locked && draft.saved && draft.saved.stamp_status !== 'pending'
+    ? asLetterheadSnapshot(draft.saved.letterhead)
+    : null;
   const letterheadInfo: UseLetterheadResult = useLetterhead(lockedSnapshot);
   const { branding, letterhead, images, ready: letterheadReady } = letterheadInfo;
   const employee = draft.manual ? draft.manualEmployee : (draft.autofill?.employee ?? EMPTY_EMPLOYEE);
@@ -222,14 +273,16 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
           subject: draft.subject,
           body,
           cancelled: draft.saved?.status === 'cancelled',
-          companySigned: isCompanySigned(draft.templateKey),
+          companySigned: draft.showManagerSignature,
+          stampApproved: draft.saved?.stamp_status === 'approved',
+          preparedByName: draft.showPreparedBy ? preparedByName : null,
           templateKey: draft.templateKey,
         },
         branding,
         letterhead,
         images,
       ),
-    [draft.saved, draft.date, draft.recipient, draft.salutation, draft.subject, body, draft.templateKey, branding, letterhead, images],
+    [draft.saved, draft.date, draft.recipient, draft.salutation, draft.subject, draft.showManagerSignature, draft.showPreparedBy, body, draft.templateKey, preparedByName, branding, letterhead, images],
   );
 
   /** Applies an edit unless the letter is locked. */
@@ -324,6 +377,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
           salutation: LETTER_TEMPLATES[templateKey].defaultSalutation ?? DEFAULT_SALUTATION,
           subject: LETTER_TEMPLATES[templateKey].defaultSubject,
           bodyEdited: false,
+          showManagerSignature: LETTER_TEMPLATES[templateKey].companySigned !== false,
         };
       }),
     [edit],
@@ -365,6 +419,16 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
 
   const regenerateBody = useCallback(() => edit((d) => ({ ...d, bodyEdited: false })), [edit]);
 
+  const setShowManagerSignature = useCallback(
+    (showManagerSignature: boolean) => edit((d) => ({ ...d, showManagerSignature })),
+    [edit],
+  );
+
+  const setShowPreparedBy = useCallback(
+    (showPreparedBy: boolean) => edit((d) => ({ ...d, showPreparedBy })),
+    [edit],
+  );
+
   // ── Persisting ────────────────────────────────────────────────────────────
   const draftInput = (): LetterDraftInput => ({
     template_key: draft.templateKey,
@@ -374,7 +438,12 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     salutation: draft.salutation,
     subject: draft.subject,
     body,
-    fields: { ...fields, employee: isPaymentVoucher ? EMPTY_EMPLOYEE : employee },
+    fields: {
+      ...fields,
+      employee: isPaymentVoucher ? EMPTY_EMPLOYEE : employee,
+      showManagerSignature: draft.showManagerSignature,
+      showPreparedBy: draft.showPreparedBy,
+    },
     // Only reached once the letterhead query settled; null there means none is set up.
     letterhead: letterhead ?? EMPTY_SNAPSHOT,
     source_letter_id: draft.sourceLetterId,
@@ -416,7 +485,14 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
 
   /** Saves pending changes and marks the letter printed; returns the row to render. */
   const persistForOutput = async (): Promise<LetterRow> => {
-    if (locked && draft.saved) return draft.saved;
+    if (locked && draft.saved) {
+      if (!draft.saved.printed_at && draft.saved.status === 'active') {
+        const printed = await letterService.markPrinted(draft.saved.id);
+        storeRow(printed);
+        return printed;
+      }
+      return draft.saved;
+    }
     const input = draftInput();
     let row: LetterRow;
     if (draft.saved) {
@@ -430,7 +506,7 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   };
 
   const renderArgs = (row: LetterRow) =>
-    [documentFromRow(row), branding, asLetterheadSnapshot(row.letterhead) ?? letterhead, images] as const;
+    [documentFromRow(row, currentUserName), branding, asLetterheadSnapshot(row.letterhead) ?? letterhead, images] as const;
 
   /** Runs one print/PDF at a time; a second press while one is pending is ignored. */
   const output = async (errorKey: string, run: () => Promise<void>) => {
@@ -450,9 +526,9 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
   const print = () =>
     output('letterPrintError', async () => {
       const row = await persistForOutput();
-      const { title, css, bodyHtml } = buildLetterPrintParts(...renderArgs(row));
+      const { css, bodyHtml } = buildLetterPrintParts(...renderArgs(row));
       printInIframe({
-        title,
+        title: letterFileStem(letterFileParts(row)),
         css,
         render: (doc) => {
           doc.body.innerHTML = bodyHtml;
@@ -466,30 +542,122 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
       const row = locked && saved ? saved : await persistDraft();
       if (!locked) storeRow(row);
       const blob = await generateLetterPdfBlob(buildLetterHTML(...renderArgs(row)));
-      if (!locked && !row.printed_at) storeRow(await letterService.markPrinted(row.id));
-      downloadBlob(blob, letterPdfFileName(row.letter_number));
+      if (!row.printed_at && row.status === 'active') storeRow(await letterService.markPrinted(row.id));
+      downloadBlob(blob, letterPdfFileName(letterFileParts(row)));
     });
 
-  const cancelLetter = async (): Promise<boolean> => {
-    const saved = draft.saved;
-    if (!saved || saved.status === 'cancelled' || outputInFlight.current) return false;
+  const runStampAction = async (
+    action: () => Promise<LetterRow>,
+    doneKey: string,
+    errorKey: string,
+  ): Promise<boolean> => {
+    if (!letterheadReady || autofillLoading || outputInFlight.current) return false;
     outputInFlight.current = true;
     setBusy(true);
     try {
-      await letterService.cancel(saved.id);
-      const row = await letterService.get(saved.id);
-      setDraft((d) => ({ ...d, saved: row }));
-      void invalidateLetters();
-      toast({ title: t('letterCancelled'), description: row.letter_number });
+      const updated = await action();
+      storeRow(updated);
+      toast({ title: t(doneKey), description: updated.letter_number });
       return true;
     } catch (error) {
-      fail('letterCancelError', error);
+      fail(errorKey, error);
       return false;
     } finally {
       outputInFlight.current = false;
       setBusy(false);
     }
   };
+
+  const requestStampApproval = async (approverId: string | null, note: string): Promise<boolean> => {
+    if (!canPersistVoucher()) return false;
+    return runStampAction(
+      async () => {
+        const base = locked && draft.saved ? draft.saved : await persistDraft();
+        return letterService.requestStamp(base.id, approverId, note || null);
+      },
+      'letterStampRequested',
+      'letterStampRequestError',
+    );
+  };
+
+  const cancelStampRequest = async (): Promise<boolean> => {
+    const saved = draft.saved;
+    if (!saved || saved.stamp_status !== 'pending') return false;
+    return runStampAction(
+      () => letterService.cancelStampRequest(saved.id),
+      'letterStampRequestCancelled',
+      'letterStampCancelRequestError',
+    );
+  };
+
+  const approveStamp = async (): Promise<boolean> => {
+    if (!locked && !canPersistVoucher()) return false;
+    return runStampAction(
+      async () => {
+        const base = locked && draft.saved ? draft.saved : await persistDraft();
+        return letterService.approveStamp(base.id);
+      },
+      'letterStampApproved',
+      'letterStampApproveError',
+    );
+  };
+
+  const rejectStamp = async (reason: string): Promise<boolean> => {
+    const saved = draft.saved;
+    if (!saved || saved.stamp_status !== 'pending') return false;
+    return runStampAction(
+      () => letterService.rejectStamp(saved.id, reason),
+      'letterStampRejected',
+      'letterStampRejectError',
+    );
+  };
+
+  const runStatusChange = async (
+    id: string,
+    mutate: (letterId: string) => Promise<void>,
+    doneKey: string,
+    errorKey: string,
+  ): Promise<boolean> => {
+    outputInFlight.current = true;
+    setBusy(true);
+    try {
+      await mutate(id);
+      const row = await letterService.get(id);
+      setDraft((d) => ({ ...d, saved: row }));
+      void invalidateLetters();
+      toast({ title: t(doneKey), description: row.letter_number });
+      return true;
+    } catch (error) {
+      fail(errorKey, error);
+      return false;
+    } finally {
+      outputInFlight.current = false;
+      setBusy(false);
+    }
+  };
+
+  const cancelLetter = async (): Promise<boolean> => {
+    const saved = draft.saved;
+    if (!saved || saved.status === 'cancelled' || outputInFlight.current) return false;
+    return runStatusChange(saved.id, letterService.cancel, 'letterCancelled', 'letterCancelError');
+  };
+
+  const restoreLetter = async (): Promise<boolean> => {
+    const saved = draft.saved;
+    if (!saved || saved.status !== 'cancelled' || outputInFlight.current) return false;
+    return runStatusChange(saved.id, letterService.restore, 'letterRestored', 'letterRestoreError');
+  };
+
+  const refreshSavedIfMatches = useCallback(
+    (letterId: string) => {
+      if (loadedLetterId.current !== letterId) return;
+      letterService
+        .get(letterId)
+        .then((row) => setDraft((d) => (d.saved?.id === letterId ? { ...d, saved: row } : d)))
+        .catch((error: unknown) => fail('letterLoadError', error));
+    },
+    [fail],
+  );
 
   const duplicateAsNew = useCallback(() => {
     if (outputInFlight.current) return;
@@ -522,6 +690,9 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     subject: draft.subject,
     body,
     bodyEdited: draft.bodyEdited,
+    showManagerSignature: draft.showManagerSignature,
+    showPreparedBy: draft.showPreparedBy,
+    preparedByName,
     saved: draft.saved,
     sourceLetterId: draft.sourceLetterId,
     locked,
@@ -541,10 +712,18 @@ export function useLetterEditor(init: LetterEditorInit = {}) {
     setMeta,
     setBody,
     regenerateBody,
+    setShowManagerSignature,
+    setShowPreparedBy,
     save,
     print,
     downloadPdf,
+    requestStampApproval,
+    cancelStampRequest,
+    approveStamp,
+    rejectStamp,
     cancelLetter,
+    restoreLetter,
+    refreshSavedIfMatches,
     duplicateAsNew,
     reset,
   };

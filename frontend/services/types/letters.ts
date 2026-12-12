@@ -1,6 +1,9 @@
 export type LetterTemplateKey =
   | 'traffic_authorization'
   | 'dues_receipt'
+  | 'final_settlement'
+  | 'waiver_release'
+  | 'policy_violation_pledge'
   | 'payment_voucher'
   | 'leave_start'
   | 'return_to_work'
@@ -15,9 +18,12 @@ export const LETTER_TEMPLATE_KEYS: readonly LetterTemplateKey[] = [
   'promissory_note',
   'absence_warning',
   'absconding_report',
+  'policy_violation_pledge',
   'return_to_work',
   'traffic_authorization',
   'dues_receipt',
+  'final_settlement',
+  'waiver_release',
   'leave_start',
   'email_approval',
   'blank',
@@ -103,6 +109,10 @@ export interface LetterDocument {
   cancelled?: boolean;
   /** Prints the courtesy closing and the manager signature block; true when omitted. */
   companySigned?: boolean;
+  /** Prints the company stamp image only when stamp approval has been granted. */
+  stampApproved?: boolean;
+  /** Optional preparer display name printed above the company footer when enabled. */
+  preparedByName?: string | null;
 }
 
 /** Stamp and signature as `data:` URLs (never remote URLs). */
@@ -112,3 +122,10 @@ export interface LetterImages {
 }
 
 export type LetterStatus = 'active' | 'cancelled';
+
+export type LetterStampStatus = 'none' | 'pending' | 'approved' | 'rejected';
+
+export interface LetterApprover {
+  id: string;
+  name: string;
+}

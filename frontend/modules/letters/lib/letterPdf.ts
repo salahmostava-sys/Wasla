@@ -8,7 +8,7 @@ const DOWNLOAD_URL_LIFETIME_MS = 30_000;
 /** A4 at 96 dpi; must match the `.letter-page` width in buildLetterHTML. */
 const PAGE_WIDTH_PX = 794;
 const PAGE_HEIGHT_PX = 1123;
-/** Same top/bottom page margins as the print `@page` rule in buildLetterHTML, in mm. */
+/** Top/bottom page margins for rasterized PDF pages, in mm (matching print vertical padding). */
 export const LETTER_PDF_MARGIN_MM: [number, number, number, number] = [14, 0, 12, 0];
 /** First page height between those margins (270mm at 96 dpi), so a short letter stays on one page. */
 const FIRST_PAGE_HEIGHT_PX = Math.floor((270 * 96) / 25.4);
@@ -126,9 +126,52 @@ function addCanvasPages(pdf: JsPdfDoc, canvas: HTMLCanvasElement): void {
   }
 }
 
-/** `2026/0007` → `letter-2026-0007.pdf`. */
-export function letterPdfFileName(letterNumber: string): string {
-  return `letter-${letterNumber.replaceAll(/[^0-9A-Za-z]+/g, '-')}.pdf`;
+export interface LetterFileNameParts {
+  title?: string | null;
+  personName?: string | null;
+  date?: string | null;
+  letterNumber?: string | null;
+}
+
+const MAX_FILE_STEM_LENGTH = 140;
+const RESERVED_WINDOWS_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+
+function stripControlChars(input: string): string {
+  let out = '';
+  for (const ch of input) {
+    const code = ch.charCodeAt(0);
+    out += code < 0x20 || code === 0x7f ? ' ' : ch;
+  }
+  return out;
+}
+
+function sanitizeFileSegment(value: string | null | undefined): string {
+  if (!value) return '';
+  return stripControlChars(value)
+    .replaceAll(/[/\\]+/g, '-')
+    .replaceAll(/[:*?"<>|]+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
+    .replace(/^[.\s-]+|[.\s-]+$/g, '');
+}
+
+/**
+ * Builds a readable, cross-OS filename stem such as
+ * `سند لأمر - عبدالرحمن أحمد - 2026-12-11 - 2026-0007`.
+ */
+export function letterFileStem(parts: LetterFileNameParts): string {
+  const joined = [parts.title, parts.personName, parts.date, parts.letterNumber]
+    .map(sanitizeFileSegment)
+    .filter(Boolean)
+    .join(' - ')
+    .slice(0, MAX_FILE_STEM_LENGTH)
+    .replace(/[.\s-]+$/g, '');
+  if (!joined || RESERVED_WINDOWS_NAME.test(joined)) return 'letter';
+  return joined;
+}
+
+/** `سند لأمر - عبدالرحمن أحمد - 2026-12-11 - 2026-0007.pdf`. */
+export function letterPdfFileName(parts: LetterFileNameParts): string {
+  return `${letterFileStem(parts)}.pdf`;
 }
 
 export function downloadBlob(blob: Blob, fileName: string): void {

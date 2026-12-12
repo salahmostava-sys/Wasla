@@ -1,5 +1,6 @@
 export {
   LETTER_TEMPLATE_KEYS,
+  type LetterApprover,
   type LetterCompanyData,
   type LetterDocument,
   type LetterEmployeeData,
@@ -8,6 +9,7 @@ export {
   type LetterFieldValues,
   type LetterheadSnapshot,
   type LetterImages,
+  type LetterStampStatus,
   type LetterStatus,
   type LetterTemplateDef,
   type LetterTemplateKey,

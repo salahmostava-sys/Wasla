@@ -160,10 +160,37 @@ describe('buildLetterHTML', () => {
     expect(html).not.toMatch(/undefined|null/);
   });
 
-  it('keeps a top and bottom margin on every printed page', () => {
+  it('suppresses browser print headers with zero @page margins and fills a single A4 page with symmetric padding', () => {
     const html = buildLetterHTML(doc, branding, null, noImages);
-    expect(html).toContain('@page { size: A4; margin: 14mm 0 12mm; }');
-    // The first page must still fit between those margins, or a short letter spills onto page 2.
-    expect(html).toMatch(/@media print {[^}]*min-height: 270mm/);
+    expect(html).toContain('@page { size: A4 portrait; margin: 0; }');
+    expect(html).toMatch(/@media print \{[\s\S]*?\.letter-page \{[^}]*width: 100%;[^}]*min-height: 296mm;[^}]*padding: 14mm 15mm 12mm;/);
+  });
+
+  it('uses compact centered signing lines for both single-signature and dual-signature letters', () => {
+    const html = buildLetterHTML(doc, branding, letterhead, noImages);
+    expect(html).toContain('.letter-sign-line { width: 150px; max-width: 100%; border-top: 1px solid #555; margin: 4px auto 0; }');
+    expect(html).toContain('.letter-signatures .letter-sign { display: flex; flex-direction: column; width: 220px; margin: 0; }');
+  });
+
+  it('hides the company stamp until stampApproved is true, and prints preparedByName when provided', () => {
+    const unstamped = buildLetterHTML({ ...doc, stampApproved: false }, branding, letterhead, { stamp: PNG, signature: PNG });
+    expect(unstamped).not.toContain('class="letter-stamp"');
+    expect(unstamped).toContain('class="letter-signature"');
+
+    const stamped = buildLetterHTML({ ...doc, stampApproved: true, preparedByName: 'سارة أحمد' }, branding, letterhead, { stamp: PNG, signature: PNG });
+    expect(stamped).toContain('class="letter-stamp"');
+    expect(stamped).toContain('أُعدّ بواسطة: سارة أحمد');
+  });
+
+  it('keeps the recipient signature on a payment voucher when the manager signature is hidden', () => {
+    const html = buildLetterHTML(
+      { ...doc, templateKey: 'payment_voucher', companySigned: false, stampApproved: false },
+      branding,
+      letterhead,
+      { stamp: PNG, signature: PNG },
+    );
+    expect(html).toContain('توقيع المستلم');
+    expect(html).not.toContain('المدير العام');
+    expect(html).not.toContain('class="letter-signature"');
   });
 });

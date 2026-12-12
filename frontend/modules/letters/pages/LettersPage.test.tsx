@@ -6,7 +6,7 @@ import type { LetterRow } from '@services/letterService';
 import LettersPage from './LettersPage';
 
 const mocks = vi.hoisted(() => ({
-  permissions: { can_view: true, can_edit: true, can_delete: false },
+  permissions: { can_view: true, can_edit: true, can_delete: false, can_approve: false },
   letterService: {
     list: vi.fn(),
     get: vi.fn(),
@@ -14,9 +14,15 @@ const mocks = vi.hoisted(() => ({
     update: vi.fn(),
     markPrinted: vi.fn(),
     cancel: vi.fn(),
+    restore: vi.fn(),
     remove: vi.fn(),
     stats: vi.fn(),
     getEmployeeAutofill: vi.fn(),
+    listApprovers: vi.fn(),
+    requestStamp: vi.fn(),
+    cancelStampRequest: vi.fn(),
+    approveStamp: vi.fn(),
+    rejectStamp: vi.fn(),
   },
   getLetterhead: vi.fn(),
   getLetterheadImageDataUrl: vi.fn(),
@@ -72,6 +78,8 @@ const printedLetter: LetterRow = {
   source_letter_id: null,
   created_at: '2026-12-01T09:00:00Z',
   created_by: 'u1',
+  created_by_name: 'سارة المحررة',
+  stamp_status: 'none',
 };
 
 function renderPage(url = '/letters') {
@@ -88,12 +96,13 @@ function renderPage(url = '/letters') {
 describe('LettersPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.permissions = { can_view: true, can_edit: true, can_delete: false };
+    mocks.permissions = { can_view: true, can_edit: true, can_delete: false, can_approve: false };
     mocks.getLetterhead.mockResolvedValue(COMPLETE_LETTERHEAD);
     mocks.getLetterheadImageDataUrl.mockResolvedValue('data:image/png;base64,AA==');
     mocks.getActiveEmployees.mockResolvedValue([{ id: 'e1', name: 'أحمد علي' }]);
-    mocks.letterService.stats.mockResolvedValue({ thisMonth: 3, total: 12, cancelled: 1 });
+    mocks.letterService.stats.mockResolvedValue({ thisMonth: 3, total: 12, cancelled: 1, pendingStamp: 0 });
     mocks.letterService.list.mockResolvedValue({ rows: [], total: 0 });
+    mocks.letterService.listApprovers.mockResolvedValue([{ id: 'm1', name: 'المدير التنفيذي' }]);
     mocks.letterService.getEmployeeAutofill.mockResolvedValue({
       employee: { name: 'أحمد علي', nationality: 'مصري', idNumber: '2123456789' },
       plate: null,
@@ -103,7 +112,7 @@ describe('LettersPage', () => {
   });
 
   it('shows the access-denied state without letters view permission', () => {
-    mocks.permissions = { can_view: false, can_edit: false, can_delete: false };
+    mocks.permissions = { can_view: false, can_edit: false, can_delete: false, can_approve: false };
     renderPage();
     expect(screen.getByText('غير مصرح بالوصول')).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'المحفوظة' })).not.toBeInTheDocument();
@@ -115,14 +124,14 @@ describe('LettersPage', () => {
     expect(screen.getByRole('tab', { name: 'خطاب جديد' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'المحفوظة' })).toBeInTheDocument();
     expect(await screen.findByText('12')).toBeInTheDocument();
-    for (const name of ['سند صرف', 'تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'إنذار انقطاع عن العمل', 'بلاغ هروب مندوب', 'سند لأمر', 'خطاب فارغ']) {
+    for (const name of ['سند صرف', 'تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'مخالصة نهائية وإبراء ذمة', 'إقرار تنازل وإبراء ذمة', 'تعهد وإقرار بمخالفة أنظمة العمل', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'إنذار انقطاع عن العمل', 'بلاغ هروب مندوب', 'سند لأمر', 'خطاب فارغ']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     expect(screen.getByTitle('معاينة الخطاب')).toHaveAttribute('sandbox', '');
   });
 
   it('disables print, PDF and save for view-only users and says why', () => {
-    mocks.permissions = { can_view: true, can_edit: false, can_delete: false };
+    mocks.permissions = { can_view: true, can_edit: false, can_delete: false, can_approve: false };
     renderPage();
     expect(screen.getByRole('button', { name: 'طباعة أو حفظ PDF' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'تنزيل PDF كصورة' })).toBeDisabled();
@@ -206,7 +215,7 @@ describe('LettersPage', () => {
   });
 
   it('lets a view-only user re-print and download a printed letter, but not save', async () => {
-    mocks.permissions = { can_view: true, can_edit: false, can_delete: false };
+    mocks.permissions = { can_view: true, can_edit: false, can_delete: false, can_approve: false };
     renderPage('/letters?letter=l1');
     expect(await screen.findByText('مطبوع — لا يمكن التعديل')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: 'طباعة أو حفظ PDF' })).toBeEnabled());
@@ -240,7 +249,7 @@ describe('LettersPage', () => {
   });
 
   it('deletes a printed letter for good after confirming, and closes it in the editor', async () => {
-    mocks.permissions = { can_view: true, can_edit: true, can_delete: true };
+    mocks.permissions = { can_view: true, can_edit: true, can_delete: true, can_approve: false };
     mocks.letterService.list.mockResolvedValue({ rows: [printedLetter], total: 1 });
     mocks.letterService.remove.mockResolvedValue(undefined);
     renderPage('/letters?letter=l1');
@@ -261,7 +270,7 @@ describe('LettersPage', () => {
   });
 
   it('keeps the confirm dialog open when the delete is refused', async () => {
-    mocks.permissions = { can_view: true, can_edit: true, can_delete: true };
+    mocks.permissions = { can_view: true, can_edit: true, can_delete: true, can_approve: false };
     mocks.letterService.list.mockResolvedValue({ rows: [printedLetter], total: 1 });
     mocks.letterService.remove.mockRejectedValue(new Error('letter_not_deleted'));
     renderPage('/letters?tab=saved');
@@ -273,7 +282,7 @@ describe('LettersPage', () => {
 
   it('keeps the editable letter body available across every template including payment voucher', () => {
     renderPage();
-    for (const name of ['سند صرف', 'تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'إنذار انقطاع عن العمل', 'بلاغ هروب مندوب', 'سند لأمر', 'خطاب فارغ']) {
+    for (const name of ['سند صرف', 'تفويض مراجعة المرور', 'إقرار استلام مستحقات', 'مخالصة نهائية وإبراء ذمة', 'إقرار تنازل وإبراء ذمة', 'تعهد وإقرار بمخالفة أنظمة العمل', 'إقرار بدء إجازة', 'مباشرة عمل', 'اعتماد بريد إلكتروني', 'إنذار انقطاع عن العمل', 'بلاغ هروب مندوب', 'سند لأمر', 'خطاب فارغ']) {
       fireEvent.click(screen.getByRole('button', { name }));
       expect(screen.getByLabelText('نص الخطاب')).toBeEnabled();
     }
@@ -307,5 +316,95 @@ describe('LettersPage', () => {
     expect(screen.queryByText(/جارٍ تحميل الترويسة/)).not.toBeInTheDocument();
     expect(screen.queryByText('بيانات الترويسة غير مكتملة')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'طباعة أو حفظ PDF' })).toBeDisabled();
+  });
+
+  it('restores a cancelled letter from the open letter notice and removes the cancelled mark', async () => {
+    const cancelledLetter: LetterRow = { ...printedLetter, status: 'cancelled' };
+    mocks.letterService.get
+      .mockResolvedValueOnce(cancelledLetter)
+      .mockResolvedValueOnce(printedLetter);
+    mocks.letterService.restore.mockResolvedValue(undefined);
+
+    renderPage('/letters?letter=l1');
+    expect(await screen.findByText(/هذا الخطاب ملغى/)).toBeInTheDocument();
+    expect(screen.getByTitle('معاينة الخطاب').getAttribute('srcdoc')).toContain('ملغى');
+
+    fireEvent.click(screen.getByRole('button', { name: 'إلغاء الإلغاء' }));
+    expect(await screen.findByText('إلغاء إلغاء الخطاب 2026/0007؟')).toBeInTheDocument();
+    expect(mocks.letterService.restore).not.toHaveBeenCalled();
+
+    const buttons = screen.getAllByRole('button', { name: 'إلغاء الإلغاء' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await waitFor(() => expect(mocks.letterService.restore).toHaveBeenCalledWith('l1'));
+    expect(await screen.findByText('مطبوع — لا يمكن التعديل')).toBeInTheDocument();
+    expect(screen.getByTitle('معاينة الخطاب').getAttribute('srcdoc')).not.toContain('ملغى');
+  });
+
+  it('restores a cancelled letter from the saved table and hides restore from view-only users', async () => {
+    const cancelledLetter: LetterRow = { ...printedLetter, status: 'cancelled' };
+    mocks.letterService.list.mockResolvedValue({ rows: [cancelledLetter], total: 1 });
+    mocks.letterService.restore.mockResolvedValue(undefined);
+
+    mocks.permissions = { can_view: true, can_edit: false, can_delete: false, can_approve: false };
+    const viewOnlyRendered = renderPage('/letters?tab=saved');
+    expect(await screen.findByRole('button', { name: 'فتح 2026/0007' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'إلغاء الإلغاء 2026/0007' })).not.toBeInTheDocument();
+    viewOnlyRendered.unmount();
+
+    mocks.permissions = { can_view: true, can_edit: true, can_delete: false, can_approve: false };
+    renderPage('/letters?tab=saved');
+    fireEvent.click(await screen.findByRole('button', { name: 'إلغاء الإلغاء 2026/0007' }));
+    expect(await screen.findByText('إلغاء إلغاء الخطاب 2026/0007؟')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إلغاء الإلغاء' }));
+    await waitFor(() => expect(mocks.letterService.restore).toHaveBeenCalledWith('l1'));
+    await waitFor(() => expect(screen.queryByText('إلغاء إلغاء الخطاب 2026/0007؟')).not.toBeInTheDocument());
+  });
+
+  it('lets an editor toggle manager signature off and request manager stamp approval, and lets an approver approve from the approvals tab', async () => {
+    const pendingLetter: LetterRow = {
+      ...printedLetter,
+      printed_at: null,
+      stamp_status: 'pending',
+      stamp_requested_to: null,
+      stamp_requested_to_name: null,
+      stamp_request_note: 'عاجل',
+    };
+    const approvedLetter: LetterRow = {
+      ...pendingLetter,
+      stamp_status: 'approved',
+      stamp_approved_by: 'm1',
+      stamp_approved_by_name: 'المدير التنفيذي',
+    };
+    mocks.letterService.create.mockResolvedValueOnce({ ...printedLetter, printed_at: null });
+    mocks.letterService.requestStamp.mockResolvedValueOnce(pendingLetter);
+
+    const editorView = renderPage('/letters?template=email_approval');
+    const requestBtn = await screen.findByRole('button', { name: 'طلب اعتماد الختم' });
+    await waitFor(() => expect(requestBtn).toBeEnabled());
+    const managerSwitch = screen.getByRole('switch', { name: 'إظهار توقيع المدير' });
+    expect(managerSwitch).toBeChecked();
+    fireEvent.click(managerSwitch);
+    expect(managerSwitch).not.toBeChecked();
+    expect(screen.getByTitle('معاينة الخطاب').getAttribute('srcdoc')).not.toContain('المدير العام');
+
+    fireEvent.click(requestBtn);
+    expect(await screen.findByText('طلب إذن ختم الخطاب')).toBeInTheDocument();
+    const submitBtn = screen.getByRole('button', { name: 'إرسال طلب الختم' });
+    await waitFor(() => expect(submitBtn).toBeEnabled());
+    fireEvent.click(submitBtn);
+    await waitFor(() => expect(mocks.letterService.requestStamp).toHaveBeenCalledWith('l1', null, null));
+    expect(await screen.findByText('بانتظار اعتماد الختم من أحد المديرين المخوّلين')).toBeInTheDocument();
+    editorView.unmount();
+
+    // Manager opens the Stamp Requests tab and approves directly.
+    mocks.permissions = { can_view: true, can_edit: false, can_delete: false, can_approve: true };
+    mocks.letterService.stats.mockResolvedValue({ thisMonth: 3, total: 12, cancelled: 1, pendingStamp: 1 });
+    mocks.letterService.list.mockResolvedValue({ rows: [pendingLetter], total: 1 });
+    mocks.letterService.approveStamp.mockResolvedValueOnce(approvedLetter);
+
+    renderPage('/letters?tab=approvals');
+    expect(await screen.findByText('سارة المحررة')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'اعتماد وختم الخطاب 2026/0007' }));
+    await waitFor(() => expect(mocks.letterService.approveStamp).toHaveBeenCalledWith('l1'));
   });
 });
