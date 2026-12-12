@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T02:19:41.262Z",
+  "generatedAt": "2026-12-12T02:32:57.604Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -7,10 +7,10 @@
   "baselineHistoryCoverageCutoff": "20260812003000",
   "immutableThrough": "20261211201500",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 67,
-  "totalMigrationCount": 351,
+  "forwardAfterCutoffCount": 68,
+  "totalMigrationCount": 352,
   "earliestVersion": "20260106000000",
-  "latestVersion": "20261211201500",
+  "latestVersion": "20261211201600",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
   "validationReferences": [
     "supabase/baseline/MIGRATION_INVENTORY.md",
@@ -2126,6 +2126,12 @@
       "filename": "20261211201500_letters_workflow_and_templates.sql",
       "relativePath": "supabase/migrations/20261211201500_letters_workflow_and_templates.sql",
       "sha256": "2f09608f7da59f8185093ec21514a7190c24806aa8a08e848f2b00186662b73a"
+    },
+    {
+      "version": "20261211201600",
+      "filename": "20261211201600_fix_letter_stamp_rpc_guard.sql",
+      "relativePath": "supabase/migrations/20261211201600_fix_letter_stamp_rpc_guard.sql",
+      "sha256": "748c1b933e49c9ca86652f32064f7b8091a6df359ea48c1649277980d8f3a25d"
     }
   ]
 }
