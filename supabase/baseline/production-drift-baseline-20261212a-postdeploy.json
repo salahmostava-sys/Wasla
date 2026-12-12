@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "candidate",
+  "status": "approved",
   "project_ref": "plxpehtkabmfkdlgjyin",
   "baseline_through_migration": "20261211201500",
   "drift_count": 185,
@@ -1488,7 +1488,7 @@
     }
   ],
   "generated_at": "2026-12-12T02:28:36.016Z",
-  "approved_at": null,
-  "approved_by": null,
-  "approval_reason": null
+  "approved_at": "2026-12-12T02:31:38.820Z",
+  "approved_by": "salah",
+  "approval_reason": "Post-deploy historical drift baseline after applying 20261211160100 and 20261211201500 to Production (+5 expected execute_acl entries on the new letter stamp RPCs)."
 }
