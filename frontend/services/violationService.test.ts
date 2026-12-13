@@ -406,3 +406,46 @@ describe('violationService full reads', () => {
     }
   });
 });
+
+describe('violationService chunked writes', () => {
+  const ids = (count: number) => Array.from({ length: count }, (_, i) => `id-${i}`);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetMockTableResults(tableResults);
+    // Earlier suites swap the implementation; restore the table-driven default.
+    fromMock.mockImplementation((table: string) => createQueryBuilder(tableResults[table] ?? { data: null, error: null }));
+  });
+
+  it.each([
+    ['updateRentalViolationChargeStatus', 'rental_violation_charges', (list: string[]) => violationService.updateRentalViolationChargeStatus(list, 'settled')],
+    ['deleteRentalViolationCharges', 'rental_violation_charges', (list: string[]) => violationService.deleteRentalViolationCharges(list)],
+    ['deleteViolationReviews', 'violation_review_queue', (list: string[]) => violationService.deleteViolationReviews(list)],
+  ])('%s does nothing for an empty id list', async (_name, _table, run) => {
+    await run([]);
+
+    expect(fromMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['updateRentalViolationChargeStatus', 'rental_violation_charges', (list: string[]) => violationService.updateRentalViolationChargeStatus(list, 'due')],
+    ['deleteRentalViolationCharges', 'rental_violation_charges', (list: string[]) => violationService.deleteRentalViolationCharges(list)],
+    ['deleteViolationReviews', 'violation_review_queue', (list: string[]) => violationService.deleteViolationReviews(list)],
+  ])('%s splits 250 ids into three requests of at most 100', async (_name, table, run) => {
+    tableResults[table] = { data: null, error: null };
+
+    await run(ids(250));
+
+    expect(fromMock.mock.calls.filter(([name]) => name === table)).toHaveLength(3);
+  });
+
+  it.each([
+    ['updateRentalViolationChargeStatus', 'rental_violation_charges', (list: string[]) => violationService.updateRentalViolationChargeStatus(list, 'invoiced')],
+    ['deleteRentalViolationCharges', 'rental_violation_charges', (list: string[]) => violationService.deleteRentalViolationCharges(list)],
+    ['deleteViolationReviews', 'violation_review_queue', (list: string[]) => violationService.deleteViolationReviews(list)],
+  ])('%s throws a service error when a chunk fails', async (_name, table, run) => {
+    tableResults[table] = { data: null, error: { message: 'write denied' } };
+
+    await expect(run(['a'])).rejects.toBeInstanceOf(ServiceError);
+  });
+});

@@ -108,10 +108,23 @@ describe('appService', () => {
       expect(fromMock).not.toHaveBeenCalled();
     });
 
+    it('reports a real RPC failure (not a missing function) without touching any table', async () => {
+      rpcMock.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'Apps delete and salary scheme delete permissions are required' } });
+      await expect(appService.permanentDelete('a1')).rejects.toThrow();
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+
     it('refuses a non-atomic fallback when the RPC is missing and deletes nothing', async () => {
       rpcMock.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } });
       await expect(appService.permanentDelete('a1')).rejects.toThrow();
       expect(fromMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getActiveAssignmentsWithEmployees', () => {
+    it('throws when a page of assignments fails to load', async () => {
+      tableResults.employee_apps = { data: null, error: { message: 'page failed' } };
+      await expect(appService.getActiveAssignmentsWithEmployees()).rejects.toThrow();
     });
   });
 
