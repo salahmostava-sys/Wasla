@@ -264,7 +264,7 @@ export async function resolveTelegramActor(adminClient, telegramUserId, { role, 
 
   const { data: profile, error: profileError } = await adminClient
     .from('profiles')
-    .select('id, name, is_active')
+    .select('id, name, is_active, is_super_admin')
     .eq('id', mapping.user_id)
     .maybeSingle();
   if (profileError) throw new Error(profileError.message);
@@ -273,14 +273,27 @@ export async function resolveTelegramActor(adminClient, telegramUserId, { role, 
   const permissionSpec = permissionForTelegramCapability(capability);
   let permitted = false;
   if (permissionSpec) {
-    const permissionResult = await adminClient
-      .from('user_permissions')
-      .select('can_view, can_edit')
-      .eq('user_id', mapping.user_id)
-      .eq('permission_key', permissionSpec.key)
-      .maybeSingle();
-    if (permissionResult.error) throw new Error(permissionResult.error.message);
-    permitted = permissionResult.data?.[permissionSpec.field] === true;
+    if (profile.is_super_admin === true) {
+      permitted = true;
+    } else {
+      const permissionResult = await adminClient
+        .from('user_permissions')
+        .select('can_view, can_edit')
+        .eq('user_id', mapping.user_id)
+        .eq('permission_key', permissionSpec.key)
+        .maybeSingle();
+      if (permissionResult.error) throw new Error(permissionResult.error.message);
+      permitted = permissionResult.data?.[permissionSpec.field] === true;
+      if (permitted && capability === 'executive.finance.payroll') {
+        const roleResult = await adminClient
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', mapping.user_id);
+        if (roleResult.error) throw new Error(roleResult.error.message);
+        const roles = new Set((roleResult.data ?? []).map((row) => row.role));
+        permitted = roles.has('admin') || roles.has('finance');
+      }
+    }
   }
 
   return {

@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { validateSalaryRequest } from '../requestValidation.js';
 import { checkRateLimit } from '../rateLimit.js';
 import { beginRequest, requireRecordArray } from './shared.js';
+import { callerHasPayrollRole } from './payrollRole.js';
 
 const require = createRequire(import.meta.url);
 
@@ -15,13 +16,21 @@ const {
 
 // ─── Salary engine error classifier ──────────────────────────────────────────
 
+const INTENDED_SALARY_FORBIDDEN = new Set([
+  'Only admin/finance can run salary engine',
+  'Only admin/finance with the salaries permission can run salary engine',
+]);
+
+const INTENDED_SALARY_BAD_REQUEST = new Set([
+  'Invalid month_year',
+  'Invalid employee_id',
+  'Invalid mode',
+]);
+
 function classifySalaryError(message) {
-  const clientPhrases = ['Invalid month_year', 'Invalid employee_id', 'Invalid mode', 'No authorization header', 'Not authenticated', 'Method not allowed', 'Only admin/finance'];
-  const isAuthz = message.includes('Only admin/finance');
-  const isClient = isAuthz || clientPhrases.some(p => message.includes(p));
-  if (isAuthz) return 403;
-  if (isClient) return 400;
-  return 500;
+  if (INTENDED_SALARY_FORBIDDEN.has(message)) return { status: 403, safeMessage: message };
+  if (INTENDED_SALARY_BAD_REQUEST.has(message)) return { status: 400, safeMessage: message };
+  return { status: 500, safeMessage: 'Internal server error' };
 }
 
 // ─── Salary Engine ────────────────────────────────────────────────────────────
@@ -60,9 +69,7 @@ async function executeMonthPreviewMode(adminClient, payload) {
 async function executeSalaryEngineMode(adminClient, payload) {
   if (payload.mode === 'employee') return executeEmployeeMode(adminClient, payload);
   if (payload.mode === 'month') return executeMonthMode(adminClient, payload);
-  if (payload.mode === 'month_preview') return executeMonthPreviewMode(adminClient, payload);
-
-  return { status: 400, error: 'Invalid mode. Use "employee", "month", or "month_preview"' };
+  return executeMonthPreviewMode(adminClient, payload);
 }
 
 export async function salaryEngineHandler(req, res) {
@@ -72,14 +79,7 @@ export async function salaryEngineHandler(req, res) {
     if (!auth) return;
     const { user, callerClient } = auth;
 
-    const { data: roleRows, error: roleError } = await callerClient
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', user.id);
-    if (roleError) throw new Error(roleError.message);
-
-    const roles = new Set((roleRows ?? []).map(r => r.role));
-    if (!roles.has('admin') && !roles.has('finance')) {
+    if (!await callerHasPayrollRole(callerClient, user.id)) {
       return res.status(403).json({ error: 'Only admin/finance can run salary engine' });
     }
 
@@ -116,8 +116,7 @@ export async function salaryEngineHandler(req, res) {
   } catch (err) {
     const message = getErrorMessage(err);
     logError('Salary engine failed', { request_id: requestId, error: message });
-    const status = classifySalaryError(message);
-    const safeMessage = status === 500 ? 'Internal server error' : message;
+    const { status, safeMessage } = classifySalaryError(message);
     return res.status(status).json({ error: safeMessage });
   }
 }

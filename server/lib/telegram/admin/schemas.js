@@ -50,6 +50,12 @@ const violationNoticeRequestShape = {
   note: z.string().trim().max(500).optional(),
 };
 
+const telegramBotTokenSchema = z.string()
+  .trim()
+  .min(20)
+  .max(200)
+  .regex(/^\d{5,}:[A-Za-z0-9_-]{20,}$/u, 'Invalid Telegram bot token format');
+
 const ACTION_SCHEMA_LIST = [
   z.object({ action: z.literal('get_settings') }).strict(),
   z.object({ action: z.literal('get_audience') }).strict(),
@@ -89,14 +95,14 @@ const ACTION_SCHEMA_LIST = [
   z.object({
     action: z.literal('test_bot_token'),
     role: z.enum(['rider', 'operations', 'executive']),
-    bot_token: z.string().trim().min(20).max(200),
+    bot_token: telegramBotTokenSchema,
   }).strict(),
   // Storing a token. Write-only by construction: there is no companion read action, and
   // the response is a safe descriptor.
   z.object({
     action: z.literal('save_bot_token'),
     role: z.enum(['rider', 'operations', 'executive']),
-    bot_token: z.string().trim().min(20).max(200),
+    bot_token: telegramBotTokenSchema,
   }).strict(),
   // The approved operations group. Nullable so a group can be cleared, which is the only
   // way to undo a mistaken id.
@@ -110,7 +116,7 @@ const ACTION_SCHEMA_LIST = [
   }).strict(),
   z.object({
     action: z.literal('update_settings'),
-    bot_token: z.string().trim().min(20).max(200).optional(),
+    bot_token: telegramBotTokenSchema.optional(),
     admin_group_id: telegramChatIdSchema.nullable(),
     admin_personal_chat_id: telegramChatIdSchema.nullable().optional(),
     rider_message_template: z.string().min(1).max(4096),

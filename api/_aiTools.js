@@ -320,10 +320,12 @@ async function _toolAlertsSummary(sb, ctx) {
     .eq('status', 'active')
     .not('residency_expiry', 'is', null)
     .lte('residency_expiry', ctx.monthTo));
+  const todayRiyadh = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(ctx.now);
+  const todayUtcMs = Date.parse(`${todayRiyadh}T00:00:00.000Z`);
   const expiring = data.map(e => ({
     name: e.name,
     expiry: e.residency_expiry,
-    days_left: Math.round((new Date(e.residency_expiry).getTime() - ctx.now.getTime()) / 86400000),
+    days_left: Math.round((Date.parse(`${e.residency_expiry}T00:00:00.000Z`) - todayUtcMs) / 86400000),
   })).sort((a, b) => a.days_left - b.days_left);
   return { expiring_residencies: expiring.length, details: expiring.slice(0, 10) };
 }
@@ -342,7 +344,13 @@ async function _toolAlertsSummary(sb, ctx) {
 async function _toolEmployeeDetails(sb, args, userRole) {
   const pattern = buildNamePattern(args.name ?? '');
   if (!pattern) return { found: false, message: 'يرجى تحديد اسم الموظف.' };
-  const canViewSalary = userRole === 'admin' || userRole === 'finance';
+  let canViewSalary = false;
+  if (typeof sb?.rpc === 'function') {
+    const permRes = await sb.rpc('has_permission', { p_resource: 'salaries', p_action: 'view' });
+    canViewSalary = !permRes?.error && permRes?.data === true && (userRole === 'admin' || userRole === 'finance');
+  } else {
+    canViewSalary = userRole === 'admin' || userRole === 'finance';
+  }
   const fields = [
     'id', 'name', 'city', 'status',
     'sponsorship_status', 'job_title', 'join_date', 'residency_expiry',

@@ -50,14 +50,8 @@ export async function groqChatHandler(req, res) {
       return res.status(500).json({ error: 'AI service is not configured on the server' });
     }
 
-    const { data: roleRows, error: roleError } = await callerClient
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', callerUser.id);
-    if (roleError) throw new Error(roleError.message);
-    const roles = new Set((roleRows ?? []).map(r => r.role));
-    if (!roles.has('admin') && !roles.has('operations')) {
-      return res.status(403).json({ error: 'Only admin/operations can access groq-chat directly' });
+    if (!await canUseAiAnalytics(callerClient)) {
+      return res.status(403).json({ error: 'AI analytics permission required' });
     }
 
     const adminClient = getAdminClient();
@@ -99,6 +93,8 @@ export async function groqChatHandler(req, res) {
 
 // ─── AI Chat ──────────────────────────────────────────────────────────────────
 
+const MAX_AI_TOOL_CALLS_PER_TURN = 5;
+
 async function handleAiToolCalls(
   responseMessage,
   conversation,
@@ -110,9 +106,10 @@ async function handleAiToolCalls(
     return requireString(responseMessage.content, 'Groq chat completion');
   }
 
-  conversation.push(responseMessage);
+  const boundedToolCalls = responseMessage.tool_calls.slice(0, MAX_AI_TOOL_CALLS_PER_TURN);
+  conversation.push({ ...responseMessage, tool_calls: boundedToolCalls });
 
-  for (const toolCall of responseMessage.tool_calls) {
+  for (const toolCall of boundedToolCalls) {
     let fnArgs = {};
     try { fnArgs = JSON.parse(toolCall.function.arguments || '{}'); } catch { fnArgs = {}; }
 
@@ -120,7 +117,11 @@ async function handleAiToolCalls(
     try {
       result = await executeAiTool(callerClient, userRole, toolCall.function.name, fnArgs);
     } catch (e) {
-      console.error('[ai-chat] tool execution failed', { tool: toolCall.function.name, error: e?.message });
+      logError('[ai-chat] tool execution failed', {
+        request_id: requestId,
+        tool: toolCall.function.name,
+        error: getErrorMessage(e),
+      });
       result = { error: 'tool execution failed' };
     }
 
@@ -146,7 +147,12 @@ export async function aiChatHandler(req, res) {
     const { user: callerUser, callerClient } = auth;
 
     if (!GROQ_API_KEY) {
-      return res.status(500).json({ error: 'GROQ_API_KEY not configured' });
+      logError('GROQ_API_KEY not configured', { request_id: requestId });
+      return res.status(500).json({ error: 'AI service is not configured on the server' });
+    }
+
+    if (!await canUseAiAnalytics(callerClient)) {
+      return res.status(403).json({ error: 'AI analytics permission required' });
     }
 
     const adminClient = getAdminClient();
@@ -160,10 +166,14 @@ export async function aiChatHandler(req, res) {
     // Fail-closed: default to most restrictive role so sensitive tools stay gated.
     let userRole = 'viewer';
     try {
-      const { data: role } = await callerClient.rpc('get_my_role');
-      if (typeof role === 'string' && role.length > 0) userRole = role;
+      const { data: role, error: roleError } = await callerClient.rpc('get_my_role');
+      if (roleError) {
+        logError('[ai-chat] get_my_role returned error; defaulting to viewer', { request_id: requestId, error: roleError.message });
+      } else if (typeof role === 'string' && role.length > 0) {
+        userRole = role;
+      }
     } catch (e) {
-      logError('[ai-chat] get_my_role failed; defaulting to viewer', { request_id: requestId, error: e?.message });
+      logError('[ai-chat] get_my_role failed; defaulting to viewer', { request_id: requestId, error: getErrorMessage(e) });
     }
 
     const validation = validateAiChatRequest(req.body);
@@ -272,7 +282,7 @@ export async function aiAnalyticsHandler(req, res) {
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const analyticsRequest = validation.value;
 
-    return sendAiAnalyticsResponse(
+    return await sendAiAnalyticsResponse(
       res,
       requestId,
       analyticsRequest.path,

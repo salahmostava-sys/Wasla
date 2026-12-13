@@ -21,6 +21,7 @@ import {
   settleTelegramDeliveryAttempt,
 } from './delivery.js';
 import { callTelegramBotEnvelope } from './core/client.js';
+import { riyadhToday } from './core/time.js';
 import { checkRateLimit } from '../rateLimit.js';
 
 const INTENTS = Object.freeze([
@@ -54,7 +55,9 @@ export function parseOperationsIntent(text) {
 function localizedText(payload, groupMode) {
   if (typeof payload === 'string') return payload;
   if (groupMode === 'en') return payload.en;
-  if (groupMode === 'bilingual') return `${payload.ar}\n\n${payload.en}`;
+  if (groupMode === 'bilingual') {
+    return payload.ar === payload.en ? payload.ar : `${payload.ar}\n\n${payload.en}`;
+  }
   return payload.ar;
 }
 
@@ -97,12 +100,13 @@ export async function readOperationsData(adminClient, intent, { actor } = {}) {
     return { ar: `طلبات IBAN المعلقة:\n${lines.join('\n')}`, en: `Pending IBAN requests:\n${lines.join('\n')}` };
   }
 
+  const today = riyadhToday();
   const counters = {
-    attendance: () => count(adminClient, 'attendance'),
+    attendance: () => count(adminClient, 'attendance', (query) => query.eq('date', today)),
     vehicles: () => count(adminClient, 'vehicles', (query) => query.eq('status', 'active')),
-    maintenance: () => count(adminClient, 'maintenance_logs'),
+    maintenance: () => count(adminClient, 'maintenance_logs', (query) => query.neq('status', 'مكتمل')),
     documents: () => count(adminClient, 'employees', (query) => query.not('residency_expiry', 'is', null)),
-    violations: () => count(adminClient, 'external_deductions', (query) => query.eq('type', 'fine')),
+    violations: () => count(adminClient, 'external_deductions', (query) => query.eq('type', 'fine').neq('payment_status', 'paid')),
     expiries: () => count(adminClient, 'alerts', (query) => query.in('status', ['open', 'in_progress'])),
   };
   const total = await counters[intent.action]();
@@ -158,8 +162,18 @@ export async function handleOperationsUpdate({
   readData = (intent, context) => readOperationsData(adminClient, intent, context),
   deliver = (delivery) => deliverOperationsMessage({ adminClient, bot, update, ...delivery }),
 }) {
+  const configuredGroupId = settings?.operations_group_id ?? settings?.admin_group_id ?? null;
+  const incomingChatId = updateChatId(update);
+  const isApprovedGroup = configuredGroupId !== null
+    && incomingChatId !== null
+    && incomingChatId !== undefined
+    && String(incomingChatId) === String(configuredGroupId);
+
   const linkCode = telegramLinkCodeFromText(updateCommandText(update));
   if (linkCode) {
+    if (!isApprovedGroup) {
+      return { handled: true, denied: true, reason: 'unapproved_operations_group', role: bot?.role };
+    }
     const senderId = updateSender(update)?.id;
     const limit = await checkRateLimit(adminClient, {
       subject: String(senderId ?? 'unknown'), action: 'telegram_actor_link', limit: 5, windowSeconds: 300,

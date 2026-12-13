@@ -72,7 +72,7 @@ async function buildTelegramDelivery(adminClient, settings, request) {
 
   const employee = await readEmployeeTelegramTarget(adminClient, request.employee_id);
   if (request.action === 'employee_test') {
-    const text = `🔔 *اختبار الربط مع منصة وصلة*\nمرحباً *${employee.name}*، تم ربط حسابك في التليجرام بنجاح وسوف تصلك الإشعارات والتقارير اليومية عبر هذا الحساب.`;
+    const text = `🔔 *اختبار الربط مع منصة وصلة*\nمرحباً *${stripTelegramMarkdown(employee.name)}*، تم ربط حسابك في التليجرام بنجاح وسوف تصلك الإشعارات والتقارير اليومية عبر هذا الحساب.`;
     return {
       chatId: employee.telegram_chat_id, text, employeeId: employee.id,
       messageType: 'employee_test', notificationDate: null,
@@ -238,9 +238,12 @@ export async function sendClaimedDelivery(adminClient, botToken, delivery, claim
       await settleDailySend(adminClient, claimId, 'pending', AMBIGUOUS_DELIVERY_ERROR);
       throw error;
     }
-    if (!(error instanceof TelegramRequestError)) throw error;
-    // 'failed' drops the row out of the unique index, so a retry can claim again.
-    await settleDailySend(adminClient, claimId, 'failed', error.message);
+    // Confirmed or unexpected pre-send failure: release the pending claim so a
+    // retry isn't stuck behind an orphaned pending row.
+    const failureMessage = error instanceof TelegramRequestError
+      ? error.message
+      : (error instanceof Error ? error.message : 'Unexpected delivery failure');
+    await settleDailySend(adminClient, claimId, 'failed', failureMessage);
     throw error;
   }
 }

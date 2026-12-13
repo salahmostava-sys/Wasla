@@ -172,9 +172,9 @@ async function inspectBot({ botToken, chatId, fetchImpl, message }) {
   const parts = message.text.trim().split(/\s+/u);
   const target = parts[1]?.replace(/^@/u, '') || 'BotFather';
   try {
-    const res = await callTelegramBot(botToken, 'getChat', { chat_id: `@${target}` }, fetchImpl);
-    if (res?.ok && res?.result) {
-      await sendTelegramMessage(botToken, chatId, inspectReport(res.result, target), { fetchImpl });
+    const chat = await callTelegramBot(botToken, 'getChat', { chat_id: `@${target}` }, fetchImpl);
+    if (chat && typeof chat === 'object') {
+      await sendTelegramMessage(botToken, chatId, inspectReport(chat, target), { fetchImpl });
     } else {
       await sendTelegramMessage(botToken, chatId, `⚠️ لم يتم العثور على البوت أو المحادثة @${target}. تأكد من اسم المستخدم.`, { fetchImpl });
     }
@@ -271,7 +271,7 @@ async function handleReviewCallback(options, reviewCallback) {
     // here would double-notify the rider.
     return review.status === 'forbidden' ? { handled: true, denied: true } : { handled: true };
   } catch (error) {
-    logError('Telegram request resolution failed', { request_id: requestId, error: getErrorMessage(error) });
+    logTelegramError('Telegram request resolution failed', { request_id: requestId, error: getErrorMessage(error) });
     await callBot('answerCallbackQuery', {
       callback_query_id: callbackQuery.id,
       text: 'تعذر تنفيذ القرار حالياً. حاول مرة أخرى.',
@@ -474,7 +474,7 @@ export async function telegramWebhookHandler(req, res) {
     // and that URL contains the bot token.
     logTelegramError('Telegram webhook failed', { status, error: getErrorMessage(error) });
     return res.status(status).json({
-      error: status === 500 ? 'Internal server error' : redactTokens(error.message),
+      error: status >= 500 ? 'Internal server error' : redactTokens(error.message),
     });
   }
 }

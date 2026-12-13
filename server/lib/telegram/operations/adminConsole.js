@@ -56,7 +56,6 @@ const SUPER_ADMIN_KEYBOARD = {
   keyboard: [
     [{ text: '🔍 بحث عن مندوب' }, { text: '📊 ملخص اليوم' }],
     [{ text: '⏳ الطلبات المعلقة' }, { text: '🛵 المندوبين النشطين' }],
-    [{ text: '🟢 تسجيل حضور (Check-In)' }, { text: '🔴 تسجيل انصراف (Check-Out)' }],
     [{ text: '📦 طلبات آخر يوم مسجّل' }, { text: '📈 إجمالي طلبات الشهر' }],
   ],
   resize_keyboard: true,
@@ -271,17 +270,6 @@ export async function handleAdminConsole({
     }
     if (trimmedText === '🛵 المندوبين النشطين') {
       await sendRidersList();
-      return { handled: true };
-    }
-    if (trimmedText === '🟢 تسجيل حضور (Check-In)') {
-      await send([
-        '🟢 تسجيل حضور اليوم (Check-In):',
-        '📸 يرجى إرسال صورة سيلفي أو صورة من موقع العمل مباشرة لتوثيق حضورك.',
-      ].join('\n'));
-      return { handled: true };
-    }
-    if (trimmedText === '🔴 تسجيل انصراف (Check-Out)') {
-      await send('🔴 تسجيل انصراف: تم تسجيل طلب الانصراف بنجاح وإشعار النظام.');
       return { handled: true };
     }
     if (trimmedText === '📦 طلبات آخر يوم مسجّل' || trimmedText === '📈 إجمالي طلبات الشهر') {

@@ -2,6 +2,22 @@ import { resolveTelegramLocale } from './core/locale.js';
 import { riderKeyboard } from './core/riderMenu.js';
 import { formatOrderReply, menuText, parseRiderAction, readRiderFigures } from './rider/orders.js';
 import { replyForRiderSelfServiceAction } from './rider/replies.js';
+import { hasEffectiveWaslaPermission } from './actors.js';
+
+const SCREEN_REQUIRED_MODULE = Object.freeze({
+  orders_latest: 'orders',
+  orders_month: 'orders',
+  orders_target: 'orders',
+  profile: 'employees',
+  documents: 'employees',
+  attendance: 'attendance',
+  vehicle: 'vehicles',
+  violations: 'violation_resolver',
+  performance: 'dashboard',
+  review: 'dashboard',
+  ranking: 'dashboard',
+  my_requests: 'settings',
+});
 
 const SCREEN_TEXT = Object.freeze({
   menu: '/menu',
@@ -38,11 +54,31 @@ const SIMULATION_ONLY_SCREEN_COPY = Object.freeze({
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 /** Read-only rider preview. It never invokes a mutation handler or Telegram API. */
-export async function simulateRider(adminClient, { employeeId, locale: requestedLocale, screen = 'menu' }) {
+export async function simulateRider(adminClient, { employeeId, locale: requestedLocale, screen = 'menu', actorUserId = null }) {
   if (!employeeId || !UUID_RE.test(employeeId)) {
     const error = new Error('A valid employee ID is required');
     error.status = 400;
     throw error;
+  }
+  let maskSensitive = false;
+  if (actorUserId) {
+    const requiredModule = SCREEN_REQUIRED_MODULE[screen] ?? 'employees';
+    const allowed = await hasEffectiveWaslaPermission(adminClient, actorUserId, {
+      key: requiredModule,
+      field: 'can_view',
+    });
+    if (!allowed) {
+      const error = new Error(`Missing view permission for simulator screen (${requiredModule})`);
+      error.status = 403;
+      throw error;
+    }
+    if (screen === 'profile') {
+      const canEditEmployees = await hasEffectiveWaslaPermission(adminClient, actorUserId, {
+        key: 'employees',
+        field: 'can_edit',
+      });
+      maskSensitive = !canEditEmployees;
+    }
   }
   const result = await adminClient.from('employees')
     .select('id, name, preferred_language, status, telegram_notifications_enabled')
@@ -70,7 +106,7 @@ export async function simulateRider(adminClient, { employeeId, locale: requested
     text = `${SIMULATION_ONLY_SCREEN_COPY[screen][locale]}\n\n${simulationOnlyText(locale)}`;
   } else if (SAFE_ACTION_BY_SCREEN[screen]) {
     const reply = await replyForRiderSelfServiceAction({
-      adminClient, locale, chatId: null, settings: {},
+      adminClient, locale, chatId: null, settings: {}, maskSensitive,
       sendMessage: () => { throw new Error('Simulation cannot send Telegram messages'); },
       callBot: () => { throw new Error('Simulation cannot call Telegram'); },
     }, employee, { kind: SAFE_ACTION_BY_SCREEN[screen] }, {});

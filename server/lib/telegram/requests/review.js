@@ -1,7 +1,13 @@
 /** Resolving a rider request: promoting submitted documents and the transactional RPC. */
 
 import { telegramT } from '../core/i18n.js';
-import { callTelegramBotEnvelope, fetchTelegramFile, sendTelegramMessage } from '../core/client.js';
+import {
+  callTelegramBotEnvelope,
+  detectAllowedDocumentMime,
+  fetchTelegramFile,
+  readBoundedResponseBytes,
+  sendTelegramMessage,
+} from '../core/client.js';
 import { resolveTelegramLocale } from '../core/locale.js';
 import { hasEffectiveWaslaPermission, resolveTelegramActor } from '../actors.js';
 import { DOCUMENT_REQUEST_COLUMNS, REQUEST_TYPES_BY_MODULE, RIDER_REQUEST_TYPES } from './catalog.js';
@@ -29,6 +35,8 @@ function documentExtensionFor(mimeType, telegramFilePath) {
  * (bot token stays server-side) but writes the bytes to Storage instead of
  * returning them.
  */
+const MAX_RIDER_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
 async function promoteRiderDocument(adminClient, request, {
   botToken, callBot, fetchImpl,
 }) {
@@ -36,19 +44,29 @@ async function promoteRiderDocument(adminClient, request, {
   if (!fileResponse?.ok || !fileResponse?.result?.file_path) {
     throw new Error('Telegram document file not found or expired');
   }
+  if (typeof fileResponse.result.file_size === 'number' && fileResponse.result.file_size > MAX_RIDER_DOCUMENT_BYTES) {
+    throw new Error('Telegram document exceeds maximum allowed size');
+  }
 
   const fileFetchResponse = await fetchTelegramFile(botToken, fileResponse.result.file_path, { fetchImpl });
   if (!fileFetchResponse.ok) throw new Error('Telegram document could not be downloaded');
 
-  const buffer = Buffer.from(await fileFetchResponse.arrayBuffer());
-  const extension = documentExtensionFor(request.telegram_document_mime_type, fileResponse.result.file_path);
+  const bytes = await readBoundedResponseBytes(fileFetchResponse, MAX_RIDER_DOCUMENT_BYTES);
+  const detectedMime = detectAllowedDocumentMime(bytes);
+  const resolvedMime = detectedMime ?? request.telegram_document_mime_type;
+  if (!resolvedMime || !DOCUMENT_MIME_EXTENSIONS[resolvedMime]) {
+    throw new Error('Unsupported rider document file type');
+  }
+
+  const buffer = Buffer.from(bytes);
+  const extension = documentExtensionFor(resolvedMime, fileResponse.result.file_path);
   const slot = request.request_type.replace('document_update_', '');
   const storagePath = `${request.employee_id}/${slot}-telegram-${Date.now()}.${extension}`;
 
   const { error: uploadError } = await adminClient.storage
     .from('employee-documents')
     .upload(storagePath, buffer, {
-      contentType: request.telegram_document_mime_type || 'image/jpeg',
+      contentType: resolvedMime,
       upsert: true,
     });
   if (uploadError) throw new Error(uploadError.message);
@@ -102,17 +120,33 @@ export async function resolveRiderRequest(adminClient, {
     .maybeSingle();
   if (readError) throw new Error(readError.message);
 
+  const safeAllowedTypes = Array.isArray(allowedTypes) ? allowedTypes : [];
   let promotedDocumentPath = null;
-  if (decision === 'approve' && request && DOCUMENT_REQUEST_COLUMNS[request.request_type]) {
+  const alreadyFinalized = request?.status && request.status !== 'pending';
+  const canPromoteDocument = decision === 'approve'
+    && request
+    && !alreadyFinalized
+    && DOCUMENT_REQUEST_COLUMNS[request.request_type]
+    && safeAllowedTypes.includes(request.request_type);
+  if (canPromoteDocument) {
     if (!botToken) throw new Error('Cannot approve a document update without a configured bot token');
     const callBot = callBotOverride ?? callTelegramBotEnvelope;
     promotedDocumentPath = await promoteRiderDocument(adminClient, request, { botToken, callBot, fetchImpl });
   }
 
+  const cleanupPromotedDocument = async () => {
+    if (!promotedDocumentPath || !adminClient.storage?.from) return;
+    try {
+      await adminClient.storage.from('employee-documents').remove([promotedDocumentPath]);
+    } catch {
+      // Best-effort cleanup of orphaned storage artifact.
+    }
+  };
+
   const { data, error } = await adminClient.rpc('resolve_telegram_rider_request', {
     p_request_id: requestId,
     p_decision: decision,
-    p_allowed_types: Array.isArray(allowedTypes) ? allowedTypes : [],
+    p_allowed_types: safeAllowedTypes,
     p_resolved_by: resolvedBy,
     p_resolved_by_label: resolvedByAdminName ?? null,
     p_resolution_note: null,
@@ -120,6 +154,7 @@ export async function resolveRiderRequest(adminClient, {
   });
 
   if (error) {
+    await cleanupPromotedDocument();
     // WS011 is the RPC's "type not in allowed set". Surfaced as a refusal rather
     // than a crash so the caller can report it, but never as a success.
     if (error.code === 'WS011') return { success: false, reason: 'forbidden_request_type' };
@@ -128,6 +163,7 @@ export async function resolveRiderRequest(adminClient, {
 
   const outcome = Array.isArray(data) ? data[0] : data;
   if (!outcome || outcome.applied !== true) {
+    await cleanupPromotedDocument();
     if (outcome?.outcome === 'already_resolved') {
       return { success: false, reason: 'already_resolved', status: outcome.current_status };
     }

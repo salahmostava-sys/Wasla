@@ -119,7 +119,7 @@ export async function notifyAttendanceCorrectionAdmin(context, employee, action,
 }
 
 export async function notifyCheckInAdmin(context, { employee, action, requestId }) {
-  const timeFormatted = action.timeStr || new Date().toLocaleTimeString('ar-SA');
+  const timeFormatted = action.timeStr || new Date().toLocaleTimeString('ar-SA', { timeZone: 'Asia/Riyadh' });
   const captionText = [
     '🟢 إثبات حضور جديد (بالصورة)',
     `المندوب: ${employee.name}`,
@@ -141,6 +141,8 @@ export async function notifyCheckInAdmin(context, { employee, action, requestId 
   if (context.settings.admin_group_id) targets.add(String(context.settings.admin_group_id));
   if (context.settings.admin_personal_chat_id) targets.add(String(context.settings.admin_personal_chat_id));
 
+  let delivered = 0;
+  let lastError = null;
   for (const targetChatId of targets) {
     try {
       if (action.photoFileId) {
@@ -153,14 +155,16 @@ export async function notifyCheckInAdmin(context, { employee, action, requestId 
       } else {
         await context.sendMessage(targetChatId, captionText, replyMarkup ? { replyMarkup } : {});
       }
-    } catch {
-      // ignore single destination error
+      delivered += 1;
+    } catch (err) {
+      lastError = err;
     }
   }
+  if (targets.size > 0 && delivered === 0 && lastError) throw lastError;
 }
 
 export async function notifyCheckOutAdmin(context, { employee, action, requestId }) {
-  const timeFormatted = action.timeStr || new Date().toLocaleTimeString('ar-SA');
+  const timeFormatted = action.timeStr || new Date().toLocaleTimeString('ar-SA', { timeZone: 'Asia/Riyadh' });
   const textMsg = [
     '🔴 تسجيل انصراف جديد',
     `المندوب: ${employee.name}`,
@@ -182,11 +186,15 @@ export async function notifyCheckOutAdmin(context, { employee, action, requestId
   if (context.settings.admin_group_id) targets.add(String(context.settings.admin_group_id));
   if (context.settings.admin_personal_chat_id) targets.add(String(context.settings.admin_personal_chat_id));
 
+  let delivered = 0;
+  let lastError = null;
   for (const targetChatId of targets) {
     try {
       await context.sendMessage(targetChatId, textMsg, replyMarkup ? { replyMarkup } : {});
-    } catch {
-      // ignore
+      delivered += 1;
+    } catch (err) {
+      lastError = err;
     }
   }
+  if (targets.size > 0 && delivered === 0 && lastError) throw lastError;
 }

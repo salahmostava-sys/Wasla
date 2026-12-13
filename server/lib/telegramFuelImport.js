@@ -353,10 +353,9 @@ export async function handleAdminFuelDocumentUpload({ adminClient, botToken, cha
   const nowIso = new Date().toISOString();
   const { data: pending, error: pendingError } = await adminClient
     .from('telegram_pending_fuel_imports')
-    .delete()
+    .select('*')
     .eq('telegram_chat_id', chatId)
     .gte('expires_at', nowIso)
-    .select()
     .maybeSingle();
 
   if (pendingError) {
@@ -386,12 +385,23 @@ export async function handleAdminFuelDocumentUpload({ adminClient, botToken, cha
     workbook = new Workbook();
     await workbook.xlsx.load(buffer);
   } catch {
-    await send('❗ تعذر قراءة الملف. تأكد أنه ملف إكسيل صالح (.xlsx أو .xls).');
+    await send('❗ تعذر قراءة الملف. تأكد أنه ملف إكسيل صالح (.xlsx).');
     return { handled: true };
   }
   if (!workbook.worksheets?.length) {
     await send('❗ الملف لا يحتوي على أي ورقة عمل.');
     return { handled: true };
+  }
+  // Consume the pending row once the workbook has been downloaded and loaded, so
+  // transient Telegram download failures keep the pending command alive for retry.
+  const consumeRes = await adminClient
+    .from('telegram_pending_fuel_imports')
+    .delete()
+    .eq('telegram_chat_id', chatId)
+    .select('telegram_chat_id')
+    .maybeSingle();
+  if (consumeRes.error) {
+    logError('Telegram fuel import: failed to consume pending import', { chat_id: String(chatId), error: consumeRes.error.message });
   }
   const worksheet = workbook.worksheets[0];
   const matrix = worksheet.getSheetValues()

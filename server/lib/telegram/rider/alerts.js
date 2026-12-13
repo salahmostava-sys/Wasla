@@ -4,6 +4,7 @@ import { telegramT } from '../core/i18n.js';
 import { resolveTelegramLocale } from '../core/locale.js';
 import { riyadhToday as riyadhDate } from '../core/time.js';
 import { deliverOnce } from '../outbound/notificationLog.js';
+import { BATCH_SEND_CONCURRENCY, chunkEmployeeIds, mapWithConcurrency } from '../outbound/audience.js';
 import { addDays, daysUntil, expiryLine, formatDate, formatNumber, throwIfError } from './common.js';
 
 function dueSoon(isoDate, today) {
@@ -70,50 +71,73 @@ async function sendReservedAlert(context, employee, messageType, message) {
   }
 }
 
+const RIDER_ALERT_PAGE_SIZE = 1000;
+const RIDER_ALERT_MAX_PAGES = 10;
+
 async function alertRecipients(adminClient) {
-  const recipientsResponse = await adminClient
-    .from('employees')
-    .select('id, name, telegram_chat_id, telegram_notifications_enabled, sponsorship_status, preferred_language, residency_expiry, license_expiry, health_insurance_expiry')
-    .eq('status', 'active')
-    .not('telegram_chat_id', 'is', null)
-    .limit(2000);
-  return (throwIfError(recipientsResponse) ?? [])
-    .filter(({ telegram_notifications_enabled: enabled, sponsorship_status: sponsorship }) => (
-      enabled !== false && sponsorship !== 'terminated' && sponsorship !== 'absconded'
-    ));
+  const allRows = [];
+  for (let page = 0; page < RIDER_ALERT_MAX_PAGES; page++) {
+    const from = page * RIDER_ALERT_PAGE_SIZE;
+    let query = adminClient
+      .from('employees')
+      .select('id, name, telegram_chat_id, telegram_notifications_enabled, sponsorship_status, preferred_language, residency_expiry, license_expiry, health_insurance_expiry')
+      .eq('status', 'active')
+      .not('telegram_chat_id', 'is', null);
+    if (typeof query.order === 'function') query = query.order('id');
+    const response = typeof query.range === 'function'
+      ? await query.range(from, from + RIDER_ALERT_PAGE_SIZE - 1)
+      : await query.limit(2000);
+    const chunk = throwIfError(response) ?? [];
+    allRows.push(...chunk);
+    if (typeof query.range !== 'function' || chunk.length < RIDER_ALERT_PAGE_SIZE) break;
+  }
+  return allRows.filter(({ telegram_notifications_enabled: enabled, sponsorship_status: sponsorship }) => (
+    enabled !== false && sponsorship !== 'terminated' && sponsorship !== 'absconded'
+  ));
 }
 
 async function assignedVehiclesByEmployee(adminClient, employeeIds) {
-  const assignmentsResponse = await adminClient
-    .from('vehicle_assignments')
-    .select('employee_id, vehicles(id, registration_expiry, insurance_expiry, authorization_expiry)')
-    .in('employee_id', employeeIds)
-    .is('returned_at', null)
-    .is('end_date', null);
-  const assignments = throwIfError(assignmentsResponse) ?? [];
-  return new Map(assignments.map((assignment) => [assignment.employee_id, assignment.vehicles]));
+  const chunks = chunkEmployeeIds(employeeIds);
+  const pages = await mapWithConcurrency(chunks, BATCH_SEND_CONCURRENCY, async (chunk) => {
+    const response = await adminClient
+      .from('vehicle_assignments')
+      .select('employee_id, vehicles(id, registration_expiry, insurance_expiry, authorization_expiry)')
+      .in('employee_id', chunk)
+      .is('returned_at', null)
+      .is('end_date', null);
+    return throwIfError(response) ?? [];
+  });
+  return new Map(pages.flat().map((assignment) => [assignment.employee_id, assignment.vehicles]));
 }
 
 async function recentViolations(adminClient, employeeIds, today) {
   const recentFrom = `${addDays(today, -30)}T00:00:00.000Z`;
-  const violationsResponse = await adminClient
-    .from('external_deductions')
-    .select('id, employee_id, amount, incident_date, note, created_at')
-    .in('employee_id', employeeIds)
-    .eq('type', 'fine')
-    .gte('created_at', recentFrom)
-    .order('created_at', { ascending: false })
-    .limit(5000);
-  return throwIfError(violationsResponse) ?? [];
+  const chunks = chunkEmployeeIds(employeeIds);
+  const pages = await mapWithConcurrency(chunks, BATCH_SEND_CONCURRENCY, async (chunk) => {
+    const response = await adminClient
+      .from('external_deductions')
+      .select('id, employee_id, amount, incident_date, note, created_at')
+      .in('employee_id', chunk)
+      .eq('type', 'fine')
+      .gte('created_at', recentFrom)
+      .order('created_at', { ascending: false })
+      .limit(1000);
+    return throwIfError(response) ?? [];
+  });
+  return pages.flat().sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
 }
 
 async function acknowledgedViolationIds(adminClient, violationIds) {
   if (!violationIds.length) return new Set();
-  const acknowledgementsResponse = await adminClient
-    .from('telegram_violation_acknowledgements')
-    .select('violation_id')
-    .in('violation_id', violationIds);
-  return new Set((throwIfError(acknowledgementsResponse) ?? []).map(({ violation_id: id }) => id));
+  const chunks = chunkEmployeeIds(violationIds);
+  const pages = await mapWithConcurrency(chunks, BATCH_SEND_CONCURRENCY, async (chunk) => {
+    const response = await adminClient
+      .from('telegram_violation_acknowledgements')
+      .select('violation_id')
+      .in('violation_id', chunk);
+    return throwIfError(response) ?? [];
+  });
+  return new Set(pages.flat().map(({ violation_id: id }) => id));
 }
 
 async function unacknowledgedViolationsByEmployee(adminClient, employeeIds, today) {
@@ -177,18 +201,12 @@ function pendingRiderAlerts(employees, vehicleByEmployee, violationsByEmployee, 
 
 async function deliverRiderAlerts(options, pendingAlerts) {
   const deliveryTotals = { sent: 0, skipped: 0, failed: 0 };
-  let nextAlert = 0;
-  const workerCount = Math.min(5, pendingAlerts.length);
-  await Promise.all(Array.from({ length: workerCount }, async () => {
-    while (nextAlert < pendingAlerts.length) {
-      const job = pendingAlerts[nextAlert];
-      nextAlert += 1;
-      const outcome = await sendReservedAlert(
-        options, job.employee, job.alert.type, job.alert.message,
-      );
-      deliveryTotals[outcome] += 1;
-    }
-  }));
+  await mapWithConcurrency(pendingAlerts, BATCH_SEND_CONCURRENCY, async (job) => {
+    const outcome = await sendReservedAlert(
+      options, job.employee, job.alert.type, job.alert.message,
+    );
+    deliveryTotals[outcome] += 1;
+  });
   return deliveryTotals;
 }
 

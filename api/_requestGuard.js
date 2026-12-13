@@ -8,11 +8,16 @@ function getClientIp(req, onVercel = process.env.VERCEL === '1', hops = process.
   if (hops !== undefined && hops !== '' && (!/^(0|[1-9]\d*)$/.test(hops) || !Number.isSafeInteger(Number(hops)))) {
     throw new Error('TRUSTED_PROXY_HOPS must be a non-negative integer');
   }
-  const forwarded = String(req.headers?.['x-forwarded-for'] || '').split(',').map(ip => ip.trim());
+  const forwarded = String(req.headers?.['x-forwarded-for'] || '')
+    .split(',')
+    .map(ip => ip.trim())
+    .filter(Boolean);
   const count = Number(hops || 0);
-  const candidate = onVercel ? forwarded[0] : count && forwarded[0]
-    ? forwarded[Math.max(0, forwarded.length - count)]
-    : String(req.socket?.remoteAddress || '');
+  const candidate = onVercel
+    ? (forwarded[0] || '')
+    : count > 0 && forwarded.length > 0
+      ? forwarded[Math.max(0, forwarded.length - count)]
+      : String(req.socket?.remoteAddress || '');
   const normalized = candidate.startsWith('::ffff:') ? candidate.slice(7) : candidate;
   return isIP(normalized) ? normalized : 'unknown';
 }

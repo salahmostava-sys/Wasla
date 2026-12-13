@@ -34,7 +34,8 @@ async function handleCreateUser(supabaseAdmin, { email, password, name, role }) 
       .eq('id', createdUserId);
     if (profileError) throw profileError;
 
-    await supabaseAdmin.from('user_roles').delete().eq('user_id', createdUserId);
+    const { error: deleteRoleError } = await supabaseAdmin.from('user_roles').delete().eq('user_id', createdUserId);
+    if (deleteRoleError) throw deleteRoleError;
     const { error: insertRoleError } = await supabaseAdmin.from('user_roles')
       .insert({ user_id: createdUserId, role });
     if (insertRoleError) throw insertRoleError;

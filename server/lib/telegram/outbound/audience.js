@@ -67,6 +67,7 @@ const TELEGRAM_AUDIENCE_SELECT = [
   'telegram_last_used_at',
   'telegram_usage_count',
   'telegram_last_action',
+  'preferred_language',
 ].join(', ');
 
 export function uniqueEmployeeIds(employeeIds) {
@@ -113,7 +114,7 @@ export function isTelegramAudienceEligible(employee) {
     && employee.sponsorship_status !== 'terminated';
 }
 
-export async function readTelegramAudience(adminClient) {
+export async function readTelegramAudience(adminClient, { includeRows = true } = {}) {
   const rows = await readTelegramAudienceRows(adminClient);
   const recentCutoff = Date.now() - (30 * 24 * 60 * 60 * 1000);
 
@@ -125,17 +126,19 @@ export async function readTelegramAudience(adminClient) {
       row.telegram_last_used_at
       && new Date(row.telegram_last_used_at).getTime() >= recentCutoff
     )).length,
-    rows: rows.map((row) => ({
-      employee_id: row.id,
-      employee_name: row.name,
-      employee_status: row.status,
-      telegram_username: row.telegram_username,
-      notifications_enabled: row.telegram_notifications_enabled !== false,
-      first_used_at: row.telegram_first_used_at,
-      last_used_at: row.telegram_last_used_at,
-      usage_count: Number(row.telegram_usage_count ?? 0),
-      last_action: row.telegram_last_action,
-      eligible: isTelegramAudienceEligible(row),
-    })),
+    rows: includeRows
+      ? rows.map((row) => ({
+          employee_id: row.id,
+          employee_name: row.name,
+          employee_status: row.status,
+          telegram_username: row.telegram_username,
+          notifications_enabled: row.telegram_notifications_enabled !== false,
+          first_used_at: row.telegram_first_used_at,
+          last_used_at: row.telegram_last_used_at,
+          usage_count: Number(row.telegram_usage_count ?? 0),
+          last_action: row.telegram_last_action,
+          eligible: isTelegramAudienceEligible(row),
+        }))
+      : [],
   };
 }

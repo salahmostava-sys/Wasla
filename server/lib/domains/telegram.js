@@ -11,10 +11,13 @@ import { riyadhToday as riyadhDate } from '../telegram/core/time.js';
 import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
 import {
   callTelegramBotEnvelope,
+  detectAllowedDocumentMime,
   fetchTelegramFile,
+  readBoundedResponseBytes,
   TELEGRAM_REQUEST_TIMEOUT_MS,
   TelegramWebhookError,
 } from '../telegram/core/client.js';
+import { hasEffectiveWaslaPermission } from '../telegram/actors.js';
 import {
   BATCH_SEND_CONCURRENCY,
   chunkEmployeeIds,
@@ -82,6 +85,16 @@ export async function assertTelegramPermission(callerClient, userId, action, adm
   }
 
   const { module: permissionKey, field: permissionField } = permission;
+  const profileQuery = callerClient.from('profiles');
+  if (typeof profileQuery?.select === 'function') {
+    const { data: profileRow, error: profileError } = await profileQuery
+      .select('is_super_admin')
+      .eq('id', userId)
+      .maybeSingle();
+    if (!profileError && profileRow?.is_super_admin === true) {
+      return {};
+    }
+  }
   const { data: row, error } = await callerClient
     .from('user_permissions')
     .select('can_view, can_edit')
@@ -652,8 +665,7 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
 }
 
 async function getTelegramDashboardStats(adminClient, settings) {
-  const now = new Date();
-  const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const firstDayOfMonth = `${riyadhDate().slice(0, 7)}-01T00:00:00+03:00`;
 
   const [
     resTotal,
@@ -666,6 +678,9 @@ async function getTelegramDashboardStats(adminClient, settings) {
     adminClient.from('telegram_rider_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
     adminClient.from('telegram_notification_logs').select('*', { count: 'exact', head: true }).gte('created_at', firstDayOfMonth),
   ]);
+  for (const res of [resTotal, resLinked, resPending, resLogs]) {
+    if (res?.error) throw new Error(res.error.message);
+  }
 
   return {
     bot_enabled: settings?.enabled ?? false,
@@ -790,6 +805,11 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
     throw new TelegramRequestError('Telegram photo file not found or expired', 404);
   }
 
+  const MAX_REQUEST_PHOTO_BYTES = 5 * 1024 * 1024;
+  if (typeof fileResponse.result.file_size === 'number' && fileResponse.result.file_size > MAX_REQUEST_PHOTO_BYTES) {
+    throw new TelegramRequestError('Telegram photo exceeds maximum allowed size', 413);
+  }
+
   const imageResponse = await fetchTelegramFile(settings.bot_token, fileResponse.result.file_path, {
     timeoutMs: TELEGRAM_REQUEST_TIMEOUT_MS,
   });
@@ -797,8 +817,16 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
     throw new TelegramRequestError('Telegram photo could not be downloaded', 502);
   }
 
-  const contentType = imageResponse.headers.get('content-type') || 'image/jpeg';
-  const base64 = Buffer.from(await imageResponse.arrayBuffer()).toString('base64');
+  const bytes = await readBoundedResponseBytes(imageResponse, MAX_REQUEST_PHOTO_BYTES);
+  const detectedMime = detectAllowedDocumentMime(bytes);
+  const headerMime = imageResponse.headers?.get?.('content-type') || '';
+  const contentType = detectedMime && detectedMime.startsWith('image/')
+    ? detectedMime
+    : (headerMime.startsWith('image/') ? headerMime.split(';')[0].trim() : 'image/jpeg');
+  if (detectedMime === 'application/pdf') {
+    throw new TelegramRequestError('Unsupported photo file type', 415);
+  }
+  const base64 = Buffer.from(bytes).toString('base64');
   return { ok: true, content_type: contentType, data_url: `data:${contentType};base64,${base64}` };
 }
 
@@ -1086,6 +1114,9 @@ export async function telegramHandler(req, res) {
     const canViewPayroll = ['delivery_history', 'delivery_details'].includes(request.action)
       ? await callerCanViewSalarySlipDetails(auth.callerClient, auth.user.id)
       : false;
+    const canViewEmployees = request.action === 'get_audience'
+      ? await hasEffectiveWaslaPermission(adminClient, auth.user.id, { key: 'employees', field: 'can_view' })
+      : true;
     return res.json(await executeTelegramAction(adminClient, settings, request, {
       allowedRequestTypes: authorization?.allowedTypes ?? [],
       actorUserId: auth.user.id,
@@ -1093,6 +1124,7 @@ export async function telegramHandler(req, res) {
       registry,
       multiBotColumnsAvailable,
       canViewPayroll,
+      canViewEmployees,
     }));
   } catch (error) {
     const { status, body } = telegramErrorResponse(error);

@@ -1,7 +1,7 @@
 import { redactDeep, redactTokens } from './core/redact.js';
 
 const MAX_PREVIEW_LENGTH = 500;
-const SALARY_CATEGORIES = new Set(['salary_slip', 'payroll', 'payroll_summary']);
+export const SALARY_CATEGORIES = new Set(['salary_slip', 'payroll', 'payroll_summary']);
 const RETRYABLE_SOURCES = new Set(['test', 'operations_alert', 'executive_summary', 'generic']);
 
 function bounded(value, max = MAX_PREVIEW_LENGTH) {

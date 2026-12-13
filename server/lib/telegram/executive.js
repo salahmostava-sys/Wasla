@@ -46,6 +46,30 @@ function response(ar, en, locale) {
   return { text: locale === 'en' ? en : ar };
 }
 
+const EXEC_PAGE_SIZE = 1000;
+const EXEC_MAX_PAGES = 50;
+
+async function readPagedRows(buildQuery) {
+  const rows = [];
+  for (let page = 0; page < EXEC_MAX_PAGES; page++) {
+    const from = page * EXEC_PAGE_SIZE;
+    const query = buildQuery();
+    const paged = typeof query.range === 'function' ? query.range(from, from + EXEC_PAGE_SIZE - 1) : query;
+    const result = await paged;
+    if (result.error) throw new Error(result.error.message);
+    const chunk = Array.isArray(result.data) ? result.data : [];
+    rows.push(...chunk);
+    if (typeof query.range !== 'function' || chunk.length < EXEC_PAGE_SIZE) break;
+  }
+  return rows;
+}
+
+function monthEndDate(monthYear) {
+  const [y, m] = monthYear.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${monthYear}-${String(lastDay).padStart(2, '0')}`;
+}
+
 async function readExecutiveData(adminClient, intent, locale = 'ar') {
   if (intent.action === 'help') {
     return response(
@@ -72,9 +96,17 @@ async function readExecutiveData(adminClient, intent, locale = 'ar') {
     return response(`سجلات الحضور اليوم: ${total}`, `Attendance records today: ${total}`, locale);
   }
   if (intent.action === 'orders') {
-    const result = await adminClient.from('daily_orders').select('orders_count').gte('date', `${riyadhMonth()}-01`);
-    if (result.error) throw new Error(result.error.message);
-    const total = (result.data ?? []).reduce((sum, row) => sum + Number(row.orders_count ?? 0), 0);
+    const month = riyadhMonth();
+    const rows = await readPagedRows(() => {
+      let query = adminClient
+        .from('daily_orders')
+        .select('orders_count')
+        .gte('date', `${month}-01`);
+      if (typeof query.lte === 'function') query = query.lte('date', monthEndDate(month));
+      if (typeof query.order === 'function') query = query.order('id');
+      return query;
+    });
+    const total = rows.reduce((sum, row) => sum + Number(row.orders_count ?? 0), 0);
     return response(`طلبات الشهر: ${total}`, `Orders this month: ${total}`, locale);
   }
   if (intent.action === 'vehicles') {
@@ -90,9 +122,17 @@ async function readExecutiveData(adminClient, intent, locale = 'ar') {
     return response(`طلبات المندوبين المعلقة: ${total}`, `Pending rider requests: ${total}`, locale);
   }
   if (intent.action === 'payroll') {
-    const result = await adminClient.from('salary_records').select('net_salary').eq('month_year', riyadhMonth()).eq('is_approved', true);
-    if (result.error) throw new Error(result.error.message);
-    const total = (result.data ?? []).reduce((sum, row) => sum + Number(row.net_salary ?? 0), 0);
+    const month = riyadhMonth();
+    const rows = await readPagedRows(() => {
+      let query = adminClient
+        .from('salary_records')
+        .select('net_salary')
+        .eq('month_year', month)
+        .eq('is_approved', true);
+      if (typeof query.order === 'function') query = query.order('id');
+      return query;
+    });
+    const total = rows.reduce((sum, row) => sum + Number(row.net_salary ?? 0), 0);
     return response(`إجمالي الرواتب المعتمدة: ${total}`, `Approved payroll total: ${total}`, locale);
   }
   throw new Error('Unsupported executive action');

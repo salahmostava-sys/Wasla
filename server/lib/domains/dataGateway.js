@@ -1,7 +1,8 @@
 import { createRequire } from 'node:module';
+import { beginRequest } from './shared.js';
 const require = createRequire(import.meta.url);
 const { SUPABASE_URL, SUPABASE_ANON_KEY, enforceEarlyRequest,
-  getDataGatewayHeaders, ensureDataGatewayReady } = require('../../../api/_lib.js');
+  getDataGatewayHeaders, ensureDataGatewayReady, getErrorMessage, logError } = require('../../../api/_lib.js');
 
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 const METHODS = new Set(['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE']);
@@ -47,6 +48,7 @@ async function boundedResponse(response) {
 }
 
 export async function dataGatewayHandler(req, res) {
+  const requestId = beginRequest(res);
   if (!METHODS.has(req.method)) return res.status(405).json({ error: 'Method not allowed' });
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return res.status(503).json({ error: 'Data service is not configured' });
   const target = dataTarget(req);
@@ -78,6 +80,11 @@ export async function dataGatewayHandler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     res.status(upstream.status).send(body);
   } catch (error) {
+    logError('Data gateway upstream request failed', {
+      request_id: requestId,
+      method: req.method,
+      error: getErrorMessage(error),
+    });
     if (res.destroyed || res.writableEnded) return;
     const status = error.message === 'Response too large' ? 502 : controller.signal.aborted ? 504 : 503;
     res.status(status).json({ error: 'Data service temporarily unavailable' });

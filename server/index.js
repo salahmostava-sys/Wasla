@@ -74,9 +74,16 @@ app.use(rateLimit({
 app.use('/api', async (req, res, next) => {
   if (await enforceEarlyRequest(req, res)) next();
 });
-app.use((req, res, next) => express.json({
-  limit: getRequestBodyLimit(req.path),
-})(req, res, next));
+const jsonParsersByLimit = new Map();
+function getJsonParser(limit) {
+  let parser = jsonParsersByLimit.get(limit);
+  if (!parser) {
+    parser = express.json({ limit });
+    jsonParsersByLimit.set(limit, parser);
+  }
+  return parser;
+}
+app.use((req, res, next) => getJsonParser(getRequestBodyLimit(req.path))(req, res, next));
 
 // ── Health check ─────────────────────────────────────────────────────────────
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
@@ -127,6 +134,9 @@ app.get('/api/telegram-operations-alerts', telegramOperationsAlertsHandler);
 app.use(async (err, req, res, _next) => {
   if (err?.type === 'entity.too.large') {
     return res.status(413).json({ error: 'Request body is too large.' });
+  }
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Malformed JSON request body.' });
   }
   console.error('[server] Unhandled Error:', err);
   return res.status(500).json({ error: 'Internal server error occurred.' });

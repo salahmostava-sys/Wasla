@@ -191,16 +191,25 @@ function profileDocumentLine(locale, labelKey, storedUrl) {
   });
 }
 
-async function profileReply(adminClient, employeeId, locale) {
+function maskTail(value, visible = 4) {
+  if (!value) return value;
+  const text = String(value).trim();
+  if (text.length <= visible) return '****';
+  return `${'*'.repeat(Math.min(text.length - visible, 12))}${text.slice(-visible)}`;
+}
+
+async function profileReply(adminClient, employeeId, locale, { maskSensitive = false } = {}) {
   const employee = await employeeProfileRow(adminClient, employeeId);
   const notRecorded = telegramT(locale, 'rider.value.not_recorded');
   const orNotRecorded = (value) => value ?? notRecorded;
+  const phoneDisplay = maskSensitive ? maskTail(employee.phone) : employee.phone;
+  const ibanDisplay = maskSensitive ? maskTail(employee.iban) : employee.iban;
 
   return [
     telegramT(locale, 'rider.profile.title'),
     '',
     telegramT(locale, 'rider.profile.field_name', { value: orNotRecorded(employee.name) }),
-    telegramT(locale, 'rider.profile.field_phone', { value: orNotRecorded(employee.phone) }),
+    telegramT(locale, 'rider.profile.field_phone', { value: orNotRecorded(phoneDisplay) }),
     telegramT(locale, 'rider.profile.field_nationality', { value: orNotRecorded(employee.nationality) }),
     telegramT(locale, 'rider.profile.field_job_title', { value: orNotRecorded(employee.job_title) }),
     telegramT(locale, 'rider.profile.field_language', {
@@ -215,7 +224,7 @@ async function profileReply(adminClient, employeeId, locale) {
     telegramT(locale, 'rider.profile.field_residency_expiry', { value: formatDate(employee.residency_expiry, locale) }),
     telegramT(locale, 'rider.profile.field_health_insurance_expiry', { value: formatDate(employee.health_insurance_expiry, locale) }),
     telegramT(locale, 'rider.profile.field_license_expiry', { value: formatDate(employee.license_expiry, locale) }),
-    telegramT(locale, 'rider.profile.field_iban', { value: orNotRecorded(employee.iban) }),
+    telegramT(locale, 'rider.profile.field_iban', { value: orNotRecorded(ibanDisplay) }),
     '',
     telegramT(locale, 'rider.profile.documents_title'),
     profileDocumentLine(locale, 'rider.doc.id_document', employee.id_photo_url),
@@ -523,7 +532,11 @@ const RIDER_ACTION_REPLIES = {
   fault_submit: async ({ context, employee, action, message }) => ({ text: await submitFault(context, employee, action, message) }),
   attendance_fix_submit: async ({ context, employee, action, message }) => ({ text: await submitAttendanceFix(context, employee, action, message) }),
   iban_submit: async ({ context, employee, action, message }) => ({ text: await submitIban(context, employee, action, message) }),
-  profile: async ({ context, employee }) => ({ text: await profileReply(context.adminClient, employee.id, context.locale) }),
+  profile: async ({ context, employee }) => ({
+    text: await profileReply(context.adminClient, employee.id, context.locale, {
+      maskSensitive: context.maskSensitive === true,
+    }),
+  }),
   request_update: async ({ context }) => ({ text: telegramT(context.locale, 'rider.request_update.body') }),
   my_requests: async ({ context, employee }) => ({ text: await myRequestsReply(context.adminClient, employee.id, context.locale) }),
   name_change_help: async ({ context }) => ({ text: telegramT(context.locale, 'rider.name.help') }),

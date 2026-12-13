@@ -29,6 +29,7 @@ import {
 import { writeTelegramAdminAudit } from '../telegram/audit.js';
 import {
   BATCH_SEND_CONCURRENCY,
+  chunkEmployeeIds,
   isTelegramAudienceEligible,
   mapWithConcurrency,
   readTelegramAudienceRows,
@@ -121,13 +122,18 @@ async function slipExists(adminClient, employeeId, monthYear) {
 async function readSlipCandidates(adminClient, monthYear, employeeIds) {
   const data = [];
   const pageSize = 1_000;
-  for (let start = 0; ; start += pageSize) {
-    let query = adminClient.from('salary_records').select('employee_id').eq('month_year', monthYear);
-    if (employeeIds?.length) query = query.in('employee_id', employeeIds);
-    const page = await query.order('employee_id').range(start, start + pageSize - 1);
-    if (page.error) throw new Error(page.error.message);
-    data.push(...(page.data ?? []));
-    if ((page.data ?? []).length < pageSize) break;
+  const maxPages = 50;
+  const chunks = employeeIds?.length ? chunkEmployeeIds(employeeIds) : [null];
+  for (const chunk of chunks) {
+    for (let pageIndex = 0; pageIndex < maxPages; pageIndex++) {
+      const start = pageIndex * pageSize;
+      let query = adminClient.from('salary_records').select('employee_id').eq('month_year', monthYear);
+      if (chunk) query = query.in('employee_id', chunk);
+      const page = await query.order('employee_id').range(start, start + pageSize - 1);
+      if (page.error) throw new Error(page.error.message);
+      data.push(...(page.data ?? []));
+      if ((page.data ?? []).length < pageSize) break;
+    }
   }
 
   const salaryEmployeeIds = new Set((data ?? []).map((row) => row.employee_id));
@@ -149,19 +155,11 @@ async function readSlipCandidates(adminClient, monthYear, employeeIds) {
   }));
 }
 
-function isSalarySlipRiderEligible(employee) {
-  return employee.telegram_notifications_enabled !== false
-    && employee.status !== 'inactive'
-    && employee.status !== 'ended'
-    && employee.sponsorship_status !== 'absconded'
-    && employee.sponsorship_status !== 'terminated';
-}
-
 function candidateBaseStatus(candidate) {
   const { employee, hasSalaryRecord } = candidate;
   if (!isPrivateRiderChatId(employee.telegram_chat_id)) return 'not_linked';
   if (!hasSalaryRecord) return 'slip_unavailable';
-  if (!isSalarySlipRiderEligible(employee)) return 'not_eligible';
+  if (!isTelegramAudienceEligible(employee)) return 'not_eligible';
   return 'ready';
 }
 
@@ -273,7 +271,12 @@ async function previewSalarySlipSend(adminClient, request) {
   });
 
   const eligibleRiders = candidates.filter((candidate) => (
-    candidate.hasSalaryRecord && isSalarySlipRiderEligible(candidate.employee)
+    candidate.hasSalaryRecord
+    && candidate.employee.telegram_notifications_enabled !== false
+    && candidate.employee.status !== 'inactive'
+    && candidate.employee.status !== 'ended'
+    && candidate.employee.sponsorship_status !== 'absconded'
+    && candidate.employee.sponsorship_status !== 'terminated'
   )).length;
   const linkedRiders = rows.filter((row) => row.telegram_linked).length;
   const pdfReady = rows.filter((row) => row.slip_available).length;

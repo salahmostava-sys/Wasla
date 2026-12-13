@@ -71,6 +71,16 @@ async function listCampaigns(adminClient) {
   return data ?? [];
 }
 
+/** Best-effort removal of a campaign whose recipients could not be created. */
+async function deleteOrphanCampaign(adminClient, campaignId) {
+  try {
+    // Query builders only run when awaited, so the delete must be awaited.
+    await adminClient.from('telegram_data_campaigns').delete().eq('id', campaignId);
+  } catch {
+    // The original failure is the one worth reporting.
+  }
+}
+
 /**
  * Creates a campaign and its recipient rows.
  *
@@ -106,14 +116,21 @@ async function createCampaign(adminClient, request, context) {
     .single();
   if (insertError) throw new Error(insertError.message);
 
-  const rows = await readTelegramAudienceRows(adminClient, requestedEmployeeIds);
-  const eligible = rows.filter(isTelegramAudienceEligible);
+  let rows;
+  let eligible;
+  try {
+    rows = await readTelegramAudienceRows(adminClient, requestedEmployeeIds);
+    eligible = rows.filter(isTelegramAudienceEligible);
 
-  if (eligible.length > 0) {
-    const { error: recipientsError } = await adminClient
-      .from('telegram_campaign_recipients')
-      .insert(eligible.map((employee) => ({ campaign_id: campaign.id, employee_id: employee.id })));
-    if (recipientsError) throw new Error(recipientsError.message);
+    if (eligible.length > 0) {
+      const { error: recipientsError } = await adminClient
+        .from('telegram_campaign_recipients')
+        .insert(eligible.map((employee) => ({ campaign_id: campaign.id, employee_id: employee.id })));
+      if (recipientsError) throw new Error(recipientsError.message);
+    }
+  } catch (error) {
+    await deleteOrphanCampaign(adminClient, campaign.id);
+    throw error;
   }
 
   return { campaign, targeted: rows.length, eligible: eligible.length };
@@ -255,9 +272,12 @@ async function sendCampaign(adminClient, settings, request, context) {
   const outcomes = await mapWithConcurrency(recipients ?? [], BATCH_SEND_CONCURRENCY, async (recipient) => {
     const employee = employeeById.get(recipient.employee_id);
     if (!employee || !isTelegramAudienceEligible(employee)) {
-      await updateCampaignRecipientRow(adminClient, recipient.id, {
-        delivery_status: 'skipped', skip_reason: !employee ? 'unknown_employee' : 'not_eligible',
-      });
+      const skipRes = await adminClient
+        .from('telegram_campaign_recipients')
+        .update({ delivery_status: 'skipped', skip_reason: !employee ? 'unknown_employee' : 'not_eligible' })
+        .eq('id', recipient.id)
+        .eq('delivery_status', 'pending');
+      if (skipRes.error) throw new Error(skipRes.error.message);
       return { outcome: 'skipped' };
     }
     return sendCampaignToRecipient(adminClient, settings, campaign, recipient, employee);
@@ -343,7 +363,8 @@ export async function executeTelegramCampaignAction(adminClient, settings, reque
  * improves the campaign progress view. Any failure here is swallowed: a
  * tracking miss must never block a rider's real request.
  */
-export async function attributeCampaignResponse(adminClient, employeeId, requestType) {
+/** Read-only lookup for an active campaign recipient matching this rider submission. */
+export async function findMatchingCampaignRecipient(adminClient, employeeId, requestType) {
   const fieldKey = FIELD_KEY_BY_REQUEST_TYPE[requestType];
   const documentKey = DOCUMENT_KEY_BY_REQUEST_TYPE[requestType];
   if (!fieldKey && !documentKey) return null;
@@ -364,14 +385,29 @@ export async function attributeCampaignResponse(adminClient, employeeId, request
         ? (campaign.requested_fields ?? []).includes(fieldKey)
         : (campaign.requested_documents ?? []).includes(documentKey);
     });
-    if (!match) return null;
-
-    await adminClient
-      .from('telegram_campaign_recipients')
-      .update({ responded_at: new Date().toISOString() })
-      .eq('id', match.id);
-    return match.campaign_id;
+    return match ? { recipientId: match.id, campaignId: match.campaign_id } : null;
   } catch {
     return null;
   }
+}
+
+/** Marks a matched campaign recipient as responded AFTER the rider request is persisted. */
+export async function markCampaignRecipientResponded(adminClient, recipientId) {
+  if (!recipientId) return;
+  try {
+    await adminClient
+      .from('telegram_campaign_recipients')
+      .update({ responded_at: new Date().toISOString() })
+      .eq('id', recipientId)
+      .is('responded_at', null);
+  } catch {
+    // Best-effort tracking must never fail an already-saved rider request.
+  }
+}
+
+export async function attributeCampaignResponse(adminClient, employeeId, requestType) {
+  const match = await findMatchingCampaignRecipient(adminClient, employeeId, requestType);
+  if (!match) return null;
+  await markCampaignRecipientResponded(adminClient, match.recipientId);
+  return match.campaignId;
 }
