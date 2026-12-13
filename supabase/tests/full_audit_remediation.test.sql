@@ -443,5 +443,68 @@ SELECT throws_ok(
   'duplicate part with different unit costs is rejected, not silently merged'
 );
 
+-- Maintenance: replacing parts without maintenance.delete must fail, not stack old + new parts
+RESET ROLE;
+CREATE TEMP TABLE _rem_type AS
+  SELECT (regexp_matches(pg_get_constraintdef(c.oid), '''([^'']+)'''))[1] AS maintenance_type
+    FROM pg_constraint c
+   WHERE c.conrelid = 'public.maintenance_logs'::regclass
+     AND c.contype = 'c'
+     AND pg_get_constraintdef(c.oid) LIKE '%type%'
+   LIMIT 1;
+GRANT SELECT ON _rem_type TO authenticated;
+
+INSERT INTO public.vehicles (id, plate_number) VALUES ('fa000000-0000-4000-8000-000000000601', 'REM-0601');
+INSERT INTO public.maintenance_invoices (id, invoice_number, invoice_date, supplier, attachment_url)
+VALUES ('fa000000-0000-4000-8000-000000000631', 'REM-INV-1', '2032-05-01', 'Remediation Supplier', 'https://example.test/rem-invoice.pdf');
+INSERT INTO public.spare_parts (id, name_ar, invoice_id, stock_quantity) VALUES
+  ('fa000000-0000-4000-8000-000000000611', 'Remediation Part A', 'fa000000-0000-4000-8000-000000000631', 100),
+  ('fa000000-0000-4000-8000-000000000612', 'Remediation Part B', 'fa000000-0000-4000-8000-000000000631', 100);
+INSERT INTO public.maintenance_logs (id, vehicle_id, type, total_cost)
+  SELECT 'fa000000-0000-4000-8000-000000000621', 'fa000000-0000-4000-8000-000000000601', maintenance_type, 10
+    FROM _rem_type;
+INSERT INTO public.maintenance_parts (maintenance_log_id, part_id, quantity_used, cost_at_time)
+VALUES ('fa000000-0000-4000-8000-000000000621', 'fa000000-0000-4000-8000-000000000611', 1, 10);
+
+SELECT set_config('request.jwt.claims', '{"sub":"fa000000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claim.sub', 'fa000000-0000-4000-8000-000000000003', true);
+SET LOCAL ROLE authenticated;
+
+SELECT throws_ok(
+  $$SELECT public.save_maintenance_log_with_parts(
+      'fa000000-0000-4000-8000-000000000621', '{}'::jsonb, true,
+      '[{"part_id":"fa000000-0000-4000-8000-000000000612","quantity_used":1,"cost_at_time":20}]'::jsonb)$$,
+  '42501',
+  NULL,
+  'replacing maintenance parts without maintenance.delete fails instead of keeping old and new parts'
+);
+
+RESET ROLE;
+SELECT is(
+  (SELECT array_agg(part_id::text) FROM public.maintenance_parts
+    WHERE maintenance_log_id = 'fa000000-0000-4000-8000-000000000621'),
+  ARRAY['fa000000-0000-4000-8000-000000000611'],
+  'rejected replacement leaves exactly the original part'
+);
+
+SELECT set_config('request.jwt.claims', '{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claim.sub', 'fa000000-0000-4000-8000-000000000001', true);
+SET LOCAL ROLE authenticated;
+
+SELECT lives_ok(
+  $$SELECT public.save_maintenance_log_with_parts(
+      'fa000000-0000-4000-8000-000000000621', '{}'::jsonb, true,
+      '[{"part_id":"fa000000-0000-4000-8000-000000000612","quantity_used":1,"cost_at_time":20}]'::jsonb)$$,
+  'admin with maintenance.delete can replace parts'
+);
+
+RESET ROLE;
+SELECT is(
+  (SELECT array_agg(part_id::text) FROM public.maintenance_parts
+    WHERE maintenance_log_id = 'fa000000-0000-4000-8000-000000000621'),
+  ARRAY['fa000000-0000-4000-8000-000000000612'],
+  'authorized replacement leaves only the new part'
+);
+
 SELECT * FROM finish();
 ROLLBACK;

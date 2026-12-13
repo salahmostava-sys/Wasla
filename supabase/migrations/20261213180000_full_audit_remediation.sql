@@ -250,6 +250,8 @@ DECLARE
   v_computed_cost numeric := 0;
   v_vehicle_id uuid;
   v_type text;
+  v_existing_parts integer;
+  v_deleted_parts integer;
 BEGIN
   IF auth.uid() IS NULL
      OR NOT COALESCE(public.is_active_user(auth.uid()), false)
@@ -330,8 +332,20 @@ BEGIN
   END IF;
 
   IF COALESCE(p_replace_parts, false) THEN
+    -- SECURITY INVOKER + RLS: without maintenance.delete the DELETE would match
+    -- zero rows and the old parts would silently survive next to the new ones.
+    SELECT count(*)::integer INTO v_existing_parts
+      FROM public.maintenance_parts
+     WHERE maintenance_log_id = v_log_id;
+
     DELETE FROM public.maintenance_parts
      WHERE maintenance_log_id = v_log_id;
+    GET DIAGNOSTICS v_deleted_parts = ROW_COUNT;
+
+    IF v_deleted_parts < v_existing_parts THEN
+      RAISE EXCEPTION 'Replacing maintenance parts requires maintenance delete permission'
+        USING ERRCODE = '42501';
+    END IF;
 
     IF jsonb_array_length(v_parts) > 0 THEN
       INSERT INTO public.maintenance_parts (

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T21:20:43.559Z",
+  "generatedAt": "2026-12-13T21:35:07.876Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
@@ -2149,7 +2149,7 @@
       "version": "20261213180000",
       "filename": "20261213180000_full_audit_remediation.sql",
       "relativePath": "supabase/migrations/20261213180000_full_audit_remediation.sql",
-      "sha256": "0262b483b497773a58ab5ac0b0e146efaa1ddf41566d825aca19aba911077a65"
+      "sha256": "af2699c2686bc197e33bda15dcf7d50f41462f76c30a8f676bb6852d0dddb6ed"
     }
   ]
 }
