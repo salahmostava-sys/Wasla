@@ -22,7 +22,6 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { Navigate, RouterProvider, createBrowserRouter, Outlet, useLocation } from "react-router-dom";
 import { emitAuthFailure, isStrictUnauthenticatedError } from "@shared/lib/auth/authFailureBus";
 import { UndoProvider } from "@shared/context/UndoContext";
-import { GlobalDataTableSorting } from "@shared/components/table/GlobalDataTableSorting";
 import { GlobalTableKeyboardNavigation } from "@shared/components/table/GlobalTableKeyboardNavigation";
 import { defaultQueryRetry } from "@shared/lib/query";
 import { guardedTabPermission } from "@app/routeTabPermissions";
@@ -204,7 +203,6 @@ const App = () => {
     <ThemeProvider>
       <TooltipProvider>
         <Toaster />
-        <GlobalDataTableSorting />
         <GlobalTableKeyboardNavigation />
         <ErrorBoundary>
           <RouterProvider router={router} />

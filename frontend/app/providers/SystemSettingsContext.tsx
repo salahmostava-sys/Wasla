@@ -67,13 +67,14 @@ export const SystemSettingsProvider = ({ children }: { children: ReactNode }) =>
     queryKey: settingsQueryKeys.systemSettings,
     enabled,
     staleTime: 5 * 60_000,
+    placeholderData: defaults,
     queryFn: async () => {
       try {
         const data = await settingsHubService.getSystemSettings();
         return (data as SystemSettings | null) ?? defaults;
       } catch (error) {
         logError('[SystemSettingsContext] fetch settings failed', error);
-        return defaults;
+        throw error;
       }
     },
   });

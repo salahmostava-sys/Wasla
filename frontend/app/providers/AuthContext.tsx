@@ -396,21 +396,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [queryClient, recoverSessionSilently, verifyCurrentUserActive]);
 
   // ── Realtime: profile.is_active changes ──────────────────────────────────
+  const activeUserId = user?.id ?? null;
   useEffect(() => {
-    if (!user) return;
+    if (!activeUserId) return;
     const channel = authService.subscribeToProfileActiveChanges(
-      user.id,
+      activeUserId,
       async (payload) => {
         const updated = payload.new;
         if (updated.is_active === false) {
           await forceSignOut();
         } else if (updated.sessions_revoked_at) {
-          await verifyCurrentUserActive(user.id, 'session_revocation');
+          await verifyCurrentUserActive(activeUserId, 'session_revocation');
         }
       },
     );
     return () => { authService.removeRealtimeChannel(channel); };
-  }, [forceSignOut, user, verifyCurrentUserActive]);
+  }, [activeUserId, forceSignOut, verifyCurrentUserActive]);
 
   // ── Periodic is_active polling (narrows deactivation window) ─────────────
 
@@ -431,7 +432,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         );
         if (!active) {
           await authService.signOut();
-          return { error: { message: tlNow('هذا الحساب معطّل. تواصل مع المسؤول.') } };
+          return { error: { code: 'account_disabled', message: tlNow('هذا الحساب معطّل. تواصل مع المسؤول.') } };
         }
       }
 
@@ -439,7 +440,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch (e) {
       const msg = getErrorMessage(e, tlNow('تعذر تسجيل الدخول'));
       if (msg.includes(':timeout')) {
-        return { error: { message: tlNow('انتهت مهلة الاتصال بالخادم. تحقّق من الإنترنت وإعدادات Supabase ثم حاول مجددًا.') } };
+        return { error: { code: 'timeout', message: tlNow('انتهت مهلة الاتصال بالخادم. تحقّق من الإنترنت وإعدادات Supabase ثم حاول مجددًا.') } };
       }
       return { error: { message: msg } };
     }

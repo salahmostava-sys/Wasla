@@ -12,18 +12,87 @@
  *
  * A string missing from the catalog falls back to the Arabic, never to a key.
  */
-import { useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '@app/i18n';
-import { LITERAL_EN } from '@app/i18n/literalCatalog';
 import { fixArabicCounts } from '@app/i18n/arabicCounts';
 
 export type LiteralVars = Record<string, string | number | bigint | null | undefined>;
 export type Tl = (arabic: string, vars?: LiteralVars) => string;
 
-export function translateLiteral(language: string | undefined, arabic: string, vars?: LiteralVars): string {
+let englishCatalog: Record<string, string> | null = null;
+let englishCatalogPromise: Promise<Record<string, string>> | null = null;
+let lastCatalogFailureAt = Number.NEGATIVE_INFINITY;
+const CATALOG_RETRY_COOLDOWN_MS = 5000;
+const catalogListeners = new Set<() => void>();
+
+function subscribeCatalog(listener: () => void): () => void {
+  catalogListeners.add(listener);
+  return () => {
+    catalogListeners.delete(listener);
+  };
+}
+
+function getCatalogSnapshot(): Record<string, string> | null {
+  return englishCatalog;
+}
+
+/**
+ * Lazy-loads the ~130 KB Arabic->English literal catalog only when English is
+ * active, keeping it out of the initial Arabic JS entry bundle.
+ */
+export function ensureEnglishLiteralCatalog(): Promise<Record<string, string>> {
+  if (englishCatalog) return Promise.resolve(englishCatalog);
+  if (!englishCatalogPromise) {
+    englishCatalogPromise = import('@app/i18n/literalCatalog').then(
+      (mod) => {
+        englishCatalog = mod.LITERAL_EN;
+        for (const listener of catalogListeners) listener();
+        return englishCatalog;
+      },
+      (error: unknown) => {
+        // A cached rejection would make every later attempt fail without retrying.
+        englishCatalogPromise = null;
+        lastCatalogFailureAt = Date.now();
+        throw error;
+      },
+    );
+  }
+  return englishCatalogPromise;
+}
+
+/**
+ * Fire-and-forget load. Failures are swallowed (strings keep their Arabic
+ * fallback) and retried: always on an explicit language switch, otherwise at
+ * most once per cooldown so a render loop cannot hammer a failing chunk.
+ */
+export function requestEnglishLiteralCatalog(force = false): void {
+  if (englishCatalog) return;
+  if (!force && Date.now() - lastCatalogFailureAt < CATALOG_RETRY_COOLDOWN_MS) return;
+  ensureEnglishLiteralCatalog().catch(() => {});
+}
+
+if (i18n.language?.startsWith('en')) {
+  requestEnglishLiteralCatalog(true);
+}
+
+i18n.on('languageChanged', (lng: string) => {
+  if (lng?.startsWith('en')) {
+    requestEnglishLiteralCatalog(true);
+  }
+});
+
+export function translateLiteral(
+  language: string | undefined,
+  arabic: string,
+  vars?: LiteralVars,
+  catalog: Record<string, string> | null = englishCatalog,
+): string {
   const english = Boolean(language?.startsWith('en'));
-  const template = english ? (LITERAL_EN[arabic] ?? arabic) : arabic;
+  if (english && !catalog) {
+    requestEnglishLiteralCatalog();
+  }
+  const template = english ? (catalog?.[arabic] ?? arabic) : arabic;
   if (!vars) return template;
   const filled = template.replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
     Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name] ?? '') : match,
@@ -62,5 +131,6 @@ export const tlKey = (arabic: string): string => arabic;
 export function useTl(): Tl {
   const { i18n: instance } = useTranslation();
   const language = instance.language;
-  return useCallback<Tl>((arabic, vars) => translateLiteral(language, arabic, vars), [language]);
+  const catalog = useSyncExternalStore(subscribeCatalog, getCatalogSnapshot, getCatalogSnapshot);
+  return useCallback<Tl>((arabic, vars) => translateLiteral(language, arabic, vars, catalog), [language, catalog]);
 }
