@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import type { Json } from '@services/supabase/types';
-import { handleSupabaseError } from '@services/serviceError';
+import { handleSupabaseError, ServiceError } from '@services/serviceError';
+import { tl } from '@app/i18n/literals';
 import { isMissingRpcError } from '@services/missingRpc';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
@@ -115,21 +116,9 @@ export const appService = {
       handleSupabaseError(rpcRes.error, 'appService.permanentDelete');
     }
 
-    // Fallback when migration 20261213180000 is not yet applied: check every child delete error before deleting the app.
-    const childResults = await Promise.all([
-      supabase.from('employee_apps').delete().eq('app_id', id),
-      supabase.from('daily_orders').delete().eq('app_id', id),
-      supabase.from('app_targets').delete().eq('app_id', id),
-      supabase.from('pricing_rules').delete().eq('app_id', id),
-      supabase.from('daily_shifts').delete().eq('app_id', id),
-      supabase.from('app_hybrid_rules').delete().eq('app_id', id),
-    ]);
-    for (const res of childResults) {
-      if (res.error) handleSupabaseError(res.error, 'appService.permanentDelete');
-    }
-
-    const { error } = await supabase.from('apps').delete().eq('id', id);
-    if (error) handleSupabaseError(error, 'appService.permanentDelete');
+    // No client-side fallback: several separate deletes could leave a platform
+    // half-deleted. Archiving (appService.delete) keeps working without the RPC.
+    throw new ServiceError(tl('الحذف النهائي غير متاح حتى يتم تطبيق تحديث قاعدة البيانات. يمكنك أرشفة المنصة بدلاً من ذلك.'), rpcRes.error);
   },
 
   getAppDependencies: async (id: string) => {

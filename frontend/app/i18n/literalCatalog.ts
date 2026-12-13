@@ -1531,6 +1531,7 @@ export const LITERAL_EN: Readonly<Record<string, string>> = {
   "عذراً، لا تملك الصلاحيات الكافية لتنفيذ هذه العملية.": "Sorry, you do not have permission to perform this action.",
   "لا يمكن إتمام العملية لارتباط هذا السجل ببيانات أخرى في النظام.": "This action cannot be completed because the record is linked to other data in the system.",
   "هذا السجل موجود مسبقاً.": "This record already exists.",
+  "الحذف النهائي غير متاح حتى يتم تطبيق تحديث قاعدة البيانات. يمكنك أرشفة المنصة بدلاً من ذلك.": "Permanent delete is unavailable until the database update is applied. You can archive the platform instead.",
   "تعديل شرائح المخطط يتطلب صلاحية حذف مخططات الرواتب. لم يتم حفظ أي تغيير.": "Changing a scheme's tiers requires permission to delete salary schemes. Nothing was saved.",
   "تعذّر ربط المخطط بالمنصة المحددة، لم يتم حفظ المخطط.": "Could not link the scheme to the selected platform. The scheme was not saved.",
   "لا يمكن إدراج نفس القطعة أكثر من مرة بتكلفة مختلفة. وحّد التكلفة أو ادمج الكميات.": "The same part cannot be listed more than once with different costs. Use one cost or merge the quantities.",

@@ -108,12 +108,10 @@ describe('appService', () => {
       expect(fromMock).not.toHaveBeenCalled();
     });
 
-    it('falls back to checked table deletes when RPC is missing', async () => {
+    it('refuses a non-atomic fallback when the RPC is missing and deletes nothing', async () => {
       rpcMock.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } });
-      await appService.permanentDelete('a1');
-      expect(fromMock).toHaveBeenCalledWith('employee_apps');
-      expect(fromMock).toHaveBeenCalledWith('daily_orders');
-      expect(fromMock).toHaveBeenCalledWith('apps');
+      await expect(appService.permanentDelete('a1')).rejects.toThrow();
+      expect(fromMock).not.toHaveBeenCalled();
     });
   });
 
