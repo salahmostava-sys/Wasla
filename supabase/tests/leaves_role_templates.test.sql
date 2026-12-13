@@ -89,4 +89,5 @@ select set_config('request.jwt.claims', '{"sub":"b1000000-0000-0000-0000-0000000
 select set_config('request.jwt.claim.sub', 'b1000000-0000-0000-0000-000000000004', true);
 select ok(private.has_permission('leaves', 'approve'), 'an approval ticked on the screen grants it to finance');
 
+select * from finish();
 rollback;
