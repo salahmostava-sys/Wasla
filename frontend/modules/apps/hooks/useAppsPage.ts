@@ -28,13 +28,8 @@ export const useAppsPage = () => {
   const [modalApp, setModalApp] = useState<AppData | null | undefined>(undefined);
   const [deleteApp, setDeleteApp] = useState<AppData | null>(null);
   const dependencyRequest = useRef(0);
-  const [appDependencies, setAppDependencies] = useState<{
-    employeeAppsCount: number;
-    dailyOrdersCount: number;
-    appTargetsCount: number;
-    pricingRulesCount: number;
-    hasAnyDependencies: boolean;
-  } | null>(null);
+  const [appDependencies, setAppDependencies] = useState<Awaited<ReturnType<typeof appService.getAppDependencies>> | null>(null);
+  const [appDependenciesFailed, setAppDependenciesFailed] = useState(false);
 
   const appsQuery = useQuery({
     queryKey: appsOverviewQueryKey(uid, monthYear),
@@ -123,6 +118,7 @@ export const useAppsPage = () => {
       }
       setDeleteApp(null);
       setAppDependencies(null);
+      setAppDependenciesFailed(false);
       toast.success(t('operationCompleted'));
     },
     onError: (error: unknown) => {
@@ -139,12 +135,16 @@ export const useAppsPage = () => {
     const request = ++dependencyRequest.current;
     setDeleteApp(app);
     setAppDependencies(null);
+    setAppDependenciesFailed(false);
     try {
       const deps = await appService.getAppDependencies(app.id);
       if (request === dependencyRequest.current) setAppDependencies(deps);
     } catch (error) {
       logger.error('Failed to fetch dependencies', error);
-      if (request === dependencyRequest.current) setAppDependencies(null);
+      if (request === dependencyRequest.current) {
+        setAppDependencies(null);
+        setAppDependenciesFailed(true);
+      }
     }
   };
 
@@ -191,6 +191,7 @@ export const useAppsPage = () => {
     deleteApp,
     deleteMode: deleteMutation.variables?.mode,
     appDependencies,
+    appDependenciesFailed,
     deleting: deleteMutation.isPending,
     savingApp: saveMutation.isPending,
     openingCreateModal: () => setModalApp(null),
@@ -200,6 +201,7 @@ export const useAppsPage = () => {
       dependencyRequest.current++;
       setDeleteApp(null);
       setAppDependencies(null);
+      setAppDependenciesFailed(false);
     },
     setDeleteApp: handleDeleteClick,
     toggleSelectApp,
@@ -219,6 +221,8 @@ export const useAppsPage = () => {
     },
     confirmDelete: async (mode: 'soft' | 'hard') => {
       if (!deleteApp) return;
+      // Never hard-delete before the user could see what goes with the platform.
+      if (mode === 'hard' && !appDependencies) return;
       try {
         await deleteMutation.mutateAsync({ app: deleteApp, mode });
       } catch {

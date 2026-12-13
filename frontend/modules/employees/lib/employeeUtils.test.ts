@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   parseBranchFilter,
   getEmployeeFieldValue,
@@ -7,7 +7,8 @@ import {
   sortEmployees,
 } from './employeeUtils';
 import type { Employee } from '@modules/employees/types/employee.types';
-import { addDays, format } from 'date-fns';
+
+const PINNED_TODAY = new Date('2026-06-15T10:00:00Z');
 
 const mockEmployee: Employee = {
   id: '1',
@@ -22,7 +23,7 @@ const mockEmployee: Employee = {
   status: 'active',
   salary_type: 'monthly',
   base_salary: 5000,
-  residency_expiry: format(addDays(new Date(), 10), 'yyyy-MM-dd'),
+  residency_expiry: '2026-06-25',
   health_insurance_expiry: '2024-12-31',
   join_date: '2023-01-01',
   probation_end_date: '2023-04-01',
@@ -36,6 +37,15 @@ const mockEmployee: Employee = {
 };
 
 describe('employeeUtils', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(PINNED_TODAY);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe('parseBranchFilter', () => {
     it('returns branch if valid', () => {
       expect(parseBranchFilter('makkah')).toBe('makkah');
@@ -79,9 +89,9 @@ describe('employeeUtils', () => {
     });
 
     it('filters by residency_status', () => {
-      const eValid = { ...mockEmployee, id: '3', residency_expiry: format(addDays(new Date(), 60), 'yyyy-MM-dd') };
-      const eUrgent = { ...mockEmployee, id: '4', residency_expiry: format(addDays(new Date(), 10), 'yyyy-MM-dd') };
-      const eExpired = { ...mockEmployee, id: '5', residency_expiry: format(addDays(new Date(), -10), 'yyyy-MM-dd') };
+      const eValid = { ...mockEmployee, id: '3', residency_expiry: '2026-08-14' };
+      const eUrgent = { ...mockEmployee, id: '4', residency_expiry: '2026-06-25' };
+      const eExpired = { ...mockEmployee, id: '5', residency_expiry: '2026-06-05' };
 
       const resValid = applyEmployeeFilters([eValid, eUrgent, eExpired], { residency_status: 'valid' });
       expect(resValid).toHaveLength(2); // Valid includes urgent since days >= 0
@@ -152,8 +162,8 @@ describe('employeeUtils', () => {
     });
 
     it('sorts by days_residency', () => {
-      const eRes1 = { ...mockEmployee, id: '1', residency_expiry: format(addDays(new Date(), 10), 'yyyy-MM-dd') };
-      const eRes2 = { ...mockEmployee, id: '2', residency_expiry: format(addDays(new Date(), 50), 'yyyy-MM-dd') };
+      const eRes1 = { ...mockEmployee, id: '1', residency_expiry: '2026-06-25' };
+      const eRes2 = { ...mockEmployee, id: '2', residency_expiry: '2026-08-04' };
       
       const sortedAsc = sortEmployees([eRes2, eRes1], 'days_residency', 'asc');
       expect(sortedAsc.map(e => e.id)).toEqual(['1', '2']);

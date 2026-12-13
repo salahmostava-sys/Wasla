@@ -7,16 +7,16 @@ import {
 } from './useAbscondedTierMonitor';
 
 const mocks = vi.hoisted(() => ({
-  getAssignment: vi.fn(),
-  updateTier: vi.fn(),
+  getAssignmentsByEmployees: vi.fn(),
+  updateTiers: vi.fn(),
   toast: vi.fn(),
   logError: vi.fn(),
 }));
 
 vi.mock('@services/employeeTierService', () => ({
   employeeTierService: {
-    getActiveAssignmentWithVehicleByEmployee: mocks.getAssignment,
-    updateTier: mocks.updateTier,
+    getActiveAssignmentsWithVehicleByEmployees: mocks.getAssignmentsByEmployees,
+    updateTiers: mocks.updateTiers,
   },
 }));
 
@@ -69,7 +69,7 @@ describe('useAbscondedTierMonitor', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('collects every absconded rider into one list instead of one dialog at a time', async () => {
-    mocks.getAssignment.mockResolvedValue([]);
+    mocks.getAssignmentsByEmployees.mockResolvedValue([]);
     const second: Employee = { id: 'employee-2', name: 'سالم', sponsorship_status: 'absconded' };
     const { result } = renderHook(() => useAbscondedTierMonitor({
       tiers: [tier('tier-1'), { ...tier('tier-2'), employee_id: 'employee-2' }],
@@ -79,13 +79,14 @@ describe('useAbscondedTierMonitor', () => {
     }));
 
     await waitFor(() => expect(result.current.alerts).toHaveLength(2));
+    expect(mocks.getAssignmentsByEmployees).toHaveBeenCalledOnce();
     expect(result.current.visible).toBe(true);
     act(() => result.current.dismiss());
     expect(result.current.visible).toBe(false);
   });
 
   it('still alerts with an unknown vehicle when assignment loading fails', async () => {
-    mocks.getAssignment.mockRejectedValue(new Error('offline'));
+    mocks.getAssignmentsByEmployees.mockRejectedValue(new Error('offline'));
     const { result } = renderHook(() => useAbscondedTierMonitor({
       tiers: [tier('tier-1')],
       employees: [abscondedEmployee],
@@ -97,10 +98,12 @@ describe('useAbscondedTierMonitor', () => {
     expect(mocks.logError).toHaveBeenCalledOnce();
   });
 
-  it('updates every affected tier and refreshes after confirmation', async () => {
+  it('updates every affected tier in a single batch and refreshes after confirmation', async () => {
     const refetch = vi.fn().mockResolvedValue(undefined);
-    mocks.getAssignment.mockResolvedValue([{ vehicles: { plate_number: 'أ ب ج 1234' } }]);
-    mocks.updateTier.mockResolvedValue(undefined);
+    mocks.getAssignmentsByEmployees.mockResolvedValue([
+      { employee_id: 'employee-1', vehicle_id: 'v1', vehicles: { plate_number: 'أ ب ج 1234' } },
+    ]);
+    mocks.updateTiers.mockResolvedValue(undefined);
     const { result } = renderHook(() => useAbscondedTierMonitor({
       tiers: [tier('tier-1'), tier('tier-2')],
       employees: [abscondedEmployee],
@@ -111,8 +114,8 @@ describe('useAbscondedTierMonitor', () => {
     await waitFor(() => expect(result.current.alerts[0]?.vehiclePlate).toBe('أ ب ج 1234'));
     await act(async () => result.current.confirm());
 
-    expect(mocks.updateTier).toHaveBeenCalledTimes(2);
-    expect(mocks.updateTier).toHaveBeenCalledWith('tier-1', { delivery_status: 'not_delivered' });
+    expect(mocks.updateTiers).toHaveBeenCalledOnce();
+    expect(mocks.updateTiers).toHaveBeenCalledWith(['tier-1', 'tier-2'], { delivery_status: 'not_delivered' });
     expect(refetch).toHaveBeenCalledOnce();
     expect(result.current.reviewOpen).toBe(false);
   });

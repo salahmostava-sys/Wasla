@@ -30,6 +30,8 @@ export async function generateSalarySlipBlob(
   const pdf = new JsPdf({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
   const iframe = document.createElement('iframe');
+  // Disallow script execution while keeping same-origin DOM access for pdf.html().
+  iframe.setAttribute('sandbox', 'allow-same-origin');
   iframe.style.cssText = 'position:fixed;left:-10000px;top:-10000px;width:794px;height:1123px;border:none';
   document.body.appendChild(iframe);
 

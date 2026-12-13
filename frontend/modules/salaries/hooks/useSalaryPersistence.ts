@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isEmployeeIdUuid, isValidSalaryMonthYear } from '@shared/lib/salaryValidation';
 import { salaryDataService } from '@services/salaryDataService';
@@ -120,7 +120,7 @@ export interface UseSalaryPersistenceParams {
 export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
   const tl = useTl();
   const {
-    rows: _rows,
+    rows,
     setRows,
     filtered,
     selectedMonth,
@@ -131,6 +131,11 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
     setPayslipRow,
     setEmployeeFieldSaving,
   } = params;
+
+  const rowsRef = useRef<SalaryRow[]>(rows);
+  useLayoutEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
 
   const { run } = useSafeAction({ toast, errorTitle: tl('حدث خطأ') });
   const { t } = useTranslation();
@@ -161,13 +166,8 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
   }, [selectedMonth]);
 
   const getLatestRows = useCallback((): Promise<SalaryRow[]> => {
-    return new Promise((resolve) => {
-      setRows((prev) => {
-        resolve(prev);
-        return prev;
-      });
-    });
-  }, [setRows]);
+    return Promise.resolve(rowsRef.current);
+  }, []);
 
   const getLatestRow = useCallback((id: string): Promise<SalaryRow | undefined> => {
     return getLatestRows().then(rows => rows.find(r => r.id === id));

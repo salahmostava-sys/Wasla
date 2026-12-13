@@ -28,10 +28,10 @@ import type { AppData } from '@modules/apps/types';
 import { useLanguage } from '@app/providers/LanguageContext';
 
 type AppRemovalDialogProps = Pick<ReturnType<typeof useAppsPage>,
-  'deleteApp' | 'deleteMode' | 'appDependencies' | 'deleting' | 'closeDeleteDialog' | 'confirmDelete'>;
+  'deleteApp' | 'deleteMode' | 'appDependencies' | 'appDependenciesFailed' | 'deleting' | 'closeDeleteDialog' | 'confirmDelete'>;
 
 const AppRemovalDialog = ({
-  deleteApp, deleteMode, appDependencies, deleting, closeDeleteDialog, confirmDelete,
+  deleteApp, deleteMode, appDependencies, appDependenciesFailed, deleting, closeDeleteDialog, confirmDelete,
 }: AppRemovalDialogProps) => {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
@@ -60,8 +60,17 @@ const AppRemovalDialog = ({
                 {appDependencies.dailyOrdersCount > 0 && <li>• {t('relatedOrderRecordsCount', { count: appDependencies.dailyOrdersCount })}</li>}
                 {appDependencies.appTargetsCount > 0 && <li>• {t('relatedMonthlyTargetsCount', { count: appDependencies.appTargetsCount })}</li>}
                 {appDependencies.pricingRulesCount > 0 && <li>• {t('relatedPricingRulesCount', { count: appDependencies.pricingRulesCount })}</li>}
+                {appDependencies.dailyShiftsCount > 0 && <li>• {t('relatedShiftRecordsCount', { count: appDependencies.dailyShiftsCount })}</li>}
+                {appDependencies.hybridRulesCount > 0 && <li>• {t('relatedHybridRulesCount', { count: appDependencies.hybridRulesCount })}</li>}
+                {appDependencies.monthlyActivationsCount > 0 && <li>• {t('relatedMonthlyActivationsCount', { count: appDependencies.monthlyActivationsCount })}</li>}
+                {appDependencies.salaryTiersCount > 0 && <li>• {t('relatedSalaryTiersCount', { count: appDependencies.salaryTiersCount })}</li>}
               </ul>
             </div>
+          )}
+          {!appDependencies && (
+            <p role={appDependenciesFailed ? 'alert' : 'status'} className="text-xs text-muted-foreground">
+              {appDependenciesFailed ? t('relatedDataLoadFailed') : t('relatedDataLoading')}
+            </p>
           )}
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2 flex-col sm:flex-row">
@@ -75,7 +84,7 @@ const AppRemovalDialog = ({
           </AlertDialogAction>
           <AlertDialogAction
             onClick={(event) => { event.preventDefault(); confirmDelete('hard'); }}
-            disabled={deleting}
+            disabled={deleting || !appDependencies}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             {deleting && deleteMode === 'hard' ? t('deleting') : <><Trash2 size={14} className="inline me-1" aria-hidden />{t('deletePermanently')}</>}
@@ -104,6 +113,7 @@ const AppsPage = () => {
     deleteApp,
     deleteMode,
     appDependencies,
+    appDependenciesFailed,
     deleting,
     savingApp,
     openingCreateModal,
@@ -225,6 +235,7 @@ const AppsPage = () => {
         deleteApp={deleteApp}
         deleteMode={deleteMode}
         appDependencies={appDependencies}
+        appDependenciesFailed={appDependenciesFailed}
         deleting={deleting}
         closeDeleteDialog={closeDeleteDialog}
         confirmDelete={confirmDelete}

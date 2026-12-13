@@ -57,7 +57,7 @@ function LogCard({ log, canEdit, canDelete, onEdit, onDelete }: Readonly<{
   const vehicleTypeLabel = log.vehicles?.type === 'car' ? tl('سيارة') : tl('دباب');
 
   return (
-    <div className="bg-card border border-border/60 rounded-xl p-4 hover:shadow-md transition-shadow group">
+    <div className="bg-card border border-border/60 rounded-xl p-4 hover:shadow-card transition-shadow group">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-2 flex-wrap">
           <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${colorClass}`}>

@@ -106,9 +106,16 @@ describe('buildLetterHTML', () => {
     },
   );
 
-  it('keeps https and data:image company logos in the header', () => {
-    expect(buildLetterHTML(doc, { ...branding, logoUrl: 'https://cdn.example.test/logo.png' }, letterhead, noImages)).toContain('alt="Logo"');
+  it('keeps same-origin https and data:image company logos in the header and blocks external https hosts', () => {
+    const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
+    const allowedHttpsLogo = supabaseUrl
+      ? `${new URL(supabaseUrl).origin}/storage/v1/object/public/company-logos/logo.png`
+      : 'https://cdn.example.test/logo.png';
+    expect(buildLetterHTML(doc, { ...branding, logoUrl: allowedHttpsLogo }, letterhead, noImages)).toContain('alt="Logo"');
     expect(buildLetterHTML(doc, { ...branding, logoUrl: PNG }, letterhead, noImages)).toContain('alt="Logo"');
+    if (supabaseUrl) {
+      expect(buildLetterHTML(doc, { ...branding, logoUrl: 'https://untrusted.example.test/pixel.png' }, letterhead, noImages)).not.toContain('alt="Logo"');
+    }
   });
 
   it('ends with a signing line captioned «التوقيع والختم» under the manager', () => {

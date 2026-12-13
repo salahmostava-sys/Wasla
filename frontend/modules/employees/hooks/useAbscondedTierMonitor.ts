@@ -91,17 +91,21 @@ export function useAbscondedTierMonitor({
     const notRecorded = t('communicationsVehicleNotRecorded');
 
     const loadPlates = async () => {
-      const entries = await Promise.all(candidates.map(async ({ employeeId }) => {
-        try {
-          const assignments = await employeeTierService.getActiveAssignmentWithVehicleByEmployee(employeeId);
-          const first = assignments?.[0] as { vehicles?: { plate_number?: string | null } } | undefined;
-          return [employeeId, first?.vehicles?.plate_number || notRecorded] as const;
-        } catch (error: unknown) {
-          logError('[EmployeeTiers] failed to load absconded employee vehicle', error);
-          return [employeeId, notRecorded] as const;
+      const employeeIds = candidates.map(({ employeeId }) => employeeId);
+      const nextPlates: Record<string, string> = {};
+      for (const id of employeeIds) nextPlates[id] = notRecorded;
+      try {
+        const assignments = await employeeTierService.getActiveAssignmentsWithVehicleByEmployees(employeeIds);
+        for (const row of assignments) {
+          const plate = row.vehicles?.plate_number;
+          if (row.employee_id && plate && nextPlates[row.employee_id] === notRecorded) {
+            nextPlates[row.employee_id] = plate;
+          }
         }
-      }));
-      if (active) setPlates(Object.fromEntries(entries));
+      } catch (error: unknown) {
+        logError('[EmployeeTiers] failed to load absconded employee vehicles', error);
+      }
+      if (active) setPlates(nextPlates);
     };
 
     void loadPlates();
@@ -137,9 +141,7 @@ export function useAbscondedTierMonitor({
     const tierIds = alerts.flatMap((alert) => alert.tierIds);
     setUpdating(true);
     try {
-      for (const tierId of tierIds) {
-        await employeeTierService.updateTier(tierId, { delivery_status: STATUS_NOT_DELIVERED });
-      }
+      await employeeTierService.updateTiers(tierIds, { delivery_status: STATUS_NOT_DELIVERED });
       toast({ title: t('communicationsUpdated'), description: t('communicationsAbscondedUpdated', { count: tierIds.length }) });
       void refetch().catch((error: unknown) => {
         logError('[EmployeeTiers] refresh after absconded update failed', error);

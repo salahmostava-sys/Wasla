@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle } from 'lucide-react';
 import { toast } from '@shared/components/ui/sonner';
+import { Button } from '@shared/components/ui/button';
 import { useAuthQueryGate, authQueryUserId } from '@shared/hooks/useAuthQueryGate';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { useTemporalContext } from '@app/providers/TemporalContext';
@@ -30,23 +32,26 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
   const year = Number(yearStr);
   const month = Number(monthStr);
 
-  const { data: employees = [] } = useQuery({
+  const employeesQuery = useQuery({
     queryKey: ['employees', 'base', uid],
     queryFn: () => orderService.getBaseEmployees(),
     enabled,
   });
+  const employees = useMemo(() => employeesQuery.data ?? [], [employeesQuery.data]);
 
-  const { data: apps = [] } = useQuery({
+  const appsQuery = useQuery({
     queryKey: ['apps', 'active', uid, globalMonth],
     queryFn: () => orderService.getActiveApps(globalMonth),
     enabled,
   });
+  const apps = useMemo(() => appsQuery.data ?? [], [appsQuery.data]);
 
-  const { data: employeeApps = [] } = useQuery({
+  const employeeAppsQuery = useQuery({
     queryKey: ['employee-apps', uid],
     queryFn: () => orderService.getEmployeeAppAssignments(),
     enabled,
   });
+  const employeeApps = useMemo(() => employeeAppsQuery.data ?? [], [employeeAppsQuery.data]);
 
   const [chosenAppId, setChosenAppId] = useState<string | null>(null);
 
@@ -72,11 +77,27 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
     [employees, shiftEmployeeIds],
   );
 
-  const { data: shifts = [], isLoading } = useQuery({
+  const shiftsQuery = useQuery({
     queryKey: ['shifts', 'month', globalMonth, uid],
     queryFn: () => shiftService.getByMonth(globalMonth),
     enabled,
   });
+  const shifts = useMemo(() => shiftsQuery.data ?? [], [shiftsQuery.data]);
+  const isLoading = shiftsQuery.isLoading || appsQuery.isLoading || employeesQuery.isLoading || employeeAppsQuery.isLoading;
+  const loadError = shiftsQuery.error ?? appsQuery.error ?? employeesQuery.error ?? employeeAppsQuery.error;
+  const hasLoadError = Boolean(
+    shiftsQuery.isError || appsQuery.isError || employeesQuery.isError || employeeAppsQuery.isError,
+  );
+  const allLoaded = shiftsQuery.isSuccess && appsQuery.isSuccess && employeesQuery.isSuccess && employeeAppsQuery.isSuccess;
+
+  const handleRetryLoad = useCallback(() => {
+    void Promise.all([
+      employeesQuery.refetch(),
+      appsQuery.refetch(),
+      employeeAppsQuery.refetch(),
+      shiftsQuery.refetch(),
+    ]);
+  }, [appsQuery, employeeAppsQuery, employeesQuery, shiftsQuery]);
 
   // A stable array: ShiftsTab rebuilds its grid whenever this identity changes.
   const appShifts = useMemo(
@@ -98,6 +119,10 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
 
   const handleSave = useCallback(
     async (shiftsData: ShiftRow[]) => {
+      if (hasLoadError || !allLoaded) {
+        toast.error(tlNow('تعذر الحفظ قبل اكتمال تحميل بيانات الشهر بنجاح'));
+        return;
+      }
       try {
         const rows = shiftsData.map((shift) => ({
           employee_id: shift.employee_id,
@@ -129,8 +154,30 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
         throw error;
       }
     },
-    [globalMonth, queryClient, uid, shiftAppId, year, month],
+    [allLoaded, globalMonth, hasLoadError, queryClient, uid, shiftAppId, year, month],
   );
+
+  if (hasLoadError) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+      >
+        <div className="flex items-start gap-2.5">
+          <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">{tlNow('تعذر تحميل بيانات الدوام لهذا الشهر')}</p>
+            <p className="text-xs opacity-90 mt-0.5">
+              {getErrorMessage(loadError, tlNow('تم تعطيل الحفظ مؤقتاً لحماية بيانات الشهر من الكتابة فوقها بقيم فارغة.'))}
+            </p>
+          </div>
+        </div>
+        <Button variant="outline" size="sm" onClick={handleRetryLoad}>
+          {tlNow('إعادة المحاولة')}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <ShiftsTab
@@ -146,7 +193,7 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
       onPrevMonth={handlePrevMonth}
       onNextMonth={handleNextMonth}
       onSave={handleSave}
-      canEdit={permissions.can_edit}
+      canEdit={permissions.can_edit && allLoaded && !hasLoadError}
       actionsContainer={actionsContainer}
     />
   );

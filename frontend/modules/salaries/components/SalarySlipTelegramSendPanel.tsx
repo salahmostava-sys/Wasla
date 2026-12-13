@@ -172,17 +172,20 @@ async function prepareAndPreview(args: PrepareAndPreviewArgs): Promise<SalarySli
   if (missing.length === 0) return initial;
 
   setPreparing(true);
-  const pendingStatuses: Record<string, PrepareStatus> = Object.fromEntries(missing.map((row) => [row.employee_id, 'pending']));
-  setPrepareStatus(pendingStatuses);
-  const prepareContext = {
-    monthYear, monthLabel: args.monthLabel, projectName: args.projectName, branding: args.branding, template: args.template,
-  };
-  for (const previewRow of missing) {
-    const salaryRow = rows.find((r) => r.employeeId === previewRow.employee_id);
-    await prepareOneSlip(previewRow, salaryRow, prepareContext, setStatus);
+  try {
+    const pendingStatuses: Record<string, PrepareStatus> = Object.fromEntries(missing.map((row) => [row.employee_id, 'pending']));
+    setPrepareStatus(pendingStatuses);
+    const prepareContext = {
+      monthYear, monthLabel: args.monthLabel, projectName: args.projectName, branding: args.branding, template: args.template,
+    };
+    for (const previewRow of missing) {
+      const salaryRow = rows.find((r) => r.employeeId === previewRow.employee_id);
+      await prepareOneSlip(previewRow, salaryRow, prepareContext, setStatus);
+    }
+    return await previewSalarySlipSend({ monthYear, employeeIds: scopeIds });
+  } finally {
+    setPreparing(false);
   }
-  setPreparing(false);
-  return previewSalarySlipSend({ monthYear, employeeIds: scopeIds });
 }
 
 /** Appends ": <reason>" only when a reason is present, kept out of the callers as a flat helper. */

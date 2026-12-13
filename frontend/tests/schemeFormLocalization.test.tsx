@@ -60,18 +60,20 @@ describe('Scheme form language and save compatibility', () => {
     fireEvent.change(amount, { target: { value: '2300.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
-    expect(requests[0].method).toBe('PATCH');
-    expect(requests[0].path.searchParams.get('id')).toBe('eq.scheme-1');
+    expect(requests).toHaveLength(1);
+    expect(requests[0].method).toBe('POST');
+    expect(requests[0].path.pathname).toBe('/rest/v1/rpc/save_salary_scheme_with_tiers');
     expect(requests[0].body).toEqual({
-      name: 'نظام شهري',
-      scheme_type: 'fixed_monthly',
-      monthly_amount: 2300.5,
-      target_orders: null,
-      target_bonus: null,
+      p_scheme_id: 'scheme-1',
+      p_name: 'نظام شهري',
+      p_scheme_type: 'fixed_monthly',
+      p_monthly_amount: 2300.5,
+      p_target_orders: null,
+      p_target_bonus: null,
+      p_contract_rule: null,
+      p_tiers: [],
+      p_assign_app_id: null,
     });
-    expect(requests[1].method).toBe('DELETE');
-    expect(requests[1].path.searchParams.get('scheme_id')).toBe('eq.scheme-1');
-    expect(requests).toHaveLength(2);
   });
 
   it('creates an English order scheme with unchanged tier boundaries and type', async () => {
@@ -96,33 +98,37 @@ describe('Scheme form language and save compatibility', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Add scheme' }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
+    expect(requests).toHaveLength(1);
     expect(requests[0].method).toBe('POST');
-    expect(requests[0].path.pathname).toBe('/rest/v1/salary_schemes');
+    expect(requests[0].path.pathname).toBe('/rest/v1/rpc/save_salary_scheme_with_tiers');
     expect(requests[0].body).toEqual({
-      name: 'سكيمة تجريبية',
-      scheme_type: 'order_based',
-      monthly_amount: null,
-      target_orders: null,
-      target_bonus: null,
+      p_scheme_id: null,
+      p_name: 'سكيمة تجريبية',
+      p_scheme_type: 'order_based',
+      p_monthly_amount: null,
+      p_target_orders: null,
+      p_target_bonus: null,
+      p_tiers: [
+        {
+          from_orders: 1,
+          to_orders: 500,
+          price_per_order: 5,
+          tier_order: 1,
+          tier_type: 'total_multiplier',
+          incremental_threshold: null,
+          incremental_price: null,
+        },
+      ],
+      p_contract_rule: null,
+      p_assign_app_id: null,
     });
-    expect(requests[1].method).toBe('POST');
-    expect(requests[1].path.pathname).toBe('/rest/v1/salary_scheme_tiers');
-    expect(requests[1].body).toEqual([
-      {
-        scheme_id: 'new-scheme',
-        from_orders: 1,
-        to_orders: 500,
-        price_per_order: 5,
-        tier_order: 1,
-        tier_type: 'total_multiplier',
-        incremental_threshold: null,
-        incremental_price: null,
-      },
-    ]);
   });
 });
 
 function schemeFixtureResponse(path: URL, method: string) {
+  if (path.pathname === '/rest/v1/rpc/save_salary_scheme_with_tiers' && method === 'POST') {
+    return HttpResponse.json('new-scheme');
+  }
   if (path.pathname === '/rest/v1/salary_schemes' && method === 'POST') {
     return HttpResponse.json({ id: 'new-scheme' });
   }

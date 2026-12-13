@@ -18,9 +18,10 @@
  */
 import type React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useMemo, useRef, useState, memo, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, memo, useCallback } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Inbox, Search } from 'lucide-react';
+import { isCustomColumnAddition, isCustomColumnDeduction } from '@shared/lib/customColumns';
 import { SalaryTableHeader } from '@modules/salaries/components/SalaryTableHeader';
 import { SalaryTableFooter } from '@modules/salaries/components/SalaryTableFooter';
 import { type SalaryCustomColumn, type SalaryTableTotals } from '@modules/salaries/components/salaryTableLayout';
@@ -177,15 +178,27 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
   // causing stale closures when rows/selectedMonth/user changed. Now we use a
   // ref-forwarding pattern: the ref always holds the latest function, while the
   // stable wrapper has a fixed identity for React.memo.
-  const setEditingCellRef = useRef(setEditingCell); setEditingCellRef.current = setEditingCell;
-  const setPayslipRowRef = useRef(setPayslipRow); setPayslipRowRef.current = setPayslipRow;
-  const updateRowRef = useRef(updateRow); updateRowRef.current = updateRow;
-  const updatePlatformOrdersRef = useRef(updatePlatformOrders); updatePlatformOrdersRef.current = updatePlatformOrders;
-  const openEmployeeDetailRef = useRef(openEmployeeDetail); openEmployeeDetailRef.current = openEmployeeDetail;
-  const persistPaymentRef = useRef(persistEmployeePaymentMethod); persistPaymentRef.current = persistEmployeePaymentMethod;
-  const approveRowRef = useRef(approveRow); approveRowRef.current = approveRow;
-  const unapproveRowRef = useRef(unapproveRow); unapproveRowRef.current = unapproveRow;
-  const markAsPaidRef = useRef(markAsPaid); markAsPaidRef.current = markAsPaid;
+  const setEditingCellRef = useRef(setEditingCell);
+  const setPayslipRowRef = useRef(setPayslipRow);
+  const updateRowRef = useRef(updateRow);
+  const updatePlatformOrdersRef = useRef(updatePlatformOrders);
+  const openEmployeeDetailRef = useRef(openEmployeeDetail);
+  const persistPaymentRef = useRef(persistEmployeePaymentMethod);
+  const approveRowRef = useRef(approveRow);
+  const unapproveRowRef = useRef(unapproveRow);
+  const markAsPaidRef = useRef(markAsPaid);
+
+  useLayoutEffect(() => {
+    setEditingCellRef.current = setEditingCell;
+    setPayslipRowRef.current = setPayslipRow;
+    updateRowRef.current = updateRow;
+    updatePlatformOrdersRef.current = updatePlatformOrders;
+    openEmployeeDetailRef.current = openEmployeeDetail;
+    persistPaymentRef.current = persistEmployeePaymentMethod;
+    approveRowRef.current = approveRow;
+    unapproveRowRef.current = unapproveRow;
+    markAsPaidRef.current = markAsPaid;
+  });
 
   const stableSetEditingCell = useCallback((...args: Parameters<typeof setEditingCell>) => setEditingCellRef.current(...args), []);
   const stableSetPayslipRow = useCallback((...args: Parameters<typeof setPayslipRow>) => setPayslipRowRef.current(...args), []);
@@ -228,6 +241,14 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
   const visibleCustomCols = useMemo(
     () => allCustomCols.filter((column) => visibleColumnIds.has(customSalaryColumnId(column.fullKey))),
     [allCustomCols, visibleColumnIds],
+  );
+  const additionCustomCols = useMemo(
+    () => visibleCustomCols.filter((col) => isCustomColumnAddition(col.columnType)),
+    [visibleCustomCols],
+  );
+  const deductionCustomCols = useMemo(
+    () => visibleCustomCols.filter((col) => isCustomColumnDeduction(col.columnType)),
+    [visibleCustomCols],
   );
   const stickyOffsets = useMemo(() => getSalaryStickyOffsets(visibleColumnIds), [visibleColumnIds]);
 
@@ -476,8 +497,8 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
                     c={c}
                     platforms={visiblePlatforms}
                     platformColors={platformColors}
-                    appCustomColumns={appCustomColumns}
-                    allCustomCols={visibleCustomCols}
+                    additionCustomCols={additionCustomCols}
+                    deductionCustomCols={deductionCustomCols}
                     empPlatformScheme={empPlatformScheme}
                     editingPlatform={editingCell?.rowId === r.id ? editingCell.platform : null}
                     setEditingCell={stableSetEditingCell}
@@ -485,13 +506,13 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
                     updatePlatformOrders={stableUpdatePlatformOrders}
                     approveRow={stableApproveRow}
                     unapproveRow={stableUnapproveRow}
-                    pendingRowOperations={pendingRowOperations}
+                    pendingOperation={pendingRowOperations[r.id]}
                     approveAllPending={approveAllPending}
                     markAsPaid={stableMarkAsPaid}
                     setPayslipRow={stableSetPayslipRow}
-                    telegramDeliveryStatusByEmployee={telegramDeliveryStatusByEmployee}
+                    telegramDeliveryStatus={telegramDeliveryStatusByEmployee[r.employeeId]}
                     persistEmployeePaymentMethod={stablePersistPayment}
-                    employeeFieldSaving={employeeFieldSaving}
+                    isPaymentSaving={employeeFieldSaving === `${r.employeeId}:payment`}
                     openEmployeeDetail={stableOpenEmployeeDetail}
                     canApprove={props.canApprove}
                     canPay={props.canPay}

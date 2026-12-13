@@ -19,6 +19,8 @@ import { usePermissions } from '@shared/hooks/usePermissions';
 import { buildAttendanceMatrixSheetData, parseAttendanceImportMatrix } from '@modules/attendance/lib/attendanceDomain';
 import { daysInMonth as monthLength, monthBounds } from '@shared/lib/businessMonth';
 import { ARABIC_LOCALE } from '@shared/lib/formatters';
+import { getErrorMessage } from '@services/serviceError';
+import { logError } from '@shared/lib/logger';
 
 const Attendance = () => {
   const { userId } = useAuthQueryGate();
@@ -146,8 +148,14 @@ const Attendance = () => {
         await attendanceService.importAttendanceStatuses(batch);
       }
 
-      for (const del of deletePayloads) {
-        await attendanceService.deleteDailyAttendanceByKeys(del.employee_id, del.date);
+      if (deletePayloads.length > 0) {
+        const DELETE_CONCURRENCY = 10;
+        for (let i = 0; i < deletePayloads.length; i += DELETE_CONCURRENCY) {
+          const batch = deletePayloads.slice(i, i + DELETE_CONCURRENCY);
+          await Promise.all(
+            batch.map((del) => attendanceService.deleteDailyAttendanceByKeys(del.employee_id, del.date)),
+          );
+        }
       }
 
       const imported = validPayloads.length;
@@ -180,8 +188,13 @@ const Attendance = () => {
         description,
         variant: failed > 0 ? 'destructive' : 'default',
       });
-    } catch {
-      toast({ title: t('importFailed'), description: t('fileReadFailed'), variant: 'destructive' });
+    } catch (err) {
+      logError('[Attendance] Excel import failed', err);
+      toast({
+        title: t('importFailed'),
+        description: getErrorMessage(err, t('fileReadFailed')),
+        variant: 'destructive',
+      });
     } finally {
       setImporting(false);
       e.target.value = '';

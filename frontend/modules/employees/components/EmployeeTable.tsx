@@ -142,13 +142,13 @@ function EmployeeColumnHeader({ filter, filterActive, onClearFilter, ...labelPro
     <th
       scope="col"
       aria-sort={ariaSortFor(col.key, sortField, sortDir)}
-      className={`ta-th !px-1 select-none whitespace-nowrap ${isEmail ? "text-left" : isName ? "!px-2 text-start" : "text-center"}`}
+      className={`ta-th !px-1 select-none whitespace-nowrap ${isEmail ? "text-start" : isName ? "!px-2 text-start" : "text-center"}`}
     >
       {/* The filter trigger sits beside the label, not pinned to the cell edge, so a
           long label truncates instead of running under it or reading as the
           neighbouring column's control. In a centred column the trigger stays out of
           the centring (th-centered-control), so the label lines up with the values. */}
-      <div className={isEmail ? "flex min-w-0 items-center justify-[left] gap-0.5" : headerLayoutClass(isName, Boolean(filter))}>
+      <div className={isEmail ? "flex min-w-0 items-center justify-start gap-0.5" : headerLayoutClass(isName, Boolean(filter))}>
         <ColumnHeaderLabel {...labelProps} />
         {filter ? (
           <span className="flex shrink-0 items-center justify-center">
@@ -365,7 +365,7 @@ function EmployeeDetailedTableInner() {
                   <tr
                     key={employee.id}
                     className={`group border-b border-border/30 hover:bg-muted/20 transition-colors ${presenceUser ? 'ring-1 ring-inset' : ''}`}
-                    style={presenceUser ? { '--ring-color': presenceUser.color, ringColor: presenceUser.color } as React.CSSProperties : undefined}
+                    style={presenceUser ? { '--tw-ring-color': presenceUser.color } as React.CSSProperties : undefined}
                     onFocusCapture={() => onRowEditStart?.(employee.id)}
                     onBlurCapture={(e) => {
                       // Only fire onRowEditEnd if focus left the row entirely

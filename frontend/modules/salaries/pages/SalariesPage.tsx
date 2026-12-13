@@ -332,9 +332,10 @@ const Salaries = () => {
   });
 
   const monthLabel = months.find((m) => m.v === selectedMonth)?.l || selectedMonth;
-  const visibleTelegramDeliveryStatusByEmployee = isShowingPlaceholder
-    ? {}
-    : telegramDeliveryStatusByEmployee;
+  const visibleTelegramDeliveryStatusByEmployee = useMemo(
+    () => (isShowingPlaceholder ? {} : telegramDeliveryStatusByEmployee),
+    [isShowingPlaceholder, telegramDeliveryStatusByEmployee],
+  );
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (

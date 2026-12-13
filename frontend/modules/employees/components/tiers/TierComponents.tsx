@@ -56,10 +56,11 @@ export const EmployeeSelect = ({
   const filtered = employees.filter(e => e.name.includes(q));
 
   useEffect(() => {
+    if (!open) return;
     const handler = (e: MouseEvent) => { if (e.target instanceof Node && !ref.current?.contains(e.target)) setOpen(false); };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, []);
+  }, [open]);
 
   return (
     <div ref={ref} className="relative">
@@ -108,6 +109,7 @@ export const SortIcon = ({ field, sortField, sortDir }: { field: string; sortFie
 export const ThSort = ({ field, label, className, sortField, sortDir, onSort }: { field: string; label: string; className?: string; sortField: string | null; sortDir: SortDir; onSort: (field: string) => void }) => (
   <th
     scope="col"
+    aria-sort={sortField === field ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
     className={`ta-th border-b border-border/50 select-none ${className ?? ''}`}
   >
     {/* Start-aligned like the values below it, so the label and the column's values share

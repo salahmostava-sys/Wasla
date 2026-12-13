@@ -59,21 +59,25 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
     ? getNextMonthlyRentalDueDate(vehicle.rental_start_date)
     : null;
 
-  const loadDocuments = async () => {
+  const loadDocuments = async (isCancelled?: () => boolean) => {
     setLoading(true);
     try {
       const docs = await vehicleService.getDocuments(vehicle.id);
+      if (isCancelled?.()) return;
       setDocuments(docs);
     } catch (err) {
+      if (isCancelled?.()) return;
       logError('[VehicleDetailsModal] load documents failed', err);
       toast({ title: tl('تعذّر تحميل المستندات'), description: getErrorMessage(err), variant: 'destructive' });
     } finally {
-      setLoading(false);
+      if (!isCancelled?.()) setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadDocuments().catch(() => {});
+    let cancelled = false;
+    loadDocuments(() => cancelled).catch(() => {});
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vehicle.id]);
 
@@ -171,18 +175,19 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8" title={tl('عرض')} disabled={busyDocId === doc.id} onClick={() => handleView(doc)}>
+              <Button variant="ghost" size="icon" className="h-8 w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11" title={tl('عرض')} aria-label={tl('عرض')} disabled={busyDocId === doc.id} onClick={() => handleView(doc)}>
                 <Eye size={15} />
               </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8" title={tl('تنزيل')} disabled={busyDocId === doc.id} onClick={() => handleDownload(doc)}>
+              <Button variant="ghost" size="icon" className="h-8 w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11" title={tl('تنزيل')} aria-label={tl('تنزيل')} disabled={busyDocId === doc.id} onClick={() => handleDownload(doc)}>
                 <Download size={15} />
               </Button>
               {canDelete && (
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                  className="h-8 w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-muted-foreground hover:text-destructive"
                   title={tl('حذف')}
+                  aria-label={tl('حذف')}
                   onClick={() => setDeleteTarget(doc)}
                 >
                   <Trash2 size={15} className="text-destructive" />

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useAuth } from '@app/providers/AuthContext';
-import { dashboardService } from '@services/dashboardService';
+import { settingsHubService } from '@services/settingsHubService';
 import { loadRememberedEmail, persistRememberedEmail } from '@shared/lib/loginRememberStorage';
 import { logError } from '@shared/lib/logger';
 import { getLoginDestination } from '@modules/auth/lib/loginDestination';
@@ -27,10 +27,16 @@ const DEACTIVATED_LOGIN_MESSAGE = 'هذا الحساب معطّل. تواصل م
  * Turns a raw auth error into something a rider coordinator can act on.
  * Unknown details stay in the error log rather than the user-facing alert.
  */
-export function getFriendlyLoginErrorMessage(message: string, t: TFunction): string {
+export function getFriendlyLoginErrorMessage(message: string, t: TFunction, code?: string): string {
   const normalized = message.toLowerCase();
 
-  if (message === DEACTIVATED_LOGIN_MESSAGE || normalized.includes('معط')) {
+  if (
+    code === 'account_disabled'
+    || message === DEACTIVATED_LOGIN_MESSAGE
+    || normalized.includes('معط')
+    || normalized.includes('disabled')
+    || normalized.includes('deactivated')
+  ) {
     return t('loginAccountDisabled');
   }
   if (message === t('loginActionFailed')) {
@@ -48,8 +54,10 @@ export function getFriendlyLoginErrorMessage(message: string, t: TFunction): str
     return t('loginRateLimited');
   }
   if (
+    code === 'timeout' ||
     normalized.includes(':timeout') ||
     normalized.includes('timed out') ||
+    normalized.includes('timeout') ||
     normalized.includes('failed to fetch') ||
     normalized.includes('fetch failed') ||
     normalized.includes('network') ||
@@ -68,7 +76,7 @@ export function getFriendlyLoginErrorMessage(message: string, t: TFunction): str
 
 async function fetchSettingsSafely(setSettings: (s: SystemSettings) => void) {
   try {
-    const data = await dashboardService.getSystemSettings();
+    const data = await settingsHubService.getPublicSystemSettings();
     if (!data) return;
     setSettings({
       project_name_ar: data.project_name_ar ?? '',
@@ -135,7 +143,7 @@ export function useLoginForm() {
 
     setLoading(true);
     const submittedVersion = credentialsVersion.current;
-    let error: { message: string } | null;
+    let error: { message: string; code?: string } | null;
     try {
       const res = await signIn(email, password);
       error = res.error;
@@ -148,7 +156,7 @@ export function useLoginForm() {
 
     if (error) {
       if (submittedVersion !== credentialsVersion.current) return;
-      setLoginError(getFriendlyLoginErrorMessage(error.message, t));
+      setLoginError(getFriendlyLoginErrorMessage(error.message, t, error.code));
       setCredentialsInvalid(error.message.toLowerCase().includes('invalid login credentials'));
       return;
     }

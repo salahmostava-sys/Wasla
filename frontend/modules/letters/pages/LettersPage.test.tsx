@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LetterRow } from '@services/letterService';
 import LettersPage from './LettersPage';
 
@@ -95,6 +95,8 @@ function renderPage(url = '/letters') {
 
 describe('LettersPage', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T10:00:00Z'));
     vi.clearAllMocks();
     mocks.permissions = { can_view: true, can_edit: true, can_delete: false, can_approve: false };
     mocks.getLetterhead.mockResolvedValue(COMPLETE_LETTERHEAD);
@@ -109,6 +111,10 @@ describe('LettersPage', () => {
       latestApprovedLeave: { start: '2026-12-10', end: '2027-01-09' },
     });
     mocks.letterService.get.mockResolvedValue(printedLetter);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('shows the access-denied state without letters view permission', () => {
@@ -398,7 +404,7 @@ describe('LettersPage', () => {
 
     // Manager opens the Stamp Requests tab and approves directly.
     mocks.permissions = { can_view: true, can_edit: false, can_delete: false, can_approve: true };
-    mocks.letterService.stats.mockResolvedValue({ thisMonth: 3, total: 12, cancelled: 1, pendingStamp: 1 });
+    mocks.letterService.stats.mockResolvedValue({ thisMonth: 3, total: 47, cancelled: 1, pendingStamp: 1 });
     mocks.letterService.list.mockResolvedValue({ rows: [pendingLetter], total: 1 });
     mocks.letterService.approveStamp.mockResolvedValueOnce(approvedLetter);
 

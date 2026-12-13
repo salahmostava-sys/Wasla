@@ -293,13 +293,9 @@ const SalarySchemes = () => {
       const months = monthsToPin && monthsToPin.length > 0 ? monthsToPin : [currentMonth];
       // Convert tiers to a JSON-safe structure to avoid unsafe `as unknown as Json` double cast
       const tiersJson = structuredClone(schemeTiers);
-      for (const m of months) {
-        await salarySchemeService.upsertSnapshot(
-          schemeId,
-          m,
-          tiersJson
-        );
-      }
+      await Promise.all(
+        months.map((m) => salarySchemeService.upsertSnapshot(schemeId, m, tiersJson)),
+      );
       toast({ title: tr('pageUiPinned'), description: tr('pageUiSchemePinnedMonths', { months: months.length }) });
       setSnapshots(prev => ({
         ...prev,
@@ -316,8 +312,9 @@ const SalarySchemes = () => {
     } catch (err: unknown) {
       const message = getErrorMessage(err, tr('pageUiUnexpectedError'));
       toast({ title: tr('pageUiError'), description: message, variant: 'destructive' });
+    } finally {
+      setSnapshotLoading(null);
     }
-    setSnapshotLoading(null);
   };
 
   const handleUnpinSnapshot = async (schemeId: string, monthYear: string) => {

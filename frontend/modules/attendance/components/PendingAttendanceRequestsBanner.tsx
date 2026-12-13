@@ -178,17 +178,21 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
     const failures: { id: string; riderName: string; reason: string }[] = [];
     let successCount = 0;
     try {
-      for (const req of requests) {
-        try {
-          await resolveTelegramRiderRequest(req.id, 'approve');
-          successCount += 1;
-        } catch (err) {
-          failures.push({
-            id: req.id,
-            riderName: req.employees?.name ?? t('attendanceRiderFallback'),
-            reason: getErrorMessage(err),
-          });
-        }
+      const BATCH_SIZE = 5;
+      for (let i = 0; i < requests.length; i += BATCH_SIZE) {
+        const batch = requests.slice(i, i + BATCH_SIZE);
+        await Promise.all(batch.map(async (req) => {
+          try {
+            await resolveTelegramRiderRequest(req.id, 'approve');
+            successCount += 1;
+          } catch (err) {
+            failures.push({
+              id: req.id,
+              riderName: req.employees?.name ?? t('attendanceRiderFallback'),
+              reason: getErrorMessage(err),
+            });
+          }
+        }));
       }
 
       if (successCount === 0) {

@@ -1,5 +1,5 @@
 import { appService } from '@services/appService';
-import { dashboardService } from '@services/dashboardService';
+import { orderService } from '@services/orderService';
 import { buildAppEmployees, buildAppsOverview, getMonthBounds } from '@modules/apps/lib/appsModel';
 import type {
   AppData,
@@ -11,7 +11,7 @@ export const appsPageService = {
   getAppsOverview: async (monthYear: string): Promise<AppData[]> => {
     const [apps, orderRows, assignments] = await Promise.all([
       appService.getMonthlyApps(monthYear),
-      dashboardService.getMonthOrders(monthYear),
+      orderService.getMonthOrdersForOverview(monthYear),
       appService.getActiveAssignmentsWithEmployees(),
     ]);
 

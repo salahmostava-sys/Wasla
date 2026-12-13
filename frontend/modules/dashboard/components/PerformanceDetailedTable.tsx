@@ -3,7 +3,7 @@
  * with scores, growth indicators, and consistency bars.
  */
 
-import { useState, useMemo } from 'react';
+import { useDeferredValue, useState, useMemo } from 'react';
 import { Search, ArrowUp, ArrowDown, X, User, BarChart2, FileText } from 'lucide-react';
 import {
   type RiderPerformanceProfile,
@@ -90,11 +90,12 @@ export function PerformanceDetailedTable({
   const [tierFilter, setTierFilter] = usePersistentState<TierFilter>('table:performance:tier:v1', 'all', isTierFilter);
   const [sortKey, setSortKey] = useState<SortKey>('rank');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const deferredSearch = useDeferredValue(search);
 
   const filtered = useMemo(() => {
     let result = [...riders];
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
+    if (deferredSearch.trim()) {
+      const q = deferredSearch.trim().toLowerCase();
       result = result.filter(
         (r) => r.employeeName.toLowerCase().includes(q) || r.city?.toLowerCase().includes(q),
       );
@@ -110,7 +111,7 @@ export function PerformanceDetailedTable({
       return sortDir === 'asc' ? diff : -diff;
     });
     return result;
-  }, [riders, search, tierFilter, sortKey, sortDir]);
+  }, [riders, deferredSearch, tierFilter, sortKey, sortDir]);
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -229,13 +230,18 @@ export function PerformanceDetailedTable({
                   <td className="ta-td font-bold text-muted-foreground w-10">
                     {rider.rank}
                   </td>
-                  <td className="ta-td" onClick={() => onRiderClick?.(rider.employeeId)}>
-                    <div>
-                      <p className="text-sm font-bold text-foreground hover:underline cursor-pointer">{rider.employeeName}</p>
+                  <td className="ta-td">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => onRiderClick?.(rider.employeeId)}
+                      className="h-auto min-h-0 flex-col items-start gap-0 rounded p-0 text-start hover:bg-transparent"
+                    >
+                      <span className="text-sm font-bold text-foreground hover:underline">{rider.employeeName}</span>
                       {rider.city && (
-                        <p className="text-xs text-muted-foreground">{localizedCityLabel(rider.city, i18n.language)}</p>
+                        <span className="text-xs font-normal text-muted-foreground">{localizedCityLabel(rider.city, i18n.language)}</span>
                       )}
-                    </div>
+                    </Button>
                   </td>
                   <td className="ta-td font-bold text-foreground">
                     {rider.totalOrders.toLocaleString('en-US')}

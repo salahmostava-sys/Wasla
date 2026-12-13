@@ -157,7 +157,7 @@ const VehicleReportPage = () => {
         fileName: 'vehicle_report.xlsx',
       });
     } catch (e) {
-      console.error(e);
+      logError('[VehicleReportPage] Failed to export to excel', e);
     }
   };
 

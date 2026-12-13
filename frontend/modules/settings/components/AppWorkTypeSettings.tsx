@@ -17,7 +17,7 @@ import type { WorkType } from '@shared/types/shifts';
 import { getErrorMessage } from '@services/serviceError';
 import { useTranslation } from 'react-i18next';
 import { hybridRuleFormSchema, type HybridRuleFormValues } from './hybridRuleForm.schema';
-import { useTl } from '@app/i18n/literals';
+import { tl as tlNow, useTl } from '@app/i18n/literals';
 
 type Props = {
   appId: string;
@@ -59,6 +59,7 @@ export function AppWorkTypeSettings({
   const tl = useTl();
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
+  const [hybridLoadError, setHybridLoadError] = useState(false);
   const isHoursApp = currentWorkType === 'shift' && trackHours;
   const currentChoice: WorkTypeChoice = isHoursApp ? 'shift_hours' : currentWorkType;
 
@@ -79,10 +80,12 @@ export function AppWorkTypeSettings({
   const values = useWatch({ control });
   const workType = values.workType ?? currentChoice;
 
-  const loadHybridRule = useCallback(async () => {
+  const loadHybridRule = useCallback(async (isCancelled?: () => boolean) => {
     setLoading(true);
+    setHybridLoadError(false);
     try {
       const rule = await hybridRuleService.getByAppId(appId);
+      if (isCancelled?.()) return;
       reset({
         workType: currentChoice,
         min_hours_for_shift: rule?.min_hours_for_shift ?? DEFAULT_MIN_HOURS_FOR_SHIFT,
@@ -90,21 +93,28 @@ export function AppWorkTypeSettings({
         fallback_to_orders: rule?.fallback_to_orders ?? true,
       });
     } catch (error) {
+      if (isCancelled?.()) return;
+      setHybridLoadError(true);
       logger.error('Failed to load hybrid rule', error);
+      toast.error(tlNow('تعذر تحميل إعدادات النظام المختلط — أعد المحاولة قبل الحفظ'));
     } finally {
-      setLoading(false);
+      if (!isCancelled?.()) setLoading(false);
     }
   }, [appId, currentChoice, reset]);
 
   useEffect(() => {
+    let cancelled = false;
     setValue('workType', currentChoice);
     setValue('monthly_hours_target', monthlyHoursTarget ?? undefined);
     setValue('default_shift_hours', defaultShiftHours ?? undefined);
     if (currentWorkType === 'hybrid') {
-      loadHybridRule().catch(() => {});
+      loadHybridRule(() => cancelled).catch(() => {});
+    } else {
+      setHybridLoadError(false);
     }
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChoice, monthlyHoursTarget, defaultShiftHours]);
+  }, [appId, currentChoice, monthlyHoursTarget, defaultShiftHours]);
 
   const onSave = handleSubmit(async (submitted) => {
     try {
@@ -301,8 +311,17 @@ export function AppWorkTypeSettings({
           </div>
         )}
 
+        {hybridLoadError && workType === 'hybrid' && (
+          <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <span>{tl('تعذر تحميل القواعد الحالية. تم تعطيل الحفظ لحماية البيانات.')}</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => void loadHybridRule()}>
+              {tl('إعادة المحاولة')}
+            </Button>
+          </div>
+        )}
+
         <div className="flex justify-end gap-2 pt-4">
-          <Button onClick={onSave} disabled={saving}>
+          <Button onClick={onSave} disabled={saving || loading || (workType === 'hybrid' && hybridLoadError)}>
             {saving && <Loader2 className="animate-spin size-4 me-2" />}
             {t('saveSettings')}
           </Button>

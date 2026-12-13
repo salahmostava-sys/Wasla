@@ -11,7 +11,7 @@ import AppsPage from './AppsPage';
 const remote = vi.hoisted(() => ({
   getMonthlyApps: vi.fn(),
   getActiveAssignmentsWithEmployees: vi.fn().mockResolvedValue([]),
-  getMonthOrders: vi.fn().mockResolvedValue([]),
+  getMonthOrdersForOverview: vi.fn().mockResolvedValue([]),
   getAppDependencies: vi.fn().mockResolvedValue({ hasAnyDependencies: false }),
   delete: vi.fn(),
   permanentDelete: vi.fn(),
@@ -20,7 +20,7 @@ const remote = vi.hoisted(() => ({
 }));
 
 vi.mock('@services/appService', () => ({ appService: remote }));
-vi.mock('@services/dashboardService', () => ({ dashboardService: remote }));
+vi.mock('@services/orderService', () => ({ orderService: remote }));
 vi.mock('@shared/hooks/usePermissions', () => ({
   usePermissions: () => ({ permissions: { can_edit: true } }),
 }));
@@ -101,6 +101,43 @@ describe('platform removal', () => {
     await waitFor(() => expect(remote.getAppDependencies).toHaveBeenCalledTimes(2));
     await act(async () => { resolveFirst({ hasAnyDependencies: true, employeeAppsCount: 3 }); });
     expect(screen.getByRole('dialog')).not.toHaveTextContent(i18n.t('relatedData'));
+  });
+
+  it('lists every table the permanent delete removes, including shifts, hybrid rules, activations and tiers', async () => {
+    remote.getAppDependencies.mockResolvedValueOnce({
+      hasAnyDependencies: true,
+      employeeAppsCount: 0, dailyOrdersCount: 0, appTargetsCount: 0, pricingRulesCount: 0,
+      dailyShiftsCount: 12, hybridRulesCount: 1, monthlyActivationsCount: 6, salaryTiersCount: 4,
+    });
+    await openRemovalDialog();
+
+    const dialog = screen.getByRole('dialog');
+    await waitFor(() => expect(dialog).toHaveTextContent(i18n.t('relatedShiftRecordsCount', { count: 12 })));
+    expect(dialog).toHaveTextContent(i18n.t('relatedHybridRulesCount', { count: 1 }));
+    expect(dialog).toHaveTextContent(i18n.t('relatedMonthlyActivationsCount', { count: 6 }));
+    expect(dialog).toHaveTextContent(i18n.t('relatedSalaryTiersCount', { count: 4 }));
+  });
+
+  it('keeps permanent delete disabled and explains why when related data fails to load', async () => {
+    remote.getAppDependencies.mockRejectedValueOnce(new Error('network'));
+    await openRemovalDialog();
+
+    await screen.findByText(i18n.t('relatedDataLoadFailed'));
+    const hard = screen.getByRole('button', { name: i18n.t('deletePermanently') });
+    expect(hard).toBeDisabled();
+    fireEvent.click(hard);
+    expect(remote.permanentDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: i18n.t('archive') })).toBeEnabled();
+  });
+
+  it('keeps permanent delete disabled while related data is still loading', async () => {
+    let resolveDeps!: (value: unknown) => void;
+    remote.getAppDependencies.mockImplementationOnce(() => new Promise((resolve) => { resolveDeps = resolve; }));
+    await openRemovalDialog();
+
+    expect(screen.getByRole('button', { name: i18n.t('deletePermanently') })).toBeDisabled();
+    await act(async () => { resolveDeps({ hasAnyDependencies: false }); });
+    expect(screen.getByRole('button', { name: i18n.t('deletePermanently') })).toBeEnabled();
   });
 
   it('keeps a failed permanent deletion open, explains the error and allows retry', async () => {
