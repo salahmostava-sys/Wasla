@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { describe, expect, it, beforeEach, afterAll } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import i18n from '@app/i18n';
 import { LanguageProvider } from '@app/providers/LanguageContext';
 import { TemporalProvider } from '@app/providers/TemporalContext';
@@ -28,7 +28,13 @@ const chevronOf = (button: HTMLElement) =>
 
 describe('GlobalMonthPicker', () => {
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-06-15T10:00:00Z'));
     await setLanguage('ar');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   afterAll(async () => {
@@ -38,9 +44,7 @@ describe('GlobalMonthPicker', () => {
   it('renders the current month as the selected value', () => {
     renderPicker();
 
-    const now = new Date();
-    const expected = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    expect(monthInput().value).toBe(expected);
+    expect(monthInput().value).toBe('2026-06');
   });
 
   it('steps to the previous month', () => {
@@ -48,11 +52,7 @@ describe('GlobalMonthPicker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: i18n.t('previousMonth') }));
 
-    const prev = new Date();
-    prev.setDate(1);
-    prev.setMonth(prev.getMonth() - 1);
-    const expected = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
-    expect(monthInput().value).toBe(expected);
+    expect(monthInput().value).toBe('2026-05');
   });
 
   it('steps to the next month', () => {
@@ -60,11 +60,7 @@ describe('GlobalMonthPicker', () => {
 
     fireEvent.click(screen.getByRole('button', { name: i18n.t('nextMonth') }));
 
-    const next = new Date();
-    next.setDate(1);
-    next.setMonth(next.getMonth() + 1);
-    const expected = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
-    expect(monthInput().value).toBe(expected);
+    expect(monthInput().value).toBe('2026-07');
   });
 
   it('rolls the year over when stepping past December', () => {

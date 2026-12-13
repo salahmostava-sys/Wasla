@@ -377,7 +377,7 @@ function EditableDateBounds({ value, onChange, isAr }: Readonly<{
                   setErrors({});
                 }
               }}
-              className={cn("h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 text-xs tabular-nums text-foreground placeholder:text-muted-foreground focus-visible:border-primary/40 focus-visible:bg-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/30 sm:h-9 sm:text-sm", isAr ? "text-right" : "text-left")}
+              className="h-11 w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 text-start text-xs tabular-nums text-foreground placeholder:text-muted-foreground focus-visible:border-primary/40 focus-visible:bg-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/30 sm:h-9 sm:text-sm"
             />
           </div>
           {errors[bound] && <p id={`${id}-${bound}-error`} role="alert" className="mt-1 text-xs text-destructive">{errors[bound]}</p>}
@@ -401,8 +401,10 @@ export interface DateRangePickerPopoverProps {
   editable?: boolean;
 }
 
+const EMPTY_DATE_RANGE: DateRange = { start: "", end: "" };
+
 export function DateRangePickerPopover({
-  value = { start: "", end: "" },
+  value = EMPTY_DATE_RANGE,
   onChange,
   label = "",
   placeholder = "Select date range",
@@ -422,6 +424,7 @@ export function DateRangePickerPopover({
   }, [isOpen]);
 
   React.useEffect(() => {
+    if (!isOpen) return;
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
@@ -429,7 +432,7 @@ export function DateRangePickerPopover({
     };
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, []);
+  }, [isOpen]);
 
   const isAr = locale.toLocaleLowerCase('en-US').startsWith('ar');
   const hasDates = Boolean(value.start || value.end);
@@ -500,7 +503,7 @@ export function DateRangePickerPopover({
       </div>
 
       {isOpen && (
-        <div ref={calendarRef} id={calendarId} role="dialog" aria-label={triggerLabel} className="absolute start-0 z-50 mt-1.5 shadow-xl animate-in fade-in-50 zoom-in-95">
+        <div ref={calendarRef} id={calendarId} role="dialog" aria-label={triggerLabel} className="absolute start-0 z-50 mt-1.5 shadow-float animate-in fade-in-50 zoom-in-95">
           <DayPickerRange value={value} onChange={onChange} locale={locale} />
         </div>
       )}

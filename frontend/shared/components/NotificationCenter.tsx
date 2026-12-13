@@ -115,6 +115,64 @@ function getNotificationStatus(active: Alert[]) {
   return { unread, hasUrgent, hasWarning };
 }
 
+function getBadgeBgClass(hasUrgent: boolean, hasWarning: boolean): string {
+  // Fill and the text drawn on it travel together: white on the amber warning
+  // fill is 2.15:1, black is 9.85:1 (artifacts/contrast-tokens.mjs).
+  if (hasUrgent) return 'bg-destructive text-destructive-foreground';
+  if (hasWarning) return 'bg-warning text-warning-foreground';
+  return 'bg-primary text-primary-foreground';
+}
+
+function NotificationStatusBlock({
+  loading,
+  isError,
+  isEmpty,
+  isRTL,
+  onRetry,
+}: Readonly<{
+  loading: boolean;
+  isError: boolean;
+  isEmpty: boolean;
+  isRTL: boolean;
+  onRetry: () => void;
+}>) {
+  if (loading) {
+    return (
+      <div role="status" aria-busy="true" className="space-y-3 px-4 py-3">
+        <span className="sr-only">{isRTL ? 'جاري التحميل…' : 'Loading…'}</span>
+        {NOTIFICATION_SKELETON_KEYS.map((key) => (
+          <div key={key} className="flex items-start gap-3" aria-hidden="true">
+            <Skeleton className="h-7 w-7 shrink-0 rounded-full" />
+            <div className="flex-1 space-y-1.5">
+              <Skeleton className="h-3.5 w-2/3" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (isError) {
+    return (
+      <div className="py-8 px-4 flex flex-col items-center gap-2 text-center text-muted-foreground" role="alert">
+        <span className="text-sm text-destructive">{isRTL ? 'تعذر تحميل التنبيهات' : 'Failed to load alerts'}</span>
+        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+          {isRTL ? 'إعادة المحاولة' : 'Retry'}
+        </Button>
+      </div>
+    );
+  }
+  if (isEmpty) {
+    return (
+      <div className="py-10 flex flex-col items-center gap-2 text-muted-foreground">
+        <Bell size={28} className="opacity-20" />
+        <span className="text-sm">{isRTL ? 'لا توجد تنبيهات نشطة' : 'No active alerts'}</span>
+      </div>
+    );
+  }
+  return null;
+}
+
 export default function NotificationCenter() {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
@@ -129,18 +187,26 @@ export default function NotificationCenter() {
     openAlerts,
     isLoading,
     isFetching,
+    isError,
+    refetch,
   } = useOpenAlerts();
   const alerts: Alert[] = openAlerts;
   const loading = open && (isLoading || isFetching);
 
-  // Close on outside click
+  // Sync dismissed set whenever the signed-in user changes so one user's dismissed alerts never leak to another.
   useEffect(() => {
+    setDismissed(readDismissed(storageKey));
+  }, [storageKey]);
+
+  // Close on outside click (only while open)
+  useEffect(() => {
+    if (!open) return;
     const h = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('mousedown', h);
     return () => document.removeEventListener('mousedown', h);
-  }, []);
+  }, [open]);
 
   // Escape closes and hands focus back to the bell — the panel was mouse-only before.
   useEffect(() => {
@@ -184,14 +250,7 @@ export default function NotificationCenter() {
   };
 
   /* ── Badge color ─────────────────────────────────────────── */
-  // Fill and the text drawn on it travel together: white on the amber warning
-  // fill is 2.15:1, black is 9.85:1 (artifacts/contrast-tokens.mjs).
-  let badgeBg = 'bg-primary text-primary-foreground';
-  if (hasUrgent) {
-    badgeBg = 'bg-destructive text-destructive-foreground';
-  } else if (hasWarning) {
-    badgeBg = 'bg-warning text-warning-foreground';
-  }
+  const badgeBg = getBadgeBgClass(hasUrgent, hasWarning);
 
   return (
     <div className="relative inline-flex items-center" ref={dropdownRef}>
@@ -260,29 +319,15 @@ export default function NotificationCenter() {
 
           {/* List */}
           <div className="max-h-[340px] overflow-y-auto divide-y divide-border/40">
-            {loading && (
-              <div role="status" aria-busy="true" className="space-y-3 px-4 py-3">
-                <span className="sr-only">{isRTL ? 'جاري التحميل…' : 'Loading…'}</span>
-                {NOTIFICATION_SKELETON_KEYS.map((key) => (
-                  <div key={key} className="flex items-start gap-3" aria-hidden="true">
-                    <Skeleton className="h-7 w-7 shrink-0 rounded-full" />
-                    <div className="flex-1 space-y-1.5">
-                      <Skeleton className="h-3.5 w-2/3" />
-                      <Skeleton className="h-3 w-1/2" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            <NotificationStatusBlock
+              loading={loading}
+              isError={isError}
+              isEmpty={active.length === 0}
+              isRTL={isRTL}
+              onRetry={() => void refetch()}
+            />
 
-            {!loading && active.length === 0 && (
-              <div className="py-10 flex flex-col items-center gap-2 text-muted-foreground">
-                <Bell size={28} className="opacity-20" />
-                <span className="text-sm">{isRTL ? 'لا توجد تنبيهات نشطة' : 'No active alerts'}</span>
-              </div>
-            )}
-
-            {!loading && active.map(a => {
+            {!loading && !isError && active.map(a => {
               const cfg = TYPE_CONFIG[a.type] || {
                 icon: <Bell size={14} />,
                 colorClass: 'text-muted-foreground bg-muted',
@@ -325,10 +370,11 @@ export default function NotificationCenter() {
                   {/* Dismiss */}
                   <Button type="button" variant="ghost" size="icon"
                     onClick={(e) => dismiss(a.id, e)}
-                    className="flex-shrink-0 h-5 w-5 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors mt-0.5"
+                    className="flex-shrink-0 h-8 w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                     title={isRTL ? 'إخفاء' : 'Dismiss'}
+                    aria-label={isRTL ? 'إخفاء' : 'Dismiss'}
                   >
-                    <X size={10} />
+                    <X size={12} />
                   </Button>
                 </div>
               );

@@ -100,69 +100,88 @@ export function usePagePresence(pageKey: string, currentPath?: string) {
     }
   }, [currentPath, user?.id, user?.user_metadata?.name, user?.email]);
 
-  useEffect(() => {
-    if (!user?.id) return;
+  const userId = user?.id ?? null;
+  const userDisplayName = user?.user_metadata?.name ?? user?.email ?? 'مستخدم';
 
+  useEffect(() => {
+    if (!userId) return;
+    let disposed = false;
+    let activeChannel: RealtimeChannel | null = null;
     const channelName = `presence:${pageKey}`;
 
-    // Find and remove any existing channel with the same topic to prevent reuse
-    // which can throw "cannot add 'presence' callbacks after subscribe" error
-    const existing = supabase.getChannels().find(
-      (c) => c.topic === `realtime:${channelName}` || c.topic === channelName
-    );
-    if (existing) {
-      supabase.removeChannel(existing).catch(() => {});
-    }
+    const setup = async () => {
+      const existing = supabase.getChannels().find(
+        (c) => c.topic === `realtime:${channelName}` || c.topic === channelName,
+      );
+      if (existing) {
+        await supabase.removeChannel(existing).catch(() => {});
+      }
+      if (disposed) return;
 
-    const channel = supabase.channel(channelName, {
-      config: { presence: { key: user.id } },
-    });
-
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        const state = channel.presenceState<PresenceTrackPayload>();
-        const { users, rows } = collectPresenceState(state, user.id);
-        setOnlineUsers(users);
-        setActiveRows(rows);
-      })
-      .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          await channel.track({
-            updatedAt: Date.now(),
-            userId: user.id,
-            name: user.user_metadata?.name ?? user.email ?? 'مستخدم',
-            color: pickColor(user.id),
-            activeRowId: currentRowRef.current,
-            currentPath: currentPathRef.current,
-          });
-        }
+      const channel = supabase.channel(channelName, {
+        config: { presence: { key: userId } },
       });
+      activeChannel = channel;
+      channelRef.current = channel;
 
-    channelRef.current = channel;
+      channel
+        .on('presence', { event: 'sync' }, () => {
+          if (disposed) return;
+          const state = channel.presenceState<PresenceTrackPayload>();
+          const { users, rows } = collectPresenceState(state, userId);
+          setOnlineUsers(users);
+          setActiveRows(rows);
+        })
+        .subscribe(async (status) => {
+          if (disposed || status !== 'SUBSCRIBED') return;
+          try {
+            await channel.track({
+              updatedAt: Date.now(),
+              userId,
+              name: userDisplayName,
+              color: pickColor(userId),
+              activeRowId: currentRowRef.current,
+              currentPath: currentPathRef.current,
+            });
+          } catch {
+            // Presence tracking is best-effort; transient socket closes must not reject unhandled.
+          }
+        });
+    };
+
+    void setup();
 
     return () => {
-      channel.untrack().catch(() => {});
-      supabase.removeChannel(channel).catch(() => {});
+      disposed = true;
+      const toClose = activeChannel ?? channelRef.current;
       channelRef.current = null;
+      if (toClose) {
+        toClose.untrack().catch(() => {});
+        supabase.removeChannel(toClose).catch(() => {});
+      }
     };
-  }, [pageKey, user?.id, user?.email, user?.user_metadata?.name]);
+  }, [pageKey, userId, userDisplayName]);
 
   /** Call when user starts editing a specific row. Pass null to clear. */
   const trackRow = useCallback(
     async (rowId: string | null) => {
-      if (!user?.id || !channelRef.current) return;
+      if (!userId || !channelRef.current) return;
       if (currentRowRef.current === rowId) return;
       currentRowRef.current = rowId;
-      await channelRef.current.track({
-        updatedAt: Date.now(),
-        userId: user.id,
-        name: user.user_metadata?.name ?? user.email ?? 'مستخدم',
-        color: pickColor(user.id),
-        activeRowId: rowId,
-        currentPath: currentPathRef.current,
-      });
+      try {
+        await channelRef.current.track({
+          updatedAt: Date.now(),
+          userId,
+          name: userDisplayName,
+          color: pickColor(userId),
+          activeRowId: rowId,
+          currentPath: currentPathRef.current,
+        });
+      } catch {
+        // Presence update is best-effort.
+      }
     },
-    [user],
+    [userId, userDisplayName],
   );
 
   return { onlineUsers, activeRows, trackRow };

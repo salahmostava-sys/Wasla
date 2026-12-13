@@ -1,6 +1,7 @@
 import React, { Component, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { getErrorMessage } from '@services/serviceError';
+import { logError } from '@shared/lib/logger';
 import { Button } from '@shared/components/ui/button';
 import { tl } from '@app/i18n/literals';
 
@@ -26,7 +27,7 @@ export class CardErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('CardErrorBoundary caught an error:', error, errorInfo);
+    logError('CardErrorBoundary caught an error', error, { meta: { componentStack: errorInfo.componentStack } });
   }
 
   private readonly handleRetry = () => {
