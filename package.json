@@ -55,12 +55,13 @@
   },
   "overrides": {
     "brace-expansion": "^5.0.9",
-    "minimatch": "^10.0.1",
+    "dompurify": "^3.5.1",
+    "minimatch": "^10.2.6",
     "eslint": {
-      "minimatch": "^10.0.1"
+      "minimatch": "^10.2.6"
     },
-    "react-router": "^7.18.1",
-    "react-router-dom": "^7.18.1",
+    "react-router": "^7.18.7",
+    "react-router-dom": "^7.18.7",
     "concurrently": {
       "shell-quote": "1.12.0"
     },
