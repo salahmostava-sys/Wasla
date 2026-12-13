@@ -1,6 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import type { Json } from '@services/supabase/types';
 import { handleSupabaseError } from '@services/serviceError';
+import { isMissingRpcError } from '@services/missingRpc';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 export interface AppUpsertPayload {
@@ -108,9 +109,14 @@ export const appService = {
   },
 
   permanentDelete: async (id: string) => {
-    // Hard delete: remove completely from system
-    // Delete related records first to avoid FK constraint violations
-    await Promise.all([
+    const rpcRes = await supabase.rpc('permanent_delete_app' as never, { p_app_id: id } as never);
+    if (!rpcRes.error) return;
+    if (!isMissingRpcError(rpcRes.error)) {
+      handleSupabaseError(rpcRes.error, 'appService.permanentDelete');
+    }
+
+    // Fallback when migration 20261213180000 is not yet applied: check every child delete error before deleting the app.
+    const childResults = await Promise.all([
       supabase.from('employee_apps').delete().eq('app_id', id),
       supabase.from('daily_orders').delete().eq('app_id', id),
       supabase.from('app_targets').delete().eq('app_id', id),
@@ -118,31 +124,65 @@ export const appService = {
       supabase.from('daily_shifts').delete().eq('app_id', id),
       supabase.from('app_hybrid_rules').delete().eq('app_id', id),
     ]);
-    
-    // Now delete the app itself
+    for (const res of childResults) {
+      if (res.error) handleSupabaseError(res.error, 'appService.permanentDelete');
+    }
+
     const { error } = await supabase.from('apps').delete().eq('id', id);
     if (error) handleSupabaseError(error, 'appService.permanentDelete');
   },
 
   getAppDependencies: async (id: string) => {
-    // Check all dependencies before permanent delete
-    const [employeeApps, dailyOrders, appTargets, pricingRules] = await Promise.all([
+    const [employeeApps, dailyOrders, appTargets, pricingRules, dailyShifts, hybridRules, monthlyActivations, salaryTiers] = await Promise.all([
       supabase.from('employee_apps').select('id', { count: 'exact', head: true }).eq('app_id', id),
       supabase.from('daily_orders').select('id', { count: 'exact', head: true }).eq('app_id', id),
       supabase.from('app_targets').select('id', { count: 'exact', head: true }).eq('app_id', id),
       supabase.from('pricing_rules').select('id', { count: 'exact', head: true }).eq('app_id', id),
+      supabase.from('daily_shifts').select('id', { count: 'exact', head: true }).eq('app_id', id),
+      supabase.from('app_hybrid_rules').select('id', { count: 'exact', head: true }).eq('app_id', id),
+      supabase.from('app_monthly_activations').select('id', { count: 'exact', head: true }).eq('app_id', id),
+      supabase.from('salary_tiers').select('id', { count: 'exact', head: true }).eq('app_id', id),
     ]);
+    for (const [label, res] of [
+      ['employee_apps', employeeApps],
+      ['daily_orders', dailyOrders],
+      ['app_targets', appTargets],
+      ['pricing_rules', pricingRules],
+      ['daily_shifts', dailyShifts],
+      ['app_hybrid_rules', hybridRules],
+      ['app_monthly_activations', monthlyActivations],
+      ['salary_tiers', salaryTiers],
+    ] as const) {
+      if (res.error) handleSupabaseError(res.error, `appService.getAppDependencies.${label}`);
+    }
+
+    const employeeAppsCount = employeeApps.count ?? 0;
+    const dailyOrdersCount = dailyOrders.count ?? 0;
+    const appTargetsCount = appTargets.count ?? 0;
+    const pricingRulesCount = pricingRules.count ?? 0;
+    const dailyShiftsCount = dailyShifts.count ?? 0;
+    const hybridRulesCount = hybridRules.count ?? 0;
+    const monthlyActivationsCount = monthlyActivations.count ?? 0;
+    const salaryTiersCount = salaryTiers.count ?? 0;
 
     return {
-      employeeAppsCount: employeeApps.count ?? 0,
-      dailyOrdersCount: dailyOrders.count ?? 0,
-      appTargetsCount: appTargets.count ?? 0,
-      pricingRulesCount: pricingRules.count ?? 0,
-      hasAnyDependencies: 
-        (employeeApps.count ?? 0) > 0 ||
-        (dailyOrders.count ?? 0) > 0 ||
-        (appTargets.count ?? 0) > 0 ||
-        (pricingRules.count ?? 0) > 0,
+      employeeAppsCount,
+      dailyOrdersCount,
+      appTargetsCount,
+      pricingRulesCount,
+      dailyShiftsCount,
+      hybridRulesCount,
+      monthlyActivationsCount,
+      salaryTiersCount,
+      hasAnyDependencies:
+        employeeAppsCount > 0 ||
+        dailyOrdersCount > 0 ||
+        appTargetsCount > 0 ||
+        pricingRulesCount > 0 ||
+        dailyShiftsCount > 0 ||
+        hybridRulesCount > 0 ||
+        monthlyActivationsCount > 0 ||
+        salaryTiersCount > 0,
     };
   },
 
@@ -167,12 +207,17 @@ export const appService = {
   },
 
   getActiveAssignmentsWithEmployees: async () => {
-    const { data, error } = await supabase
-      .from('employee_apps')
-      .select('app_id, employee_id, employees!inner(id, name, national_id, phone, job_title, status, sponsorship_status)')
-      .eq('status', 'active');
-    if (error) handleSupabaseError(error, 'appService.getActiveAssignmentsWithEmployees');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('employee_apps')
+        .select('app_id, employee_id, employees!inner(id, name, national_id, phone, job_title, status, sponsorship_status)')
+        .eq('status', 'active')
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      handleSupabaseError(error, 'appService.getActiveAssignmentsWithEmployees');
+      return [];
+    }
   },
 
   getEmployeeMonthlyOrders: async (employeeId: string, appId: string, startDate: string, endDate: string) => {

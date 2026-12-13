@@ -206,13 +206,10 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
   const vehicleIds = vehicles.map((v) => v.id);
   if (vehicleIds.length === 0) return [];
 
-  // Steps 2–5 depend only on vehicleIds, so they run in parallel (mileage
-  // still waits for its own assignments inside the fuel stage).
-  const [riderMap, logs, { fuelAssignments, mileage }, docs] = await Promise.all([
-    // 2. Current riders (active assignments)
-    fetchCurrentRiders(vehicleIds, 'vehicleReportService.getVehicleReport.assignments'),
-
-    // 3. Maintenance logs (with parts)
+  // Steps 2–4 depend only on vehicleIds, so they run in parallel.
+  // One vehicle_assignments pass supplies both current riders and fuel attribution.
+  const [logs, { riderMap, fuelAssignments, mileage }, docs] = await Promise.all([
+    // 2. Maintenance logs (with parts)
     fetchReportRows(vehicleIds, async (ids, offset, limit) => {
       let logsQuery = supabase
         .from('maintenance_logs')
@@ -228,14 +225,16 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
       return await logsQuery.range(offset, offset + limit - 1);
     }, 'vehicleReportService.getVehicleReport.logs'),
 
-    // 4. Assignments and mileage separately: paging assignments cannot page embedded mileage.
+    // 3. Assignments (both active riders and historical fuel ranges) + mileage
     (async () => {
       const assignments = await fetchReportRows(vehicleIds, async (ids, offset, limit) => await supabase
         .from('vehicle_assignments')
-        .select('vehicle_id, employee_id, start_date, end_date, employees!inner(id)')
+        .select('vehicle_id, employee_id, start_date, end_date, returned_at, employees!inner(id, name)')
         .in('vehicle_id', ids)
         .order('id')
         .range(offset, offset + limit - 1), 'vehicleReportService.getVehicleReport.fuel');
+      const activeAssignments = assignments.filter((a) => a.end_date == null && a.returned_at == null);
+      const currentRiderMap = selectCurrentRider(activeAssignments, todayISO());
       const employeeIds = [...new Set(assignments.map((assignment) => assignment.employee_id))];
       const mileageRows = await fetchReportRows(employeeIds, async (ids, offset, limit) => {
         let query = supabase
@@ -247,10 +246,10 @@ export async function getVehicleReport(filters: VehicleReportFilters = {}): Prom
         if (toDate) query = query.lte('date', toDate);
         return await query.range(offset, offset + limit - 1);
       }, 'vehicleReportService.getVehicleReport.fuel');
-      return { fuelAssignments: assignments, mileage: mileageRows };
+      return { riderMap: currentRiderMap, fuelAssignments: assignments, mileage: mileageRows };
     })(),
 
-    // 5. Vehicle documents
+    // 4. Vehicle documents
     fetchReportRows(vehicleIds, async (ids, offset, limit) => await supabase
       .from('vehicle_documents')
       .select('id, vehicle_id, doc_type, title, file_path, file_name, created_at')

@@ -182,7 +182,11 @@ describe('attendanceService', () => {
       ));
       const count = await attendanceService.getActiveEmployeesCount();
       expect(count).toBe(1);
-      expect(calls).toEqual([['eq', ['status', 'active']]]);
+      expect(calls).toEqual([
+        ['eq', ['status', 'active']],
+        ['order', ['id']],
+        ['range', [0, 999]],
+      ]);
       expectNoDirectEmployeesRead();
     });
 

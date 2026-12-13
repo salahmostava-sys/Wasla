@@ -41,6 +41,15 @@ describe('serviceError', () => {
       expect(result.cause).toBe(original);
     });
 
+    it.each([
+      ['Replacing salary scheme tiers requires salary scheme delete permission', 'تعديل شرائح المخطط يتطلب صلاحية حذف مخططات الرواتب. لم يتم حفظ أي تغيير.'],
+      ['Cannot assign salary scheme to the requested app', 'تعذّر ربط المخطط بالمنصة المحددة، لم يتم حفظ المخطط.'],
+      ['The same part cannot be listed with different unit costs', 'لا يمكن إدراج نفس القطعة أكثر من مرة بتكلفة مختلفة. وحّد التكلفة أو ادمج الكميات.'],
+    ])('maps the audit-remediation RPC error "%s" to a user-facing message', (raw, expected) => {
+      const result = toServiceError({ message: raw, code: '42501' });
+      expect(result.message).toBe(expected);
+    });
+
     it('reports each service failure to Sentry once', () => {
       // Regression: duplicate reporting contributed to Sentry 429 responses on 2026-09-10.
       const original = new Error('Production failure');

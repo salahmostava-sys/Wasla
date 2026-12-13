@@ -35,6 +35,7 @@ describe('shiftService', () => {
               p.upsert = vi.fn().mockReturnValue(p);
               p.delete = vi.fn().mockReturnValue(p);
               p.eq = vi.fn().mockReturnValue(p);
+              p.gt = vi.fn().mockReturnValue(p);
               p.gte = vi.fn().mockReturnValue(p);
               p.lte = vi.fn().mockReturnValue(p);
               p.order = vi.fn().mockReturnValue(p);

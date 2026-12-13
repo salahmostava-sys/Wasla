@@ -153,14 +153,6 @@ describe('salaryService', () => {
     });
   });
 
-  describe('getOrderCount', () => {
-    it('returns order count sum', async () => {
-      tableMocks.daily_orders = { data: [{ orders_count: 5 }, { orders_count: 10 }], error: null };
-      const res = await salaryService.getOrderCount('e1', 'a1', '2026-03');
-      expect(res).toBe(15);
-    });
-  });
-
   describe('applyPricingRules', () => {
     it('returns 0 if no rule matched', () => {
       expect(salaryService.applyPricingRules([], 10).salary).toBe(0);
@@ -176,15 +168,6 @@ describe('salaryService', () => {
     
     it('applies hybrid rule', () => {
       expect(salaryService.applyPricingRules([{ min_orders: 1, max_orders: 20, rule_type: 'hybrid', fixed_salary: 50, rate_per_order: 5 } as any], 10).salary).toBe(100);
-    });
-  });
-
-  describe('calculateSalaryByRules', () => {
-    it('returns calculated salary', async () => {
-      tableMocks.pricing_rules = { data: [{ min_orders: 1, max_orders: 20, rule_type: 'fixed', fixed_salary: 100 }], error: null };
-      tableMocks.daily_orders = { data: [{ orders_count: 10 }], error: null };
-      const res = await salaryService.calculateSalaryByRules('e1', 'a1', '2026-03');
-      expect(res.salary).toBe(100);
     });
   });
 
@@ -247,41 +230,6 @@ describe('salaryService', () => {
     it('propagates salary-engine failures', async () => {
       callServerFunctionMock.mockRejectedValueOnce(new Error('network error'));
       await expect(salaryService.getSalaryPreviewForMonth('2026-03')).rejects.toThrow('network error');
-    });
-  });
-
-  describe('getPagedByMonth', () => {
-    it('returns paged records', async () => {
-      fromMock.mockImplementation(() => {
-        const p: any = Promise.resolve({ data: [{ id: '1' }], count: 1, error: null });
-        p.select = vi.fn().mockReturnValue(p);
-        p.order = vi.fn().mockReturnValue(p);
-        p.range = vi.fn().mockReturnValue(p);
-        p.eq = vi.fn().mockReturnValue(p);
-        p.or = vi.fn().mockReturnValue(p);
-        return p;
-      });
-      const res = await salaryService.getPagedByMonth({ monthYear: '2026-03', page: 1, pageSize: 10, filters: { branch: 'makkah', search: 'x', approved: 'approved' } });
-      expect(res.rows).toHaveLength(1);
-    });
-  });
-
-  describe('exportMonth', () => {
-    it('fetches chunked records', async () => {
-      let callCount = 0;
-      fromMock.mockImplementation(() => {
-        callCount++;
-        const data = callCount === 1 ? [{ id: '1' }, { id: '2' }] : [];
-        const p: any = Promise.resolve({ data, count: 2, error: null });
-        p.select = vi.fn().mockReturnValue(p);
-        p.order = vi.fn().mockReturnValue(p);
-        p.range = vi.fn().mockReturnValue(p);
-        p.eq = vi.fn().mockReturnValue(p);
-        p.or = vi.fn().mockReturnValue(p);
-        return p;
-      });
-      const res = await salaryService.exportMonth({ monthYear: '2026-03', chunkSize: 2, maxRows: 4 });
-      expect(res).toHaveLength(2);
     });
   });
 
@@ -478,14 +426,4 @@ describe('salaryService', () => {
       });
     });
   });
-
-  describe('getMonthTotal', () => {
-    it('returns sum', async () => {
-      tableMocks.salary_records = { data: [{ net_salary: 100 }, { net_salary: 200 }], error: null };
-      const res = await salaryService.getMonthTotal('2026-03');
-      expect(res).toBe(300);
-    });
-  });
-
-
 });

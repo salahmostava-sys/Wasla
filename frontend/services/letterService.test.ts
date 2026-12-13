@@ -62,12 +62,18 @@ describe('letterService', () => {
     expect(q.eq).toHaveBeenCalledWith('id', 'l1');
   });
 
-  it('cancels by status, never by delete', async () => {
-    const q = chain({ data: null, error: null });
+  it('cancels by status, never by delete, and checks a row was updated', async () => {
+    const q = chain({ data: [{ id: 'l1' }], error: null });
     fromMock.mockReturnValue(q);
     await letterService.cancel('l1');
     expect(q.update).toHaveBeenCalledWith({ status: 'cancelled' });
+    expect(q.select).toHaveBeenCalledWith('id');
     expect(q.delete).not.toHaveBeenCalled();
+  });
+
+  it('treats a cancel that updated nothing as refused', async () => {
+    fromMock.mockReturnValue(chain({ data: [], error: null }));
+    await expect(letterService.cancel('l1')).rejects.toThrow('letter_not_cancelled');
   });
 
   it('restores a cancelled letter back to active and checks a row was updated', async () => {

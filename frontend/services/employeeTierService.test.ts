@@ -12,8 +12,10 @@ describe('employeeTierService', () => {
   describe('getTiers', () => {
     it('returns ordered employee tiers list', async () => {
       const mockTiers = [{ id: 'tier-1', sim_number: '0500000000' }];
-      const mockOrder = vi.fn().mockResolvedValue({ data: mockTiers, error: null });
-      const mockSelect = vi.fn().mockReturnValue({ order: mockOrder });
+      const mockRange = vi.fn().mockResolvedValue({ data: mockTiers, error: null });
+      const mockOrderId = vi.fn().mockReturnValue({ range: mockRange });
+      const mockOrderCreated = vi.fn().mockReturnValue({ order: mockOrderId });
+      const mockSelect = vi.fn().mockReturnValue({ order: mockOrderCreated });
       vi.mocked(supabase.from).mockReturnValue({ select: mockSelect } as never);
 
       const res = await employeeTierService.getTiers();

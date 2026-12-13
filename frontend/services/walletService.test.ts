@@ -120,11 +120,10 @@ describe('walletService', () => {
       expect((thrown as ServiceError).cause).toBe(dbError);
     });
 
-    it('resolves to null rather than an empty array when Supabase returns null data', async () => {
+    it('resolves to an empty array when Supabase returns null data', async () => {
       tableResults.employee_wallet_balances = { data: null, error: null };
 
-      // Characterises the cast: there is no `?? []` fallback in the service.
-      await expect(walletService.getWalletBalances()).resolves.toBeNull();
+      await expect(walletService.getWalletBalances()).resolves.toEqual([]);
     });
   });
 
@@ -222,7 +221,10 @@ describe('walletService', () => {
 
       expect(fromMock).toHaveBeenCalledWith('employee_wallet_transactions');
       expect(argsFor(calls, 'eq')).toEqual([['employee_id', 'emp-7']]);
-      expect(argsFor(calls, 'order')).toEqual([['created_at', { ascending: false }]]);
+      expect(argsFor(calls, 'order')).toEqual([
+        ['created_at', { ascending: false }],
+        ['id', { ascending: false }],
+      ]);
     });
 
     it('returns an empty array for an employee with no transactions', async () => {

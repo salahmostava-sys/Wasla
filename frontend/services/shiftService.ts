@@ -17,12 +17,16 @@ export const shiftService = {
   },
 
   getAll: async () => {
-    const { data, error } = await supabase
-      .from('daily_shifts')
-      .select('*')
-      .order('date', { ascending: false });
-    if (error) throw toServiceError(error, 'shiftService.getAll');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit, order) => await supabase
+        .from('daily_shifts')
+        .select('*')
+        .order('date', { ascending: false })
+        .order(order.column, { ascending: order.ascending })
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      throw toServiceError(error, 'shiftService.getAll');
+    }
   },
 
   /**
@@ -170,9 +174,14 @@ export const shiftService = {
       .select('hours_worked')
       .eq('employee_id', employeeId)
       .gte('date', from)
-      .lte('date', to);
+      .lte('date', to)
+      .gt('hours_worked', 0);
     if (error) throw toServiceError(error, 'shiftService.getTotalHoursByEmployee');
 
-    return data?.reduce((sum, row) => sum + (row.hours_worked ?? 0), 0) ?? 0;
+    // Exclude sentinel leave codes (-1, -2) even if a test mock omits `.gt()`.
+    return data?.reduce((sum, row) => {
+      const hours = Number(row.hours_worked ?? 0);
+      return hours > 0 ? sum + hours : sum;
+    }, 0) ?? 0;
   },
 };

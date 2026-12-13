@@ -59,11 +59,34 @@ function metaLine(label: string, value: string): string {
 
 const SAFE_DATA_LOGO_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
+function allowedLogoHttpsOrigin(): string | null {
+  const configured = (import.meta.env?.VITE_SUPABASE_URL as string | undefined)?.trim();
+  if (!configured) return null;
+  try {
+    return new URL(configured).origin;
+  } catch {
+    return null;
+  }
+}
+
 function isSafeLogoUrl(url: string | null | undefined): url is string {
   if (!url) return false;
   const trimmed = url.trim();
   if (!trimmed || /[\s"'<>]/.test(trimmed)) return false;
-  return SAFE_DATA_LOGO_URL.test(trimmed) || trimmed.startsWith('https://') || trimmed.startsWith('/');
+  if (SAFE_DATA_LOGO_URL.test(trimmed)) return true;
+  // Allow app-relative single-slash paths, explicitly rejecting protocol-relative `//host/...`.
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+  if (trimmed.startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed);
+      const allowedOrigin = allowedLogoHttpsOrigin();
+      if (allowedOrigin) return parsed.origin === allowedOrigin;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 /**

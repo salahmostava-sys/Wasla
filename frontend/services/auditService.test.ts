@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 
-const { tableResults, fromMock } = vi.hoisted(() => {
+const { tableResults, fromMock, rpcMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
   return {
     tableResults: tableResultsLocal,
     fromMock: vi.fn((table: string) => createQueryBuilder(tableResultsLocal[table] ?? { data: null, error: null })),
+    rpcMock: vi.fn().mockResolvedValue({ data: null, error: null }),
   };
 });
 
 vi.mock('@services/supabase/client', () => ({
-  supabase: { from: fromMock },
+  supabase: { from: fromMock, rpc: rpcMock },
 }));
 
 const getCurrentUser = vi.fn();
@@ -26,29 +27,33 @@ import { auditService } from './auditService';
 describe('auditService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    rpcMock.mockResolvedValue({ data: null, error: null });
     for (const k of Object.keys(tableResults)) delete tableResults[k];
     getCurrentUser.mockResolvedValue({ id: 'user-1' });
   });
 
-  it('logAdminAction succeeds when insert succeeds', async () => {
-    tableResults.audit_log = { data: null, error: null };
-
+  it('logAdminAction routes through log_client_audit_event RPC when deployed', async () => {
     await expect(
-      auditService.logAdminAction({ action: 'settings_change', table_name: 'apps', record_id: 'a1' }),
+      auditService.logAdminAction({ action: 'employees.update', table_name: 'employees', record_id: 'a1' }),
     ).resolves.toBeUndefined();
 
-    expect(fromMock).toHaveBeenCalledWith('audit_log');
-    expect(getCurrentUser).toHaveBeenCalled();
+    expect(rpcMock).toHaveBeenCalledWith('log_client_audit_event', {
+      p_action: 'employees.update',
+      p_table_name: 'employees',
+      p_record_id: null,
+      p_meta: {},
+    });
+    expect(fromMock).not.toHaveBeenCalled();
   });
 
-  it('logAdminAction swallows Supabase insert errors (non-fatal audit)', async () => {
+  it('logAdminAction swallows Supabase RPC errors (non-fatal audit)', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    tableResults.audit_log = { data: null, error: new Error('rls denied') };
+    rpcMock.mockResolvedValueOnce({ data: null, error: new Error('rls denied') });
 
     await expect(auditService.logAdminAction({ action: 'delete' })).resolves.toBeUndefined();
     expect(warnSpy).toHaveBeenCalledWith(
-      '[auditService] logAdminAction failed (non-fatal):',
-      'rls denied',
+      '[warn] [auditService] logAdminAction failed (non-fatal)',
+      expect.objectContaining({ message: 'rls denied' }),
     );
     warnSpy.mockRestore();
   });

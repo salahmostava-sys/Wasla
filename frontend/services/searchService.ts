@@ -1,6 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import { throwIfError } from '@services/serviceError';
-import { sanitizeLikeQuery } from '@shared/lib/security';
+import { sanitizeLikeQuery, sanitizePostgrestOrValue } from '@shared/lib/security';
 import { filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
 
 type EmployeeSearchRow = {
@@ -25,16 +25,17 @@ type VehicleSearchRow = {
 
 export const searchService = {
   searchEmployeesAndVehicles: async (query: string) => {
-    const sq = sanitizeLikeQuery(query);
-    if (!sq) {
+    const trimmed = query.trim();
+    if (!trimmed) {
       return { employees: [], vehicles: [], employeeError: null, vehicleError: null };
     }
-    const safeTerm = `%${sq}%`;
+    const safeOrTerm = `%${sanitizePostgrestOrValue(trimmed)}%`;
+    const safeLikeTerm = `%${sanitizeLikeQuery(trimmed)}%`;
     const [employeesRes, vehiclesRes] = await Promise.all([
       supabase
         .from('employees')
         .select('id, name, name_en, phone, national_id, status, sponsorship_status, probation_end_date, job_title')
-        .or(`name.ilike.${safeTerm},name_en.ilike.${safeTerm},phone.ilike.${safeTerm},national_id.ilike.${safeTerm}`)
+        .or(`name.ilike.${safeOrTerm},name_en.ilike.${safeOrTerm},phone.ilike.${safeOrTerm},national_id.ilike.${safeOrTerm}`)
         .eq('status', 'active')
         // Fetch extra matches before applying the shared sponsorship filter so
         // excluded employees cannot consume all five visible result slots.
@@ -42,7 +43,7 @@ export const searchService = {
       supabase
         .from('vehicles')
         .select('id, plate_number, brand, model, status')
-        .ilike('plate_number', safeTerm)
+        .ilike('plate_number', safeLikeTerm)
         .limit(3),
     ]);
     throwIfError(employeesRes.error, 'searchService.searchEmployeesAndVehicles.employees');

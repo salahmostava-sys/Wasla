@@ -42,6 +42,7 @@ describe('vehicleService', () => {
               p.is = vi.fn().mockReturnValue(p);
               p.order = vi.fn().mockReturnValue(p);
               p.limit = vi.fn().mockReturnValue(p);
+              p.range = vi.fn().mockReturnValue(p);
               p.single = vi.fn().mockResolvedValue(mockObj);
               return p;
     });
@@ -67,12 +68,14 @@ describe('vehicleService', () => {
            return {
              select: vi.fn().mockReturnThis(),
              order: vi.fn().mockReturnThis(),
-             limit: vi.fn().mockResolvedValue({ data: [{ id: 'v1' }], error: null })
+             range: vi.fn().mockResolvedValue({ data: [{ id: 'v1' }], error: null }),
            };
         }
         const p: any = Promise.resolve({ data: [{ vehicle_id: 'v1', employees: { name: 'emp' } }], error: null });
                 p.select = vi.fn().mockReturnValue(p);
                 p.is = vi.fn().mockReturnValue(p);
+                p.order = vi.fn().mockReturnValue(p);
+                p.range = vi.fn().mockReturnValue(p);
                 return p;
       });
       const res = await vehicleService.getAllWithCurrentRider();
@@ -165,19 +168,12 @@ describe('vehicleService', () => {
 
   describe('getActiveAssignments', () => {
     it('returns active assignments', async () => {
-      fromMock.mockImplementation(() => {
-        const query = {
-          select: vi.fn(),
-          is: vi.fn(),
-        };
-        query.select.mockReturnValue(query);
-        query.is
-          .mockReturnValueOnce(query)
-          .mockResolvedValueOnce({ data: [{ vehicle_id: 'v1' }], error: null });
-        return {
-          ...query,
-        };
-      });
+      fromMock.mockImplementation(() => ({
+        select: vi.fn().mockReturnThis(),
+        is: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: [{ vehicle_id: 'v1' }], error: null }),
+      }));
       const res = await vehicleService.getActiveAssignments();
       expect(res).toHaveLength(1);
     });
@@ -185,13 +181,12 @@ describe('vehicleService', () => {
 
   describe('getActiveEmployees', () => {
     it('returns active employees', async () => {
-      fromMock.mockImplementation(() => {
-        return {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          order: vi.fn().mockResolvedValue({ data: [{ id: 'e1' }], error: null }),
-        };
-      });
+      fromMock.mockImplementation(() => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(),
+        range: vi.fn().mockResolvedValue({ data: [{ id: 'e1' }], error: null }),
+      }));
       const res = await vehicleService.getActiveEmployees();
       expect(res).toHaveLength(1);
     });
@@ -233,7 +228,7 @@ describe('vehicleService', () => {
         return {
           select: vi.fn().mockReturnThis(),
           order: vi.fn().mockReturnThis(),
-          limit: vi.fn().mockResolvedValue({ data: [{ id: 'v1' }], error: null }),
+          range: vi.fn().mockResolvedValue({ data: [{ id: 'v1' }], error: null }),
         };
       });
       const res = await vehicleService.getForSelect();

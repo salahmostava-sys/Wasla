@@ -4,7 +4,7 @@ import { validateUploadFile } from '@shared/lib/validation';
 import { authService } from '@services/authService';
 import { toServiceError } from '@services/serviceError';
 import { createPagedResult } from '@shared/types/pagination';
-import { sanitizeLikeQuery } from '@shared/lib/security';
+import { sanitizePostgrestOrValue } from '@shared/lib/security';
 import { sanitizeStoragePath } from '@shared/lib/storagePath';
 
 const EXPORT_TABLE_ALLOWLIST = new Set([
@@ -23,7 +23,7 @@ const EXPORT_TABLE_ALLOWLIST = new Set([
 
 /** Search JSON text fields without applying ILIKE to the UUID record column. */
 function auditSearchFilter(search: string): string {
-  const term = sanitizeLikeQuery(search.trim());
+  const term = sanitizePostgrestOrValue(search.trim());
   const fields = [
     'table_name', 'action', 'old_value->>name', 'new_value->>name',
     'old_value->>id', 'new_value->>id', 'old_value->>notes', 'new_value->>notes',
@@ -106,14 +106,19 @@ const getNameLabelsById = async (
   context: string,
 ) => {
   if (ids.length === 0) return {};
-
-  const { data, error } = await supabase
-    .from(table)
-    .select('id, name')
-    .in('id', ids);
-  if (error) throw toServiceError(error, context);
-
-  return Object.fromEntries((data ?? []).map((row) => [row.id, row.name] as const));
+  const uniqueIds = [...new Set(ids)];
+  const chunks = Array.from({ length: Math.ceil(uniqueIds.length / 100) }, (_, i) =>
+    uniqueIds.slice(i * 100, (i + 1) * 100),
+  );
+  const pages = await Promise.all(chunks.map(async (chunk) => {
+    const { data, error } = await supabase
+      .from(table)
+      .select('id, name')
+      .in('id', chunk);
+    if (error) throw toServiceError(error, context);
+    return data ?? [];
+  }));
+  return Object.fromEntries(pages.flat().map((row) => [row.id, row.name] as const));
 };
 
 interface ActivityLogQuery {
@@ -180,12 +185,20 @@ export const settingsHubService = {
   },
 
   getAuditProfilesByIds: async (userIds: string[]) => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, name, email')
-      .in('id', userIds);
-    if (error) throw toServiceError(error, 'settingsHubService.getAuditProfilesByIds');
-    return data ?? [];
+    if (userIds.length === 0) return [];
+    const uniqueIds = [...new Set(userIds)];
+    const chunks = Array.from({ length: Math.ceil(uniqueIds.length / 100) }, (_, i) =>
+      uniqueIds.slice(i * 100, (i + 1) * 100),
+    );
+    const pages = await Promise.all(chunks.map(async (chunk) => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, name, email')
+        .in('id', chunk);
+      if (error) throw toServiceError(error, 'settingsHubService.getAuditProfilesByIds');
+      return data ?? [];
+    }));
+    return pages.flat();
   },
 
   getAuditReferenceLabels: async ({
@@ -230,15 +243,22 @@ export const settingsHubService = {
     if (error) throw toServiceError(error, 'settingsHubService.getAuditLogsForExport');
     const rows = data ?? [];
 
-    // Resolve user IDs → names
+    // Resolve user IDs → names (chunked to avoid HTTP 414, surfacing errors instead of silent fallback)
     const userIds = [...new Set(rows.map(l => l.user_id).filter(Boolean))] as string[];
     const profileMap: Record<string, { name: string | null; email: string | null }> = {};
     if (userIds.length > 0) {
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, name, email')
-        .in('id', userIds);
-      (profiles ?? []).forEach(p => { profileMap[p.id] = { name: p.name, email: p.email }; });
+      const chunks = Array.from({ length: Math.ceil(userIds.length / 100) }, (_, i) =>
+        userIds.slice(i * 100, (i + 1) * 100),
+      );
+      const profilePages = await Promise.all(chunks.map(async (chunk) => {
+        const { data: profiles, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, name, email')
+          .in('id', chunk);
+        if (profilesError) throw toServiceError(profilesError, 'settingsHubService.getAuditLogsForExport.profiles');
+        return profiles ?? [];
+      }));
+      profilePages.flat().forEach(p => { profileMap[p.id] = { name: p.name, email: p.email }; });
     }
 
     return {
@@ -334,6 +354,16 @@ export const settingsHubService = {
     return data;
   },
   getCompanyLogoPublicUrl: (path: string) => getSafeAvatarPublicUrl(path, 'settingsHubService.getCompanyLogoPublicUrl.path'),
+  /** Public login-screen branding columns (explicit allowlist for anon role). */
+  getPublicSystemSettings: async () => {
+    const { data, error } = await supabase
+      .from('system_settings')
+      .select('project_name_ar, project_name_en, project_subtitle_ar, project_subtitle_en, logo_url, updated_at')
+      .limit(1)
+      .maybeSingle();
+    if (error) throw toServiceError(error, 'settingsHubService.getPublicSystemSettings');
+    return data;
+  },
   getSystemSettings: async () => {
     const { data, error } = await supabase
       .from('system_settings')

@@ -1,5 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
+import { logError } from '@shared/lib/logger';
 import { sanitizeLikeQuery } from '@shared/lib/security';
 import type {
   LetterApprover,
@@ -149,8 +150,9 @@ export const letterService = {
   },
 
   async cancel(id: string): Promise<void> {
-    const { error } = await letters().update({ status: 'cancelled' }).eq('id', id);
+    const { data, error } = await letters().update({ status: 'cancelled' }).eq('id', id).select('id');
     if (error) throw toServiceError(error, 'letterService.cancel');
+    if (!data?.length) throw toServiceError(new Error('letter_not_cancelled'), 'letterService.cancel');
   },
 
   /** Restores a cancelled letter back to active; zero updated rows throws `letter_not_restored`. */
@@ -253,6 +255,12 @@ export const letterService = {
     ]);
     if (employeeResult.error || !employeeResult.data) {
       throw toServiceError(employeeResult.error ?? new Error('Employee not found'), 'letterService.getEmployeeAutofill');
+    }
+    if (assignmentResult.error) {
+      logError('[letterService] autofill vehicle_assignments failed', assignmentResult.error, { meta: { employeeId } });
+    }
+    if (leaveResult.error) {
+      logError('[letterService] autofill leave_requests failed', leaveResult.error, { meta: { employeeId } });
     }
     const e = employeeResult.data;
     const assignments = (assignmentResult.data ?? []) as unknown as Array<{ vehicles: { plate_number: string | null } | null }>;

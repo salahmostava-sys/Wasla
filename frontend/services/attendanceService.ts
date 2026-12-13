@@ -1,5 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
+import { isMissingRpcError } from '@services/missingRpc';
 import { filterEmployeesForAttendanceMonth, filterOperationallyVisibleEmployees } from '@shared/lib/employeeVisibility';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { monthEndISO } from '@shared/lib/formatters';
@@ -89,13 +90,23 @@ const attendanceService = {
   },
 
   getDailyAttendanceRecords: async (date: string) => {
-    const { data, error } = await supabase
-      .from('attendance')
-      .select('id, employee_id, date, status, check_in, check_out, note')
-      .eq('date', date);
-
-    if (error) handleSupabaseError(error, 'attendanceService.getDailyAttendanceRecords');
-    return data ?? [];
+    return fetchAllPagesOrThrow<{
+      id: string;
+      employee_id: string;
+      date: string;
+      status: string;
+      check_in: string | null;
+      check_out: string | null;
+      note: string | null;
+    }>(
+      'attendanceService.getDailyAttendanceRecords',
+      async (offset, limit) => await supabase
+        .from('attendance')
+        .select('id, employee_id, date, status, check_in, check_out, note')
+        .eq('date', date)
+        .order('id')
+        .range(offset, offset + limit - 1),
+    );
   },
 
   checkIn: async (employeeId: string, checkinAt?: string) => {
@@ -117,13 +128,16 @@ const attendanceService = {
   },
 
   getAttendanceStatusRange: async (from: string, to: string) => {
-    const { data, error } = await supabase
-      .from('attendance')
-      .select('date, status')
-      .gte('date', from)
-      .lte('date', to);
-    if (error) handleSupabaseError(error, 'attendanceService.getAttendanceStatusRange');
-    return data ?? [];
+    return fetchAllPagesOrThrow<{ date: string; status: string }>(
+      'attendanceService.getAttendanceStatusRange',
+      async (offset, limit) => await supabase
+        .from('attendance')
+        .select('date, status')
+        .gte('date', from)
+        .lte('date', to)
+        .order('id')
+        .range(offset, offset + limit - 1),
+    );
   },
 
   /** حضور مناديب بعينهم في فترة — لتلميح «الحضور سجّله حاضراً بعد موعد عودته». */
@@ -149,9 +163,14 @@ const attendanceService = {
   },
 
   getActiveEmployeesCount: async () => {
-    const { data, error } = await attendanceEmployees().eq('status', 'active');
-    if (error) handleSupabaseError(error, 'attendanceService.getActiveEmployeesCount');
-    return filterOperationallyVisibleEmployees(data ?? []).length;
+    const data = await fetchAllPagesOrThrow<AttendanceEmployeeRow>(
+      'attendanceService.getActiveEmployeesCount',
+      async (offset, limit) => await attendanceEmployees()
+        .eq('status', 'active')
+        .order('id')
+        .range(offset, offset + limit - 1),
+    );
+    return filterOperationallyVisibleEmployees(data).length;
   },
 
   upsertDailyAttendance: async (payload: {
@@ -231,7 +250,33 @@ const attendanceService = {
 
 
   getMonthlyEmployeesAndAttendance: async (startDate: string, endDate: string) => {
-    const [employees, attendanceRows, orderRows, appsRes, employeeApps] = await Promise.all([
+    const monthKey = startDate.slice(0, 7);
+    const fetchMonthlyOrderEmployeeIds = async (): Promise<string[]> => {
+      if (/^\d{4}-\d{2}$/.test(monthKey)) {
+        const rpcRes = await supabase.rpc('get_monthly_active_employee_ids', { p_month_year: monthKey });
+        if (!rpcRes.error && rpcRes.data && typeof rpcRes.data === 'object') {
+          const ids = (rpcRes.data as { order_employee_ids?: unknown }).order_employee_ids;
+          if (Array.isArray(ids)) {
+            return ids.filter((id): id is string => typeof id === 'string' && id.length > 0);
+          }
+        } else if (rpcRes.error && !isMissingRpcError(rpcRes.error)) {
+          handleSupabaseError(rpcRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.orders');
+        }
+      }
+      const orderRows = await fetchAllPagesOrThrow<{ employee_id: string }>(
+        'attendanceService.getMonthlyEmployeesAndAttendance.orders',
+        async (offset, limit) => await supabase
+          .from('daily_orders')
+          .select('employee_id')
+          .gte('date', startDate)
+          .lte('date', endDate)
+          .order('id')
+          .range(offset, offset + limit - 1),
+      );
+      return orderRows.map((row) => row.employee_id).filter(Boolean);
+    };
+
+    const [employees, attendanceRows, orderEmployeeIds, appsRes, employeeApps] = await Promise.all([
       // No `.eq('status', 'active')` here on purpose: an employee whose status
       // was flipped when their escape was recorded must still reach the client
       // so filterEmployeesForAttendanceMonth() can keep them for a month they
@@ -258,16 +303,7 @@ const attendanceService = {
         .lte('date', endDate)
         .order('id')
         .range(offset, offset + limit - 1)),
-      fetchAllPagesOrThrow<{ employee_id: string }>(
-        'attendanceService.getMonthlyEmployeesAndAttendance.orders',
-        async (offset, limit) => await supabase
-          .from('daily_orders')
-          .select('employee_id')
-          .gte('date', startDate)
-          .lte('date', endDate)
-          .order('id')
-          .range(offset, offset + limit - 1),
-      ),
+      fetchMonthlyOrderEmployeeIds(),
       supabase
         .from('apps')
         .select('id, name, logo_url')
@@ -285,8 +321,8 @@ const attendanceService = {
     if (appsRes.error) handleSupabaseError(appsRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.apps');
     const employeeIdsWithMonthActivity = new Set<string>();
     for (const row of attendanceRows) employeeIdsWithMonthActivity.add(row.employee_id);
-    for (const row of orderRows) {
-      if (row.employee_id) employeeIdsWithMonthActivity.add(row.employee_id);
+    for (const employeeId of orderEmployeeIds) {
+      employeeIdsWithMonthActivity.add(employeeId);
     }
     return {
       employees: filterEmployeesForAttendanceMonth(

@@ -13,7 +13,8 @@ import { supabase } from '@services/supabase/client';
 import { ServiceError, toServiceError } from '@services/serviceError';
 import { createPagedResult } from '@shared/types/pagination';
 import { sanitizeStoragePath } from '@shared/lib/storagePath';
-import { sanitizeLikeQuery } from '@shared/lib/security';
+import { sanitizePostgrestOrValue } from '@shared/lib/security';
+import { isMissingRpcError } from '@services/missingRpc';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { logError } from '@shared/lib/logger';
 import { normalizeEmployeeBankAccount, normalizeEmployeeEmail } from '@shared/lib/employeeContactFormatting';
@@ -292,14 +293,16 @@ export const employeeService = {
     if (filters.branch) query = query.eq('city', filters.branch);
     if (filters.status) query = query.eq('status', filters.status);
     if (filters.search?.trim()) {
-      const sq = sanitizeLikeQuery(filters.search.trim());
-      query = query.or(
-        [
-          `name.ilike.%${sq}%`,
-          `national_id.ilike.%${sq}%`,
-          `phone.ilike.%${sq}%`,
-        ].join(',')
-      );
+      const sq = sanitizePostgrestOrValue(filters.search.trim());
+      if (sq) {
+        query = query.or(
+          [
+            `name.ilike.%${sq}%`,
+            `national_id.ilike.%${sq}%`,
+            `phone.ilike.%${sq}%`,
+          ].join(',')
+        );
+      }
     }
 
     const { data, error, count } = await query;
@@ -384,12 +387,6 @@ export const employeeService = {
 
     const employeeDocuments = employee as Partial<Record<typeof docType, string | null>>;
     const filePath = employeeDocuments[docType];
-    if (filePath) {
-      const safePath = sanitizeStoragePath(filePath);
-      if (safePath) {
-        await supabase.storage.from('avatars').remove([safePath]);
-      }
-    }
 
     const documentUpdate = {
       personal_photo_url: { personal_photo_url: null },
@@ -398,11 +395,22 @@ export const employeeService = {
       license_photo_url: { license_photo_url: null },
     } satisfies Record<typeof docType, TablesUpdate<'employees'>>;
 
+    // Null the DB reference first so a failed DB update never leaves a dangling link.
     const { error: updateError } = await supabase
       .from('employees')
       .update(documentUpdate[docType])
       .eq('id', employeeId);
     if (updateError) throw toServiceError(updateError, 'employeeService.deleteEmployeeDocument.update');
+
+    if (filePath) {
+      const safePath = sanitizeStoragePath(filePath);
+      if (safePath) {
+        const { error: removeError } = await supabase.storage
+          .from('employee-documents')
+          .remove([safePath]);
+        if (removeError) throw toServiceError(removeError, 'employeeService.deleteEmployeeDocument.storage');
+      }
+    }
   },
 
   async getActiveForSalaryContext() {
@@ -556,29 +564,35 @@ export const employeeService = {
   },
 
   async deleteEmployeeDocuments(paths: string[]) {
-    for (const rawPath of paths) {
-      const safePath = sanitizeStoragePath(rawPath);
-      if (!safePath) continue;
-      if (safePath.includes('..') || safePath.startsWith('/') || !/^[A-Za-z0-9/_\-.]+$/.test(safePath)) {
-        continue;
-      }
-      const { error } = await supabase.storage
-        .from('employee-documents')
-        .remove([safePath]);
-      if (error) throw toServiceError(error, 'employeeService.deleteEmployeeDocuments');
-    }
+    const validPaths = paths
+      .map((rawPath) => sanitizeStoragePath(rawPath))
+      .filter((safePath): safePath is string => (
+        Boolean(safePath)
+        && !safePath!.includes('..')
+        && !safePath!.startsWith('/')
+        && /^[A-Za-z0-9/_\-.]+$/.test(safePath!)
+      ));
+    if (validPaths.length === 0) return;
+    const { error } = await supabase.storage
+      .from('employee-documents')
+      .remove(validPaths);
+    if (error) throw toServiceError(error, 'employeeService.deleteEmployeeDocuments');
   },
 
   async replaceEmployeeApps(employeeId: string, appIds: string[]) {
-    // FIX: replaced risky delete-then-insert with upsert-then-cleanup.
-    // Old pattern: DELETE ALL → INSERT new. If insert failed (network, RLS, etc.),
-    // the employee lost all app assignments permanently with no rollback.
-    // New pattern: UPSERT desired → DELETE stale. If cleanup fails, the employee
-    // merely has extra (stale) assignments — far safer than losing all of them.
+    const uniqueIds = [...new Set(appIds)];
+    const { error: rpcError } = await supabase.rpc('save_employee_platform_assignments' as never, {
+      p_employee_id: employeeId,
+      p_app_ids: uniqueIds,
+    } as never);
+    if (!rpcError) return;
+    if (!isMissingRpcError(rpcError)) {
+      throw toServiceError(rpcError, 'employeeService.replaceEmployeeApps');
+    }
 
-    // Step 1: upsert desired assignments (idempotent — safe to re-run)
-    if (appIds.length > 0) {
-      const rows = appIds.map((appId) => ({
+    // Legacy fallback only when RPC is unavailable in isolated unit mocks.
+    if (uniqueIds.length > 0) {
+      const rows = uniqueIds.map((appId) => ({
         employee_id: employeeId,
         app_id: appId,
         status: 'active' as const,
@@ -589,15 +603,15 @@ export const employeeService = {
       if (upsertError) throw toServiceError(upsertError, 'employeeService.replaceEmployeeApps.upsert');
     }
 
-    // Step 2: remove assignments NOT in the desired list
-    // If appIds is empty, this deletes all assignments for the employee.
     let cleanupQuery = supabase
       .from('employee_apps')
       .delete()
       .eq('employee_id', employeeId);
-    if (appIds.length > 0) {
-      // Supabase .not().in() requires the filter syntax: not.in.(val1,val2)
-      cleanupQuery = cleanupQuery.filter('app_id', 'not.in', `(${appIds.join(',')})`);
+    if (uniqueIds.length > 0) {
+      const safeUuids = uniqueIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+      if (safeUuids.length > 0) {
+        cleanupQuery = cleanupQuery.filter('app_id', 'not.in', `(${safeUuids.join(',')})`);
+      }
     }
     const { error: cleanupError } = await cleanupQuery;
     if (cleanupError) throw toServiceError(cleanupError, 'employeeService.replaceEmployeeApps.cleanup');

@@ -6,6 +6,7 @@
 import { supabase } from '@services/supabase/client';
 import type { Database } from '@services/supabase/types';
 import { ServiceError, toServiceError } from '@services/serviceError';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 export type PagePermissionRow = {
   permission_key: string;
@@ -42,11 +43,34 @@ export const userPermissionService = {
   },
 
   getAllUserPermissions: async () => {
-    const { data, error } = await supabase
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('user_permissions')
+        .select('user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay')
+        .order('user_id', { ascending: true })
+        .order('permission_key', { ascending: true })
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      throw toServiceError(error, 'userPermissionService.getAllUserPermissions');
+    }
+  },
+
+  upsertPermissionsBulk: async (
+    rows: Array<{
+      user_id: string;
+      permission_key: string;
+      can_view: boolean;
+      can_edit: boolean;
+      can_delete: boolean;
+      can_approve: boolean;
+      can_pay: boolean;
+    }>,
+  ) => {
+    if (rows.length === 0) return;
+    const { error } = await supabase
       .from('user_permissions')
-      .select('user_id, permission_key, can_view, can_edit, can_delete, can_approve, can_pay');
-    if (error) throw toServiceError(error, 'userPermissionService.getAllUserPermissions');
-    return data ?? [];
+      .upsert(rows, { onConflict: 'user_id,permission_key' });
+    if (error) throw toServiceError(error, 'userPermissionService.upsertPermissionsBulk');
   },
 
   /** Persist the frontend-selected permission row. Roles are templates, not the saved source of truth. */

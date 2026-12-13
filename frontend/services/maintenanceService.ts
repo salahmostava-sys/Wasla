@@ -1,5 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError, ServiceError, toServiceError } from '@services/serviceError';
+import { isMissingRpcError } from '@services/missingRpc';
+import { logError } from '@shared/lib/logger';
 import { todayISO } from '@shared/lib/formatters';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
@@ -364,20 +366,39 @@ export async function createMaintenanceLog(
   data: CreateMaintenanceLogInput,
   parts: MaintenancePartInput[]
 ): Promise<MaintenanceLogWithDetails> {
-  const { data: userData } = await supabase.auth.getUser();
-  const uid = userData.user?.id ?? null;
-
   const totalCost = parts.reduce((sum, p) => sum + p.quantity_used * p.cost_at_time, 0);
+  const logPayload = {
+    vehicle_id: data.vehicle_id,
+    maintenance_date: data.maintenance_date ?? todayISO(),
+    type: data.type,
+    notes: data.notes ?? null,
+    total_cost: data.total_cost ?? totalCost,
+    odometer_reading: data.odometer_reading ?? null,
+  };
+
+  const rpcRes = (await supabase.rpc('save_maintenance_log_with_parts' as never, {
+    p_log_id: null,
+    p_log: logPayload,
+    p_replace_parts: true,
+    p_parts: parts,
+  } as never)) as { data: unknown; error: unknown };
+
+  if (!rpcRes.error && typeof rpcRes.data === 'string') {
+    return getMaintenanceLogById(rpcRes.data);
+  }
+  if (rpcRes.error && !isMissingRpcError(rpcRes.error)) {
+    throwMaintenanceSchemaError(rpcRes.error, 'maintenanceService.createMaintenanceLog.rpc');
+  }
+
+  // Fallback while migration 20261213180000 is not yet applied.
+  const { data: userData, error: userErr } = await supabase.auth.getUser();
+  if (userErr) logError('[maintenanceService] auth.getUser failed', userErr, { level: 'warn' });
+  const uid = userData.user?.id ?? null;
 
   const { data: inserted, error } = await supabase
     .from('maintenance_logs')
     .insert({
-      vehicle_id: data.vehicle_id,
-      maintenance_date: data.maintenance_date ?? todayISO(),
-      type: data.type,
-      notes: data.notes ?? null,
-      total_cost: data.total_cost ?? totalCost,
-      odometer_reading: data.odometer_reading ?? null,
+      ...logPayload,
       created_by: uid,
     })
     .select('id')
@@ -391,12 +412,45 @@ export async function createMaintenanceLog(
   return getMaintenanceLogById(logId);
 }
 
+const MAINTENANCE_LOG_PATCH_KEYS: ReadonlyArray<keyof CreateMaintenanceLogInput> = [
+  'vehicle_id',
+  'maintenance_date',
+  'type',
+  'notes',
+  'total_cost',
+  'odometer_reading',
+];
+
+function buildMaintenanceLogPatch(data: Partial<CreateMaintenanceLogInput>): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  for (const key of MAINTENANCE_LOG_PATCH_KEYS) {
+    if (key in data) patch[key] = data[key];
+  }
+  return patch;
+}
+
 export async function updateMaintenanceLog(
   id: string,
   data: Partial<CreateMaintenanceLogInput>,
   parts?: MaintenancePartInput[]
 ): Promise<MaintenanceLogWithDetails> {
-  // Update log table
+  const logPatch = buildMaintenanceLogPatch(data);
+
+  const rpcRes = (await supabase.rpc('save_maintenance_log_with_parts' as never, {
+    p_log_id: id,
+    p_log: logPatch,
+    p_replace_parts: parts !== undefined,
+    p_parts: parts ?? [],
+  } as never)) as { data: unknown; error: unknown };
+
+  if (!rpcRes.error && typeof rpcRes.data === 'string') {
+    return getMaintenanceLogById(rpcRes.data);
+  }
+  if (rpcRes.error && !isMissingRpcError(rpcRes.error)) {
+    throwMaintenanceSchemaError(rpcRes.error, 'maintenanceService.updateMaintenanceLog.rpc');
+  }
+
+  // Fallback while migration 20261213180000 is not yet applied.
   if (Object.keys(data).length > 0) {
     const { error: logErr } = await supabase
       .from('maintenance_logs')
@@ -412,13 +466,10 @@ export async function updateMaintenanceLog(
     if (logErr) throwMaintenanceSchemaError(logErr, 'maintenanceService.updateMaintenanceLog');
   }
 
-  // Handle parts replacement
   if (parts !== undefined) {
-    // 1. Delete existing parts to restore stock
     const { error: delErr } = await supabase.from('maintenance_parts').delete().eq('maintenance_log_id', id);
     if (delErr) throwMaintenanceSchemaError(delErr, 'maintenanceService.updateMaintenanceLog.deleteParts');
 
-    // 2. Insert new parts
     await upsertMaintenanceParts(id, parts);
   }
 

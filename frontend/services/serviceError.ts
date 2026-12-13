@@ -37,6 +37,15 @@ function sanitizePostgresMessage(rawMessage: string): string {
   if (lowerMsg.includes('vehicle already has a custodian during this period')) {
     return tl('لا يمكن تسليم المركبة لأنها مسلّمة حالياً لمندوب أو لجهة إيجار. سجّل الإعادة أولاً ثم حاول مرة أخرى.');
   }
+  if (lowerMsg.includes('replacing salary scheme tiers requires salary scheme delete permission')) {
+    return tl('تعديل شرائح المخطط يتطلب صلاحية حذف مخططات الرواتب. لم يتم حفظ أي تغيير.');
+  }
+  if (lowerMsg.includes('cannot assign salary scheme to the requested app')) {
+    return tl('تعذّر ربط المخطط بالمنصة المحددة، لم يتم حفظ المخطط.');
+  }
+  if (lowerMsg.includes('the same part cannot be listed with different unit costs')) {
+    return tl('لا يمكن إدراج نفس القطعة أكثر من مرة بتكلفة مختلفة. وحّد التكلفة أو ادمج الكميات.');
+  }
   if (lowerMsg.includes('timeout') || lowerMsg.includes('statement timeout')) {
     return tl('انتهى وقت الاتصال بالخادم، يرجى المحاولة لاحقاً.');
   }

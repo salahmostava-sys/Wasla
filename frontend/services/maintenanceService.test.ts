@@ -177,6 +177,21 @@ describe('maintenanceService', () => {
   });
 
   describe('createMaintenanceLog', () => {
+    it('creates atomically via save_maintenance_log_with_parts RPC when deployed', async () => {
+      rpcMock.mockResolvedValueOnce({ data: 'log1', error: null });
+      tableResults.maintenance_logs = { data: { id: 'log1', maintenance_parts: [] }, error: null };
+
+      const res = await maintenanceService.createMaintenanceLog(
+        { vehicle_id: 'v1', maintenance_date: '2026-03-01', type: 'غيار زيت' },
+        [{ part_id: 'p1', quantity_used: 1, cost_at_time: 100 }],
+      );
+      expect(res.id).toBe('log1');
+      expect(rpcMock).toHaveBeenCalledWith('save_maintenance_log_with_parts', expect.objectContaining({
+        p_log_id: null,
+        p_replace_parts: true,
+      }));
+    });
+
     it('creates successfully with parts', async () => {
       fromMock.mockImplementation((table: string) => {
         if (table === 'maintenance_logs') {

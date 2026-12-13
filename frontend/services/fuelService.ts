@@ -137,12 +137,15 @@ export const fuelService = {
     const fromIdx = (page - 1) * pageSize;
     const toIdx = fromIdx + pageSize - 1;
 
+    const needsInnerEmployeeJoin = Boolean(filters.branch || filters.search?.trim());
+    const employeeJoin = needsInnerEmployeeJoin ? 'employees!inner(id, name, city)' : 'employees(id, name, city)';
     let query = supabase
       .from('vehicle_mileage_daily')
-      .select('id, employee_id, date, km_total, fuel_cost, notes, employees(id, name, city)', { count: 'exact' })
+      .select(`id, employee_id, date, km_total, fuel_cost, notes, ${employeeJoin}`, { count: 'exact' })
       .gte('date', monthStart)
       .lte('date', monthEnd)
       .order('date', { ascending: false })
+      .order('id')
       .range(fromIdx, toIdx);
 
     if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);

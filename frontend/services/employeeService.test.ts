@@ -307,12 +307,16 @@ describe('employeeService', () => {
   });
 
   describe('replaceEmployeeApps', () => {
-    it('completes without error on success', async () => {
-      tableResults.employee_apps = { data: null };
+    it('delegates to atomic save_employee_platform_assignments RPC on success', async () => {
+      rpcResults.save_employee_platform_assignments = { data: null, error: null };
       await expect(employeeService.replaceEmployeeApps('e1', ['a1', 'a2'])).resolves.toBeUndefined();
+      expect(rpcMock).toHaveBeenCalledWith('save_employee_platform_assignments', {
+        p_employee_id: 'e1',
+        p_app_ids: ['a1', 'a2'],
+      });
     });
     it('throws on database error', async () => {
-      tableResults.employee_apps = { data: null, error: new Error('replace failed') };
+      rpcResults.save_employee_platform_assignments = { data: null, error: new Error('replace failed') };
       await expect(employeeService.replaceEmployeeApps('e1', ['a1'])).rejects.toThrow('replace failed');
     });
   });

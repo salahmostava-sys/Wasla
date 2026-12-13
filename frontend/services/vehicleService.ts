@@ -73,34 +73,43 @@ export interface VehicleRentalAssignmentPayload {
 
 export const vehicleService = {
   getAll: async () => {
-    const { data, error } = await supabase
-      .from('vehicles')
-      .select('*')
-      .order('plate_number')
-      .limit(VEHICLES_QUERY_MAX_ROWS);
-    if (error) handleSupabaseError(error, 'vehicleService.getAll');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('vehicles')
+        .select('*')
+        .order('plate_number')
+        .order('id')
+        .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
+    } catch (error) {
+      handleSupabaseError(error, 'vehicleService.getAll');
+    }
   },
 
   getAllWithCurrentRider: async () => {
-    const [vehiclesRes, assignmentsRes] = await Promise.all([
-      supabase.from('vehicles').select('*').order('plate_number').limit(VEHICLES_QUERY_MAX_ROWS),
-      supabase
+    const [vehicles, assignments] = await Promise.all([
+      fetchAllPages(async (offset, limit) => await supabase
+        .from('vehicles')
+        .select('*')
+        .order('plate_number')
+        .order('id')
+        .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS })
+        .catch((error: unknown) => handleSupabaseError(error, 'vehicleService.getAllWithCurrentRider.vehicles')),
+      fetchAllPages<{ vehicle_id?: string; employees?: { name?: string } | null }>(async (offset, limit) => await supabase
         .from('vehicle_assignments')
         .select('vehicle_id, employees(name)')
         .is('end_date', null)
-        .is('returned_at', null),
+        .is('returned_at', null)
+        .order('id')
+        .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS })
+        .catch((error: unknown) => handleSupabaseError(error, 'vehicleService.getAllWithCurrentRider.assignments')),
     ]);
 
-    if (vehiclesRes.error) handleSupabaseError(vehiclesRes.error, 'vehicleService.getAllWithCurrentRider.vehicles');
-    if (assignmentsRes.error) handleSupabaseError(assignmentsRes.error, 'vehicleService.getAllWithCurrentRider.assignments');
-
     const assignMap: Record<string, string> = {};
-    (assignmentsRes.data || []).forEach((a: { vehicle_id?: string; employees?: { name?: string } | null }) => {
+    assignments.forEach((a) => {
       if (a.vehicle_id && a.employees?.name) assignMap[a.vehicle_id] = a.employees.name;
     });
 
-    return (vehiclesRes.data || []).map((v: { id: string }) => ({
+    return vehicles.map((v: { id: string }) => ({
       ...v,
       current_rider: assignMap[v.id] ?? null,
     }));
@@ -165,12 +174,16 @@ export const vehicleService = {
   },
 
   getAssignments: async () => {
-    const { data, error } = await supabase
-      .from('vehicle_assignments')
-      .select('*, vehicles(plate_number, brand), employees(name)')
-      .order('start_date', { ascending: false });
-    if (error) handleSupabaseError(error, 'vehicleService.getAssignments');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('vehicle_assignments')
+        .select('*, vehicles(plate_number, brand), employees(name)')
+        .order('start_date', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
+    } catch (error) {
+      handleSupabaseError(error, 'vehicleService.getAssignments');
+    }
   },
 
   /**
@@ -243,23 +256,37 @@ export const vehicleService = {
   },
 
   getActiveAssignments: async () => {
-    const { data, error } = await supabase
-      .from('vehicle_assignments')
-      .select('vehicle_id')
-      .is('end_date', null)
-      .is('returned_at', null);
-    if (error) handleSupabaseError(error, 'vehicleService.getActiveAssignments');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('vehicle_assignments')
+        .select('vehicle_id')
+        .is('end_date', null)
+        .is('returned_at', null)
+        .order('id')
+        .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
+    } catch (error) {
+      handleSupabaseError(error, 'vehicleService.getActiveAssignments');
+    }
   },
 
   getActiveEmployees: async () => {
-    const { data, error } = await supabase
-      .from('employees')
-      .select('id, name, sponsorship_status, probation_end_date')
-      .eq('status', 'active')
-      .order('name');
-    if (error) handleSupabaseError(error, 'vehicleService.getActiveEmployees');
-    return filterOperationallyVisibleEmployees(data ?? []);
+    try {
+      const data = await fetchAllPages<{
+        id: string;
+        name: string;
+        sponsorship_status: string | null;
+        probation_end_date: string | null;
+      }>(async (offset, limit) => await supabase
+        .from('employees')
+        .select('id, name, sponsorship_status, probation_end_date')
+        .eq('status', 'active')
+        .order('name')
+        .order('id')
+        .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
+      return filterOperationallyVisibleEmployees(data);
+    } catch (error) {
+      handleSupabaseError(error, 'vehicleService.getActiveEmployees');
+    }
   },
 
   createAssignment: async (payload: VehicleAssignmentPayload) => {
@@ -298,13 +325,16 @@ export const vehicleService = {
   },
 
   getForSelect: async () => {
-    const { data, error } = await supabase
-      .from('vehicles')
-      .select('id, plate_number, brand')
-      .order('plate_number')
-      .limit(VEHICLES_QUERY_MAX_ROWS);
-    if (error) handleSupabaseError(error, 'vehicleService.getForSelect');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('vehicles')
+        .select('id, plate_number, brand')
+        .order('plate_number')
+        .order('id')
+        .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
+    } catch (error) {
+      handleSupabaseError(error, 'vehicleService.getForSelect');
+    }
   },
 
   getDocuments: async (vehicleId: string): Promise<VehicleDocument[]> => {

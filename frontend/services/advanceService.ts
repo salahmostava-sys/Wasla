@@ -197,13 +197,20 @@ export const advanceService = {
   },
 
   getInstallmentsByIds: async (installmentIds: string[]) => {
-    // Include `id` so callers can correlate the returned installments reliably.
-    const { data, error } = await supabase
-      .from('advance_installments')
-      .select('id, advance_id, status')
-      .in('id', installmentIds);
-    if (error) handleSupabaseError(error, 'advanceService.getInstallmentsByIds');
-    return data ?? [];
+    if (!installmentIds.length) return [];
+    const CHUNK_SIZE = 100;
+    const chunks = Array.from({ length: Math.ceil(installmentIds.length / CHUNK_SIZE) }, (_, i) =>
+      installmentIds.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE),
+    );
+    const pages = await Promise.all(chunks.map(async (chunk) => {
+      const { data, error } = await supabase
+        .from('advance_installments')
+        .select('id, advance_id, status')
+        .in('id', chunk);
+      if (error) handleSupabaseError(error, 'advanceService.getInstallmentsByIds');
+      return data ?? [];
+    }));
+    return pages.flat();
   },
 
   getAdvanceInstallmentStatuses: async (advanceId: string) => {
@@ -217,33 +224,51 @@ export const advanceService = {
 
   getMonthInstallmentsForAdvances: async (selectedMonth: string, advanceIds: string[]) => {
     if (!advanceIds.length) return [];
-    const { data, error } = await supabase
-      .from('advance_installments')
-      .select('id, advance_id, amount, status')
-      .eq('month_year', selectedMonth)
-      .in('advance_id', advanceIds);
-    if (error) handleSupabaseError(error, 'advanceService.getMonthInstallmentsForAdvances');
-    return data ?? [];
+    const CHUNK_SIZE = 100;
+    const chunks = Array.from({ length: Math.ceil(advanceIds.length / CHUNK_SIZE) }, (_, i) =>
+      advanceIds.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE),
+    );
+    try {
+      const pages = await Promise.all(chunks.map((chunk) =>
+        fetchAllPages(async (offset, limit) => await supabase
+          .from('advance_installments')
+          .select('id, advance_id, amount, status')
+          .eq('month_year', selectedMonth)
+          .in('advance_id', chunk)
+          .order('id')
+          .range(offset, offset + limit - 1)),
+      ));
+      return pages.flat();
+    } catch (error) {
+      handleSupabaseError(error, 'advanceService.getMonthInstallmentsForAdvances');
+      return [];
+    }
   },
 
   getPendingInstallmentsForAdvances: async (advanceIds: string[]) => {
     if (!advanceIds.length) return [];
-    // FIX: chunk advanceIds to avoid HTTP 414 (URI Too Long) when Supabase's
-    // .in() filter generates a URL exceeding browser/server limits (~300+ items).
-    const CHUNK_SIZE = 200;
+    // Chunk <= 100 IDs in parallel AND paginate each chunk past PostgREST's 1,000-row cap
+    // so payroll remaining-advance balances are never silently truncated.
+    const CHUNK_SIZE = 100;
     type InstallmentRow = { advance_id: string; amount: number; status: string };
-    const allRows: InstallmentRow[] = [];
-    for (let i = 0; i < advanceIds.length; i += CHUNK_SIZE) {
-      const chunk = advanceIds.slice(i, i + CHUNK_SIZE);
-      const { data, error } = await supabase
-        .from('advance_installments')
-        .select('advance_id, amount, status')
-        .in('status', ['pending', 'deferred'])
-        .in('advance_id', chunk);
-      if (error) handleSupabaseError(error, 'advanceService.getPendingInstallmentsForAdvances');
-      allRows.push(...((data ?? []) as InstallmentRow[]));
+    const chunks = Array.from({ length: Math.ceil(advanceIds.length / CHUNK_SIZE) }, (_, i) =>
+      advanceIds.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE),
+    );
+    try {
+      const pages = await Promise.all(chunks.map((chunk) =>
+        fetchAllPages<InstallmentRow>(async (offset, limit) => await supabase
+          .from('advance_installments')
+          .select('advance_id, amount, status')
+          .in('status', ['pending', 'deferred'])
+          .in('advance_id', chunk)
+          .order('id')
+          .range(offset, offset + limit - 1)),
+      ));
+      return pages.flat();
+    } catch (error) {
+      handleSupabaseError(error, 'advanceService.getPendingInstallmentsForAdvances');
+      return [];
     }
-    return allRows;
   },
 
   getActiveByEmployee: async (employeeId: string) => {
@@ -257,22 +282,33 @@ export const advanceService = {
   },
 
   getActiveAndPausedForSalaryContext: async () => {
-    const { data, error } = await supabase
-      .from('advances')
-      .select('id, employee_id, status, amount, monthly_amount')
-      .in('status', ['active', 'paused']);
-    if (error) handleSupabaseError(error, 'advanceService.getActiveAndPausedForSalaryContext');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('advances')
+        .select('id, employee_id, status, amount, monthly_amount')
+        .in('status', ['active', 'paused'])
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      handleSupabaseError(error, 'advanceService.getActiveAndPausedForSalaryContext');
+      return [];
+    }
   },
 
   getEmployees: async () => {
-    const { data, error } = await supabase
-      .from('employees')
-      .select('id, name, national_id, sponsorship_status, probation_end_date')
-      .eq('status', 'active')
-      .order('name');
-    if (error) handleSupabaseError(error, 'advanceService.getEmployees');
-    return filterOperationallyVisibleEmployees(data ?? []);
+    try {
+      const data = await fetchAllPages(async (offset, limit) => await supabase
+        .from('employees')
+        .select('id, name, national_id, sponsorship_status, probation_end_date')
+        .eq('status', 'active')
+        .order('name')
+        .order('id')
+        .range(offset, offset + limit - 1));
+      return filterOperationallyVisibleEmployees(data);
+    } catch (error) {
+      handleSupabaseError(error, 'advanceService.getEmployees');
+      return [];
+    }
   },
 
   /**
@@ -280,11 +316,16 @@ export const advanceService = {
    * employees. Do not reuse the operational employee list here.
    */
   getEmployeesForViolationImport: async () => {
-    const { data, error } = await supabase
-      .from('employees')
-      .select('id, name, national_id, sponsorship_status, probation_end_date, status')
-      .order('name');
-    if (error) handleSupabaseError(error, 'advanceService.getEmployeesForViolationImport');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('employees')
+        .select('id, name, national_id, sponsorship_status, probation_end_date, status')
+        .order('name')
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      handleSupabaseError(error, 'advanceService.getEmployeesForViolationImport');
+      return [];
+    }
   },
 };

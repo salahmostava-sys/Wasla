@@ -158,7 +158,8 @@ describe('employeeProfileService.getRelatedData', () => {
       expect(result.advances[0].advance_installments).toBe(advanceRows[0].advance_installments);
       expect(result.salaries).toBe(salaryRows);
       expect(result.employeeApps).toBe(appRows);
-      expect(result.dailyOrders).toBe(orderRows);
+      expect(result.dailyOrders).toEqual(orderRows);
+      expect(result.dailyOrders[0]).toBe(orderRows[0]);
     });
 
     it('returns four empty arrays when every query comes back with null data', async () => {
@@ -195,13 +196,13 @@ describe('employeeProfileService.getRelatedData', () => {
       expect(result.advances).toEqual([]);
     });
 
-    it('keeps an empty result array rather than swapping in a fresh one', async () => {
+    it('returns an empty array when daily_orders returns no rows', async () => {
       const emptyRows: unknown[] = [];
       tableResults.daily_orders = { data: emptyRows, error: null };
 
       const result = await employeeProfileService.getRelatedData(EMPLOYEE_ID);
 
-      expect(result.dailyOrders).toBe(emptyRows);
+      expect(result.dailyOrders).toEqual([]);
     });
   });
 
@@ -307,9 +308,12 @@ describe('employeeProfileService.getRelatedData', () => {
       ['advances', 200],
       ['salary_records', 60],
       ['employee_apps', 100],
-      ['daily_orders', 2000],
     ])('caps the %s query at %i rows', (table, limit) => {
       expect(argsOf(table as string, 'limit')).toEqual([limit]);
+    });
+
+    it('paginates the daily_orders query via range instead of hitting the 1000-row PostgREST cap', () => {
+      expect(argsOf('daily_orders', 'range')).toEqual([0, 999]);
     });
 
     it.each([
