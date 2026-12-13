@@ -98,38 +98,47 @@ export type DbPermissionRow = {
 
 export type PermissionOverrideState = 'inherited' | 'custom_allow' | 'custom_deny';
 
-export const PERMISSION_GROUPS: { id: string; labelKey: string; keys: string[] }[] = [
+export type PermissionGroupId = 'dashboard' | 'hr' | 'operations' | 'finance' | 'fleet' | 'system';
+
+export const PERMISSION_GROUPS: { id: PermissionGroupId; labelKey: string; keys: string[] }[] = [
+  {
+    id: 'dashboard',
+    labelKey: 'permissionGroupDashboard',
+    keys: ['dashboard'],
+  },
   {
     id: 'hr',
     labelKey: 'permissionGroupHr',
-    keys: ['employees', 'attendance', 'leaves', 'letters'],
+    keys: ['employees', 'attendance', 'leaves', 'letters', 'alerts', 'apps', 'app_settings'],
   },
   {
     id: 'operations',
     labelKey: 'permissionGroupOperations',
-    keys: [
-      'orders',
-      'apps',
-      'app_settings',
-      'vehicles',
-      'maintenance',
-      'vehicle_assignment',
-      'fuel',
-      'vehicle_report',
-      'violation_resolver',
-    ],
+    keys: ['orders', 'wallet', 'fuel', 'employee_tiers'],
   },
   {
     id: 'finance',
     labelKey: 'permissionGroupFinance',
-    keys: ['salaries', 'salary_schemes', 'advances', 'finance', 'wallet', 'employee_tiers'],
+    keys: ['salaries', 'salary_schemes', 'advances', 'finance'],
   },
   {
-    id: 'administration',
-    labelKey: 'permissionGroupAdministration',
-    keys: ['settings', 'dashboard', 'alerts', 'ai_analytics'],
+    id: 'fleet',
+    labelKey: 'permissionGroupFleet',
+    keys: ['vehicles', 'vehicle_assignment', 'maintenance', 'vehicle_report', 'violation_resolver'],
+  },
+  {
+    id: 'system',
+    labelKey: 'permissionGroupSystem',
+    keys: ['settings', 'ai_analytics'],
   },
 ];
+
+export function countGroupViewEnabled(
+  keys: readonly string[],
+  matrix: Record<string, PagePermission>,
+): number {
+  return keys.reduce((count, key) => count + (matrix[key]?.can_view ? 1 : 0), 0);
+}
 
 export function getRoleDefaultValue(role: AppRole, pageKey: string, field: PermissionField): boolean {
   const def = DEFAULT_PERMISSIONS[role]?.[pageKey]?.[field];
@@ -238,6 +247,13 @@ export function getPermissionPageLabel(
   lang: AppLanguage,
 ) {
   return lang === 'ar' ? entry.labelAr : entry.labelEn;
+}
+
+export function getPermissionPageNote(
+  entry: (typeof PERMISSION_PAGE_ENTRIES)[number],
+  lang: AppLanguage,
+): string | undefined {
+  return lang === 'ar' ? entry.noteAr : entry.noteEn;
 }
 
 export function buildRoleChangeMessage(

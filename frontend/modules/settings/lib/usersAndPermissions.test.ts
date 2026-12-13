@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { routesManifest, toPagePermissionKey } from '@app/routesManifest';
 import { PERMISSION_PAGE_ENTRIES } from '@shared/constants/permissionPages';
 import {
+  PERMISSION_GROUPS,
   buildApplyDefaultsMessage,
   buildRoleChangeMessage,
   cloneMatrix,
   computeCustomPermissionUserIds,
   countActiveSuperAdmins,
+  countGroupViewEnabled,
   filterUserRows,
   getCellOverrideState,
   getDirection,
   getPermissionPageLabel,
+  getPermissionPageNote,
   getSearchClasses,
   isPermissionFieldApplicable,
   matricesEqual,
@@ -338,5 +342,35 @@ describe('mergeMatrix', () => {
     ]);
     expect(matrix.leaves.can_approve).toBe(true);
     expect(matrix.leaves.can_pay).toBe(false);
+  });
+});
+
+describe('PERMISSION_GROUPS alignment with sidebar', () => {
+  it('assigns every permission page entry to exactly one group matching routesManifest', () => {
+    const allGroupedKeys = PERMISSION_GROUPS.flatMap((group) => group.keys);
+    expect(allGroupedKeys.length).toBe(PERMISSION_PAGE_ENTRIES.length);
+    expect(new Set(allGroupedKeys).size).toBe(PERMISSION_PAGE_ENTRIES.length);
+
+    const groupByKey = new Map(
+      PERMISSION_GROUPS.flatMap((group) => group.keys.map((key) => [key, group.id] as const)),
+    );
+
+    for (const route of routesManifest) {
+      const key = toPagePermissionKey(route.permission);
+      if (!key || route.id === 'telegram') continue;
+      expect(groupByKey.get(key)).toBe(route.group);
+    }
+  });
+
+  it('counts enabled view permissions per group and returns localized page notes', () => {
+    const matrix = mergeMatrix([
+      { permission_key: 'orders', can_view: true, can_edit: false, can_delete: false, can_approve: false, can_pay: false },
+      { permission_key: 'wallet', can_view: true, can_edit: false, can_delete: false, can_approve: false, can_pay: false },
+    ]);
+    expect(countGroupViewEnabled(['orders', 'wallet', 'fuel', 'employee_tiers'], matrix)).toBe(2);
+
+    const walletEntry = PERMISSION_PAGE_ENTRIES.find((entry) => entry.key === 'wallet')!;
+    expect(getPermissionPageNote(walletEntry, 'ar')).toBe(walletEntry.noteAr);
+    expect(getPermissionPageNote(walletEntry, 'en')).toBe(walletEntry.noteEn);
   });
 });

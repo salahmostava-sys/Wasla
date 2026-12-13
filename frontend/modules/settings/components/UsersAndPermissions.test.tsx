@@ -273,13 +273,40 @@ describe('UsersAndPermissions', () => {
     // Found by its aria-label, not by role: the matrix renders ~2,000 nodes and a role
     // query computes every checkbox's accessible name on each retry (~1s per pass here,
     // 10x that on a loaded CI runner), which pushed this test past its timeout.
-    const headerCheckboxView = (await screen.findAllByLabelText<HTMLInputElement>(
-      /Select all — View — Human Resources|تحديد الكل — عرض — الموارد البشرية/u,
-    ))[0];
+    const headerCheckboxView = await screen.findByLabelText<HTMLInputElement>(
+      /^(?:Select all — View|تحديد الكل — عرض)$/u,
+    );
     const initial = headerCheckboxView.checked;
     fireEvent.click(headerCheckboxView);
 
     await waitFor(() => expect(headerCheckboxView.checked).not.toEqual(initial));
+  }, 15000);
+
+  it('hides the inherited text label, keeps a sticky header, and collapses/expands sidebar groups', async () => {
+    render(<UsersAndPermissions />);
+
+    const permissionsTab = screen.getByRole('tab', { name: 'الصلاحيات' });
+    fireEvent.mouseDown(permissionsTab, { button: 0 });
+    fireEvent.click(permissionsTab);
+
+    const hrGroupButton = await screen.findByRole('button', { name: /الموارد البشرية/u });
+    expect(hrGroupButton).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByText('موروث')).toBeNull();
+    expect(screen.getByText('الموظفون')).toBeInTheDocument();
+
+    const viewHeader = screen.getByRole('columnheader', { name: /عرض/u });
+    expect(viewHeader.className).toContain('sticky');
+    expect(viewHeader.className).toContain('top-0');
+
+    // Collapse Human Resources group -> its page rows hide.
+    fireEvent.click(hrGroupButton);
+    expect(hrGroupButton).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('الموظفون')).toBeNull();
+
+    // Expand again -> page rows return.
+    fireEvent.click(hrGroupButton);
+    expect(hrGroupButton).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('الموظفون')).toBeInTheDocument();
   }, 15000);
 
   it('mounts only the card layout of the matrix on narrow screens', async () => {
@@ -312,9 +339,9 @@ describe('UsersAndPermissions', () => {
     fireEvent.click(permissionsTab);
 
     // By aria-label rather than role, for the same cost reason as the select-all test above.
-    const headerCheckboxView = (await screen.findAllByLabelText<HTMLInputElement>(
-      /تحديد الكل — عرض — الموارد البشرية/u,
-    ))[0];
+    const headerCheckboxView = await screen.findByLabelText<HTMLInputElement>(
+      /^تحديد الكل — عرض$/u,
+    );
     await waitFor(() => expect(userPermissionServiceMock.getUserPermissions).toHaveBeenCalledTimes(1));
     const initial = headerCheckboxView.checked;
     fireEvent.click(headerCheckboxView);
