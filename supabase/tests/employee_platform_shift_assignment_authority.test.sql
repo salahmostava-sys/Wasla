@@ -121,5 +121,5 @@ SELECT lives_ok(
   'service-side writes bypass the guard'
 );
 
-SELECT * FROM finish();
+SELECT finish();
 ROLLBACK;
