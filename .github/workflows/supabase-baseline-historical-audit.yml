@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 60
     env:
       SUPABASE_CLI_VERSION: 2.109.1
-      BASELINE_VERSION: '20260722160000'
+      BASELINE_VERSION: '20260812003000'
       SUPABASE_DB_CONTAINER: supabase_db_plxpehtkabmfkdlgjyin
     steps:
       - name: Checkout repository
@@ -22,7 +22,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1

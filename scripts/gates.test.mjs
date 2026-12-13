@@ -250,6 +250,10 @@ test('workflow path gates do not skip relevant frontend, AI, or Supabase changes
     path.join(REPO_ROOT, '.github/workflows/system-audit.yml'), 'utf8',
   );
 
+  // Shared cross-runtime code is imported by frontend/server/api and must trigger build gates.
+  assert.match(buildWorkflow, /frontend\/\*\|server\/\*\|api\/\*\|shared\/\*/,
+    'Build classification must cover shared/* changes alongside frontend, server, and api');
+
   // A broad frontend selector covers new source, test, and tool/config paths.
   assert.match(buildWorkflow, /case "\$file" in\r?\n\s+frontend\/\*\)/,
     'E2E classification must cover every frontend path, including e2e and config files');

@@ -3,24 +3,47 @@
 # github-cleanup.sh — تنظيف GitHub repository
 # =========================================================
 # الاستخدام:
-#   bash scripts/github-cleanup.sh YOUR_GITHUB_TOKEN
+#   GITHUB_TOKEN=... bash scripts/github-cleanup.sh
 # =========================================================
 
-set -e
+set -euo pipefail
 
-TOKEN="${1:-}"
-OWNER="salahmostava-sys"
-REPO="Wasla"
-REMOTE="https://${OWNER}:${TOKEN}@github.com/${OWNER}/${REPO}.git"
-API="https://api.github.com/repos/${OWNER}/${REPO}"
-
-if [[ -z "$TOKEN" ]]; then
-  echo "❌ يجب تمرير الـ PAT: bash scripts/github-cleanup.sh YOUR_TOKEN"
+if [[ $# -gt 0 ]]; then
+  echo "❌ لا تمرّر الرمز في سطر الأوامر (يظهر في السجل وقائمة العمليات). استخدم: GITHUB_TOKEN=... bash scripts/github-cleanup.sh"
   exit 1
 fi
 
+TOKEN="${GITHUB_TOKEN:-}"
+OWNER="salahmostava-sys"
+REPO="Wasla"
+REMOTE="https://github.com/${OWNER}/${REPO}.git"
+API="https://api.github.com/repos/${OWNER}/${REPO}"
+
+if [[ -z "$TOKEN" ]]; then
+  echo "❌ يجب ضبط المتغير البيئي GITHUB_TOKEN: GITHUB_TOKEN=... bash scripts/github-cleanup.sh"
+  exit 1
+fi
+
+ASKPASS_SCRIPT="$(mktemp)"
+chmod 700 "$ASKPASS_SCRIPT"
+trap 'rm -f "$ASKPASS_SCRIPT"' EXIT
+cat <<'EOF' > "$ASKPASS_SCRIPT"
+#!/usr/bin/env bash
+case "$1" in
+  *Username*) printf '%s\n' "x-access-token" ;;
+  *) printf '%s\n' "$GITHUB_TOKEN" ;;
+esac
+EOF
+
+gh_curl() {
+  curl -sf --config - "$@" <<EOF
+header = "Authorization: Bearer ${TOKEN}"
+header = "Accept: application/vnd.github+json"
+EOF
+}
+
 echo "🔍 التحقق من الاتصال..."
-curl -sf -H "Authorization: token $TOKEN" "$API" > /dev/null && echo "✅ متصل بـ GitHub"
+gh_curl "$API" > /dev/null && echo "✅ متصل بـ GitHub"
 
 # ── 1. حذف الفروع القديمة ─────────────────────────────────
 echo ""
@@ -32,9 +55,8 @@ STALE_BRANCHES=(
 )
 
 for branch in "${STALE_BRANCHES[@]}"; do
-  STATUS=$(curl -sf -o /dev/null -w "%{http_code}" \
+  STATUS=$(gh_curl -o /dev/null -w "%{http_code}" \
     -X DELETE \
-    -H "Authorization: token $TOKEN" \
     "$API/git/refs/heads/$branch" 2>/dev/null || true)
   if [[ "$STATUS" = "204" ]] || [[ "$STATUS" = "422" ]]; then
     echo "  ✅ $branch محذوف (أو لم يكن موجوداً)"
@@ -63,7 +85,7 @@ done
 # ── 3. إضافة commit ورفعه ────────────────────────────────
 if ! git diff --cached --quiet; then
   git commit -m "chore: untrack temp files from repo"
-  git push "$REMOTE" main
+  GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="$ASKPASS_SCRIPT" git push "$REMOTE" main
   echo ""
   echo "✅ تم الـ commit والـ push"
 else
@@ -74,4 +96,4 @@ fi
 echo ""
 echo "🎉 تم التنظيف بنجاح!"
 echo "   الفروع المتبقية:"
-curl -sf -H "Authorization: token $TOKEN" "$API/branches" | grep '"name"' | sed 's/.*"name": "\(.*\)".*/   - \1/'
+gh_curl "$API/branches" | grep '"name"' | sed 's/.*"name": "\(.*\)".*/   - \1/'

@@ -1,9 +1,10 @@
-﻿param(
+param(
   [switch]$SkipFrontend,
   [switch]$SkipBackend,
   [switch]$SkipSupabase,
   [switch]$StrictFrontend,
-  [switch]$RunSupabaseSql
+  [switch]$RunSupabaseSql,
+  [switch]$RequireAi
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,17 +53,20 @@ function Get-NpmCommandName {
 }
 
 function Report-RepoPackageLayout {
-  $forbiddenFiles = @(
-    'package.json',
-    'package-lock.json',
-    'bun.lock',
-    'bun.lockb'
-  )
-
-  $present = $forbiddenFiles | Where-Object { Test-Path -LiteralPath $_ }
-  if ($present.Count -gt 0) {
-    Write-Warning "Legacy root-level package files detected: $($present -join ', '). Frontend installs still use frontend/package-lock.json."
+  if (-not (Test-Path -LiteralPath 'package-lock.json')) {
+    throw 'Root package-lock.json is required for workspace installs.'
   }
+
+  $nestedLocks = @(
+    'frontend/package-lock.json',
+    'server/package-lock.json'
+  ) | Where-Object { Test-Path -LiteralPath $_ }
+
+  if ($nestedLocks.Count -gt 0) {
+    throw "Nested workspace lockfiles are not allowed: $($nestedLocks -join ', ')"
+  }
+
+  Write-Output 'Workspace dependencies use the root package-lock.json.'
 }
 
 if (-not $SkipFrontend) {
@@ -101,12 +105,25 @@ if (-not $SkipBackend) {
     }
 
     if ($LASTEXITCODE -ne 0) {
+      if ($RequireAi -or $env:CI -eq 'true') {
+        throw 'AI backend smoke tests cannot run: Python deps missing (fastapi, pandas, sklearn). Install with: pip install -r ai-backend/requirements.txt'
+      }
       Write-Warning 'Skipping AI backend smoke tests locally because required Python packages are not installed.'
       return
     }
 
-    Invoke-NativeCommand 'AI backend smoke tests' {
-      python -m unittest discover -s 'ai-backend' -p 'test_*.py'
+    $previousAllowInsecure = $env:AI_ALLOW_INSECURE
+    $env:AI_ALLOW_INSECURE = 'true'
+    try {
+      Invoke-NativeCommand 'AI backend smoke tests' {
+        python -m unittest discover -s 'ai-backend' -p 'test_*.py'
+      }
+    } finally {
+      if ($null -eq $previousAllowInsecure) {
+        Remove-Item Env:AI_ALLOW_INSECURE -ErrorAction SilentlyContinue
+      } else {
+        $env:AI_ALLOW_INSECURE = $previousAllowInsecure
+      }
     }
   }
 }
@@ -127,15 +144,15 @@ if (-not $SkipSupabase) {
       }
 
       Invoke-NativeCommand 'Supabase tenant RLS smoke tests' {
-        psql $env:SUPABASE_DB_URL -v ON_ERROR_STOP=1 -f 'supabase/tenant_rls_smoke_tests.sql'
+        psql $env:SUPABASE_DB_URL -v ON_ERROR_STOP=1 -f 'supabase/oneoff/tenant_rls_smoke_tests.sql'
       }
 
       Invoke-NativeCommand 'Supabase phase 1.5 validation' {
-        psql $env:SUPABASE_DB_URL -v ON_ERROR_STOP=1 -f 'supabase/phase_1_5_validation_checks.sql'
+        psql $env:SUPABASE_DB_URL -v ON_ERROR_STOP=1 -f 'supabase/oneoff/phase_1_5_validation_checks.sql'
       }
 
       Invoke-NativeCommand 'Supabase maintenance system tests' {
-        psql $env:SUPABASE_DB_URL -v ON_ERROR_STOP=1 -f 'supabase/maintenance_system_tests.sql'
+        psql $env:SUPABASE_DB_URL -v ON_ERROR_STOP=1 -f 'supabase/oneoff/maintenance_system_tests.sql'
       }
     }
   }

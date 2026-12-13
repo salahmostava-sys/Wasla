@@ -41,6 +41,11 @@ export const GATES = [
   { name: 'Tests', command: 'npm run test:coverage -w frontend' },
   { name: 'Server and API tests', command: 'npm run test:server' },
   { name: 'Database script tests', command: 'npm run test:db-scripts' },
+  { name: 'UI audit tests', command: 'npm run test:ui-audit' },
+  { name: 'Pre-push gate tests', command: 'npm run test:prepush-gate' },
+  { name: 'Deploy guard tests', command: 'npm run test:deploy-guard' },
+  { name: 'Production deploy script tests', command: 'npm run test:deploy-production' },
+  { name: 'Drift baseline tests', command: 'npm run test:drift-baseline' },
   // Includes production monitoring instrumentation without credentials or uploads.
   { name: 'Build', command: 'npm run build:instrumented -w frontend' },
   { name: 'Check frontend bundle budget', command: 'npm run audit:bundle' },
