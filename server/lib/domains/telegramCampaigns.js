@@ -74,10 +74,12 @@ async function listCampaigns(adminClient) {
 /** Best-effort removal of a campaign whose recipients could not be created. */
 async function deleteOrphanCampaign(adminClient, campaignId) {
   try {
-    // Query builders only run when awaited, so the delete must be awaited.
-    await adminClient.from('telegram_data_campaigns').delete().eq('id', campaignId);
-  } catch {
-    // The original failure is the one worth reporting.
+    // Query builders only run when awaited; supabase reports failures in { error }.
+    const { error } = await adminClient.from('telegram_data_campaigns').delete().eq('id', campaignId);
+    if (error) logError('Campaign orphan cleanup failed', { campaign_id: campaignId, error: error.message });
+  } catch (error) {
+    // The original failure is the one worth reporting; keep the cleanup failure traceable.
+    logError('Campaign orphan cleanup failed', { campaign_id: campaignId, error: error instanceof Error ? error.message : String(error) });
   }
 }
 

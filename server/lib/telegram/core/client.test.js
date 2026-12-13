@@ -164,6 +164,7 @@ test('downloadTelegramFile times out when the body stalls after headers arrive',
       && !error.message.includes(FILE_TOKEN),
   );
   assert.ok(Date.now() - startedAt < 2000, 'must not wait for the stalled body');
+  assert.equal(cancelled, true, 'the locked body reader must be cancelled on timeout');
 });
 
 test('downloadTelegramFile returns bytes and filePath on success', async () => {

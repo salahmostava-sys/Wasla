@@ -145,7 +145,7 @@ export function fetchTelegramFile(botToken, filePath, {
 }
 
 /** Read a fetch Response body up to `maxBytes`, aborting if exceeded. */
-export async function readBoundedResponseBytes(response, maxBytes = TELEGRAM_MAX_FILE_BYTES) {
+export async function readBoundedResponseBytes(response, maxBytes = TELEGRAM_MAX_FILE_BYTES, { signal } = {}) {
   const declared = Number(response.headers?.get?.('content-length'));
   if (Number.isFinite(declared) && declared > maxBytes) {
     throw new TelegramWebhookError('Telegram file exceeds maximum allowed size', 413);
@@ -160,6 +160,11 @@ export async function readBoundedResponseBytes(response, maxBytes = TELEGRAM_MAX
   const reader = response.body.getReader();
   const chunks = [];
   let total = 0;
+  // A reader-locked stream cannot be cancelled through response.body, so a
+  // deadline must cancel the reader itself to release the connection.
+  const cancelOnAbort = () => { void reader.cancel?.().catch(() => {}); };
+  if (signal?.aborted) cancelOnAbort();
+  else signal?.addEventListener('abort', cancelOnAbort, { once: true });
   try {
     for (;;) {
       const { value, done } = await reader.read();
@@ -172,6 +177,7 @@ export async function readBoundedResponseBytes(response, maxBytes = TELEGRAM_MAX
     }
     return new Uint8Array(Buffer.concat(chunks, total));
   } finally {
+    signal?.removeEventListener('abort', cancelOnAbort);
     await reader.cancel?.().catch(() => {});
   }
 }
@@ -244,11 +250,10 @@ export async function downloadTelegramFile(botToken, fileId, {
       timedOutPromise,
     ]);
     if (!response.ok) throw new TelegramWebhookError('Failed to download Telegram file', 502);
-    const bytes = await Promise.race([readBoundedResponseBytes(response, maxBytes), timedOutPromise]);
+    const bytes = await Promise.race([readBoundedResponseBytes(response, maxBytes, { signal: controller.signal }), timedOutPromise]);
     return { bytes, filePath };
   } catch (error) {
     if (timedOut) {
-      await response?.body?.cancel?.().catch(() => {});
       throw new TelegramWebhookError('Telegram request timed out', 504, {
         deliveryOutcome: TELEGRAM_DELIVERY_OUTCOME.AMBIGUOUS,
       });

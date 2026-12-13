@@ -636,7 +636,9 @@ test('campaign_create actually deletes the new campaign when recipients cannot b
   assert.deepEqual(log.deleted, ['camp-new']);
 });
 
-test('campaign_create still reports the original error when the cleanup delete also fails', async () => {
+test('campaign_create reports the original error and logs when the cleanup delete also fails', async (t) => {
+  const logged = [];
+  t.mock.method(console, 'error', (line) => { logged.push(String(line)); });
   const { client } = createFailingRecipientsClient({ deleteError: { message: 'delete failed' } });
 
   await assert.rejects(
@@ -645,4 +647,6 @@ test('campaign_create still reports the original error when the cleanup delete a
     }, { actorUserId: 'admin-1' }),
     /recipients insert failed/,
   );
+
+  assert.ok(logged.some((line) => line.includes('Campaign orphan cleanup failed') && line.includes('delete failed')));
 });
