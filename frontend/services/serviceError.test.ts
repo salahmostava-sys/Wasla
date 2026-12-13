@@ -44,6 +44,7 @@ describe('serviceError', () => {
     it.each([
       ['Replacing salary scheme tiers requires salary scheme delete permission', 'تعديل شرائح المخطط يتطلب صلاحية حذف مخططات الرواتب. لم يتم حفظ أي تغيير.'],
       ['Cannot assign salary scheme to the requested app', 'تعذّر ربط المخطط بالمنصة المحددة، لم يتم حفظ المخطط.'],
+      ['This shift month is locked. Unlock it before editing.', 'هذا الشهر مقفل، لا يمكن تعديل الورديات. افتح الشهر أولاً ثم حاول مرة أخرى.'],
       ['The same part cannot be listed with different unit costs', 'لا يمكن إدراج نفس القطعة أكثر من مرة بتكلفة مختلفة. وحّد التكلفة أو ادمج الكميات.'],
     ])('maps the audit-remediation RPC error "%s" to a user-facing message', (raw, expected) => {
       const result = toServiceError({ message: raw, code: '42501' });

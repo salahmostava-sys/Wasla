@@ -43,6 +43,9 @@ function sanitizePostgresMessage(rawMessage: string): string {
   if (lowerMsg.includes('cannot assign salary scheme to the requested app')) {
     return tl('تعذّر ربط المخطط بالمنصة المحددة، لم يتم حفظ المخطط.');
   }
+  if (lowerMsg.includes('this shift month is locked')) {
+    return tl('هذا الشهر مقفل، لا يمكن تعديل الورديات. افتح الشهر أولاً ثم حاول مرة أخرى.');
+  }
   if (lowerMsg.includes('the same part cannot be listed with different unit costs')) {
     return tl('لا يمكن إدراج نفس القطعة أكثر من مرة بتكلفة مختلفة. وحّد التكلفة أو ادمج الكميات.');
   }
