@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-13T19:43:19.716Z",
+  "generatedAt": "2026-12-13T21:20:43.559Z",
   "terminology": {
     "baselineHistoryCoverageCutoff": "Last historical migration version incorporated into baseline extraction (not a byte-for-byte snapshot claim).",
     "immutableThrough": "Latest applied Production migration version; all files are immutable."
   },
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "immutableThrough": "20261211201700",
+  "immutableThrough": "20261213090000",
   "coveredHistoricalCount": 284,
-  "forwardAfterCutoffCount": 70,
-  "totalMigrationCount": 354,
+  "forwardAfterCutoffCount": 71,
+  "totalMigrationCount": 355,
   "earliestVersion": "20260106000000",
   "latestVersion": "20261213180000",
   "cutoffFilename": "20260812003000_maintenance_invoice_item_history.sql",
@@ -2140,10 +2140,16 @@
       "sha256": "6898af22f5841c783772882774a8c486a712e0fc43ba353e07a667cc913fabf3"
     },
     {
+      "version": "20261213090000",
+      "filename": "20261213090000_employee_edit_authorizes_shift_platform_assignments.sql",
+      "relativePath": "supabase/migrations/20261213090000_employee_edit_authorizes_shift_platform_assignments.sql",
+      "sha256": "e3ea5e279afbc9e7868bf07df6ae972f13c2ea79bd3eae7eff9e10d4fd803569"
+    },
+    {
       "version": "20261213180000",
       "filename": "20261213180000_full_audit_remediation.sql",
       "relativePath": "supabase/migrations/20261213180000_full_audit_remediation.sql",
-      "sha256": "ba664494c2dae019707e14cadfdb4e4de21288b808c23bec8051bf7baada2ca7"
+      "sha256": "0262b483b497773a58ab5ac0b0e146efaa1ddf41566d825aca19aba911077a65"
     }
   ]
 }
