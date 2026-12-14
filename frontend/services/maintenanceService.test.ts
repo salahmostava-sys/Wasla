@@ -192,71 +192,33 @@ describe('maintenanceService', () => {
       }));
     });
 
-    it('creates successfully with parts', async () => {
-      fromMock.mockImplementation((table: string) => {
-        if (table === 'maintenance_logs') {
-          // Both insert and select (in getMaintenanceLogById) will hit this
-          // The query builder mock returns the same data for all calls if we don't differentiate
-          // But since the mock just returns data, we can provide a valid log object
-          return createQueryBuilder({
-            data: { id: 'log1', maintenance_parts: [] },
-            error: null
-          });
-        }
-        if (table === 'maintenance_parts') return createQueryBuilder({ data: null, error: null });
-        return createQueryBuilder({ data: null, error: null });
-      });
-
-      const res = await maintenanceService.createMaintenanceLog(
-        { vehicle_id: 'v1', maintenance_date: '2026-03-01', type: 'غيار زيت' },
-        [{ part_id: 'p1', quantity_used: 1, cost_at_time: 100 }]
-      );
-      expect(res.id).toBe('log1');
+    it.each([
+      [{ code: '42883' }, /تحديث قاعدة البيانات/],
+      [{ message: 'parts err' }, /parts err/],
+      [null, /تأكيد الحفظ/],
+    ] as const)('refuses direct writes on RPC failure %j', async (error, message) => {
+      rpcMock.mockResolvedValue({ data: null, error });
+      const log = { vehicle_id: 'v1', maintenance_date: '2026-03-01', type: 'غيار زيت' };
+      await expect(maintenanceService.createMaintenanceLog(log, [])).rejects.toThrow(message);
+      await expect(maintenanceService.updateMaintenanceLog('log1', log, [])).rejects.toThrow(message);
+      expect(fromMock).not.toHaveBeenCalled();
     });
 
-    it('throws on Supabase error insert', async () => {
-      tableResults.maintenance_logs = { data: null, error: new Error('insert failed') };
-      await expect(
-        maintenanceService.createMaintenanceLog({ vehicle_id: 'v1', maintenance_date: '2026-03-01', type: 'غيار زيت' }, [])
-      ).rejects.toThrow('insert failed');
+    it('surfaces read errors after saving without retrying the write', async () => {
+      rpcMock.mockResolvedValueOnce({ data: 'log1', error: null });
+      tableResults.maintenance_logs = { data: null, error: new Error('get err') };
+      await expect(maintenanceService.createMaintenanceLog(
+        { vehicle_id: 'v1', maintenance_date: '2026-03-01', type: 'غيار زيت' }, [],
+      )).rejects.toThrow('get err');
+      expect(rpcMock).toHaveBeenCalledTimes(1);
     });
 
-    it('throws when vehicle_id missing (simulated by db err)', async () => {
-      tableResults.maintenance_logs = { data: null, error: new Error('null value in column "vehicle_id"') };
-      await expect(
-        maintenanceService.createMaintenanceLog({ vehicle_id: '', maintenance_date: '2026-03-01', type: 'غيار زيت' }, [])
-      ).rejects.toThrow('null value');
-    });
-
-    it('throws on parts insert error', async () => {
-      fromMock.mockImplementation((table: string) => {
-        if (table === 'maintenance_logs') return createQueryBuilder({ data: { id: 'log1' }, error: null });
-        if (table === 'maintenance_parts') return createQueryBuilder({ data: null, error: new Error('parts err') });
-        return createQueryBuilder({ data: null, error: null });
-      });
-
-      await expect(
-        maintenanceService.createMaintenanceLog(
-          { vehicle_id: 'v1', maintenance_date: '2026-03-01', type: 'غيار زيت' },
-          [{ part_id: 'p1', quantity_used: 1, cost_at_time: 100 }]
-        )
-      ).rejects.toThrow('parts err');
-    });
-    
-    it('throws on getMaintenanceLogById error', async () => {
-      let logsCallCount = 0;
-      fromMock.mockImplementation((table: string) => {
-        if (table === 'maintenance_logs') {
-          logsCallCount++;
-          if (logsCallCount === 1) return createQueryBuilder({ data: { id: 'log1' }, error: null }); // insert
-          return createQueryBuilder({ data: null, error: new Error('get err') }); // select
-        }
-        return createQueryBuilder({ data: null, error: null });
-      });
-
-      await expect(
-        maintenanceService.createMaintenanceLog({ vehicle_id: 'v1', maintenance_date: '2026-03-01', type: 'غيار زيت' }, [])
-      ).rejects.toThrow('get err');
+    it('preserves parts when omitted and clears them only when explicitly requested', async () => {
+      rpcMock.mockResolvedValue({ data: 'log1', error: null });
+      tableResults.maintenance_logs = { data: { id: 'log1', maintenance_parts: [] }, error: null };
+      await maintenanceService.updateMaintenanceLog('log1', { notes: 'updated' });
+      await maintenanceService.updateMaintenanceLog('log1', { notes: 'updated' }, []);
+      expect(rpcMock.mock.calls.map(([, params]) => params.p_replace_parts)).toEqual([false, true]);
     });
   });
 

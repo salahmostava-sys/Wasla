@@ -40,11 +40,11 @@ export function useAuthedQuery<TData, TQueryKey extends QueryKey = QueryKey>({
   const query = useQuery<TData, Error, TData, TQueryKey>({
     queryKey: buildQueryKey(uid),
     queryFn,
-    staleTime,
-    gcTime,
+    ...(staleTime !== undefined && { staleTime }),
+    ...(gcTime !== undefined && { gcTime }),
     enabled: !!session && authReady && (!requireUser || !!user?.id) && enabled,
-    refetchOnWindowFocus,
-    refetchOnReconnect,
+    ...(refetchOnWindowFocus !== undefined && { refetchOnWindowFocus }),
+    ...(refetchOnReconnect !== undefined && { refetchOnReconnect }),
     structuralSharing: false,
   });
 

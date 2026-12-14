@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AddMaintenanceModal } from './AddMaintenanceModal';
+import { updateMaintenanceLog } from '@services/maintenanceService';
 import type { MaintenanceLogWithDetails, SparePart } from '@services/maintenanceService';
 
 vi.mock('@modules/maintenance/hooks/useMaintenanceData', () => ({
@@ -56,7 +57,7 @@ describe('AddMaintenanceModal', () => {
     expect(screen.getByText('تسجيل عملية صيانة')).toBeInTheDocument();
   });
 
-  it('renders modal header when editing an existing log', () => {
+  it.each([false, true])('sends parts only when changed (%s)', (changeQuantity) => {
     const editLog: MaintenanceLogWithDetails = {
       id: 'm-1',
       vehicle_id: 'v-1',
@@ -67,7 +68,7 @@ describe('AddMaintenanceModal', () => {
       notes: 'ملاحظة',
       odometer_reading: 50000,
       vehicles: { plate_number: 'أ ب ج 111', type: 'car' },
-      maintenance_parts: [],
+      maintenance_parts: [{ id: 'line', part_id: 'p-1', quantity_used: 3, cost_at_time: 50, spare_parts: { name_ar: 'زيت موتور', unit: 'حبة' } }],
     };
 
     render(
@@ -81,6 +82,13 @@ describe('AddMaintenanceModal', () => {
     );
 
     expect(screen.getByText('تعديل عملية صيانة')).toBeInTheDocument();
+    fireEvent.change(screen.getByDisplayValue('ملاحظة'), { target: { value: 'updated' } });
+    if (changeQuantity) {
+      fireEvent.change(screen.getByRole('spinbutton', { name: 'كمية القطعة 1' }), { target: { value: '2' } });
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ الصيانة' }));
+    expect(updateMaintenanceLog).toHaveBeenLastCalledWith('m-1', expect.objectContaining({ notes: 'updated' }),
+      changeQuantity ? [expect.objectContaining({ quantity_used: 2 })] : undefined);
   });
 
   it('calls onOpenChange(false) when cancel button is clicked', () => {

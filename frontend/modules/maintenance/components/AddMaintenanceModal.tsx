@@ -166,7 +166,13 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
       };
 
       if (editLog) {
-        await maintenanceService.updateMaintenanceLog(editLog.id, logData, parts);
+        const original = new Map(editLog.maintenance_parts.map(part => [part.part_id, part]));
+        const unchanged = parts.length === editLog.maintenance_parts.length && parts.every(part => {
+          const previous = original.get(part.part_id);
+          return previous && Number(previous.quantity_used) === part.quantity_used
+            && Number(previous.cost_at_time) === part.cost_at_time;
+        });
+        await maintenanceService.updateMaintenanceLog(editLog.id, logData, unchanged ? undefined : parts);
       } else {
         await maintenanceService.createMaintenanceLog(logData, parts);
       }

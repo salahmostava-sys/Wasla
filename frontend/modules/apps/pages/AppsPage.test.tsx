@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useSearchParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
@@ -7,9 +7,12 @@ import { LanguageProvider } from '@app/providers/LanguageContext';
 import { Toaster } from '@shared/components/ui/sonner';
 import type { AppData } from '@modules/apps/types';
 import AppsPage from './AppsPage';
+import { useAppsPage } from '../hooks/useAppsPage';
+import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
 
 const remote = vi.hoisted(() => ({
   getMonthlyApps: vi.fn(),
+  getAppTargetForMonth: vi.fn().mockResolvedValue({ employeeTargetOrders: 80 }),
   getActiveAssignmentsWithEmployees: vi.fn().mockResolvedValue([]),
   getMonthOrdersForOverview: vi.fn().mockResolvedValue([]),
   getAppDependencies: vi.fn().mockResolvedValue({ hasAnyDependencies: false }),
@@ -67,6 +70,28 @@ describe('platform removal', () => {
   });
 
   afterEach(() => vi.unstubAllGlobals());
+
+  it('reuses assignments and order totals when switching platforms', async () => {
+    const second = { ...app, id: 'app-2', name: 'Other' };
+    remote.getMonthlyApps.mockResolvedValueOnce([app, second]);
+    remote.getActiveAssignmentsWithEmployees.mockResolvedValueOnce([app, second].map(a => ({
+      app_id: a.id, employee_id: 'e1', employees: { id: 'e1', name: 'Rider', status: 'active', sponsorship_status: null },
+    })));
+    remote.getMonthOrdersForOverview.mockResolvedValueOnce([
+      { app_id: app.id, employee_id: 'e1', orders_count: 3 },
+      { app_id: second.id, employee_id: 'e1', orders_count: 15 },
+      { app_id: app.id, employee_id: 'e1', orders_count: 4 },
+    ]);
+    const { result } = renderHook(useAppsPage, { wrapper: createQueryClientWrapper() });
+    await waitFor(() => expect(result.current.apps).toHaveLength(2));
+    for (const [item, total] of [[app, 7], [second, 15], [app, 7]] as const) {
+      act(() => result.current.toggleSelectApp(item));
+      await waitFor(() => expect(result.current.appEmployees[0]).toMatchObject({ monthOrders: total, targetShare: 80 }));
+    }
+    expect(remote.getAppTargetForMonth).toHaveBeenCalledTimes(2);
+    expect(remote.getMonthOrdersForOverview).toHaveBeenCalledTimes(1);
+    expect(remote.getActiveAssignmentsWithEmployees).toHaveBeenCalledTimes(1);
+  });
 
   it.each([
     ['deletePermanently', 'permanentDelete', 'delete', 'deleting'],

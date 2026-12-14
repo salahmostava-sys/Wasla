@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-export const AUDIT_ARGS = ['audit', '--omit=dev', '--audit-level=critical'];
+export const AUDIT_ARGS = ['audit', '--omit=dev', '--audit-level=high'];
 
 const TRANSIENT_PATTERNS = [
   /npm\s+(?:warn|error)\s+audit\s+(?:429|500|502|503|504)\b/iu,

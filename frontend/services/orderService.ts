@@ -125,13 +125,13 @@ function isMissingReplaceMonthRpc(error: unknown): boolean {
 }
 
 export const orderService = {
-  /** Orders per month with employee+app detail (for platform overview breakdown). */
+  /** Only the identifiers and counts needed for the platform overview and detail. */
   getMonthOrdersForOverview: async (monthYear: string) => {
     const { from, to } = monthBounds(monthYear);
     try {
       return await fetchAllPages(async (offset, limit) => await supabase
         .from('daily_orders')
-        .select('date, employee_id, app_id, orders_count, apps(id, name, brand_color, text_color), employees(name)')
+        .select('employee_id, app_id, orders_count')
         .gte('date', from)
         .lte('date', to)
         .order('id')

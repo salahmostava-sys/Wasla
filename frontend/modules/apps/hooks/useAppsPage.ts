@@ -11,8 +11,8 @@ import { logger } from '@shared/lib/logger';
 import type { WorkType } from '@shared/types/shifts';
 import { isHoursTrackedApp } from '@shared/lib/workType';
 import { appsPageService } from '@modules/apps/lib/appsPageService';
-import { appsRootQueryKey, appsOverviewQueryKey, appEmployeesQueryKey } from '@modules/apps/lib/queryKeys';
-import { normalizeCustomColumns, toAppUpsertPayload } from '@modules/apps/lib/appsModel';
+import { appsRootQueryKey, appsOverviewQueryKey, appTargetQueryKey } from '@modules/apps/lib/queryKeys';
+import { buildAppEmployees, getMonthBounds, normalizeCustomColumns, toAppUpsertPayload } from '@modules/apps/lib/appsModel';
 import type { AppData, AppFormValues } from '@modules/apps/types';
 import { useTranslation } from 'react-i18next';
 
@@ -38,21 +38,34 @@ export const useAppsPage = () => {
     queryFn: () => appsPageService.getAppsOverview(monthYear),
   });
 
-  const apps = appsQuery.data;
+  const apps = appsQuery.data?.overview;
   const selectedApp = useMemo(
     () => apps?.find((app) => app.id === selectedAppId) ?? null,
     [apps, selectedAppId],
   );
 
-  const employeesQuery = useQuery({
-    queryKey: appEmployeesQueryKey(uid, monthYear, selectedAppId ?? '__none__'),
+  const targetQuery = useQuery({
+    queryKey: appTargetQueryKey(uid, monthYear, selectedAppId ?? '__none__'),
     enabled: enabled && !!selectedAppId,
     staleTime: 5 * 60_000,
-    queryFn: () => selectedAppId ? appsPageService.getAppEmployees(selectedAppId, monthYear) : Promise.resolve([]),
+    queryFn: () => selectedAppId ? appService.getAppTargetForMonth(selectedAppId, monthYear) : null,
   });
 
+  const appEmployees = useMemo(() => {
+    const snapshot = appsQuery.data;
+    if (!snapshot || !selectedAppId || !targetQuery.data) return [];
+    const { daysInMonth, daysPassed } = getMonthBounds(monthYear);
+    return buildAppEmployees({
+      assignments: snapshot.assignments.filter(row => row.app_id === selectedAppId),
+      orderRows: snapshot.orderRows.filter(row => row.app_id === selectedAppId),
+      employeeTargetOrders: targetQuery.data.employeeTargetOrders,
+      daysInMonth,
+      daysPassed,
+    });
+  }, [appsQuery.data, monthYear, selectedAppId, targetQuery.data]);
+
   useQueryErrorToast(appsQuery.isError, appsQuery.error, t('platformsLoadError'), appsQuery.refetch);
-  useQueryErrorToast(employeesQuery.isError, employeesQuery.error, t('platformsLoadError'), employeesQuery.refetch);
+  useQueryErrorToast(targetQuery.isError, targetQuery.error, t('platformsLoadError'), targetQuery.refetch);
 
   const invalidateApps = async () => {
     await Promise.all([
@@ -185,8 +198,8 @@ export const useAppsPage = () => {
     appsError: appsQuery.error,
     refetchApps: appsQuery.refetch,
     selectedApp,
-    appEmployees: employeesQuery.data ?? [],
-    loadingEmployees: employeesQuery.isLoading || employeesQuery.isFetching,
+    appEmployees,
+    loadingEmployees: targetQuery.isFetching,
     modalApp,
     deleteApp,
     deleteMode: deleteMutation.variables?.mode,

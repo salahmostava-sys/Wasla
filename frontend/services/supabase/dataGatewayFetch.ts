@@ -28,11 +28,31 @@ export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApi
   const direct = local?.development && local.directDataApi === 'true'
     && ['localhost', '127.0.0.1', '[::1]'].includes(local.hostname);
   const origin = new URL(supabaseUrl).origin;
+  // Share only unfinished table reads. Never retain a response across requests or writes.
+  const pending = new Map<string, Promise<Response>>();
   return async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.origin !== origin || !url.pathname.startsWith('/rest/v1/')) return fetch(input, init);
     const proxyPath = `/api/data?path=${encodeURIComponent(url.pathname + url.search)}`;
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const read = method === 'GET' || method === 'HEAD';
+    if (!read) pending.clear();
+    const shareable = read && !(input instanceof Request) && !init?.signal && !init?.body
+      && !url.pathname.startsWith('/rest/v1/rpc/')
+      && Object.keys(init ?? {}).every(key => ['method', 'headers', 'signal', 'body'].includes(key));
+    if (shareable) {
+      // Includes authorization, schema, range and count preferences. Never log this key.
+      const key = JSON.stringify([method, url.href, Array.from(new Headers(init?.headers).entries())]);
+      const existing = pending.get(key);
+      if (existing) return existing.then(response => response.clone());
+      const request = fetch(direct ? input : proxyPath, init)
+        .then(response => withDataApiErrorStatus(response, method))
+        .finally(() => {
+          if (pending.get(key) === request) pending.delete(key);
+        });
+      pending.set(key, request);
+      return request;
+    }
     let response: Response;
     if (direct) {
       response = await fetch(input, init);
@@ -42,6 +62,7 @@ export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApi
     } else {
       response = await fetch(proxyPath, init);
     }
+    if (!read) pending.clear();
     return withDataApiErrorStatus(response, method);
   };
 }

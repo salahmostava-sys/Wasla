@@ -43,6 +43,9 @@ function sanitizePostgresMessage(rawMessage: string): string {
   if (lowerMsg.includes('cannot assign salary scheme to the requested app')) {
     return tl('تعذّر ربط المخطط بالمنصة المحددة، لم يتم حفظ المخطط.');
   }
+  if (lowerMsg.includes('replacing maintenance parts requires maintenance delete permission')) {
+    return tl('تغيير قطع الغيار يتطلب صلاحية حذف في الصيانة. لم يتم حفظ أي تغيير.');
+  }
   if (lowerMsg.includes('this shift month is locked')) {
     return tl('هذا الشهر مقفل، لا يمكن تعديل الورديات. افتح الشهر أولاً ثم حاول مرة أخرى.');
   }
