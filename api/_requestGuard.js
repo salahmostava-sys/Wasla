@@ -10,20 +10,24 @@ function trustedHopCount(hops) {
   return Number(hops);
 }
 
-function forwardedAddress(req, onVercel, count) {
+function parseForwardedChain(req) {
   // Vercel replaces X-Forwarded-For; other hosts trust only configured hops
   // counting from the socket, never an attacker-controlled leftmost prefix.
-  const forwarded = String(req.headers?.['x-forwarded-for'] || '')
+  return String(req.headers?.['x-forwarded-for'] || '')
     .split(',')
     .map(ip => ip.trim())
     .filter(Boolean);
+}
+
+function forwardedAddress(req, onVercel, count) {
+  const forwarded = parseForwardedChain(req);
   if (onVercel) return forwarded[0] || '';
   if (count > 0 && forwarded.length > 0) return forwarded[Math.max(0, forwarded.length - count)];
-  return String(req.socket?.remoteAddress || '');
+  return null;
 }
 
 function getClientIp(req, onVercel = process.env.VERCEL === '1', hops = process.env.TRUSTED_PROXY_HOPS) {
-  const candidate = forwardedAddress(req, onVercel, trustedHopCount(hops));
+  const candidate = forwardedAddress(req, onVercel, trustedHopCount(hops)) ?? String(req.socket?.remoteAddress || '');
   const normalized = candidate.startsWith('::ffff:') ? candidate.slice(7) : candidate;
   return isIP(normalized) ? normalized : 'unknown';
 }
