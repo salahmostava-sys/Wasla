@@ -74,20 +74,25 @@ async function sendReservedAlert(context, employee, messageType, message) {
 const RIDER_ALERT_PAGE_SIZE = 1000;
 const RIDER_ALERT_MAX_PAGES = 10;
 
+async function readRecipientPage(adminClient, from) {
+  let query = adminClient
+    .from('employees')
+    .select('id, name, telegram_chat_id, telegram_notifications_enabled, sponsorship_status, preferred_language, residency_expiry, license_expiry, health_insurance_expiry')
+    .eq('status', 'active')
+    .not('telegram_chat_id', 'is', null);
+  if (typeof query.order === 'function') query = query.order('id');
+  const response = typeof query.range === 'function'
+    ? await query.range(from, from + RIDER_ALERT_PAGE_SIZE - 1)
+    : await query.limit(2000);
+  const chunk = throwIfError(response) ?? [];
+  return { chunk, query };
+}
+
 async function alertRecipients(adminClient) {
   const allRows = [];
   for (let page = 0; page < RIDER_ALERT_MAX_PAGES; page++) {
     const from = page * RIDER_ALERT_PAGE_SIZE;
-    let query = adminClient
-      .from('employees')
-      .select('id, name, telegram_chat_id, telegram_notifications_enabled, sponsorship_status, preferred_language, residency_expiry, license_expiry, health_insurance_expiry')
-      .eq('status', 'active')
-      .not('telegram_chat_id', 'is', null);
-    if (typeof query.order === 'function') query = query.order('id');
-    const response = typeof query.range === 'function'
-      ? await query.range(from, from + RIDER_ALERT_PAGE_SIZE - 1)
-      : await query.limit(2000);
-    const chunk = throwIfError(response) ?? [];
+    const { chunk, query } = await readRecipientPage(adminClient, from);
     allRows.push(...chunk);
     if (typeof query.range !== 'function' || chunk.length < RIDER_ALERT_PAGE_SIZE) break;
   }

@@ -37,26 +37,35 @@ function documentExtensionFor(mimeType, telegramFilePath) {
  */
 const MAX_RIDER_DOCUMENT_BYTES = 10 * 1024 * 1024;
 
-async function promoteRiderDocument(adminClient, request, {
-  botToken, callBot, fetchImpl,
-}) {
-  const fileResponse = await callBot(botToken, 'getFile', { file_id: request.telegram_photo_file_id }, fetchImpl);
+function validateRiderFile(fileResponse) {
   if (!fileResponse?.ok || !fileResponse?.result?.file_path) {
     throw new Error('Telegram document file not found or expired');
   }
   if (typeof fileResponse.result.file_size === 'number' && fileResponse.result.file_size > MAX_RIDER_DOCUMENT_BYTES) {
     throw new Error('Telegram document exceeds maximum allowed size');
   }
+}
 
-  const fileFetchResponse = await fetchTelegramFile(botToken, fileResponse.result.file_path, { fetchImpl });
-  if (!fileFetchResponse.ok) throw new Error('Telegram document could not be downloaded');
-
-  const bytes = await readBoundedResponseBytes(fileFetchResponse, MAX_RIDER_DOCUMENT_BYTES);
+function resolveRiderMime(bytes, request) {
   const detectedMime = detectAllowedDocumentMime(bytes);
   const resolvedMime = detectedMime ?? request.telegram_document_mime_type;
   if (!resolvedMime || !DOCUMENT_MIME_EXTENSIONS[resolvedMime]) {
     throw new Error('Unsupported rider document file type');
   }
+  return resolvedMime;
+}
+
+async function promoteRiderDocument(adminClient, request, {
+  botToken, callBot, fetchImpl,
+}) {
+  const fileResponse = await callBot(botToken, 'getFile', { file_id: request.telegram_photo_file_id }, fetchImpl);
+  validateRiderFile(fileResponse);
+
+  const fileFetchResponse = await fetchTelegramFile(botToken, fileResponse.result.file_path, { fetchImpl });
+  if (!fileFetchResponse.ok) throw new Error('Telegram document could not be downloaded');
+
+  const bytes = await readBoundedResponseBytes(fileFetchResponse, MAX_RIDER_DOCUMENT_BYTES);
+  const resolvedMime = resolveRiderMime(bytes, request);
 
   const buffer = Buffer.from(bytes);
   const extension = documentExtensionFor(resolvedMime, fileResponse.result.file_path);
@@ -72,6 +81,65 @@ async function promoteRiderDocument(adminClient, request, {
   if (uploadError) throw new Error(uploadError.message);
 
   return storagePath;
+}
+
+async function readRiderRequest(adminClient, requestId) {
+  const { data: request, error: readError } = await adminClient
+    .from('telegram_rider_requests')
+    .select('*, employees(id, name, telegram_chat_id, preferred_language)')
+    .eq('id', requestId)
+    .maybeSingle();
+  if (readError) throw new Error(readError.message);
+  return request;
+}
+
+function canPromoteRequest(request, decision, safeAllowedTypes) {
+  if (!request || decision !== 'approve') return false;
+  if (request.status && request.status !== 'pending') return false;
+  return isAllowedDocument(request.request_type, safeAllowedTypes);
+}
+
+function isAllowedDocument(type, safeAllowedTypes) {
+  return Boolean(DOCUMENT_REQUEST_COLUMNS[type] && safeAllowedTypes.includes(type));
+}
+
+async function promoteIfAllowed(adminClient, request, decision, safeAllowedTypes, { botToken, callBotOverride, fetchImpl }) {
+  if (!canPromoteRequest(request, decision, safeAllowedTypes)) return null;
+  if (!botToken) throw new Error('Cannot approve a document update without a configured bot token');
+  const callBot = callBotOverride ?? callTelegramBotEnvelope;
+  return promoteRiderDocument(adminClient, request, { botToken, callBot, fetchImpl });
+}
+
+async function handleResolutionFailure(error, outcome, cleanupPromotedDocument) {
+  if (error) {
+    await cleanupPromotedDocument();
+    // WS011 is the RPC's "type not in allowed set". Surfaced as a refusal rather
+    // than a crash so the caller can report it, but never as a success.
+    if (error.code === 'WS011') return { success: false, reason: 'forbidden_request_type' };
+    throw new Error(error.message);
+  }
+  if (outcome?.applied !== true) {
+    await cleanupPromotedDocument();
+    if (outcome?.outcome === 'already_resolved') {
+      return { success: false, reason: 'already_resolved', status: outcome.current_status };
+    }
+    return { success: false, reason: 'not_found' };
+  }
+  return null;
+}
+
+async function notifyRiderOfDecision(request, outcome, riderChatId, botToken, fetchImpl) {
+  if (riderChatId && botToken) {
+    const noticeLocale = resolveTelegramLocale({ employeePreferredLanguage: request?.employees?.preferred_language });
+    const noticeKey = outcome.current_status === 'resolved'
+      ? 'rider.notice.request_approved'
+      : 'rider.notice.request_rejected';
+    try {
+      await sendTelegramMessage(botToken, riderChatId, telegramT(noticeLocale, noticeKey), { fetchImpl });
+    } catch {
+      // The decision is already applied; a notification failure must not undo it.
+    }
+  }
 }
 
 /**
@@ -113,26 +181,10 @@ export async function resolveRiderRequest(adminClient, {
   callBot: callBotOverride,
   fetchImpl,
 }) {
-  const { data: request, error: readError } = await adminClient
-    .from('telegram_rider_requests')
-    .select('*, employees(id, name, telegram_chat_id, preferred_language)')
-    .eq('id', requestId)
-    .maybeSingle();
-  if (readError) throw new Error(readError.message);
+  const request = await readRiderRequest(adminClient, requestId);
 
   const safeAllowedTypes = Array.isArray(allowedTypes) ? allowedTypes : [];
-  let promotedDocumentPath = null;
-  const alreadyFinalized = request?.status && request.status !== 'pending';
-  const canPromoteDocument = decision === 'approve'
-    && request
-    && !alreadyFinalized
-    && DOCUMENT_REQUEST_COLUMNS[request.request_type]
-    && safeAllowedTypes.includes(request.request_type);
-  if (canPromoteDocument) {
-    if (!botToken) throw new Error('Cannot approve a document update without a configured bot token');
-    const callBot = callBotOverride ?? callTelegramBotEnvelope;
-    promotedDocumentPath = await promoteRiderDocument(adminClient, request, { botToken, callBot, fetchImpl });
-  }
+  const promotedDocumentPath = await promoteIfAllowed(adminClient, request, decision, safeAllowedTypes, { botToken, callBotOverride, fetchImpl });
 
   const cleanupPromotedDocument = async () => {
     if (!promotedDocumentPath || !adminClient.storage?.from) return;
@@ -153,35 +205,15 @@ export async function resolveRiderRequest(adminClient, {
     p_promoted_document_path: promotedDocumentPath,
   });
 
-  if (error) {
-    await cleanupPromotedDocument();
-    // WS011 is the RPC's "type not in allowed set". Surfaced as a refusal rather
-    // than a crash so the caller can report it, but never as a success.
-    if (error.code === 'WS011') return { success: false, reason: 'forbidden_request_type' };
-    throw new Error(error.message);
-  }
-
   const outcome = Array.isArray(data) ? data[0] : data;
-  if (!outcome || outcome.applied !== true) {
-    await cleanupPromotedDocument();
-    if (outcome?.outcome === 'already_resolved') {
-      return { success: false, reason: 'already_resolved', status: outcome.current_status };
-    }
-    return { success: false, reason: 'not_found' };
-  }
+  const failure = await handleResolutionFailure(error, outcome, cleanupPromotedDocument);
+  if (failure) return failure;
+  return finishResolution(request, outcome, botToken, fetchImpl);
+}
 
+async function finishResolution(request, outcome, botToken, fetchImpl) {
   const riderChatId = request?.telegram_chat_id || request?.employees?.telegram_chat_id;
-  if (riderChatId && botToken) {
-    const noticeLocale = resolveTelegramLocale({ employeePreferredLanguage: request?.employees?.preferred_language });
-    const noticeKey = outcome.current_status === 'resolved'
-      ? 'rider.notice.request_approved'
-      : 'rider.notice.request_rejected';
-    try {
-      await sendTelegramMessage(botToken, riderChatId, telegramT(noticeLocale, noticeKey), { fetchImpl });
-    } catch {
-      // The decision is already applied; a notification failure must not undo it.
-    }
-  }
+  await notifyRiderOfDecision(request, outcome, riderChatId, botToken, fetchImpl);
 
   return {
     success: true,

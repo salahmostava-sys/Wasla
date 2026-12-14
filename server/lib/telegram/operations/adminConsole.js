@@ -205,6 +205,43 @@ async function replyToRiderSearch(context, query, { searchHint = false } = {}) {
   if (text) await send(text);
 }
 
+async function routeAdminDocument(adminClient, botToken, chatId, fetchImpl, message, sender, refuse) {
+  // Other documents are ignored silently by the upload handler, so only a
+  // workbook that would start an import is refused out loud.
+  if (isFuelImportDocument(message.document)
+    && !await senderHasPermission(adminClient, sender, FUEL_IMPORT_PERMISSION)) {
+    await refuse();
+    return { handled: true };
+  }
+  return handleAdminFuelDocumentUpload({ adminClient, botToken, chatId, fetchImpl }, message);
+}
+
+async function showAdminMenu(send, isAdminPersonal) {
+  const title = isAdminPersonal
+    ? '👑 أهلاً بك في لوحة تحكم المدير التنفيذي (Wasla Super Admin)'
+    : '👑 لوحة تحكم وتوجيه جروب الإدارة (Wasla Admin Operations Hub)';
+  await send([
+    title,
+    '',
+    '👇 القائمة الرئيسية التفاعلية جاهزة بالأسفل مباشرة:',
+    '• 🔍 بحث عن مندوب: للاستعلام عن أي مندوب بالاسم أو الجوال أو الإقامة',
+    '• 📊 ملخص اليوم: إحصائيات التشغيل والطلبات لليوم',
+    '• ⏳ الطلبات المعلقة: طلبات المناديب بانتظار الاعتماد',
+    '• 🛵 المندوبين النشطين: قائمة المناديب المربوطين بالتليجرام',
+    '',
+    '💡 ملاحظة: لا تحتاج لفتح القائمة الجانبية (Menu)، يمكنك الضغط على أي زر في الأسفل مباشرة.',
+  ].join('\n'));
+  return { handled: true };
+}
+
+function isGroupUpload(isAdminGroup, message) {
+  return isAdminGroup && message.document;
+}
+
+function privateText(isAdminPersonal, message) {
+  return isAdminPersonal && message.text;
+}
+
 /**
  * Handles one message from an admin chat. `isAdminGroup` / `isAdminPersonal` come
  * from the webhook's comparison of the chat id with the configured admin chats.
@@ -218,15 +255,8 @@ export async function handleAdminConsole({
     fetchImpl,
   });
 
-  if (isAdminGroup && message.document) {
-    // Other documents are ignored silently by the upload handler, so only a
-    // workbook that would start an import is refused out loud.
-    if (isFuelImportDocument(message.document)
-      && !await senderHasPermission(adminClient, sender, FUEL_IMPORT_PERMISSION)) {
-      await refuse();
-      return { handled: true };
-    }
-    return handleAdminFuelDocumentUpload({ adminClient, botToken, chatId, fetchImpl }, message);
+  if (isGroupUpload(isAdminGroup, message)) {
+    return routeAdminDocument(adminClient, botToken, chatId, fetchImpl, message, sender, refuse);
   }
 
   const replyMarkup = isAdminPersonal ? SUPER_ADMIN_KEYBOARD : undefined;
@@ -253,94 +283,55 @@ export async function handleAdminConsole({
     async () => send(renderDailyStats(await getOperationsDailyStats(adminClient), locale, { variant })),
   );
 
-  // Plain text quick actions in private chat for Super Admin
-  if (isAdminPersonal && message.text) {
-    const trimmedText = message.text.trim();
-    if (trimmedText === '🔍 بحث عن مندوب') {
-      await send(consoleTexts(locale).searchUsageButton);
+  const quickActions = new Map([
+    ['🔍 بحث عن مندوب', () => send(consoleTexts(locale).searchUsageButton)],
+    ['📊 ملخص اليوم', () => sendStats('summary')],
+    ['⏳ الطلبات المعلقة', () => sendPendingList()],
+    ['🛵 المندوبين النشطين', () => sendRidersList()],
+    ['📦 طلبات آخر يوم مسجّل', () => sendStats('detailed')],
+    ['📈 إجمالي طلبات الشهر', () => sendStats('detailed')],
+  ]);
+
+  async function runFuelImport() {
+    if (!await senderHasPermission(adminClient, sender, FUEL_IMPORT_PERMISSION)) {
+      await refuse();
       return { handled: true };
     }
-    if (trimmedText === '📊 ملخص اليوم') {
-      await sendStats('summary');
-      return { handled: true };
-    }
-    if (trimmedText === '⏳ الطلبات المعلقة') {
-      await sendPendingList();
-      return { handled: true };
-    }
-    if (trimmedText === '🛵 المندوبين النشطين') {
-      await sendRidersList();
-      return { handled: true };
-    }
-    if (trimmedText === '📦 طلبات آخر يوم مسجّل' || trimmedText === '📈 إجمالي طلبات الشهر') {
-      await sendStats('detailed');
-      return { handled: true };
-    }
+    return handleAdminImportCommand({ adminClient, botToken, chatId, fetchImpl }, message.text);
   }
 
-  if (message.text?.startsWith('/')) {
+  async function search(commandArg) {
+    if (!commandArg) {
+      await send(consoleTexts(locale).searchUsageCommand);
+      return { handled: true };
+    }
+    await replyToRiderSearch(searchContext, commandArg);
+    return { handled: true };
+  }
+
+  async function runCommand() {
     const commandParts = message.text.trim().split(/\s+/u);
     const command = commandParts[0]?.split('@')[0]?.toLowerCase();
     const commandArg = commandParts.slice(1).join(' ').trim();
-
-    if (command === '/import_km' || command === '/import_fuel') {
-      if (!await senderHasPermission(adminClient, sender, FUEL_IMPORT_PERMISSION)) {
-        await refuse();
-        return { handled: true };
-      }
-      return handleAdminImportCommand({ adminClient, botToken, chatId, fetchImpl }, message.text);
-    }
-
-    if (command === '/find' || command === '/search' || command === '/rider') {
-      if (!commandArg) {
-        await send(consoleTexts(locale).searchUsageCommand);
-        return { handled: true };
-      }
-      await replyToRiderSearch(searchContext, commandArg);
-      return { handled: true };
-    }
-
-    if (command === '/pending') {
-      await sendPendingList();
-      return { handled: true };
-    }
-
-    if (command === '/stats') {
-      await sendStats('summary');
-      return { handled: true };
-    }
-
-    if (command === '/riders') {
-      await sendRidersList();
-      return { handled: true };
-    }
-
-    if (command === '/start' || command === '/help' || command === '/menu') {
-      const title = isAdminPersonal
-        ? '👑 أهلاً بك في لوحة تحكم المدير التنفيذي (Wasla Super Admin)'
-        : '👑 لوحة تحكم وتوجيه جروب الإدارة (Wasla Admin Operations Hub)';
-      await send([
-        title,
-        '',
-        '👇 القائمة الرئيسية التفاعلية جاهزة بالأسفل مباشرة:',
-        '• 🔍 بحث عن مندوب: للاستعلام عن أي مندوب بالاسم أو الجوال أو الإقامة',
-        '• 📊 ملخص اليوم: إحصائيات التشغيل والطلبات لليوم',
-        '• ⏳ الطلبات المعلقة: طلبات المناديب بانتظار الاعتماد',
-        '• 🛵 المندوبين النشطين: قائمة المناديب المربوطين بالتليجرام',
-        '',
-        '💡 ملاحظة: لا تحتاج لفتح القائمة الجانبية (Menu)، يمكنك الضغط على أي زر في الأسفل مباشرة.',
-      ].join('\n'));
-      return { handled: true };
-    }
-
+    if (['/import_km', '/import_fuel'].includes(command)) return runFuelImport();
+    if (['/find', '/search', '/rider'].includes(command)) return search(commandArg);
+    if (['/start', '/help', '/menu'].includes(command)) return showAdminMenu(send, isAdminPersonal);
+    const commands = new Map([
+      ['/pending', sendPendingList],
+      ['/stats', () => sendStats('summary')],
+      ['/riders', sendRidersList],
+    ]);
+    await commands.get(command)?.();
     return { handled: true };
   }
 
-  // In private chat with Super Admin, any arbitrary non-command text triggers rider search!
-  if (isAdminPersonal && message.text) {
-    await replyToRiderSearch(searchContext, message.text, { searchHint: true });
-    return { handled: true };
+  async function handlePrivateText(text) {
+    const quick = quickActions.get(text.trim());
+    if (quick) await quick();
+    else await replyToRiderSearch(searchContext, text, { searchHint: true });
   }
 
+  if (message.text?.startsWith('/')) return runCommand();
+  if (privateText(isAdminPersonal, message)) await handlePrivateText(message.text);
   return { handled: true };
 }

@@ -113,6 +113,32 @@ async function slipExists(adminClient, employeeId, monthYear) {
   return (data ?? []).some((file) => file.name === `${monthYear}.pdf`);
 }
 
+function salaryPageRows(page) {
+  return page.data ?? [];
+}
+
+async function loadSalaryChunk(adminClient, monthYear, chunk, data, pageSize, maxPages) {
+  for (let pageIndex = 0; pageIndex < maxPages; pageIndex++) {
+    const start = pageIndex * pageSize;
+    let query = adminClient.from('salary_records').select('employee_id').eq('month_year', monthYear);
+    if (chunk) query = query.in('employee_id', chunk);
+    const page = await query.order('employee_id').range(start, start + pageSize - 1);
+    if (page.error) throw new Error(page.error.message);
+    const rows = salaryPageRows(page);
+    data.push(...rows);
+    if (rows.length < pageSize) break;
+  }
+}
+
+async function salaryIdsForSlips(adminClient, monthYear, employeeIds) {
+  const data = [];
+  const chunks = employeeIds?.length ? chunkEmployeeIds(employeeIds) : [null];
+  for (const chunk of chunks) {
+    await loadSalaryChunk(adminClient, monthYear, chunk, data, 1_000, 50);
+  }
+  return new Set(data.map(row => row.employee_id));
+}
+
 /**
  * Every candidate for a payroll month: every employee with a salary_records
  * row for it (the true "a slip could exist" population), plus any explicitly
@@ -120,23 +146,8 @@ async function slipExists(adminClient, employeeId, monthYear) {
  * reported as `slip_unavailable`, never silently dropped from the counts.
  */
 async function readSlipCandidates(adminClient, monthYear, employeeIds) {
-  const data = [];
-  const pageSize = 1_000;
-  const maxPages = 50;
-  const chunks = employeeIds?.length ? chunkEmployeeIds(employeeIds) : [null];
-  for (const chunk of chunks) {
-    for (let pageIndex = 0; pageIndex < maxPages; pageIndex++) {
-      const start = pageIndex * pageSize;
-      let query = adminClient.from('salary_records').select('employee_id').eq('month_year', monthYear);
-      if (chunk) query = query.in('employee_id', chunk);
-      const page = await query.order('employee_id').range(start, start + pageSize - 1);
-      if (page.error) throw new Error(page.error.message);
-      data.push(...(page.data ?? []));
-      if ((page.data ?? []).length < pageSize) break;
-    }
-  }
+  const salaryEmployeeIds = await salaryIdsForSlips(adminClient, monthYear, employeeIds);
 
-  const salaryEmployeeIds = new Set((data ?? []).map((row) => row.employee_id));
   const candidateIds = [...salaryEmployeeIds];
   if (employeeIds?.length) {
     for (const id of employeeIds) if (!salaryEmployeeIds.has(id)) candidateIds.push(id);
@@ -273,10 +284,8 @@ async function previewSalarySlipSend(adminClient, request) {
   const eligibleRiders = candidates.filter((candidate) => (
     candidate.hasSalaryRecord
     && candidate.employee.telegram_notifications_enabled !== false
-    && candidate.employee.status !== 'inactive'
-    && candidate.employee.status !== 'ended'
-    && candidate.employee.sponsorship_status !== 'absconded'
-    && candidate.employee.sponsorship_status !== 'terminated'
+    && !['inactive', 'ended'].includes(candidate.employee.status)
+    && !['absconded', 'terminated'].includes(candidate.employee.sponsorship_status)
   )).length;
   const linkedRiders = rows.filter((row) => row.telegram_linked).length;
   const pdfReady = rows.filter((row) => row.slip_available).length;

@@ -49,15 +49,20 @@ function response(ar, en, locale) {
 const EXEC_PAGE_SIZE = 1000;
 const EXEC_MAX_PAGES = 50;
 
+async function readPageChunk(query, from) {
+  const paged = typeof query.range === 'function' ? query.range(from, from + EXEC_PAGE_SIZE - 1) : query;
+  const result = await paged;
+  if (result.error) throw new Error(result.error.message);
+  const chunk = Array.isArray(result.data) ? result.data : [];
+  return chunk;
+}
+
 async function readPagedRows(buildQuery) {
   const rows = [];
   for (let page = 0; page < EXEC_MAX_PAGES; page++) {
     const from = page * EXEC_PAGE_SIZE;
     const query = buildQuery();
-    const paged = typeof query.range === 'function' ? query.range(from, from + EXEC_PAGE_SIZE - 1) : query;
-    const result = await paged;
-    if (result.error) throw new Error(result.error.message);
-    const chunk = Array.isArray(result.data) ? result.data : [];
+    const chunk = await readPageChunk(query, from);
     rows.push(...chunk);
     if (typeof query.range !== 'function' || chunk.length < EXEC_PAGE_SIZE) break;
   }
@@ -70,72 +75,95 @@ function monthEndDate(monthYear) {
   return `${monthYear}-${String(lastDay).padStart(2, '0')}`;
 }
 
+function executiveHelp(_adminClient, locale) {
+  return response(
+    'الأوامر: /summary /workforce /attendance /orders /vehicles /documents /violations /requests. يظهر /payroll فقط بصلاحية مستقلة.',
+    'Commands: /summary /workforce /attendance /orders /vehicles /documents /violations /requests. /payroll requires a separate grant.',
+    locale,
+  );
+}
+
+async function executiveSummary(adminClient, locale) {
+  const [workforce, vehicles, requests] = await Promise.all([
+    count(adminClient, 'employees', (query) => query.eq('status', 'active')),
+    count(adminClient, 'vehicles', (query) => query.eq('status', 'active')),
+    count(adminClient, 'telegram_rider_requests', (query) => query.eq('status', 'pending')),
+  ]);
+  return response(`ملخص الشركة: ${workforce} موظف نشط · ${vehicles} مركبة نشطة · ${requests} طلب معلق`, `Company summary: ${workforce} active staff · ${vehicles} active vehicles · ${requests} pending requests`, locale);
+}
+
+async function executiveWorkforce(adminClient, locale) {
+  const total = await count(adminClient, 'employees', (query) => query.eq('status', 'active'));
+  return response(`القوى العاملة النشطة: ${total}`, `Active workforce: ${total}`, locale);
+}
+
+async function executiveAttendance(adminClient, locale) {
+  const today = riyadhToday();
+  const total = await count(adminClient, 'attendance', (query) => query.eq('date', today));
+  return response(`سجلات الحضور اليوم: ${total}`, `Attendance records today: ${total}`, locale);
+}
+
+async function executiveOrders(adminClient, locale) {
+  const month = riyadhMonth();
+  const rows = await readPagedRows(() => {
+    let query = adminClient
+      .from('daily_orders')
+      .select('orders_count')
+      .gte('date', `${month}-01`);
+    if (typeof query.lte === 'function') query = query.lte('date', monthEndDate(month));
+    if (typeof query.order === 'function') query = query.order('id');
+    return query;
+  });
+  const total = rows.reduce((sum, row) => sum + Number(row.orders_count ?? 0), 0);
+  return response(`طلبات الشهر: ${total}`, `Orders this month: ${total}`, locale);
+}
+
+async function executiveVehicles(adminClient, locale) {
+  const total = await count(adminClient, 'vehicles', (query) => query.eq('status', 'active'));
+  return response(`المركبات النشطة: ${total}`, `Active vehicles: ${total}`, locale);
+}
+
+async function executiveCompliance(adminClient, locale) {
+  const total = await count(adminClient, 'alerts', (query) => query.in('status', ['open', 'in_progress']));
+  return response(`تنبيهات الامتثال المفتوحة: ${total}`, `Open compliance alerts: ${total}`, locale);
+}
+
+async function executiveRequests(adminClient, locale) {
+  const total = await count(adminClient, 'telegram_rider_requests', (query) => query.eq('status', 'pending'));
+  return response(`طلبات المندوبين المعلقة: ${total}`, `Pending rider requests: ${total}`, locale);
+}
+
+async function executivePayroll(adminClient, locale) {
+  const month = riyadhMonth();
+  const rows = await readPagedRows(() => {
+    let query = adminClient
+      .from('salary_records')
+      .select('net_salary')
+      .eq('month_year', month)
+      .eq('is_approved', true);
+    if (typeof query.order === 'function') query = query.order('id');
+    return query;
+  });
+  const total = rows.reduce((sum, row) => sum + Number(row.net_salary ?? 0), 0);
+  return response(`إجمالي الرواتب المعتمدة: ${total}`, `Approved payroll total: ${total}`, locale);
+}
+
+const executiveReaders = new Map([
+  ['help', executiveHelp],
+  ['summary', executiveSummary],
+  ['workforce', executiveWorkforce],
+  ['attendance', executiveAttendance],
+  ['orders', executiveOrders],
+  ['vehicles', executiveVehicles],
+  ['compliance', executiveCompliance],
+  ['requests', executiveRequests],
+  ['payroll', executivePayroll],
+]);
+
 async function readExecutiveData(adminClient, intent, locale = 'ar') {
-  if (intent.action === 'help') {
-    return response(
-      'الأوامر: /summary /workforce /attendance /orders /vehicles /documents /violations /requests. يظهر /payroll فقط بصلاحية مستقلة.',
-      'Commands: /summary /workforce /attendance /orders /vehicles /documents /violations /requests. /payroll requires a separate grant.',
-      locale,
-    );
-  }
-  if (intent.action === 'summary') {
-    const [workforce, vehicles, requests] = await Promise.all([
-      count(adminClient, 'employees', (query) => query.eq('status', 'active')),
-      count(adminClient, 'vehicles', (query) => query.eq('status', 'active')),
-      count(adminClient, 'telegram_rider_requests', (query) => query.eq('status', 'pending')),
-    ]);
-    return response(`ملخص الشركة: ${workforce} موظف نشط · ${vehicles} مركبة نشطة · ${requests} طلب معلق`, `Company summary: ${workforce} active staff · ${vehicles} active vehicles · ${requests} pending requests`, locale);
-  }
-  if (intent.action === 'workforce') {
-    const total = await count(adminClient, 'employees', (query) => query.eq('status', 'active'));
-    return response(`القوى العاملة النشطة: ${total}`, `Active workforce: ${total}`, locale);
-  }
-  if (intent.action === 'attendance') {
-    const today = riyadhToday();
-    const total = await count(adminClient, 'attendance', (query) => query.eq('date', today));
-    return response(`سجلات الحضور اليوم: ${total}`, `Attendance records today: ${total}`, locale);
-  }
-  if (intent.action === 'orders') {
-    const month = riyadhMonth();
-    const rows = await readPagedRows(() => {
-      let query = adminClient
-        .from('daily_orders')
-        .select('orders_count')
-        .gte('date', `${month}-01`);
-      if (typeof query.lte === 'function') query = query.lte('date', monthEndDate(month));
-      if (typeof query.order === 'function') query = query.order('id');
-      return query;
-    });
-    const total = rows.reduce((sum, row) => sum + Number(row.orders_count ?? 0), 0);
-    return response(`طلبات الشهر: ${total}`, `Orders this month: ${total}`, locale);
-  }
-  if (intent.action === 'vehicles') {
-    const total = await count(adminClient, 'vehicles', (query) => query.eq('status', 'active'));
-    return response(`المركبات النشطة: ${total}`, `Active vehicles: ${total}`, locale);
-  }
-  if (intent.action === 'compliance') {
-    const total = await count(adminClient, 'alerts', (query) => query.in('status', ['open', 'in_progress']));
-    return response(`تنبيهات الامتثال المفتوحة: ${total}`, `Open compliance alerts: ${total}`, locale);
-  }
-  if (intent.action === 'requests') {
-    const total = await count(adminClient, 'telegram_rider_requests', (query) => query.eq('status', 'pending'));
-    return response(`طلبات المندوبين المعلقة: ${total}`, `Pending rider requests: ${total}`, locale);
-  }
-  if (intent.action === 'payroll') {
-    const month = riyadhMonth();
-    const rows = await readPagedRows(() => {
-      let query = adminClient
-        .from('salary_records')
-        .select('net_salary')
-        .eq('month_year', month)
-        .eq('is_approved', true);
-      if (typeof query.order === 'function') query = query.order('id');
-      return query;
-    });
-    const total = rows.reduce((sum, row) => sum + Number(row.net_salary ?? 0), 0);
-    return response(`إجمالي الرواتب المعتمدة: ${total}`, `Approved payroll total: ${total}`, locale);
-  }
-  throw new Error('Unsupported executive action');
+  const read = executiveReaders.get(intent.action);
+  if (!read) throw new Error('Unsupported executive action');
+  return read(adminClient, locale);
 }
 
 async function deliverExecutiveMessage({ adminClient, bot, update, text, intent, locale }) {

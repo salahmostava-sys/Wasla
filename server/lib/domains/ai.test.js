@@ -18,6 +18,11 @@ function createResponse() {
   };
 }
 
+function applyEnvironmentValue(key, value) {
+  if (value === undefined) delete process.env[key];
+  else process.env[key] = value;
+}
+
 async function runAiHandler({
   handlerName,
   allowed = true,
@@ -32,8 +37,7 @@ async function runAiHandler({
   const savedEnv = {};
   for (const [key, value] of Object.entries(env)) {
     savedEnv[key] = process.env[key];
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
+    applyEnvironmentValue(key, value);
   }
 
   api.requireAuth = () => Promise.resolve({
@@ -64,8 +68,7 @@ async function runAiHandler({
     api.getAdminClient = originalAdmin;
     global.fetch = originalFetch;
     for (const [key, value] of Object.entries(savedEnv)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
+      applyEnvironmentValue(key, value);
     }
   }
 }

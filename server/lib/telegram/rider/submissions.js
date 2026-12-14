@@ -10,6 +10,10 @@ import { readCurrentVehicle, throwIfError } from './common.js';
 import { DOCUMENT_SLOT_META, telegramMessageInstant } from './parse.js';
 import { adminNotificationFailed, notifyAttendanceCorrectionAdmin, notifyCheckInAdmin, notifyCheckOutAdmin, notifyDocumentUpdateAdmin, notifyFaultAdmin, notifyIbanAdmin, notifyProfileFieldAdmin } from '../requests/notices.js';
 
+function matchedCampaignId(match) {
+  return match?.campaignId ?? null;
+}
+
 export async function submitIban(context, employee, action, message) {
   const locale = context.locale;
   const campaignMatch = await findMatchingCampaignRecipient(context.adminClient, employee.id, 'iban_update');
@@ -20,7 +24,7 @@ export async function submitIban(context, employee, action, message) {
     // because the rider is the author of the request.
     description: telegramT(locale, 'rider.iban.request_description', { iban: action.newIban }),
     new_iban: action.newIban,
-    campaign_id: campaignMatch?.campaignId ?? null,
+    campaign_id: matchedCampaignId(campaignMatch),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
   });
@@ -47,7 +51,7 @@ export async function submitNameChange(context, employee, action, message) {
     request_type: 'name_change',
     description: telegramT(locale, 'rider.name.request_description', { name: action.proposedName }),
     proposed_name: action.proposedName,
-    campaign_id: campaignMatch?.campaignId ?? null,
+    campaign_id: matchedCampaignId(campaignMatch),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
   });
@@ -72,7 +76,7 @@ export async function submitPhoneChange(context, employee, action, message) {
     request_type: 'phone_change',
     description: telegramT(locale, 'rider.phone.request_description', { phone: action.proposedPhone }),
     proposed_phone: action.proposedPhone,
-    campaign_id: campaignMatch?.campaignId ?? null,
+    campaign_id: matchedCampaignId(campaignMatch),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
   });
@@ -97,7 +101,7 @@ export async function submitLanguageChange(context, employee, action, message) {
     request_type: 'language_change',
     description: telegramT(locale, 'rider.language.request_description', { language: action.proposedLanguage }),
     proposed_language: action.proposedLanguage,
-    campaign_id: campaignMatch?.campaignId ?? null,
+    campaign_id: matchedCampaignId(campaignMatch),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
   });
@@ -114,6 +118,10 @@ export async function submitLanguageChange(context, employee, action, message) {
     : telegramT(locale, 'rider.language.saved');
 }
 
+function documentSize(action) {
+  return action.fileSize ?? null;
+}
+
 export async function submitDocumentUpdate(context, employee, action, message, requestType) {
   const locale = context.locale;
   const meta = DOCUMENT_SLOT_META[requestType];
@@ -123,12 +131,12 @@ export async function submitDocumentUpdate(context, employee, action, message, r
     employee_id: employee.id,
     request_type: requestType,
     description: telegramT(locale, 'rider.document.request_description', { document: documentLabel }),
-    campaign_id: campaignMatch?.campaignId ?? null,
+    campaign_id: matchedCampaignId(campaignMatch),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
     telegram_photo_file_id: action.fileId,
     telegram_document_mime_type: action.mimeType,
-    telegram_document_file_size: action.fileSize ?? null,
+    telegram_document_file_size: documentSize(action),
   });
   if (saved.duplicate) return telegramT(locale, 'rider.request.duplicate_pending');
   if (campaignMatch) await markCampaignRecipientResponded(context.adminClient, campaignMatch.recipientId);

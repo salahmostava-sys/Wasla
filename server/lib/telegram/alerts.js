@@ -78,15 +78,20 @@ export function formatOperationsAlert(alert, mode = 'ar') {
 const ALERT_PAGE_SIZE = 1000;
 const ALERT_MAX_PAGES = 20;
 
+async function readPageChunk(query, from) {
+  const paged = typeof query.range === 'function' ? query.range(from, from + ALERT_PAGE_SIZE - 1) : query;
+  const result = await paged;
+  if (result.error) throw new Error(result.error.message);
+  const chunk = Array.isArray(result.data) ? result.data : [];
+  return chunk;
+}
+
 async function readAlertPages(buildQuery) {
   const rows = [];
   for (let page = 0; page < ALERT_MAX_PAGES; page++) {
     const from = page * ALERT_PAGE_SIZE;
     const query = buildQuery();
-    const paged = typeof query.range === 'function' ? query.range(from, from + ALERT_PAGE_SIZE - 1) : query;
-    const result = await paged;
-    if (result.error) throw new Error(result.error.message);
-    const chunk = Array.isArray(result.data) ? result.data : [];
+    const chunk = await readPageChunk(query, from);
     rows.push(...chunk);
     if (typeof query.range !== 'function' || chunk.length < ALERT_PAGE_SIZE) break;
   }
@@ -125,8 +130,37 @@ async function readAlertInputs(adminClient, today, thresholds) {
   });
 }
 
+async function sendReservedAlert(adminClient, created, botToken, settings, text, totals) {
+  const attempt = await beginTelegramDeliveryAttempt(adminClient, created.delivery.id);
+  try {
+    const envelope = await callTelegramBotEnvelope(botToken, 'sendMessage', {
+      chat_id: String(settings.operations_group_id), text,
+    });
+    if (envelope?.ok !== true) throw new Error('telegram_rejected');
+    await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
+      status: 'sent', telegramMessageId: envelope.result?.message_id,
+    });
+    totals.sent += 1;
+  } catch (error) {
+    if (isAmbiguousTelegramError(error)) {
+      await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
+        status: 'sending', errorCode: 'delivery_state_unknown',
+      });
+    } else {
+      await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
+        status: 'failed', errorCode: error?.message === 'telegram_rejected' ? 'telegram_rejected' : 'transport_error',
+      });
+    }
+    totals.failed += 1;
+  }
+}
+
+function alertsConfigured(settings, botToken) {
+  return Boolean(settings?.operations_group_id && botToken && settings.enabled !== false);
+}
+
 export async function sendOperationsAlerts({ adminClient, settings, botToken, now = new Date() }) {
-  if (!settings?.operations_group_id || !botToken || settings.enabled === false) {
+  if (!alertsConfigured(settings, botToken)) {
     return { sent: 0, failed: 0, skipped: 0, reason: 'not_configured' };
   }
   const configResult = await adminClient.from('telegram_operations_alert_config')
@@ -155,28 +189,7 @@ export async function sendOperationsAlerts({ adminClient, settings, botToken, no
     if (reserved.error?.code === '23505') { totals.skipped += 1; return; }
     if (reserved.error) throw new Error(reserved.error.message);
 
-    const attempt = await beginTelegramDeliveryAttempt(adminClient, created.delivery.id);
-    try {
-      const envelope = await callTelegramBotEnvelope(botToken, 'sendMessage', {
-        chat_id: String(settings.operations_group_id), text,
-      });
-      if (envelope?.ok !== true) throw new Error('telegram_rejected');
-      await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
-        status: 'sent', telegramMessageId: envelope.result?.message_id,
-      });
-      totals.sent += 1;
-    } catch (error) {
-      if (isAmbiguousTelegramError(error)) {
-        await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
-          status: 'sending', errorCode: 'delivery_state_unknown',
-        });
-      } else {
-        await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
-          status: 'failed', errorCode: error?.message === 'telegram_rejected' ? 'telegram_rejected' : 'transport_error',
-        });
-      }
-      totals.failed += 1;
-    }
+    await sendReservedAlert(adminClient, created, botToken, settings, text, totals);
   });
   return totals;
 }

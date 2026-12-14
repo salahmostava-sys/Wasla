@@ -330,26 +330,7 @@ function buildFuelImportReport({ metric, period, fileName, saved, failed, unmatc
 // Document handling
 // -----------------------------------------------------------------------------
 
-/**
- * Handles an `.xlsx`/`.xls` document uploaded to the admin group. Any other
- * document is ignored silently (same as today's "unrecognised admin-group
- * upload" behavior) — the command + pending-row gate is what stops an
- * unrelated spreadsheet from being auto-imported, not the extension check.
- */
-export async function handleAdminFuelDocumentUpload({ adminClient, botToken, chatId, fetchImpl }, message) {
-  const document = message.document;
-  const fileName = document.file_name ?? 'ملف بدون اسم';
-  if (!isFuelImportDocument(document)) {
-    return { handled: true };
-  }
-
-  const send = (text) => sendTelegramMessage(botToken, chatId, text, { fetchImpl });
-
-  if (typeof document.file_size === 'number' && document.file_size > MAX_TELEGRAM_FILE_BYTES) {
-    await send('⚠️ الملف أكبر من الحد المسموح لتنزيله (٢٠ ميجابايت تقريباً). قسّم الملف أو أرسل نسخة أصغر.');
-    return { handled: true };
-  }
-
+async function readPendingFuelImport(adminClient, chatId, send) {
   const nowIso = new Date().toISOString();
   const { data: pending, error: pendingError } = await adminClient
     .from('telegram_pending_fuel_imports')
@@ -361,23 +342,23 @@ export async function handleAdminFuelDocumentUpload({ adminClient, botToken, cha
   if (pendingError) {
     logError('Telegram fuel import: failed to read pending import', { chat_id: String(chatId), error: pendingError.message });
     await send('⚠️ تعذر معالجة الملف حالياً. حاول مرة أخرى.');
-    return { handled: true };
+    return null;
   }
   if (!pending) {
     await send('❗ أرسل الأمر أولاً لتحديد نوع البيانات والتاريخ، مثال:\n/import_km 2026-07\nثم ارفع الملف.');
-    return { handled: true };
+    return null;
   }
+  return pending;
+}
 
-  const { metric, year, month, day } = pending;
-  const dayArr = day ? [day] : Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1);
-
+async function loadFuelWorkbook(botToken, document, fetchImpl, chatId, send) {
   let buffer;
   try {
     buffer = Buffer.from((await downloadTelegramFile(botToken, document.file_id, { fetchImpl })).bytes);
   } catch (error) {
     logError('Telegram fuel import: file download failed', { chat_id: String(chatId), error: getErrorMessage(error) });
     await send('⚠️ تعذر تنزيل الملف من تيليجرام. حاول رفعه مرة أخرى.');
-    return { handled: true };
+    return null;
   }
 
   let workbook;
@@ -386,12 +367,17 @@ export async function handleAdminFuelDocumentUpload({ adminClient, botToken, cha
     await workbook.xlsx.load(buffer);
   } catch {
     await send('❗ تعذر قراءة الملف. تأكد أنه ملف إكسيل صالح (.xlsx).');
-    return { handled: true };
+    return null;
   }
   if (!workbook.worksheets?.length) {
     await send('❗ الملف لا يحتوي على أي ورقة عمل.');
-    return { handled: true };
+    return null;
   }
+  return workbook;
+}
+
+async function applyFuelWorkbook(adminClient, chatId, workbook, pending, dayArr, fileName, send) {
+  const { metric, year, month } = pending;
   // Consume the pending row once the workbook has been downloaded and loaded, so
   // transient Telegram download failures keep the pending command alive for retry.
   const consumeRes = await adminClient
@@ -452,4 +438,45 @@ export async function handleAdminFuelDocumentUpload({ adminClient, botToken, cha
     plateDayErrors: parsed.plateDayErrors,
   }));
   return { handled: true };
+}
+
+async function validateFuelDocument(message, botToken, chatId, fetchImpl) {
+  const document = message.document;
+  const fileName = document.file_name ?? 'ملف بدون اسم';
+  if (!isFuelImportDocument(document)) {
+    return null;
+  }
+
+  const send = (text) => sendTelegramMessage(botToken, chatId, text, { fetchImpl });
+
+  if (typeof document.file_size === 'number' && document.file_size > MAX_TELEGRAM_FILE_BYTES) {
+    await send('⚠️ الملف أكبر من الحد المسموح لتنزيله (٢٠ ميجابايت تقريباً). قسّم الملف أو أرسل نسخة أصغر.');
+    return null;
+  }
+  return { document, fileName, send };
+}
+
+function importDays({ year, month, day }) {
+  return day ? [day] : Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1);
+}
+
+/**
+ * Handles an `.xlsx`/`.xls` document uploaded to the admin group. Any other
+ * document is ignored silently (same as today's "unrecognised admin-group
+ * upload" behavior) — the command + pending-row gate is what stops an
+ * unrelated spreadsheet from being auto-imported, not the extension check.
+ */
+export async function handleAdminFuelDocumentUpload({ adminClient, botToken, chatId, fetchImpl }, message) {
+  const upload = await validateFuelDocument(message, botToken, chatId, fetchImpl);
+  if (!upload) return { handled: true };
+  const { document, fileName, send } = upload;
+
+  const pending = await readPendingFuelImport(adminClient, chatId, send);
+  if (!pending) return { handled: true };
+
+  const dayArr = importDays(pending);
+
+  const workbook = await loadFuelWorkbook(botToken, document, fetchImpl, chatId, send);
+  if (!workbook) return { handled: true };
+  return applyFuelWorkbook(adminClient, chatId, workbook, pending, dayArr, fileName, send);
 }

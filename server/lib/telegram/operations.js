@@ -156,41 +156,43 @@ function operationsKeyboard() {
   };
 }
 
-export async function handleOperationsUpdate({
-  bot, settings, update, adminClient, groupMode = settings?.group_language_mode ?? 'ar',
-  resolveActor = (telegramUserId, capability) => resolveTelegramActor(adminClient, telegramUserId, { role: 'operations', capability }),
-  readData = (intent, context) => readOperationsData(adminClient, intent, context),
-  deliver = (delivery) => deliverOperationsMessage({ adminClient, bot, update, ...delivery }),
-}) {
+function approvedGroup(settings, update) {
   const configuredGroupId = settings?.operations_group_id ?? settings?.admin_group_id ?? null;
   const incomingChatId = updateChatId(update);
+  return isConfiguredGroup(incomingChatId, configuredGroupId);
+}
+
+function isConfiguredGroup(incomingChatId, configuredGroupId) {
   const isApprovedGroup = configuredGroupId !== null
     && incomingChatId !== null
     && incomingChatId !== undefined
     && String(incomingChatId) === String(configuredGroupId);
+  return isApprovedGroup;
+}
 
-  const linkCode = telegramLinkCodeFromText(updateCommandText(update));
-  if (linkCode) {
-    if (!isApprovedGroup) {
-      return { handled: true, denied: true, reason: 'unapproved_operations_group', role: bot?.role };
-    }
-    const senderId = updateSender(update)?.id;
-    const limit = await checkRateLimit(adminClient, {
-      subject: String(senderId ?? 'unknown'), action: 'telegram_actor_link', limit: 5, windowSeconds: 300,
-    });
-    if (!limit.allowed) return { handled: true, denied: true, reason: 'link_rate_limited', role: bot?.role };
-    const verification = await verifyTelegramLinkChallenge(adminClient, {
-      code: linkCode, telegramUserId: senderId, botRole: 'operations',
-    });
-    await deliver({
-      text: verification.verified
-        ? 'تم ربط حساب تيليجرام بحساب وصلة.\n\nTelegram is now linked to your Wasla account.'
-        : 'تعذر التحقق من رمز الربط.\n\nThe link code is invalid or expired.',
-      intent: { action: 'link', capability: 'actor_link' },
-      scope: null,
-    });
-    return { handled: true, linked: verification.verified, role: bot?.role };
+async function linkOperationsActor(adminClient, bot, update, isApprovedGroup, linkCode, deliver) {
+  if (!isApprovedGroup) {
+    return { handled: true, denied: true, reason: 'unapproved_operations_group', role: bot?.role };
   }
+  const senderId = updateSender(update)?.id;
+  const limit = await checkRateLimit(adminClient, {
+    subject: String(senderId ?? 'unknown'), action: 'telegram_actor_link', limit: 5, windowSeconds: 300,
+  });
+  if (!limit.allowed) return { handled: true, denied: true, reason: 'link_rate_limited', role: bot?.role };
+  const verification = await verifyTelegramLinkChallenge(adminClient, {
+    code: linkCode, telegramUserId: senderId, botRole: 'operations',
+  });
+  await deliver({
+    text: verification.verified
+      ? 'تم ربط حساب تيليجرام بحساب وصلة.\n\nTelegram is now linked to your Wasla account.'
+      : 'تعذر التحقق من رمز الربط.\n\nThe link code is invalid or expired.',
+    intent: { action: 'link', capability: 'actor_link' },
+    scope: null,
+  });
+  return { handled: true, linked: verification.verified, role: bot?.role };
+}
+
+async function dispatchOperationsIntent(bot, settings, update, groupMode, resolveActor, readData, deliver) {
   const intent = parseOperationsIntent(updateCommandText(update));
   if (!intent) return { handled: true, ignored: true, reason: 'unknown_command' };
   try {
@@ -211,4 +213,19 @@ export async function handleOperationsUpdate({
     }
     throw error;
   }
+}
+
+export async function handleOperationsUpdate({
+  bot, settings, update, adminClient, groupMode = settings?.group_language_mode ?? 'ar',
+  resolveActor = (telegramUserId, capability) => resolveTelegramActor(adminClient, telegramUserId, { role: 'operations', capability }),
+  readData = (intent, context) => readOperationsData(adminClient, intent, context),
+  deliver = (delivery) => deliverOperationsMessage({ adminClient, bot, update, ...delivery }),
+}) {
+  const isApprovedGroup = approvedGroup(settings, update);
+
+  const linkCode = telegramLinkCodeFromText(updateCommandText(update));
+  if (linkCode) {
+    return linkOperationsActor(adminClient, bot, update, isApprovedGroup, linkCode, deliver);
+  }
+  return dispatchOperationsIntent(bot, settings, update, groupMode, resolveActor, readData, deliver);
 }
