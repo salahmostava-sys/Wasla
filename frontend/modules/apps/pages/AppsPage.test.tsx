@@ -99,7 +99,7 @@ describe('platform removal', () => {
     fireEvent.click(screen.getByTitle(i18n.t('archivePermanently')));
     await screen.findByRole('dialog');
     await waitFor(() => expect(remote.getAppDependencies).toHaveBeenCalledTimes(2));
-    await act(async () => { resolveFirst({ hasAnyDependencies: true, employeeAppsCount: 3 }); });
+    await act(() => { resolveFirst({ hasAnyDependencies: true, employeeAppsCount: 3 }); });
     expect(screen.getByRole('dialog')).not.toHaveTextContent(i18n.t('relatedData'));
   });
 
@@ -136,7 +136,7 @@ describe('platform removal', () => {
     await openRemovalDialog();
 
     expect(screen.getByRole('button', { name: i18n.t('deletePermanently') })).toBeDisabled();
-    await act(async () => { resolveDeps({ hasAnyDependencies: false }); });
+    await act(() => { resolveDeps({ hasAnyDependencies: false }); });
     expect(screen.getByRole('button', { name: i18n.t('deletePermanently') })).toBeEnabled();
   });
 

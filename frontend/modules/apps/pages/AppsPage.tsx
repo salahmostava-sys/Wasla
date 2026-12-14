@@ -30,6 +30,38 @@ import { useLanguage } from '@app/providers/LanguageContext';
 type AppRemovalDialogProps = Pick<ReturnType<typeof useAppsPage>,
   'deleteApp' | 'deleteMode' | 'appDependencies' | 'appDependenciesFailed' | 'deleting' | 'closeDeleteDialog' | 'confirmDelete'>;
 
+function RemovalDependencies({ appDependencies, appDependenciesFailed }: Pick<AppRemovalDialogProps, 'appDependencies' | 'appDependenciesFailed'>) {
+  const { t } = useTranslation();
+  if (!appDependencies) {
+    return (
+      <p role={appDependenciesFailed ? 'alert' : 'status'} className="text-xs text-muted-foreground">
+        {appDependenciesFailed ? t('relatedDataLoadFailed') : t('relatedDataLoading')}
+      </p>
+    );
+  }
+  if (!appDependencies.hasAnyDependencies) return null;
+  const counts = [
+    ['relatedEmployeesCount', appDependencies.employeeAppsCount],
+    ['relatedOrderRecordsCount', appDependencies.dailyOrdersCount],
+    ['relatedMonthlyTargetsCount', appDependencies.appTargetsCount],
+    ['relatedPricingRulesCount', appDependencies.pricingRulesCount],
+    ['relatedShiftRecordsCount', appDependencies.dailyShiftsCount],
+    ['relatedHybridRulesCount', appDependencies.hybridRulesCount],
+    ['relatedMonthlyActivationsCount', appDependencies.monthlyActivationsCount],
+    ['relatedSalaryTiersCount', appDependencies.salaryTiersCount],
+  ] as const;
+  return (
+    <div className="bg-muted/50 rounded-lg p-3 space-y-1">
+      <p className="text-xs font-semibold text-foreground">{t('relatedData')}</p>
+      <ul className="text-xs text-muted-foreground space-y-0.5 ms-3">
+        {counts.filter(([, count]) => count > 0).map(([label, count]) => (
+          <li key={label}>• {t(label, { count })}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const AppRemovalDialog = ({
   deleteApp, deleteMode, appDependencies, appDependenciesFailed, deleting, closeDeleteDialog, confirmDelete,
 }: AppRemovalDialogProps) => {
@@ -52,26 +84,7 @@ const AppRemovalDialog = ({
               <p className="text-xs text-muted-foreground">{t('deletePlatformPermanentlyDescription')}</p>
             </div>
           </div>
-          {appDependencies?.hasAnyDependencies && (
-            <div className="bg-muted/50 rounded-lg p-3 space-y-1">
-              <p className="text-xs font-semibold text-foreground">{t('relatedData')}</p>
-              <ul className="text-xs text-muted-foreground space-y-0.5 ms-3">
-                {appDependencies.employeeAppsCount > 0 && <li>• {t('relatedEmployeesCount', { count: appDependencies.employeeAppsCount })}</li>}
-                {appDependencies.dailyOrdersCount > 0 && <li>• {t('relatedOrderRecordsCount', { count: appDependencies.dailyOrdersCount })}</li>}
-                {appDependencies.appTargetsCount > 0 && <li>• {t('relatedMonthlyTargetsCount', { count: appDependencies.appTargetsCount })}</li>}
-                {appDependencies.pricingRulesCount > 0 && <li>• {t('relatedPricingRulesCount', { count: appDependencies.pricingRulesCount })}</li>}
-                {appDependencies.dailyShiftsCount > 0 && <li>• {t('relatedShiftRecordsCount', { count: appDependencies.dailyShiftsCount })}</li>}
-                {appDependencies.hybridRulesCount > 0 && <li>• {t('relatedHybridRulesCount', { count: appDependencies.hybridRulesCount })}</li>}
-                {appDependencies.monthlyActivationsCount > 0 && <li>• {t('relatedMonthlyActivationsCount', { count: appDependencies.monthlyActivationsCount })}</li>}
-                {appDependencies.salaryTiersCount > 0 && <li>• {t('relatedSalaryTiersCount', { count: appDependencies.salaryTiersCount })}</li>}
-              </ul>
-            </div>
-          )}
-          {!appDependencies && (
-            <p role={appDependenciesFailed ? 'alert' : 'status'} className="text-xs text-muted-foreground">
-              {appDependenciesFailed ? t('relatedDataLoadFailed') : t('relatedDataLoading')}
-            </p>
-          )}
+          <RemovalDependencies appDependencies={appDependencies} appDependenciesFailed={appDependenciesFailed} />
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2 flex-col sm:flex-row">
           <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>

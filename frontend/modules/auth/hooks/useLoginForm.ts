@@ -30,47 +30,19 @@ const DEACTIVATED_LOGIN_MESSAGE = 'هذا الحساب معطّل. تواصل م
 export function getFriendlyLoginErrorMessage(message: string, t: TFunction, code?: string): string {
   const normalized = message.toLowerCase();
 
-  if (
-    code === 'account_disabled'
-    || message === DEACTIVATED_LOGIN_MESSAGE
-    || normalized.includes('معط')
-    || normalized.includes('disabled')
-    || normalized.includes('deactivated')
-  ) {
+  const matches = (terms: string[]) => terms.some(term => normalized.includes(term));
+  if (code === 'account_disabled' || message === DEACTIVATED_LOGIN_MESSAGE || matches(['معط', 'disabled', 'deactivated'])) {
     return t('loginAccountDisabled');
   }
-  if (message === t('loginActionFailed')) {
-    return message;
-  }
-  if (normalized.includes('invalid login credentials')) {
-    return t('loginInvalidCredentials');
-  }
-  if (
-    normalized.includes('rate limit') ||
-    normalized.includes('too many requests') ||
-    normalized.includes('over_email_send_rate_limit') ||
-    normalized.includes('429')
-  ) {
+  if (message === t('loginActionFailed')) return message;
+  if (normalized.includes('invalid login credentials')) return t('loginInvalidCredentials');
+  if (matches(['rate limit', 'too many requests', 'over_email_send_rate_limit', '429'])) {
     return t('loginRateLimited');
   }
-  if (
-    code === 'timeout' ||
-    normalized.includes(':timeout') ||
-    normalized.includes('timed out') ||
-    normalized.includes('timeout') ||
-    normalized.includes('failed to fetch') ||
-    normalized.includes('fetch failed') ||
-    normalized.includes('network') ||
-    normalized.includes('مهلة')
-  ) {
+  if (code === 'timeout' || matches(['timed out', 'timeout', 'failed to fetch', 'fetch failed', 'network', 'مهلة'])) {
     return t('loginNetworkError');
   }
-  if (
-    normalized.includes('email not confirmed') ||
-    normalized.includes('email_not_confirmed')
-  ) {
-    return t('loginEmailNotConfirmed');
-  }
+  if (matches(['email not confirmed', 'email_not_confirmed'])) return t('loginEmailNotConfirmed');
   return t('loginUnexpectedError');
 }
 

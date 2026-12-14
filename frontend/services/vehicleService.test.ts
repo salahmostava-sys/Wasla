@@ -83,6 +83,18 @@ describe('vehicleService', () => {
     });
   });
 
+  it.each([
+    ['vehicles', vehicleService.getAllWithCurrentRider],
+    ['vehicle_assignments', vehicleService.getAllWithCurrentRider],
+    ['vehicle_assignments', vehicleService.getAssignments],
+    ['vehicle_assignments', vehicleService.getActiveAssignments],
+    ['employees', vehicleService.getActiveEmployees],
+    ['vehicles', vehicleService.getForSelect],
+  ] as const)('propagates %s read failures (case %#)', async (table, read) => {
+    tableMocks[table] = { error: new Error('page unavailable') };
+    await expect(read()).rejects.toThrow('page unavailable');
+  });
+
   describe('getById', () => {
     it('returns a single vehicle', async () => {
       tableMocks.vehicles = { data: { id: 'v1' }, error: null };

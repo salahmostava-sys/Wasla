@@ -95,9 +95,9 @@ export function PerformanceDetailedTable({
   const filtered = useMemo(() => {
     let result = [...riders];
     if (deferredSearch.trim()) {
-      const q = deferredSearch.trim().toLowerCase();
+      const query = deferredSearch.trim().toLowerCase();
       result = result.filter(
-        (r) => r.employeeName.toLowerCase().includes(q) || r.city?.toLowerCase().includes(q),
+        (r) => r.employeeName.toLowerCase().includes(query) || r.city?.toLowerCase().includes(query),
       );
     }
     if (tierFilter !== 'all') result = result.filter((r) => r.tier === tierFilter);

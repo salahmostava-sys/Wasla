@@ -330,6 +330,13 @@ async function _toolAlertsSummary(sb, ctx) {
   return { expiring_residencies: expiring.length, details: expiring.slice(0, 10) };
 }
 
+async function canReadEmployeeSalary(sb, userRole) {
+  const allowedRole = userRole === 'admin' || userRole === 'finance';
+  if (typeof sb?.rpc !== 'function') return allowedRole;
+  const result = await sb.rpc('has_permission', { p_resource: 'salaries', p_action: 'view' });
+  return allowedRole && !result?.error && result?.data === true;
+}
+
 /**
  * Tool results are JSON-serialised into the conversation and sent to Groq — a
  * third-party LLM provider outside the Kingdom. So this result set is an export
@@ -344,13 +351,7 @@ async function _toolAlertsSummary(sb, ctx) {
 async function _toolEmployeeDetails(sb, args, userRole) {
   const pattern = buildNamePattern(args.name ?? '');
   if (!pattern) return { found: false, message: 'يرجى تحديد اسم الموظف.' };
-  let canViewSalary = false;
-  if (typeof sb?.rpc === 'function') {
-    const permRes = await sb.rpc('has_permission', { p_resource: 'salaries', p_action: 'view' });
-    canViewSalary = !permRes?.error && permRes?.data === true && (userRole === 'admin' || userRole === 'finance');
-  } else {
-    canViewSalary = userRole === 'admin' || userRole === 'finance';
-  }
+  const canViewSalary = await canReadEmployeeSalary(sb, userRole);
   const fields = [
     'id', 'name', 'city', 'status',
     'sponsorship_status', 'job_title', 'join_date', 'residency_expiry',

@@ -69,7 +69,9 @@ export function ensureEnglishLiteralCatalog(): Promise<Record<string, string>> {
 export function requestEnglishLiteralCatalog(force = false): void {
   if (englishCatalog) return;
   if (!force && Date.now() - lastCatalogFailureAt < CATALOG_RETRY_COOLDOWN_MS) return;
-  ensureEnglishLiteralCatalog().catch(() => {});
+  ensureEnglishLiteralCatalog().catch(() => {
+    // The loader sets the retry cooldown. Keep displaying the Arabic fallback until then.
+  });
 }
 
 if (i18n.language?.startsWith('en')) {
@@ -81,6 +83,12 @@ i18n.on('languageChanged', (lng: string) => {
     requestEnglishLiteralCatalog(true);
   }
 });
+
+function interpolateLiteral(template: string, vars: LiteralVars) {
+  return template.replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
+    Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name] ?? '') : match,
+  );
+}
 
 export function translateLiteral(
   language: string | undefined,
@@ -94,9 +102,7 @@ export function translateLiteral(
   }
   const template = english ? (catalog?.[arabic] ?? arabic) : arabic;
   if (!vars) return template;
-  const filled = template.replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
-    Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name] ?? '') : match,
-  );
+  const filled = interpolateLiteral(template, vars);
   return english ? filled : fixArabicCounts(filled);
 }
 

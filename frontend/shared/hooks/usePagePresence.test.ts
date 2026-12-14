@@ -2,7 +2,11 @@ import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { usePagePresence } from './usePagePresence';
 
-const realtime = vi.hoisted(() => ({ sync: () => {}, state: {} }));
+const realtime = vi.hoisted(() => ({ sync: vi.fn() as () => void, state: {},
+  subscribed: vi.fn() as (status: string) => Promise<void>,
+  track: vi.fn().mockResolvedValue('ok'),
+  channels: [] as { topic: string }[],
+  remove: vi.fn().mockResolvedValue('ok'), }));
 
 vi.mock('@app/providers/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'viewer' } }),
@@ -14,17 +18,39 @@ vi.mock('@services/supabase/client', () => {
       realtime.sync = sync;
       return channel;
     },
-    subscribe: () => channel,
+    subscribe: (callback: typeof realtime.subscribed) => {
+      realtime.subscribed = callback;
+      return channel;
+    },
+    track: realtime.track,
     presenceState: () => realtime.state,
     untrack: async () => {},
   };
   return {
     supabase: {
       channel: () => channel,
-      getChannels: () => [],
-      removeChannel: async () => {},
+      getChannels: () => realtime.channels,
+      removeChannel: realtime.remove,
     },
   };
+});
+
+it('replaces a stale channel and skips duplicate row updates', async () => {
+  const previous = { topic: 'realtime:presence:employees' };
+  realtime.channels = [{ topic: 'other' }, previous];
+  const { result, unmount } = renderHook(() => usePagePresence('employees'));
+  realtime.channels = [];
+  await act(async () => { await Promise.resolve(); });
+  expect(realtime.remove).toHaveBeenCalledWith(previous);
+  await realtime.subscribed('SUBSCRIBED');
+  expect(realtime.track).toHaveBeenCalledWith(expect.objectContaining({ userId: 'viewer', activeRowId: null }));
+  await result.current.trackRow('row');
+  await result.current.trackRow('row');
+  expect(realtime.track).toHaveBeenCalledTimes(2);
+  expect(realtime.track).toHaveBeenLastCalledWith(expect.objectContaining({ activeRowId: 'row' }));
+  unmount();
+  await realtime.subscribed('SUBSCRIBED');
+  expect(realtime.track).toHaveBeenCalledTimes(2);
 });
 
 it('shows one account and only its latest editing indicator after repeated presence updates', () => {

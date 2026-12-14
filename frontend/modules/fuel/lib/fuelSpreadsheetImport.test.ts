@@ -134,6 +134,24 @@ function parse(rows: (string | number)[][], assignmentHistory = midMonthSwapHist
   );
 }
 
+describe('invalid fuel workbooks', () => {
+  it('rejects unreadable files and mismatched headers', async () => {
+    const broken = new File(['broken'], 'invalid.xlsx');
+    const noDays = await makeFuelImportFile([['Ahmed Ali', 'ABC 123']], 0);
+    for (const file of [broken, noDays]) {
+      await expect(parseFuelImportFile({ file, dayArr: DAY_ARR, year: YEAR, month: MONTH, employees })).resolves.toBeNull();
+    }
+  });
+
+  it('rejects a sheet containing only a header', async () => {
+    await expect(parse([])).resolves.toBeNull();
+  });
+
+  it('rejects rows without a driver or plate', async () => {
+    await expect(parse([['', '', 42, '', '']])).resolves.toBeNull();
+  });
+});
+
 describe('parseFuelImportFile — per-day plate resolution', () => {
   it('resolves each day to whoever held the plate that specific day, not one employee for the whole row', async () => {
     // Day 1 belongs to e1, days 2-3 belong to e2 (see midMonthSwapHistory).

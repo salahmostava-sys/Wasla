@@ -299,6 +299,62 @@ describe('employeeService', () => {
     });
   });
 
+  describe('deleting one employee document', () => {
+    beforeEach(() => {
+      fromMock.mockReturnValueOnce(createQueryBuilder({ data: { id_photo_url: 'e1/id.png' } }));
+    });
+
+    it('clears the reference before removing the stored file', async () => {
+      const update = vi.fn();
+      fromMock.mockReturnValueOnce(createQueryBuilder({}, update));
+      await employeeService.deleteEmployeeDocument('e1', 'id_photo_url');
+      expect(update.mock.calls).toEqual([['update', [{ id_photo_url: null }]], ['eq', ['id', 'e1']]]);
+      expect(update).toHaveBeenCalledBefore(removeMock);
+      expect(removeMock).toHaveBeenCalledWith(['e1/id.png']);
+    });
+
+    it('keeps the file when the update fails', async () => {
+      tableResults.employees = { error: new Error('update failed') };
+      await expect(employeeService.deleteEmployeeDocument('e1', 'id_photo_url')).rejects.toThrow('update failed');
+      expect(removeMock).not.toHaveBeenCalled();
+    });
+
+    it('reports storage failures', async () => {
+      removeMock.mockResolvedValueOnce({ error: new Error('remove failed') });
+      await expect(employeeService.deleteEmployeeDocument('e1', 'id_photo_url')).rejects.toThrow('remove failed');
+    });
+  });
+
+  describe('platform assignments without the RPC', () => {
+    const appId = '12345678-1234-1234-1234-123456789012';
+    beforeEach(() => {
+      rpcResults.save_employee_platform_assignments = { error: { code: 'PGRST202' } };
+    });
+
+    it('keeps selected platforms during employee-scoped cleanup', async () => {
+      const calls = vi.fn();
+      fromMock.mockReturnValueOnce(createQueryBuilder({}, calls)).mockReturnValueOnce(createQueryBuilder({}, calls));
+      await employeeService.replaceEmployeeApps('e1', [appId, appId]);
+      expect(calls.mock.calls).toEqual([
+        ['upsert', [[{ employee_id: 'e1', app_id: appId, status: 'active' }], { onConflict: 'employee_id,app_id' }]],
+        ['delete', []], ['eq', ['employee_id', 'e1']], ['filter', ['app_id', 'not.in', '(' + appId + ')']],
+      ]);
+    });
+
+    it('stops before cleanup on upsert failure', async () => {
+      tableResults.employee_apps = { error: new Error('upsert failed') };
+      await expect(employeeService.replaceEmployeeApps('e1', [appId])).rejects.toThrow('upsert failed');
+      expect(fromMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports cleanup failures when clearing assignments', async () => {
+      const calls = vi.fn();
+      fromMock.mockReturnValueOnce(createQueryBuilder({ error: new Error('cleanup failed') }, calls));
+      await expect(employeeService.replaceEmployeeApps('e1', [])).rejects.toThrow('cleanup failed');
+      expect(calls.mock.calls).toEqual([['delete', []], ['eq', ['employee_id', 'e1']]]);
+    });
+  });
+
   describe('deleteEmployeeDocuments', () => {
     it('deletes safe paths', async () => {
       await employeeService.deleteEmployeeDocuments(['e1/doc.png']);
