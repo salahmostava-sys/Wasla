@@ -567,10 +567,10 @@ export const employeeService = {
     const validPaths = paths
       .map((rawPath) => sanitizeStoragePath(rawPath))
       .filter((safePath): safePath is string => (
-        Boolean(safePath)
-        && !safePath!.includes('..')
-        && !safePath!.startsWith('/')
-        && /^[A-Za-z0-9/_\-.]+$/.test(safePath!)
+        safePath !== null
+        && !safePath.includes('..')
+        && !safePath.startsWith('/')
+        && /^[A-Za-z0-9/_\-.]+$/.test(safePath)
       ));
     if (validPaths.length === 0) return;
     const { error } = await supabase.storage

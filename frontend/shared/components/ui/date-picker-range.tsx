@@ -424,7 +424,7 @@ export function DateRangePickerPopover({
   }, [isOpen]);
 
   React.useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);

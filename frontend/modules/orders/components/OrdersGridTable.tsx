@@ -145,9 +145,9 @@ const OrdersGridRow = React.memo(({
               {activeApps.length > 0 && (
                 <div className="flex items-center gap-0.5 flex-nowrap flex-shrink-0 ms-auto">
                   {activeApps.slice(0, 3).map(a => {
-                    const c = appColorByName.get(a.name) ?? getAppColor(appColorsList, a.name);
+                    const appColor = appColorByName.get(a.name) ?? getAppColor(appColorsList, a.name);
                     return (
-                      <ColorBadge key={a.id} label={a.name.slice(0, 4)} bg={c.solid} fg={c.solidText} className="text-xs px-1 py-0 rounded flex-shrink-0" />
+                      <ColorBadge key={a.id} label={a.name.slice(0, 4)} bg={appColor.solid} fg={appColor.solidText} className="text-xs px-1 py-0 rounded flex-shrink-0" />
                     );
                   })}
                   {activeApps.length > 3 && <span className="text-xs text-muted-foreground flex-shrink-0">+{activeApps.length - 3}</span>}
@@ -186,8 +186,8 @@ const OrdersGridRow = React.memo(({
                     {dayApps.length > 0 && (
                       <div className="flex gap-0.5 mt-0.5">
                         {dayApps.slice(0, 3).map(a => {
-                          const c = appColorByName.get(a.name) ?? getAppColor(appColorsList, a.name);
-                          return <ColorDot key={a.id} color={c.solid} />;
+                          const appColor = appColorByName.get(a.name) ?? getAppColor(appColorsList, a.name);
+                          return <ColorDot key={a.id} color={appColor.solid} />;
                         })}
                       </div>
                     )}
@@ -209,9 +209,9 @@ const OrdersGridRow = React.memo(({
       </tr>
 
       {isExpanded && activeApps.map(app => {
-        const c = appColorByName.get(app.name) ?? getAppColor(appColorsList, app.name);
+        const appColor = appColorByName.get(app.name) ?? getAppColor(appColorsList, app.name);
         const appTotal = empAppMonthTotal(emp.id, app.id);
-        const rowStyle = { '--rowbg': c.cellBg, '--cval': c.text } as React.CSSProperties;
+        const rowStyle = { '--rowbg': appColor.cellBg, '--cval': appColor.text } as React.CSSProperties;
         return (
           <tr
             key={`${emp.id}-${app.id}`}
@@ -222,7 +222,7 @@ const OrdersGridRow = React.memo(({
             <td className="ta-td sticky z-10 px-1.5 border-e-2 border-border bg-[var(--rowbg)] shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]" style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
               <div className="flex items-center gap-1.5 ps-5 pe-2">
                 <span className="text-muted-foreground/40 font-mono text-xs select-none" aria-hidden>↳</span>
-                <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} className="text-xs" />
+                <ColorBadge label={app.name} bg={appColor.solid} fg={appColor.solidText} className="text-xs" />
               </div>
             </td>
             {dayMeta.map(({ d, isWeekend, isThursday, isToday }) => {

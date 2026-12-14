@@ -78,7 +78,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
 
     // Close on outside click (only while open)
     React.useEffect(() => {
-      if (!isOpen) return;
+      if (!isOpen) return undefined;
       const handleOutsideClick = (e: MouseEvent) => {
         if (
           containerRef.current &&

@@ -10,7 +10,7 @@ vi.mock('@shared/lib/logger', () => ({ logError: vi.fn() }));
 
 it('leaves native input undo alone and undoes the latest action outside inputs', async () => {
   const { result, unmount } = renderHook(useUndo, { wrapper: UndoProvider });
-  const undoCommand = vi.fn().mockResolvedValue(undefined);
+  const undoCommand = vi.fn().mockImplementation(() => Promise.resolve());
   act(() => result.current.registerAction({ description: 'edit', undoCommand }));
   const input = document.createElement('input');
   document.body.append(input);

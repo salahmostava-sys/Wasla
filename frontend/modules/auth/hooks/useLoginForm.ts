@@ -27,14 +27,17 @@ function isDisabledAccount(message: string, code?: string) {
   return code === 'account_disabled' || message === DEACTIVATED_LOGIN_MESSAGE || /معط|disabled|deactivated/i.test(message);
 }
 
+function confirmationErrorKey(message: string) {
+  return /email not confirmed|email_not_confirmed/.test(message) ? 'loginEmailNotConfirmed' : 'loginUnexpectedError';
+}
+
 function loginErrorKey(message: string, code?: string) {
   if (message.includes('invalid login credentials')) return 'loginInvalidCredentials';
   if (/rate limit|too many requests|over_email_send_rate_limit|429/.test(message)) return 'loginRateLimited';
   if (code === 'timeout' || /timed out|timeout|failed to fetch|fetch failed|network|مهلة/.test(message)) {
     return 'loginNetworkError';
   }
-  if (/email not confirmed|email_not_confirmed/.test(message)) return 'loginEmailNotConfirmed';
-  return 'loginUnexpectedError';
+  return confirmationErrorKey(message);
 }
 
 /**

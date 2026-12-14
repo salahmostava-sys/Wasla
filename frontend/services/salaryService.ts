@@ -404,7 +404,7 @@ export const salaryService = {
         .order('id')
         .range(offset, offset + limit - 1));
     } catch (error) {
-      handleSupabaseError(error, 'salaryService.getByMonth');
+      return handleSupabaseError(error, 'salaryService.getByMonth');
     }
   },
 
@@ -578,7 +578,7 @@ export const salaryService = {
         .order('id')
         .range(offset, offset + limit - 1));
     } catch (error) {
-      handleSupabaseError(error, 'salaryService.getEmployees');
+      return handleSupabaseError(error, 'salaryService.getEmployees');
     }
   },
 };

@@ -337,7 +337,7 @@ describe('employeeService', () => {
       await employeeService.replaceEmployeeApps('e1', [appId, appId]);
       expect(calls.mock.calls).toEqual([
         ['upsert', [[{ employee_id: 'e1', app_id: appId, status: 'active' }], { onConflict: 'employee_id,app_id' }]],
-        ['delete', []], ['eq', ['employee_id', 'e1']], ['filter', ['app_id', 'not.in', '(' + appId + ')']],
+        ['delete', []], ['eq', ['employee_id', 'e1']], ['filter', ['app_id', 'not.in', `(${appId})`]],
       ]);
     });
 
@@ -356,6 +356,13 @@ describe('employeeService', () => {
   });
 
   describe('deleteEmployeeDocuments', () => {
+    it('skips invalid paths and never calls storage for an empty selection', async () => {
+      await employeeService.deleteEmployeeDocuments(['', '../other/id.png', 'e1/../id.png']);
+      expect(removeMock).not.toHaveBeenCalled();
+      await employeeService.deleteEmployeeDocuments(['', 'e1/photo.jpg', '../other/id.png']);
+      expect(removeMock).toHaveBeenCalledWith(['e1/photo.jpg']);
+    });
+
     it('deletes safe paths', async () => {
       await employeeService.deleteEmployeeDocuments(['e1/doc.png']);
       expect(removeMock).toHaveBeenCalled();

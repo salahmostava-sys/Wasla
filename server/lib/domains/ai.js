@@ -42,7 +42,7 @@ export async function groqChatHandler(req, res) {
   const requestId = beginRequest(res);
   try {
     const auth = await requireAuth(req, res);
-    if (!auth) return;
+    if (!auth) return undefined;
     const { user: callerUser, callerClient } = auth;
 
     if (!GROQ_API_KEY) {
@@ -143,7 +143,7 @@ export async function aiChatHandler(req, res) {
   const requestId = beginRequest(res);
   try {
     const auth = await requireAuth(req, res);
-    if (!auth) return;
+    if (!auth) return undefined;
     const { user: callerUser, callerClient } = auth;
 
     if (!GROQ_API_KEY) {
@@ -264,7 +264,7 @@ export async function aiAnalyticsHandler(req, res) {
   const requestId = beginRequest(res);
   try {
     const auth = await requireAuth(req, res);
-    if (!auth) return;
+    if (!auth) return undefined;
     const { user, callerClient } = auth;
     if (!await canUseAiAnalytics(callerClient)) {
       return res.status(403).json({ error: 'AI analytics permission required' });

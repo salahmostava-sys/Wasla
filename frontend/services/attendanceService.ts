@@ -89,7 +89,7 @@ const attendanceService = {
     };
   },
 
-  getDailyAttendanceRecords: async (date: string) => {
+  getDailyAttendanceRecords: (date: string) => {
     return fetchAllPagesOrThrow<{
       id: string;
       employee_id: string;
@@ -127,7 +127,7 @@ const attendanceService = {
     return data;
   },
 
-  getAttendanceStatusRange: async (from: string, to: string) => {
+  getAttendanceStatusRange: (from: string, to: string) => {
     return fetchAllPagesOrThrow<{ date: string; status: string }>(
       'attendanceService.getAttendanceStatusRange',
       async (offset, limit) => await supabase

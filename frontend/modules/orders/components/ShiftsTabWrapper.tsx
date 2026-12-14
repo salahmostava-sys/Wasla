@@ -91,7 +91,7 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
   const allLoaded = shiftsQuery.isSuccess && appsQuery.isSuccess && employeesQuery.isSuccess && employeeAppsQuery.isSuccess;
 
   const handleRetryLoad = useCallback(() => {
-    void Promise.all([
+    return Promise.all([
       employeesQuery.refetch(),
       appsQuery.refetch(),
       employeeAppsQuery.refetch(),

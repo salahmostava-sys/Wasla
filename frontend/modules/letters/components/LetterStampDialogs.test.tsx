@@ -31,7 +31,7 @@ describe('LetterStampRequestDialog', () => {
 
     renderWithQuery(
       <LetterStampRequestDialog
-        open={true}
+        open
         pending={false}
         onOpenChange={onOpenChange}
         onSubmit={onSubmit}
@@ -58,7 +58,7 @@ describe('LetterStampRequestDialog', () => {
 
     renderWithQuery(
       <LetterStampRequestDialog
-        open={true}
+        open
         pending={false}
         onOpenChange={vi.fn()}
         onSubmit={onSubmit}
@@ -77,7 +77,7 @@ describe('LetterStampRejectDialog', () => {
 
     renderWithQuery(
       <LetterStampRejectDialog
-        open={true}
+        open
         letterNumber="2026/0007"
         pending={false}
         onOpenChange={onOpenChange}

@@ -81,7 +81,7 @@ export const vehicleService = {
         .order('id')
         .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
     } catch (error) {
-      handleSupabaseError(error, 'vehicleService.getAll');
+      return handleSupabaseError(error, 'vehicleService.getAll');
     }
   },
 
@@ -182,7 +182,7 @@ export const vehicleService = {
         .order('id', { ascending: false })
         .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
     } catch (error) {
-      handleSupabaseError(error, 'vehicleService.getAssignments');
+      return handleSupabaseError(error, 'vehicleService.getAssignments');
     }
   },
 
@@ -265,7 +265,7 @@ export const vehicleService = {
         .order('id')
         .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
     } catch (error) {
-      handleSupabaseError(error, 'vehicleService.getActiveAssignments');
+      return handleSupabaseError(error, 'vehicleService.getActiveAssignments');
     }
   },
 
@@ -285,7 +285,7 @@ export const vehicleService = {
         .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
       return filterOperationallyVisibleEmployees(data);
     } catch (error) {
-      handleSupabaseError(error, 'vehicleService.getActiveEmployees');
+      return handleSupabaseError(error, 'vehicleService.getActiveEmployees');
     }
   },
 
@@ -333,7 +333,7 @@ export const vehicleService = {
         .order('id')
         .range(offset, offset + limit - 1), { pageSize: VEHICLES_QUERY_MAX_ROWS });
     } catch (error) {
-      handleSupabaseError(error, 'vehicleService.getForSelect');
+      return handleSupabaseError(error, 'vehicleService.getForSelect');
     }
   },
 

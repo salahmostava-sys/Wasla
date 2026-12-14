@@ -18,6 +18,10 @@ interface UndoContextType {
 
 const UndoContext = createContext<UndoContextType | null>(null);
 
+function isTextEditingTarget(target: EventTarget | null) {
+  return target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+}
+
 export function UndoProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   const [actionStack, setActionStack] = useState<UndoAction[]>([]);
   const [isUndoing, setIsUndoing] = useState(false);
@@ -88,19 +92,13 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
   const hasActions = actionStack.length > 0;
 
   useEffect(() => {
-    if (!hasActions) return;
+    if (!hasActions) return undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
       // Check for Ctrl+Z or Cmd+Z
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        // Prevent default only if we are not in an input/textarea
-        const target = e.target as HTMLElement;
-        const isInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
-        
-        // If we're in an input, let the browser handle native text undo.
-        if (isInput) return;
-
+        if (isTextEditingTarget(e.target)) return;
         e.preventDefault();
-        void undoLastAction();
+        undoLastAction().catch(error => logError('[Undo] Shortcut failed', error));
       }
     };
 

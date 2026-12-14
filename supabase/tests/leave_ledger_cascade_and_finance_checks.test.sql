@@ -40,5 +40,5 @@ select throws_ok(
     values ('b5000000-0000-4000-8000-0000000000e2', 500, 0, 500, '2030-01')$$,
   '23514', null, 'zero installments are refused');
 
-select result from finish() as tap(result);
+select finish();
 rollback;

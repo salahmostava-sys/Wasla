@@ -497,7 +497,7 @@ describe('useLetterEditor', () => {
     const { result } = renderHook(() => useLetterEditor({ letterId: 'l1' }), { wrapper });
     await waitFor(() => expect(result.current.state.locked).toBe(true));
 
-    expect(await act(async () => result.current.cancelStampRequest())).toBe(true);
+    expect(await act(() => result.current.cancelStampRequest())).toBe(true);
     expect(svc.cancelStampRequest).toHaveBeenCalledWith('l1');
     expect(result.current.state.locked).toBe(false);
     expect(result.current.state.saved?.stamp_status).toBe('none');

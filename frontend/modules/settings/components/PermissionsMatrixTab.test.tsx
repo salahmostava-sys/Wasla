@@ -46,7 +46,7 @@ function renderMatrix(props: Partial<React.ComponentProps<typeof PermissionsMatr
         loading={false}
         saving={false}
         applyingDefaults={false}
-        canEdit={true}
+        canEdit
         isDirty={false}
         onSelectUser={vi.fn()}
         onApplyDefaults={vi.fn()}
@@ -105,10 +105,10 @@ describe('PermissionsMatrixTab', () => {
   it('invokes cell and column handlers when checkboxes are toggled', () => {
     const { onSetCell, onSetColumn } = renderMatrix();
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /الموظفون — تعديل/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /الموظفون — تعديل/u }));
     expect(onSetCell).toHaveBeenCalledWith('employees', 'can_edit', expect.any(Boolean));
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /تحديد الكل — عرض/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /تحديد الكل — عرض/u }));
     expect(onSetColumn).toHaveBeenCalledWith('can_view', true);
   });
 

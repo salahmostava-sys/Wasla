@@ -76,7 +76,9 @@ export function VehicleDetailsModal({ vehicle, canEdit, canDelete, onClose }: Re
 
   useEffect(() => {
     let cancelled = false;
-    loadDocuments(() => cancelled).catch(() => {});
+    loadDocuments(() => cancelled).catch(() => {
+      // loadDocuments already reports the failure and sets the retry state.
+    });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vehicle.id]);

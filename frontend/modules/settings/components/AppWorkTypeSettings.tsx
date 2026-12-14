@@ -108,7 +108,7 @@ export function AppWorkTypeSettings({
     setValue('monthly_hours_target', monthlyHoursTarget ?? undefined);
     setValue('default_shift_hours', defaultShiftHours ?? undefined);
     if (currentWorkType === 'hybrid') {
-      loadHybridRule(() => cancelled).catch(() => {});
+      loadHybridRule(() => cancelled).catch(error => logger.error('Hybrid rule setup failed', error));
     } else {
       setHybridLoadError(false);
     }
@@ -314,7 +314,7 @@ export function AppWorkTypeSettings({
         {hybridLoadError && workType === 'hybrid' && (
           <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
             <span>{tl('تعذر تحميل القواعد الحالية. تم تعطيل الحفظ لحماية البيانات.')}</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => void loadHybridRule()}>
+            <Button type="button" variant="outline" size="sm" onClick={() => loadHybridRule()}>
               {tl('إعادة المحاولة')}
             </Button>
           </div>

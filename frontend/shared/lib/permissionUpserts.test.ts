@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { upsertMock } = vi.hoisted(() => ({ upsertMock: vi.fn().mockResolvedValue(undefined) }));
+const { upsertMock } = vi.hoisted(() => ({ upsertMock: vi.fn().mockImplementation(() => Promise.resolve()) }));
 vi.mock('@services/userPermissionService', () => ({
   userPermissionService: { upsertPermissionsBulk: upsertMock },
 }));

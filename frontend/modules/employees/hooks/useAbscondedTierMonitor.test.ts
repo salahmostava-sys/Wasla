@@ -99,7 +99,7 @@ describe('useAbscondedTierMonitor', () => {
   });
 
   it('updates every affected tier in a single batch and refreshes after confirmation', async () => {
-    const refetch = vi.fn().mockResolvedValue(undefined);
+    const refetch = vi.fn().mockImplementation(() => Promise.resolve());
     mocks.getAssignmentsByEmployees.mockResolvedValue([
       { employee_id: 'employee-1', vehicle_id: 'v1', vehicles: { plate_number: 'أ ب ج 1234' } },
     ]);

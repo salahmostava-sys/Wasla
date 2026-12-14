@@ -293,7 +293,7 @@ export function MultiSelect({
 
   // Close on outside click (only listen while open)
   React.useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);

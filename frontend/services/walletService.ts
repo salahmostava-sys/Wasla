@@ -34,7 +34,7 @@ const walletService = {
         .range(offset, offset + limit - 1));
       return data as unknown as WalletBalance[];
     } catch (error) {
-      handleSupabaseError(error, 'walletService.getWalletBalances');
+      return handleSupabaseError(error, 'walletService.getWalletBalances');
     }
   },
 
@@ -66,7 +66,7 @@ const walletService = {
         .range(offset, offset + limit - 1));
       return data as unknown as WalletTransaction[];
     } catch (error) {
-      handleSupabaseError(error, 'walletService.getEmployeeHistory');
+      return handleSupabaseError(error, 'walletService.getEmployeeHistory');
     }
   },
   /**

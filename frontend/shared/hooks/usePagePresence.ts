@@ -16,6 +16,11 @@ import { supabase } from '@services/supabase/client';
 import { useAuth } from '@app/providers/AuthContext';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
+// The realtime connection can close while subscribing or removing a channel.
+function ignoreDisconnect() {
+  // Presence is best effort and cannot block the page.
+}
+
 export type PresenceUser = {
   userId: string;
   name: string;
@@ -96,7 +101,7 @@ export function usePagePresence(pageKey: string, currentPath?: string) {
         color: pickColor(user.id),
         activeRowId: currentRowRef.current,
         currentPath: currentPath,
-      }).catch(() => {});
+      }).catch(ignoreDisconnect);
     }
   }, [currentPath, user?.id, user?.user_metadata?.name, user?.email]);
 
@@ -104,7 +109,7 @@ export function usePagePresence(pageKey: string, currentPath?: string) {
   const userDisplayName = user?.user_metadata?.name ?? user?.email ?? 'مستخدم';
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId) return undefined;
     let disposed = false;
     let activeChannel: RealtimeChannel | null = null;
     const channelName = `presence:${pageKey}`;
@@ -114,7 +119,7 @@ export function usePagePresence(pageKey: string, currentPath?: string) {
         (c) => c.topic === `realtime:${channelName}` || c.topic === channelName,
       );
       if (existing) {
-        await supabase.removeChannel(existing).catch(() => {});
+        await supabase.removeChannel(existing).catch(ignoreDisconnect);
       }
       if (disposed) return;
 
@@ -149,15 +154,15 @@ export function usePagePresence(pageKey: string, currentPath?: string) {
         });
     };
 
-    void setup();
+    setup().catch(ignoreDisconnect);
 
     return () => {
       disposed = true;
       const toClose = activeChannel ?? channelRef.current;
       channelRef.current = null;
       if (toClose) {
-        toClose.untrack().catch(() => {});
-        supabase.removeChannel(toClose).catch(() => {});
+        toClose.untrack().catch(ignoreDisconnect);
+        supabase.removeChannel(toClose).catch(ignoreDisconnect);
       }
     };
   }, [pageKey, userId, userDisplayName]);

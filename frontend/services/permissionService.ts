@@ -12,12 +12,12 @@ import { can, type PermissionAction } from '@shared/lib/permissionActions';
 export const permissionService = {
   getAllUserPermissionRows: userPermissionService.getAllUserPermissions,
 
-  updateUserPermissions: async (
+  updateUserPermissions: (
     userId: string,
     matrix: Record<string, PagePermission>,
   ) => userPermissionService.upsertPermissionsBulk(buildPermissionRows(matrix, userId)),
 
-  resetUserPermissionsToRoleDefaults: async (userId: string, role: AppRole) =>
+  resetUserPermissionsToRoleDefaults: (userId: string, role: AppRole) =>
     userPermissionService.upsertPermissionsBulk(buildDefaultPermissionRows(userId, role)),
 };
 

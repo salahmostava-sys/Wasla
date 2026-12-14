@@ -200,7 +200,7 @@ export default function NotificationCenter() {
 
   // Close on outside click (only while open)
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     const h = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) setOpen(false);
     };
@@ -324,7 +324,7 @@ export default function NotificationCenter() {
               isError={isError}
               isEmpty={active.length === 0}
               isRTL={isRTL}
-              onRetry={() => void refetch()}
+              onRetry={() => refetch()}
             />
 
             {!loading && !isError && active.map(a => {

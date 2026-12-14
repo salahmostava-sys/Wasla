@@ -16,7 +16,7 @@ const {
   refreshedRows,
 } = vi.hoisted(() => ({
   toastMock: vi.fn(),
-  refetchMock: vi.fn().mockResolvedValue(undefined),
+  refetchMock: vi.fn().mockImplementation(() => Promise.resolve()),
   invalidateQueriesMock: vi.fn().mockResolvedValue(undefined),
   authServiceMock: {
     createManagedUser: vi.fn(),
