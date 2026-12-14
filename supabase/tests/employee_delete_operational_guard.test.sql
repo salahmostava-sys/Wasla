@@ -48,5 +48,5 @@ select is(
   (select count(*)::integer from public.employees where id = 'b6000000-0000-4000-8000-0000000000e1'),
   0, 'the postgres role (migrations / maintenance) is not restricted');
 
-select * from finish();
+select result from finish() as tap(result);
 rollback;

@@ -57,5 +57,5 @@ select is(
   (select count(*)::integer from public.user_roles where user_id = 'b3000000-0000-4000-8000-000000000001'),
   1, 'the acting admin keeps their own role');
 
-select * from finish();
+select result from finish() as tap(result);
 rollback;

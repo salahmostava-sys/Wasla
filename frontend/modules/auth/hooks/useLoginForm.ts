@@ -23,27 +23,28 @@ export interface SystemSettings {
  */
 const DEACTIVATED_LOGIN_MESSAGE = 'هذا الحساب معطّل. تواصل مع المسؤول.';
 
+function isDisabledAccount(message: string, code?: string) {
+  return code === 'account_disabled' || message === DEACTIVATED_LOGIN_MESSAGE || /معط|disabled|deactivated/i.test(message);
+}
+
+function loginErrorKey(message: string, code?: string) {
+  if (message.includes('invalid login credentials')) return 'loginInvalidCredentials';
+  if (/rate limit|too many requests|over_email_send_rate_limit|429/.test(message)) return 'loginRateLimited';
+  if (code === 'timeout' || /timed out|timeout|failed to fetch|fetch failed|network|مهلة/.test(message)) {
+    return 'loginNetworkError';
+  }
+  if (/email not confirmed|email_not_confirmed/.test(message)) return 'loginEmailNotConfirmed';
+  return 'loginUnexpectedError';
+}
+
 /**
  * Turns a raw auth error into something a rider coordinator can act on.
  * Unknown details stay in the error log rather than the user-facing alert.
  */
 export function getFriendlyLoginErrorMessage(message: string, t: TFunction, code?: string): string {
-  const normalized = message.toLowerCase();
-
-  const matches = (terms: string[]) => terms.some(term => normalized.includes(term));
-  if (code === 'account_disabled' || message === DEACTIVATED_LOGIN_MESSAGE || matches(['معط', 'disabled', 'deactivated'])) {
-    return t('loginAccountDisabled');
-  }
+  if (isDisabledAccount(message, code)) return t('loginAccountDisabled');
   if (message === t('loginActionFailed')) return message;
-  if (normalized.includes('invalid login credentials')) return t('loginInvalidCredentials');
-  if (matches(['rate limit', 'too many requests', 'over_email_send_rate_limit', '429'])) {
-    return t('loginRateLimited');
-  }
-  if (code === 'timeout' || matches(['timed out', 'timeout', 'failed to fetch', 'fetch failed', 'network', 'مهلة'])) {
-    return t('loginNetworkError');
-  }
-  if (matches(['email not confirmed', 'email_not_confirmed'])) return t('loginEmailNotConfirmed');
-  return t('loginUnexpectedError');
+  return t(loginErrorKey(message.toLowerCase(), code));
 }
 
 async function fetchSettingsSafely(setSettings: (s: SystemSettings) => void) {

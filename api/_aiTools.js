@@ -337,6 +337,14 @@ async function canReadEmployeeSalary(sb, userRole) {
   return allowedRole && !result?.error && result?.data === true;
 }
 
+function employeeDetailFields(canViewSalary) {
+  return [
+    'id', 'name', 'city', 'status',
+    'sponsorship_status', 'job_title', 'join_date', 'residency_expiry',
+    ...(canViewSalary ? ['base_salary'] : []),
+  ].join(', ');
+}
+
 /**
  * Tool results are JSON-serialised into the conversation and sent to Groq — a
  * third-party LLM provider outside the Kingdom. So this result set is an export
@@ -352,14 +360,10 @@ async function _toolEmployeeDetails(sb, args, userRole) {
   const pattern = buildNamePattern(args.name ?? '');
   if (!pattern) return { found: false, message: 'يرجى تحديد اسم الموظف.' };
   const canViewSalary = await canReadEmployeeSalary(sb, userRole);
-  const fields = [
-    'id', 'name', 'city', 'status',
-    'sponsorship_status', 'job_title', 'join_date', 'residency_expiry',
-    ...(canViewSalary ? ['base_salary'] : []),
-  ].join(', ');
+  const fields = employeeDetailFields(canViewSalary);
   const { data, error } = await sb.from('employees').select(fields).ilike('name', pattern).limit(5);
   if (error) throw error;
-  if (!data || data.length === 0) return { found: false, message: `لم يُعثر على موظف باسم "${args.name}"` };
+  if (!data?.length) return { found: false, message: `لم يُعثر على موظف باسم "${args.name}"` };
   return {
     found: true,
     employees: data,

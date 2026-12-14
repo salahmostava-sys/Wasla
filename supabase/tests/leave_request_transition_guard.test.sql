@@ -112,5 +112,5 @@ select is(
    where ref_id = 'b2000000-0000-4000-8000-0000000000c1' and source = 'adjustment' and days = 3),
   1, 'cancel still refunds the days');
 
-select * from finish();
+select result from finish() as tap(result);
 rollback;

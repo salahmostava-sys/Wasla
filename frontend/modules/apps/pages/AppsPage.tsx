@@ -62,6 +62,31 @@ function RemovalDependencies({ appDependencies, appDependenciesFailed }: Pick<Ap
   );
 }
 
+function RemovalActions({ deleting, deleteMode, confirmDelete, canDelete }:
+  Pick<AppRemovalDialogProps, 'deleting' | 'deleteMode' | 'confirmDelete'> & { canDelete: boolean }) {
+  const { t } = useTranslation();
+  const activeMode = deleting ? deleteMode : null;
+  return (
+    <AlertDialogFooter className="gap-2 flex-col sm:flex-row">
+      <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
+      <AlertDialogAction
+        onClick={(event) => { event.preventDefault(); confirmDelete('soft'); }}
+        disabled={deleting}
+        className="bg-warning text-warning-foreground hover:bg-warning/90"
+      >
+        {activeMode === 'soft' ? t('archiving') : <><Package size={14} className="inline me-1" aria-hidden />{t('archive')}</>}
+      </AlertDialogAction>
+      <AlertDialogAction
+        onClick={(event) => { event.preventDefault(); confirmDelete('hard'); }}
+        disabled={deleting || !canDelete}
+        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      >
+        {activeMode === 'hard' ? t('deleting') : <><Trash2 size={14} className="inline me-1" aria-hidden />{t('deletePermanently')}</>}
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  );
+}
+
 const AppRemovalDialog = ({
   deleteApp, deleteMode, appDependencies, appDependenciesFailed, deleting, closeDeleteDialog, confirmDelete,
 }: AppRemovalDialogProps) => {
@@ -86,23 +111,7 @@ const AppRemovalDialog = ({
           </div>
           <RemovalDependencies appDependencies={appDependencies} appDependenciesFailed={appDependenciesFailed} />
         </AlertDialogHeader>
-        <AlertDialogFooter className="gap-2 flex-col sm:flex-row">
-          <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(event) => { event.preventDefault(); confirmDelete('soft'); }}
-            disabled={deleting}
-            className="bg-warning text-warning-foreground hover:bg-warning/90"
-          >
-            {deleting && deleteMode === 'soft' ? t('archiving') : <><Package size={14} className="inline me-1" aria-hidden />{t('archive')}</>}
-          </AlertDialogAction>
-          <AlertDialogAction
-            onClick={(event) => { event.preventDefault(); confirmDelete('hard'); }}
-            disabled={deleting || !appDependencies}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            {deleting && deleteMode === 'hard' ? t('deleting') : <><Trash2 size={14} className="inline me-1" aria-hidden />{t('deletePermanently')}</>}
-          </AlertDialogAction>
-        </AlertDialogFooter>
+        <RemovalActions deleting={deleting} deleteMode={deleteMode} confirmDelete={confirmDelete} canDelete={Boolean(appDependencies)} />
       </AlertDialogContent>
     </AlertDialog>
   );

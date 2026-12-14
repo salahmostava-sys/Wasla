@@ -255,5 +255,5 @@ select throws_ok(
 
 reset role;
 
-select * from finish();
+select result from finish() as tap(result);
 rollback;

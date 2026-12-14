@@ -84,6 +84,11 @@ i18n.on('languageChanged', (lng: string) => {
   }
 });
 
+function englishTemplate(catalog: Record<string, string> | null, arabic: string) {
+  if (!catalog) requestEnglishLiteralCatalog();
+  return catalog?.[arabic] ?? arabic;
+}
+
 function interpolateLiteral(template: string, vars: LiteralVars) {
   return template.replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
     Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name] ?? '') : match,
@@ -97,10 +102,7 @@ export function translateLiteral(
   catalog: Record<string, string> | null = englishCatalog,
 ): string {
   const english = Boolean(language?.startsWith('en'));
-  if (english && !catalog) {
-    requestEnglishLiteralCatalog();
-  }
-  const template = english ? (catalog?.[arabic] ?? arabic) : arabic;
+  const template = english ? englishTemplate(catalog, arabic) : arabic;
   if (!vars) return template;
   const filled = interpolateLiteral(template, vars);
   return english ? filled : fixArabicCounts(filled);

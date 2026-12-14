@@ -75,5 +75,5 @@ select is(
   (select sum(days) from public.leave_ledger where employee_id = 'b4000000-0000-4000-8000-0000000000e1'),
   0::numeric, 'ledger balance is zero after settlement');
 
-select * from finish();
+select result from finish() as tap(result);
 rollback;
