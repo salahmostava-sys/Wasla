@@ -181,22 +181,24 @@ function sanitizeEmployeePayload(payload: Record<string, unknown>): Record<strin
 }
 
 // Older installations without save_employee_platform_assignments.
+async function upsertLegacyAssignments(employeeId: string, uniqueIds: string[]) {
+  const rows = uniqueIds.map((appId) => ({
+    employee_id: employeeId,
+    app_id: appId,
+    status: 'active' as const,
+  }));
+  const { error: upsertError } = await supabase
+    .from('employee_apps')
+    .upsert(rows, { onConflict: 'employee_id,app_id' });
+  if (upsertError) throw toServiceError(upsertError, 'employeeService.replaceEmployeeApps.upsert');
+}
+
 async function replaceLegacyAssignments(employeeId: string, uniqueIds: string[]) {
   const canonicalId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iu;
   if (!uniqueIds.every(id => canonicalId.test(id))) {
     throw new Error('Invalid platform ID');
   }
-  if (uniqueIds.length > 0) {
-    const rows = uniqueIds.map((appId) => ({
-      employee_id: employeeId,
-      app_id: appId,
-      status: 'active' as const,
-    }));
-    const { error: upsertError } = await supabase
-      .from('employee_apps')
-      .upsert(rows, { onConflict: 'employee_id,app_id' });
-    if (upsertError) throw toServiceError(upsertError, 'employeeService.replaceEmployeeApps.upsert');
-  }
+  if (uniqueIds.length > 0) await upsertLegacyAssignments(employeeId, uniqueIds);
 
   let cleanupQuery = supabase
     .from('employee_apps')
@@ -207,6 +209,22 @@ async function replaceLegacyAssignments(employeeId: string, uniqueIds: string[])
   }
   const { error: cleanupError } = await cleanupQuery;
   if (cleanupError) throw toServiceError(cleanupError, 'employeeService.replaceEmployeeApps.cleanup');
+}
+
+function employeeSearchFilter(search?: string) {
+  if (!search?.trim()) return null;
+  const sq = sanitizePostgrestOrValue(search.trim());
+  if (!sq) return null;
+  return ['name', 'national_id', 'phone'].map(field => field + '.ilike.%' + sq + '%').join(',');
+}
+
+async function removeEmployeeFile(filePath: string | null | undefined) {
+  const safePath = filePath ? sanitizeStoragePath(filePath) : null;
+  if (!safePath) return;
+  const { error: removeError } = await supabase.storage
+    .from('employee-documents')
+    .remove([safePath]);
+  if (removeError) throw toServiceError(removeError, 'employeeService.deleteEmployeeDocument.storage');
 }
 
 export const employeeService = {
@@ -303,8 +321,7 @@ export const employeeService = {
       status?: 'active' | 'inactive' | 'ended';
     };
   }) {
-    const { page, pageSize } = params;
-    const filters = params.filters ?? {};
+    const { page, pageSize, filters = {} } = params;
     const fromIdx = (page - 1) * pageSize;
     const toIdx = fromIdx + pageSize - 1;
 
@@ -321,18 +338,8 @@ export const employeeService = {
 
     if (filters.branch) query = query.eq('city', filters.branch);
     if (filters.status) query = query.eq('status', filters.status);
-    if (filters.search?.trim()) {
-      const sq = sanitizePostgrestOrValue(filters.search.trim());
-      if (sq) {
-        query = query.or(
-          [
-            `name.ilike.%${sq}%`,
-            `national_id.ilike.%${sq}%`,
-            `phone.ilike.%${sq}%`,
-          ].join(',')
-        );
-      }
-    }
+    const searchFilter = employeeSearchFilter(filters.search);
+    if (searchFilter) query = query.or(searchFilter);
 
     const { data, error, count } = await query;
     if (error) throw toServiceError(error, 'employeeService.getPaged');
@@ -431,12 +438,7 @@ export const employeeService = {
       .eq('id', employeeId);
     if (updateError) throw toServiceError(updateError, 'employeeService.deleteEmployeeDocument.update');
 
-    const safePath = filePath ? sanitizeStoragePath(filePath) : null;
-    if (!safePath) return;
-    const { error: removeError } = await supabase.storage
-      .from('employee-documents')
-      .remove([safePath]);
-    if (removeError) throw toServiceError(removeError, 'employeeService.deleteEmployeeDocument.storage');
+    await removeEmployeeFile(filePath);
   },
 
   async getActiveForSalaryContext() {

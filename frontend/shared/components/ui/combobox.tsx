@@ -155,70 +155,13 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       }
     };
 
-    const activeOptionId =
-      isOpen && activeIndex >= 0 && filteredOptions[activeIndex]
-        ? `${listboxId}-option-${activeIndex}`
-        : undefined;
+  const activeOptionId = (() => {
+    if (!isOpen || activeIndex < 0 || !filteredOptions[activeIndex]) return undefined;
+    return listboxId + '-option-' + activeIndex;
+  })();
 
-    return (
-      <div
-        ref={containerRef}
-        className={cn("relative w-full font-sans text-sm", className)}
-      >
-        {label && (
-          <label id={`${inputId}-label`} htmlFor={inputId} className="block text-sm font-semibold mb-1.5 text-foreground">
-            {label}
-          </label>
-        )}
-
-        <div className="relative flex items-center">
-          <Search className="absolute start-3 h-4 w-4 text-muted-foreground pointer-events-none" />
-
-          {/* Combobox Input (role="combobox", aria-expanded, aria-controls, aria-activedescendant) */}
-          <input
-            id={inputId}
-            ref={inputRef}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={isOpen}
-            aria-controls={isOpen ? listboxId : undefined}
-            aria-activedescendant={activeOptionId}
-            disabled={disabled}
-            placeholder={resolvedPlaceholder}
-            value={query}
-            onFocus={() => !disabled && setIsOpen(true)}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              if (!isOpen) setIsOpen(true);
-              setActiveIndex(0);
-            }}
-            onKeyDown={handleKeyDown}
-            className={cn(
-              "w-full rounded-xl border border-input bg-background ps-9 pe-8 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:border-primary disabled:opacity-50 disabled:cursor-not-allowed",
-              isOpen && "border-primary ring-2 ring-primary/20"
-            )}
-          />
-
-          <div className="absolute end-2.5 flex items-center gap-1 text-muted-foreground">
-            {value && !disabled && (
-              <button
-                type="button"
-                aria-label={tl('مسح التحديد')}
-                onClick={handleClear}
-                className="rounded hover:bg-accent p-0.5 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-            <ChevronDown
-              className={cn(
-                "h-4 w-4 transition-transform duration-200 pointer-events-none",
-                isOpen && "rotate-180"
-              )}
-            />
-          </div>
-        </div>
-
+    const renderOptions = () => (
+      <>
         {/* Listbox Popup (role="listbox") */}
         {isOpen && (
           <div className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-float animate-in fade-in-50 zoom-in-95">
@@ -267,6 +210,81 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
             </div>
           </div>
         )}
+      </>
+    );
+
+    const renderInput = () => (
+      <>
+        <div className="relative flex items-center">
+          <Search className="absolute start-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+
+          {/* Combobox Input (role="combobox", aria-expanded, aria-controls, aria-activedescendant) */}
+          <input
+            id={inputId}
+            ref={inputRef}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? listboxId : undefined}
+            aria-activedescendant={activeOptionId}
+            disabled={disabled}
+            placeholder={resolvedPlaceholder}
+            value={query}
+            onFocus={() => !disabled && setIsOpen(true)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (!isOpen) setIsOpen(true);
+              setActiveIndex(0);
+            }}
+            onKeyDown={handleKeyDown}
+            className={cn(
+              "w-full rounded-xl border border-input bg-background ps-9 pe-8 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:border-primary disabled:opacity-50 disabled:cursor-not-allowed",
+              isOpen && "border-primary ring-2 ring-primary/20"
+            )}
+          />
+
+          {renderControls()}
+        </div>
+      </>
+    );
+
+    const renderControls = () => (
+      <>
+        <div className="absolute end-2.5 flex items-center gap-1 text-muted-foreground">
+          {value && !disabled && (
+            <button
+              type="button"
+              aria-label={tl('مسح التحديد')}
+              onClick={handleClear}
+              className="rounded hover:bg-accent p-0.5 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 transition-transform duration-200 pointer-events-none",
+              isOpen && "rotate-180"
+            )}
+          />
+        </div>
+      </>
+    );
+
+    return (
+      <div
+        ref={containerRef}
+        className={cn("relative w-full font-sans text-sm", className)}
+      >
+        {label && (
+          <label id={`${inputId}-label`} htmlFor={inputId} className="block text-sm font-semibold mb-1.5 text-foreground">
+            {label}
+          </label>
+        )}
+
+        {renderInput()}
+
+        {renderOptions()}
       </div>
     );
   }

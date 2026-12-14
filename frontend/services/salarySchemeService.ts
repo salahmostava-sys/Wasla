@@ -35,6 +35,10 @@ interface TierInsertPayload {
   incremental_price: number | null;
 }
 
+function initialPlatformId(schemeId?: string, assignAppId?: string | null) {
+  return !schemeId && assignAppId ? assignAppId : null;
+}
+
 export const salarySchemeService = {
   getSchemes: async () => {
     const { data, error } = await supabase.from('salary_schemes').select('*').order('created_at', { ascending: false });
@@ -70,7 +74,7 @@ export const salarySchemeService = {
       p_target_orders: payload.target_orders,
       p_target_bonus: payload.target_bonus,
       p_tiers: payload.scheme_type === 'order_based' ? tiers : [],
-      p_assign_app_id: !schemeId && assignAppId ? assignAppId : null,
+      p_assign_app_id: initialPlatformId(schemeId, assignAppId),
     } as never);
 
     return requireSavedSchemeId(data, error);

@@ -144,6 +144,10 @@ export function SchemeFormModal({
     [watchedTiers, hasTarget, targetOrders, targetBonus, tr],
   );
 
+  const notifySaved = () => {
+    toast({ title: editing ? tr("formUiSchemeUpdatedTitle") : tr("formUiSchemeAddedTitle"), description: editing ? tr("formUiSchemeUpdated") : tr("formUiSchemeAdded") });
+  };
+
   const onSave = handleSubmit(async (values) => {
     try {
       const schemePayload = buildSchemePayload(values, editing);
@@ -156,7 +160,7 @@ export function SchemeFormModal({
         assignAppId: !editing ? values.assignAppId || null : null,
       });
 
-      toast({ title: editing ? tr("formUiSchemeUpdatedTitle") : tr("formUiSchemeAddedTitle"), description: editing ? tr("formUiSchemeUpdated") : tr("formUiSchemeAdded") });
+      notifySaved();
       onSuccess();
     } catch (err: unknown) {
       const message = getErrorMessage(err, tr("formUiUnexpectedError"));

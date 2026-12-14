@@ -83,12 +83,12 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
     enabled,
   });
   const shifts = useMemo(() => shiftsQuery.data ?? [], [shiftsQuery.data]);
-  const isLoading = shiftsQuery.isLoading || appsQuery.isLoading || employeesQuery.isLoading || employeeAppsQuery.isLoading;
-  const loadError = shiftsQuery.error ?? appsQuery.error ?? employeesQuery.error ?? employeeAppsQuery.error;
-  const hasLoadError = Boolean(
-    shiftsQuery.isError || appsQuery.isError || employeesQuery.isError || employeeAppsQuery.isError,
-  );
-  const allLoaded = shiftsQuery.isSuccess && appsQuery.isSuccess && employeesQuery.isSuccess && employeeAppsQuery.isSuccess;
+  const sources = [shiftsQuery, appsQuery, employeesQuery, employeeAppsQuery];
+  const isLoading = sources.some(source => source.isLoading);
+  const loadError = sources.find(source => source.error != null)?.error;
+  const hasLoadError = sources.some(source => source.isError);
+  const allLoaded = sources.every(source => source.isSuccess);
+  const readyToSave = allLoaded && !hasLoadError;
 
   const handleRetryLoad = useCallback(() => {
     return Promise.all([
@@ -119,7 +119,7 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
 
   const handleSave = useCallback(
     async (shiftsData: ShiftRow[]) => {
-      if (hasLoadError || !allLoaded) {
+      if (!readyToSave) {
         toast.error(tlNow('تعذر الحفظ قبل اكتمال تحميل بيانات الشهر بنجاح'));
         return;
       }
@@ -154,7 +154,7 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
         throw error;
       }
     },
-    [allLoaded, globalMonth, hasLoadError, queryClient, uid, shiftAppId, year, month],
+    [readyToSave, globalMonth, queryClient, uid, shiftAppId, year, month],
   );
 
   if (hasLoadError) {
@@ -193,7 +193,7 @@ export function ShiftsTabWrapper(props?: Readonly<{ actionsContainer?: HTMLEleme
       onPrevMonth={handlePrevMonth}
       onNextMonth={handleNextMonth}
       onSave={handleSave}
-      canEdit={permissions.can_edit && allLoaded && !hasLoadError}
+      canEdit={permissions.can_edit && readyToSave}
       actionsContainer={actionsContainer}
     />
   );

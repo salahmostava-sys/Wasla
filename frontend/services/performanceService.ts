@@ -441,6 +441,14 @@ function buildDashboardResponse(rpc: PerformanceRpc): PerformanceDashboardRespon
 
 // ─── Service ─────────────────────────────────────────────────────────────────
 
+function isMissingImportHistory(error: { code: string; message: string }) {
+  return (
+    error.code === '42P01' ||
+    error.code === 'PGRST205' ||
+    /could not find.*order_import_batches|relation.*order_import_batches.*does not exist/i.test(error.message ?? '')
+  );
+}
+
 export const performanceService = {
 
   getDashboard: async (monthYear: string): Promise<PerformanceDashboardResponse> => {
@@ -522,13 +530,7 @@ export const performanceService = {
       .limit(8);
 
     if (error) {
-      if (
-        error.code === '42P01' ||
-        error.code === 'PGRST205' ||
-        /could not find.*order_import_batches|relation.*order_import_batches.*does not exist/i.test(error.message ?? '')
-      ) {
-        return [];
-      }
+      if (isMissingImportHistory(error)) return [];
       throw toServiceError(error, 'performanceService.getImportHistory');
     }
 

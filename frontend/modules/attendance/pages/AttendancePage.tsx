@@ -78,7 +78,128 @@ const Attendance = () => {
     }
   };
 
-  // eslint-disable-next-line sonarjs/cognitive-complexity
+  async function readAttendanceRows(file: File) {
+    const data = await file.arrayBuffer();
+    const json = await readExcelMatrix(data);
+
+    if (json.length === 0) {
+      toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });
+      return;
+    }
+
+    const daysInMonth = monthLength(globalMonth);
+    const invalidRows: Array<{ row: number; column: number; value: string }> = [];
+    const parsedRecords = parseAttendanceImportMatrix(json as (string | number | null | undefined)[][], selectedYear, monthNumberStr, daysInMonth, invalidRows);
+
+    if (parsedRecords.length === 0 && invalidRows.length === 0) {
+      toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });
+      return;
+    }
+    return { invalidRows, parsedRecords };
+  }
+
+  async function employeeNameIndex() {
+    const employeesData = await attendanceService.getDailyAttendanceBase();
+    const employees = employeesData.employees as Array<{ id: string; name: string }>;
+    const nameToId = new Map<string, string | null>();
+    for (const emp of employees) {
+      for (const name of [emp.name.trim(), emp.name.trim().replaceAll(/\s+/g, ' ')]) {
+        const existing = nameToId.get(name);
+        nameToId.set(name, existing && existing !== emp.id ? null : emp.id);
+      }
+    }
+    return nameToId;
+  }
+
+  function planAttendanceChanges(parsedRecords: ReturnType<typeof parseAttendanceImportMatrix>, nameToId: Map<string, string | null>) {
+    const validPayloads: Array<{
+      employee_id: string;
+      date: string;
+      status: 'present' | 'absent' | 'leave' | 'sick' | 'late';
+    }> = [];
+
+    const deletePayloads: Array<{ employee_id: string; date: string }> = [];
+    const unmatchedNames = new Set<string>();
+
+    for (const rec of parsedRecords) {
+      const empId = nameToId.get(rec.employeeName.trim().replaceAll(/\s+/g, ' ')) ?? nameToId.get(rec.employeeName.trim());
+      if (!empId) {
+        unmatchedNames.add(rec.employeeName);
+        continue;
+      }
+
+      if (rec.status === 'none') {
+        deletePayloads.push({ employee_id: empId, date: rec.date });
+      } else {
+        validPayloads.push({
+          employee_id: empId,
+          date: rec.date,
+          status: rec.status,
+        });
+      }
+    }
+    return { validPayloads, deletePayloads, unmatchedNames };
+  }
+
+  async function applyAttendanceChanges({ validPayloads, deletePayloads }: ReturnType<typeof planAttendanceChanges>) {
+    // Chunk upserts in batches of 500
+    const BATCH_SIZE = 500;
+    for (let i = 0; i < validPayloads.length; i += BATCH_SIZE) {
+      const batch = validPayloads.slice(i, i + BATCH_SIZE);
+      await attendanceService.importAttendanceStatuses(batch);
+    }
+
+    const DELETE_CONCURRENCY = 10;
+    for (let i = 0; i < deletePayloads.length; i += DELETE_CONCURRENCY) {
+      const batch = deletePayloads.slice(i, i + DELETE_CONCURRENCY);
+      await Promise.all(
+        batch.map((del) => attendanceService.deleteDailyAttendanceByKeys(del.employee_id, del.date)),
+      );
+    }
+  }
+
+  function describeImport(imported: number, failed: number, uniqueUnmatched: string[], invalidRows: Array<{ row: number; column: number; value: string }>) {
+    const summary = t('attendanceImportSummary', { success: imported, failed });
+    let description = summary;
+    if (uniqueUnmatched.length > 0) {
+      const hiddenCount = uniqueUnmatched.length - 5;
+      const more = hiddenCount > 0 ? t('moreNames', { count: hiddenCount }) : '';
+      description = t('unmatchedEmployeeNames', {
+        summary,
+        names: uniqueUnmatched.slice(0, 5).join(', '),
+        more,
+      });
+    }
+
+    if (invalidRows.length > 0) {
+      const locations = invalidRows.slice(0, 5).map(({ row, column, value }) => `${row}:${column} (${value})`).join(', ');
+      const moreInvalid = invalidRows.length > 5 ? ` (+${invalidRows.length - 5})` : '';
+      description += ` — ${t('invalidRows')}: ${locations}${moreInvalid}`;
+    }
+    return description;
+  }
+
+  async function importFile(file: File) {
+    const rows = await readAttendanceRows(file);
+    if (!rows) return;
+    const { invalidRows, parsedRecords } = rows;
+    const changes = planAttendanceChanges(parsedRecords, await employeeNameIndex());
+    await applyAttendanceChanges(changes);
+    const { validPayloads, unmatchedNames } = changes;
+    const imported = validPayloads.length;
+    const failed = unmatchedNames.size + invalidRows.length;
+    const uniqueUnmatched = [...unmatchedNames];
+
+    await queryClient.invalidateQueries({ queryKey: ['attendance', 'monthly', uid, selectedYear, selectedMonth] });
+    await payrollMonthChanged(queryClient, uid, globalMonth);
+    const description = describeImport(imported, failed, uniqueUnmatched, invalidRows);
+    toast({
+      title: t('importCompleted'),
+      description,
+      variant: failed > 0 ? 'destructive' : 'default',
+    });
+  }
+
   const handleImportAttendance = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!permissions.can_edit) return;
     const file = e.target.files?.[0];
@@ -86,108 +207,7 @@ const Attendance = () => {
 
     setImporting(true);
     try {
-      const data = await file.arrayBuffer();
-      const json = await readExcelMatrix(data);
-
-      if (json.length === 0) {
-        toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });
-        return;
-      }
-
-      const daysInMonth = monthLength(globalMonth);
-      const invalidRows: Array<{ row: number; column: number; value: string }> = [];
-      const parsedRecords = parseAttendanceImportMatrix(json as (string | number | null | undefined)[][], selectedYear, monthNumberStr, daysInMonth, invalidRows);
-
-      if (parsedRecords.length === 0 && invalidRows.length === 0) {
-        toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });
-        return;
-      }
-
-      // Fetch employee list to resolve names → UUIDs
-      const employeesData = await attendanceService.getDailyAttendanceBase();
-      const employees = employeesData.employees as Array<{ id: string; name: string }>;
-      const nameToId = new Map<string, string | null>();
-      for (const emp of employees) {
-        for (const name of [emp.name.trim(), emp.name.trim().replaceAll(/\s+/g, ' ')]) {
-          const existing = nameToId.get(name);
-          nameToId.set(name, existing && existing !== emp.id ? null : emp.id);
-        }
-      }
-
-      const validPayloads: Array<{
-        employee_id: string;
-        date: string;
-        status: 'present' | 'absent' | 'leave' | 'sick' | 'late';
-      }> = [];
-
-      const deletePayloads: Array<{ employee_id: string; date: string }> = [];
-      const unmatchedNames = new Set<string>();
-
-      for (const rec of parsedRecords) {
-        const empId = nameToId.get(rec.employeeName.trim().replaceAll(/\s+/g, ' ')) ?? nameToId.get(rec.employeeName.trim());
-        if (!empId) {
-          unmatchedNames.add(rec.employeeName);
-          continue;
-        }
-
-        if (rec.status === 'none') {
-          deletePayloads.push({ employee_id: empId, date: rec.date });
-        } else {
-          validPayloads.push({
-            employee_id: empId,
-            date: rec.date,
-            status: rec.status,
-          });
-        }
-      }
-
-      // Chunk upserts in batches of 500
-      const BATCH_SIZE = 500;
-      for (let i = 0; i < validPayloads.length; i += BATCH_SIZE) {
-        const batch = validPayloads.slice(i, i + BATCH_SIZE);
-        await attendanceService.importAttendanceStatuses(batch);
-      }
-
-      if (deletePayloads.length > 0) {
-        const DELETE_CONCURRENCY = 10;
-        for (let i = 0; i < deletePayloads.length; i += DELETE_CONCURRENCY) {
-          const batch = deletePayloads.slice(i, i + DELETE_CONCURRENCY);
-          await Promise.all(
-            batch.map((del) => attendanceService.deleteDailyAttendanceByKeys(del.employee_id, del.date)),
-          );
-        }
-      }
-
-      const imported = validPayloads.length;
-      const failed = unmatchedNames.size + invalidRows.length;
-      const uniqueUnmatched = [...unmatchedNames];
-
-      await queryClient.invalidateQueries({ queryKey: ['attendance', 'monthly', uid, selectedYear, selectedMonth] });
-      await payrollMonthChanged(queryClient, uid, globalMonth);
-
-      const summary = t('attendanceImportSummary', { success: imported, failed });
-      let description = summary;
-      if (uniqueUnmatched.length > 0) {
-        const hiddenCount = uniqueUnmatched.length - 5;
-        const more = hiddenCount > 0 ? t('moreNames', { count: hiddenCount }) : '';
-        description = t('unmatchedEmployeeNames', {
-          summary,
-          names: uniqueUnmatched.slice(0, 5).join(', '),
-          more,
-        });
-      }
-
-      if (invalidRows.length > 0) {
-        const locations = invalidRows.slice(0, 5).map(({ row, column, value }) => `${row}:${column} (${value})`).join(', ');
-        const moreInvalid = invalidRows.length > 5 ? ` (+${invalidRows.length - 5})` : '';
-        description += ` — ${t('invalidRows')}: ${locations}${moreInvalid}`;
-      }
-
-      toast({
-        title: t('importCompleted'),
-        description,
-        variant: failed > 0 ? 'destructive' : 'default',
-      });
+      await importFile(file);
     } catch (err) {
       logError('[Attendance] Excel import failed', err);
       toast({

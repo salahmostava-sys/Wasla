@@ -103,6 +103,10 @@ function captureToSentry(
   });
 }
 
+function sanitizeLogMeta(meta: unknown) {
+  return meta === undefined ? undefined : sanitizeObjectForLog(meta);
+}
+
 function track(level: LogLevel, message: string, error?: unknown, options?: { meta?: unknown }) {
   if (isLikelyStaleChunkReason(error) || isLikelyStaleChunkError(message)) {
     return;
@@ -110,7 +114,7 @@ function track(level: LogLevel, message: string, error?: unknown, options?: { me
 
   const safeMessage = sanitizeForLog(message);
   const sanitizedError = sanitizeError(error);
-  const sanitizedMeta = options?.meta === undefined ? undefined : sanitizeObjectForLog(options.meta);
+  const sanitizedMeta = sanitizeLogMeta(options?.meta);
   const payload = sanitizedMeta === undefined
     ? sanitizedError
     : { error: sanitizedError, meta: sanitizedMeta };

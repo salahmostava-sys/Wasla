@@ -46,6 +46,23 @@ const DEFAULT_VALUES: HybridRuleFormValues = {
   fallback_to_orders: true,
 };
 
+function hybridValues(rule: Awaited<ReturnType<typeof hybridRuleService.getByAppId>>) {
+  return {
+    min_hours_for_shift: rule?.min_hours_for_shift ?? DEFAULT_MIN_HOURS_FOR_SHIFT,
+    shift_rate: rule?.shift_rate ?? DEFAULT_SHIFT_RATE,
+    fallback_to_orders: rule?.fallback_to_orders ?? true,
+  };
+}
+
+function workTypeDefaults(currentChoice: WorkTypeChoice, monthlyHoursTarget: Props['monthlyHoursTarget'], defaultShiftHours: Props['defaultShiftHours']) {
+  return {
+    ...DEFAULT_VALUES,
+    workType: currentChoice,
+    monthly_hours_target: monthlyHoursTarget ?? undefined,
+    default_shift_hours: defaultShiftHours ?? undefined,
+  };
+}
+
 export function AppWorkTypeSettings({
   appId,
   appName,
@@ -65,12 +82,7 @@ export function AppWorkTypeSettings({
 
   const form = useForm<HybridRuleFormValues>({
     resolver: zodResolver(hybridRuleFormSchema),
-    defaultValues: {
-      ...DEFAULT_VALUES,
-      workType: currentChoice,
-      monthly_hours_target: monthlyHoursTarget ?? undefined,
-      default_shift_hours: defaultShiftHours ?? undefined,
-    },
+    defaultValues: workTypeDefaults(currentChoice, monthlyHoursTarget, defaultShiftHours),
     mode: 'onBlur',
   });
   const { control, formState, handleSubmit, reset, setValue } = form;
@@ -88,9 +100,7 @@ export function AppWorkTypeSettings({
       if (isCancelled?.()) return;
       reset({
         workType: currentChoice,
-        min_hours_for_shift: rule?.min_hours_for_shift ?? DEFAULT_MIN_HOURS_FOR_SHIFT,
-        shift_rate: rule?.shift_rate ?? DEFAULT_SHIFT_RATE,
-        fallback_to_orders: rule?.fallback_to_orders ?? true,
+        ...hybridValues(rule),
       });
     } catch (error) {
       if (isCancelled?.()) return;
@@ -162,6 +172,153 @@ export function AppWorkTypeSettings({
     }
   });
 
+  const renderSave = () => (
+    <>
+      <div className="flex justify-end gap-2 pt-4">
+        <Button onClick={onSave} disabled={saving || loading || (workType === 'hybrid' && hybridLoadError)}>
+          {saving && <Loader2 className="animate-spin size-4 me-2" />}
+          {t('saveSettings')}
+        </Button>
+      </div>
+    </>
+  );
+
+  const renderWorkTypeFields = () => (
+    <>
+      {workType === 'shift_hours' && renderHoursFields()}
+      {workType === 'hybrid' && renderHybridFields()}
+
+      {hybridLoadError && workType === 'hybrid' && (
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <span>{tl('تعذر تحميل القواعد الحالية. تم تعطيل الحفظ لحماية البيانات.')}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => loadHybridRule()}>
+            {tl('إعادة المحاولة')}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+
+  const renderHybridFields = () => (
+    <>
+      <div className="space-y-4 border-t pt-4">
+        <h4 className="font-medium text-sm">{t('hybridShiftSettings')}</h4>
+        {loading ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="animate-spin size-4" />
+            {t('loading')}
+          </div>
+        ) : (
+          <>
+            {renderHybridRates()}
+            <Checkbox
+              id="fallback"
+              className="flex items-center gap-2 cursor-pointer"
+              checked={values.fallback_to_orders ?? true}
+              onCheckedChange={(checked) =>
+                setValue('fallback_to_orders', checked === true, { shouldDirty: true })
+              }
+            >
+              <span className="font-normal text-sm">{t('fallbackToOrders')}</span>
+            </Checkbox>
+          </>
+        )}
+      </div>
+    </>
+  );
+
+  const renderHybridRates = () => (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="minHours">{t('minimumShiftHours')}</Label>
+          <Input
+            id="minHours"
+            type="number"
+            step="0.5"
+            min="0"
+            max="24"
+            value={values.min_hours_for_shift ?? ''}
+            onChange={(e) =>
+              setValue('min_hours_for_shift', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true, shouldValidate: true })
+            }
+            placeholder="11"
+          />
+          {errors.min_hours_for_shift?.message && <p className="text-xs text-destructive">{tl(errors.min_hours_for_shift.message)}</p>}
+          <p className="text-xs text-muted-foreground">
+            {t('minimumShiftHoursHint')}
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="shiftRate">{t('dailyShiftRate')}</Label>
+          <Input
+            id="shiftRate"
+            type="number"
+            step="0.01"
+            min="0"
+            value={values.shift_rate ?? ''}
+            onChange={(e) =>
+              setValue('shift_rate', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true, shouldValidate: true })
+            }
+            placeholder="150"
+          />
+          {errors.shift_rate?.message && <p className="text-xs text-destructive">{tl(errors.shift_rate.message)}</p>}
+          <p className="text-xs text-muted-foreground">
+            {t('dailyShiftRateHint')}
+          </p>
+        </div>
+      </div>
+    </>
+  );
+
+  const renderHoursFields = () => (
+    <>
+      <div className="space-y-4 border-t pt-4">
+        <h4 className="font-medium text-sm">{tl('إعدادات الدوام بالساعات')}</h4>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="monthlyHoursTarget">{tl('تارجت الساعات الشهري')}</Label>
+            <Input
+              id="monthlyHoursTarget"
+              type="number"
+              inputMode="decimal"
+              step="0.5"
+              min="1"
+              max="744"
+              value={values.monthly_hours_target ?? ''}
+              onChange={(e) =>
+                setValue('monthly_hours_target', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true })
+              }
+              placeholder="260"
+              aria-invalid={Boolean(errors.monthly_hours_target)}
+            />
+            {errors.monthly_hours_target?.message && <p className="text-xs text-destructive">{tl(errors.monthly_hours_target.message)}</p>}
+            <p className="text-xs text-muted-foreground">{tl('يصبح الموظف «صالح» عند الوصول لهذا العدد في الشهر')}</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="defaultShiftHours">{tl('ساعات اليوم الافتراضية')}</Label>
+            <Input
+              id="defaultShiftHours"
+              type="number"
+              inputMode="decimal"
+              step="0.5"
+              min="0.5"
+              max="24"
+              value={values.default_shift_hours ?? ''}
+              onChange={(e) =>
+                setValue('default_shift_hours', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true })
+              }
+              placeholder="10"
+              aria-invalid={Boolean(errors.default_shift_hours)}
+            />
+            {errors.default_shift_hours?.message && <p className="text-xs text-destructive">{tl(errors.default_shift_hours.message)}</p>}
+            <p className="text-xs text-muted-foreground">{tl('تُكتب تلقائياً عند اختيار «حاضر» في جدول الدوام')}</p>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <Card>
       <CardHeader>
@@ -201,131 +358,9 @@ export function AppWorkTypeSettings({
           </RadioGroup>
         </div>
 
-        {workType === 'shift_hours' && (
-          <div className="space-y-4 border-t pt-4">
-            <h4 className="font-medium text-sm">{tl('إعدادات الدوام بالساعات')}</h4>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="monthlyHoursTarget">{tl('تارجت الساعات الشهري')}</Label>
-                <Input
-                  id="monthlyHoursTarget"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.5"
-                  min="1"
-                  max="744"
-                  value={values.monthly_hours_target ?? ''}
-                  onChange={(e) =>
-                    setValue('monthly_hours_target', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true })
-                  }
-                  placeholder="260"
-                  aria-invalid={Boolean(errors.monthly_hours_target)}
-                />
-                {errors.monthly_hours_target?.message && <p className="text-xs text-destructive">{tl(errors.monthly_hours_target.message)}</p>}
-                <p className="text-xs text-muted-foreground">{tl('يصبح الموظف «صالح» عند الوصول لهذا العدد في الشهر')}</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="defaultShiftHours">{tl('ساعات اليوم الافتراضية')}</Label>
-                <Input
-                  id="defaultShiftHours"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.5"
-                  min="0.5"
-                  max="24"
-                  value={values.default_shift_hours ?? ''}
-                  onChange={(e) =>
-                    setValue('default_shift_hours', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true })
-                  }
-                  placeholder="10"
-                  aria-invalid={Boolean(errors.default_shift_hours)}
-                />
-                {errors.default_shift_hours?.message && <p className="text-xs text-destructive">{tl(errors.default_shift_hours.message)}</p>}
-                <p className="text-xs text-muted-foreground">{tl('تُكتب تلقائياً عند اختيار «حاضر» في جدول الدوام')}</p>
-              </div>
-            </div>
-          </div>
-        )}
+        {renderWorkTypeFields()}
 
-        {workType === 'hybrid' && (
-          <div className="space-y-4 border-t pt-4">
-            <h4 className="font-medium text-sm">{t('hybridShiftSettings')}</h4>
-            {loading ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="animate-spin size-4" />
-                {t('loading')}
-              </div>
-            ) : (
-              <>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="minHours">{t('minimumShiftHours')}</Label>
-                    <Input
-                      id="minHours"
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      max="24"
-                      value={values.min_hours_for_shift ?? ''}
-                      onChange={(e) =>
-                        setValue('min_hours_for_shift', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true, shouldValidate: true })
-                      }
-                      placeholder="11"
-                    />
-                    {errors.min_hours_for_shift?.message && <p className="text-xs text-destructive">{tl(errors.min_hours_for_shift.message)}</p>}
-                    <p className="text-xs text-muted-foreground">
-                      {t('minimumShiftHoursHint')}
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="shiftRate">{t('dailyShiftRate')}</Label>
-                    <Input
-                      id="shiftRate"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={values.shift_rate ?? ''}
-                      onChange={(e) =>
-                        setValue('shift_rate', e.target.value === '' ? undefined : +e.target.value, { shouldDirty: true, shouldValidate: true })
-                      }
-                      placeholder="150"
-                    />
-                    {errors.shift_rate?.message && <p className="text-xs text-destructive">{tl(errors.shift_rate.message)}</p>}
-                    <p className="text-xs text-muted-foreground">
-                      {t('dailyShiftRateHint')}
-                    </p>
-                  </div>
-                </div>
-                <Checkbox
-                  id="fallback"
-                  className="flex items-center gap-2 cursor-pointer"
-                  checked={values.fallback_to_orders ?? true}
-                  onCheckedChange={(checked) =>
-                    setValue('fallback_to_orders', checked === true, { shouldDirty: true })
-                  }
-                >
-                  <span className="font-normal text-sm">{t('fallbackToOrders')}</span>
-                </Checkbox>
-              </>
-            )}
-          </div>
-        )}
-
-        {hybridLoadError && workType === 'hybrid' && (
-          <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            <span>{tl('تعذر تحميل القواعد الحالية. تم تعطيل الحفظ لحماية البيانات.')}</span>
-            <Button type="button" variant="outline" size="sm" onClick={() => loadHybridRule()}>
-              {tl('إعادة المحاولة')}
-            </Button>
-          </div>
-        )}
-
-        <div className="flex justify-end gap-2 pt-4">
-          <Button onClick={onSave} disabled={saving || loading || (workType === 'hybrid' && hybridLoadError)}>
-            {saving && <Loader2 className="animate-spin size-4 me-2" />}
-            {t('saveSettings')}
-          </Button>
-        </div>
+        {renderSave()}
       </CardContent>
     </Card>
   );

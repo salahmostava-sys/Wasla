@@ -277,6 +277,20 @@ type Props = {
   renderAllRows?: boolean;
 };
 
+function adjacentCell(key: string, row: number, day: number, rowCount: number, days: number, rtl: boolean) {
+  switch (key) {
+    case 'ArrowDown': return [Math.min(row + 1, rowCount - 1), day];
+    case 'ArrowUp': return [Math.max(row - 1, 0), day];
+    case 'ArrowLeft':
+    case 'ArrowRight': return [row, adjacentDay(day, days, (key === 'ArrowLeft') === rtl)];
+    default: return null;
+  }
+}
+
+function adjacentDay(day: number, days: number, forward: boolean) {
+  return forward ? Math.min(day + 1, days) : Math.max(day - 1, 1);
+}
+
 export const OrdersGridTable = React.memo(({
   loading,
   tableRef,
@@ -406,24 +420,10 @@ export const OrdersGridTable = React.memo(({
     (e: React.KeyboardEvent<HTMLButtonElement>, empIdx: number, day: number) => {
       // A newer key press supersedes any move still waiting for its row to mount.
       pendingFocusRef.current = null;
-      let nextEmpIdx = empIdx;
-      let nextDay = day;
-
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        nextEmpIdx = Math.min(empIdx + 1, filteredEmployees.length - 1);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        nextEmpIdx = Math.max(empIdx - 1, 0);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        nextDay = isRTL ? Math.max(day - 1, 1) : Math.min(day + 1, days);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        nextDay = isRTL ? Math.min(day + 1, days) : Math.max(day - 1, 1);
-      } else {
-        return;
-      }
+      const destination = adjacentCell(e.key, empIdx, day, filteredEmployees.length, days, isRTL);
+      if (!destination) return;
+      e.preventDefault();
+      const [nextEmpIdx, nextDay] = destination;
 
       if (nextEmpIdx !== empIdx || nextDay !== day) {
         const targetSelector = `button[data-emp-idx="${nextEmpIdx}"][data-day="${nextDay}"]`;

@@ -96,11 +96,14 @@ export function useAbscondedTierMonitor({
       for (const id of employeeIds) nextPlates[id] = notRecorded;
       try {
         const assignments = await employeeTierService.getActiveAssignmentsWithVehicleByEmployees(employeeIds);
-        for (const row of assignments) {
+        const applyPlate = (row: (typeof assignments)[number]) => {
           const plate = row.vehicles?.plate_number;
           if (row.employee_id && plate && nextPlates[row.employee_id] === notRecorded) {
             nextPlates[row.employee_id] = plate;
           }
+        };
+        for (const row of assignments) {
+          applyPlate(row);
         }
       } catch (error: unknown) {
         logError('[EmployeeTiers] failed to load absconded employee vehicles', error);

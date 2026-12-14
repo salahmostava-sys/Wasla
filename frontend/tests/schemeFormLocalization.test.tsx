@@ -126,11 +126,13 @@ describe('Scheme form language and save compatibility', () => {
 });
 
 function schemeFixtureResponse(path: URL, method: string) {
-  if (path.pathname === '/rest/v1/rpc/save_salary_scheme_with_tiers' && method === 'POST') {
-    return HttpResponse.json('new-scheme');
-  }
-  if (path.pathname === '/rest/v1/salary_schemes' && method === 'POST') {
-    return HttpResponse.json({ id: 'new-scheme' });
+  if (method === 'POST') {
+    if (path.pathname === '/rest/v1/rpc/save_salary_scheme_with_tiers') {
+      return HttpResponse.json('new-scheme');
+    }
+    if (path.pathname === '/rest/v1/salary_schemes') {
+      return HttpResponse.json({ id: 'new-scheme' });
+    }
   }
   if (['/rest/v1/salary_schemes', '/rest/v1/salary_scheme_tiers'].includes(path.pathname)) {
     return new HttpResponse(null, { status: 204 });

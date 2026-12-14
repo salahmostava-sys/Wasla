@@ -92,6 +92,22 @@ function searchTerm(search: string): string {
   return sanitizeLikeQuery(search.trim().replaceAll(/[,()]/g, ' '));
 }
 
+function requireAutofillEmployee<T>(employeeResult: { data: T | null; error: unknown }): T {
+  if (employeeResult.error || !employeeResult.data) {
+    throw toServiceError(employeeResult.error ?? new Error('Employee not found'), 'letterService.getEmployeeAutofill');
+  }
+  return employeeResult.data;
+}
+
+function logAutofillErrors(employeeId: string, assignmentResult: { error: unknown }, leaveResult: { error: unknown }) {
+  if (assignmentResult.error) {
+    logError('[letterService] autofill vehicle_assignments failed', assignmentResult.error, { meta: { employeeId } });
+  }
+  if (leaveResult.error) {
+    logError('[letterService] autofill leave_requests failed', leaveResult.error, { meta: { employeeId } });
+  }
+}
+
 export const letterService = {
   async list(filters: LetterListFilters): Promise<{ rows: LetterRow[]; total: number }> {
     const { page, pageSize } = filters;
@@ -253,16 +269,8 @@ export const letterService = {
         .order('start_date', { ascending: false })
         .limit(1),
     ]);
-    if (employeeResult.error || !employeeResult.data) {
-      throw toServiceError(employeeResult.error ?? new Error('Employee not found'), 'letterService.getEmployeeAutofill');
-    }
-    if (assignmentResult.error) {
-      logError('[letterService] autofill vehicle_assignments failed', assignmentResult.error, { meta: { employeeId } });
-    }
-    if (leaveResult.error) {
-      logError('[letterService] autofill leave_requests failed', leaveResult.error, { meta: { employeeId } });
-    }
-    const e = employeeResult.data;
+    const e = requireAutofillEmployee(employeeResult);
+    logAutofillErrors(employeeId, assignmentResult, leaveResult);
     const assignments = (assignmentResult.data ?? []) as unknown as Array<{ vehicles: { plate_number: string | null } | null }>;
     const leaves = (leaveResult.data ?? []) as Array<{ start_date: string; end_date: string }>;
     return {

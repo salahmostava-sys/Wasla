@@ -344,13 +344,15 @@ function EditableDateBounds({ value, onChange, isAr }: Readonly<{
     setErrors((previous) => ({ ...previous, [bound]: error }));
   };
 
+  const bounds = isAr ? { start: 'من', end: 'إلى' } : { start: 'From', end: 'To' };
+
   return (
     <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 px-1 py-1 sm:gap-2">
       {(['start', 'end'] as const).map((bound) => (
         <div key={bound} className="min-w-0">
           <div className="flex min-w-0 items-center gap-1">
             <label id={`${id}-${bound}-label`} htmlFor={`${id}-${bound}`} className="shrink-0 text-xs font-medium">
-              {bound === 'start' ? (isAr ? 'من' : 'From') : (isAr ? 'إلى' : 'To')}
+              {bounds[bound]}
             </label>
             <input
               id={`${id}-${bound}`}

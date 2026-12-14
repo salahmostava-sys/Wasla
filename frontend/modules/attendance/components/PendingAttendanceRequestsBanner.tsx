@@ -172,6 +172,32 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
    * attendance was recorded. Failures are counted and named instead, and a run
    * with no successes is reported as a failure, not a success.
    */
+  const reportApprovals = (successCount: number, failures: { riderName: string; reason: string }[]) => {
+    if (successCount === 0) {
+      toast({
+        title: t('attendanceApproveNone'),
+        description: failures[0]?.reason ?? t('attendanceApproveNoneDescription'),
+        variant: 'destructive',
+      });
+    } else if (failures.length > 0) {
+      toast({
+        title: t('attendanceApprovePartialTitle', { success: successCount, total: requests.length }),
+        description: t('attendanceApprovePartialDescription', {
+          count: failures.length,
+          names: new Intl.ListFormat(lang === 'ar' ? ARABIC_LOCALE : 'en-US').format(
+            failures.map((failure) => failure.riderName),
+          ),
+        }),
+        variant: 'destructive',
+      });
+    } else {
+      toast({
+        title: t('attendanceApproveAllSuccess'),
+        description: t('attendanceApproveAllDescription', { count: successCount }),
+      });
+    }
+  };
+
   const handleApproveAll = async () => {
     if (!canEdit || requests.length === 0) return;
     setApprovingAll(true);
@@ -195,29 +221,7 @@ export default function PendingAttendanceRequestsBanner({ canEdit, onAttendanceC
         }));
       }
 
-      if (successCount === 0) {
-        toast({
-          title: t('attendanceApproveNone'),
-          description: failures[0]?.reason ?? t('attendanceApproveNoneDescription'),
-          variant: 'destructive',
-        });
-      } else if (failures.length > 0) {
-        toast({
-          title: t('attendanceApprovePartialTitle', { success: successCount, total: requests.length }),
-          description: t('attendanceApprovePartialDescription', {
-            count: failures.length,
-            names: new Intl.ListFormat(lang === 'ar' ? ARABIC_LOCALE : 'en-US').format(
-              failures.map((failure) => failure.riderName),
-            ),
-          }),
-          variant: 'destructive',
-        });
-      } else {
-        toast({
-          title: t('attendanceApproveAllSuccess'),
-          description: t('attendanceApproveAllDescription', { count: successCount }),
-        });
-      }
+      reportApprovals(successCount, failures);
 
       fetchAttendanceRequests();
       onAttendanceChanged?.();

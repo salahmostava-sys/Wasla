@@ -34,20 +34,20 @@ function takeResponse(read: PendingRead) {
 
 type FetchInput = Parameters<typeof fetch>[0];
 
-function canShareRead(input: FetchInput, init: RequestInit | undefined, url: URL) {
+function canShareRead(input: FetchInput, init: RequestInit = {}, url: URL) {
   if (input instanceof Request || init?.signal || init?.body) return false;
   if (url.pathname.startsWith('/rest/v1/rpc/')) return false;
-  return Object.keys(init ?? {}).every(key => ['method', 'headers', 'signal', 'body'].includes(key));
+  return Object.keys(init).every(key => ['method', 'headers', 'signal', 'body'].includes(key));
 }
 
 function sharedRead(
-  pending: Map<string, PendingRead>, method: string, url: URL, target: FetchInput, init?: RequestInit,
+  pending: Map<string, PendingRead>, method: string, url: URL, input: FetchInput, proxyPath: string | null, init?: RequestInit,
 ) {
   // Includes authorization, schema, range and count preferences. Never log this key.
   const key = JSON.stringify([method, url.href, Array.from(new Headers(init?.headers).entries())]);
   const existing = pending.get(key);
   if (existing) return takeResponse(existing);
-  const request = fetch(target, init)
+  const request = fetch(proxyPath ?? input, init)
     .then(response => withDataApiErrorStatus(response, method))
     .finally(() => {
       if (pending.get(key)?.response === request) pending.delete(key);
@@ -64,6 +64,29 @@ function send(input: FetchInput, init: RequestInit | undefined, proxyPath: strin
   return fetch(new Request(new URL(proxyPath, window.location.origin), request));
 }
 
+function dataRequestUrl(input: FetchInput, origin: string) {
+  const url = new URL(input instanceof Request ? input.url : String(input));
+  return url.origin === origin && url.pathname.startsWith('/rest/v1/') ? url : null;
+}
+
+function requestMethod(input: FetchInput, init?: RequestInit) {
+  return (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+}
+
+async function sendDataRequest(
+  pending: Map<string, PendingRead>, method: string, input: FetchInput, init: RequestInit | undefined,
+  url: URL, proxyPath: string | null,
+) {
+  const read = ['GET', 'HEAD'].includes(method);
+  if (read && canShareRead(input, init, url)) {
+    return sharedRead(pending, method, url, input, proxyPath, init);
+  }
+  if (!read) pending.clear();
+  const response = await send(input, init, proxyPath);
+  if (!read) pending.clear();
+  return withDataApiErrorStatus(response, method);
+}
+
 /** Keep Auth/Storage/Realtime on Supabase; Data API requests pass through server limits. */
 export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApiOptions): typeof fetch {
   // Explicit local preview support for databases that do not have the gateway
@@ -74,17 +97,9 @@ export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApi
   // Share only unfinished table reads. Never retain a response across requests or writes.
   const pending = new Map<string, PendingRead>();
   return async (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : String(input));
-    if (url.origin !== origin || !url.pathname.startsWith('/rest/v1/')) return fetch(input, init);
-    const proxyPath = `/api/data?path=${encodeURIComponent(url.pathname + url.search)}`;
-    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
-    const read = method === 'GET' || method === 'HEAD';
-    if (!read) pending.clear();
-    if (read && canShareRead(input, init, url)) {
-      return sharedRead(pending, method, url, direct ? input : proxyPath, init);
-    }
-    const response = await send(input, init, direct ? null : proxyPath);
-    if (!read) pending.clear();
-    return withDataApiErrorStatus(response, method);
+    const url = dataRequestUrl(input, origin);
+    if (!url) return fetch(input, init);
+    const proxyPath = direct ? null : '/api/data?path=' + encodeURIComponent(url.pathname + url.search);
+    return sendDataRequest(pending, requestMethod(input, init), input, init, url, proxyPath);
   };
 }

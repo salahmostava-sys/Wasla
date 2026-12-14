@@ -22,6 +22,10 @@ export interface OverflowMenuProps extends React.HTMLAttributes<HTMLDivElement> 
   className?: string;
 }
 
+function menuIcon(variant?: string) {
+  return variant === "meatballs" ? MoreHorizontal : MoreVertical;
+}
+
 export function OverflowMenu({
   items,
   variant = "kebab",
@@ -81,6 +85,16 @@ export function OverflowMenu({
     }
   };
 
+  const menuTarget = (key: string, index: number, last: number) => {
+    const targets = new Map([
+      ['ArrowDown', index + 1],
+      ['ArrowUp', index <= 0 ? last : index - 1],
+      ['Home', 0],
+      ['End', last],
+    ]);
+    return targets.get(key);
+  };
+
   const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const buttons = Array.from(
       menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)') ?? []
@@ -88,24 +102,16 @@ export function OverflowMenu({
     if (buttons.length === 0) return;
     const activeIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
 
-    if (e.key === "ArrowDown") {
+    const target = menuTarget(e.key, activeIndex, buttons.length - 1);
+    if (target !== undefined) {
       e.preventDefault();
-      focusMenuItem(activeIndex + 1);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      focusMenuItem(activeIndex <= 0 ? buttons.length - 1 : activeIndex - 1);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      focusMenuItem(0);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      focusMenuItem(buttons.length - 1);
-    } else if (e.key === "Tab") {
+      focusMenuItem(target);
+    } else if (e.key === 'Tab') {
       setIsOpen(false);
     }
   };
 
-  const IconComponent = variant === "meatballs" ? MoreHorizontal : MoreVertical;
+  const IconComponent = menuIcon(variant);
 
   return (
     <div ref={containerRef} className={cn("relative inline-block text-start font-sans", className)} {...props}>
