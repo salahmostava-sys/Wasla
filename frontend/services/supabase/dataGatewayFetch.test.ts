@@ -35,6 +35,24 @@ describe('data gateway transport', () => {
     expect(network).toHaveBeenCalledTimes(9);
   });
 
+  it('gives a late subscriber an independent body while the first reader consumes immediately', async () => {
+    let finish!: (response: Response) => void;
+    const network = vi.fn(() => new Promise<Response>(resolve => { finish = resolve; }));
+    vi.stubGlobal('fetch', network);
+    const read = createDataGatewayFetch('https://project.supabase.co');
+    const original = new Response('[42]');
+    const first = read(tableUrl).then(response => {
+      expect(response).not.toBe(original);
+      return response.json();
+    });
+    await Promise.resolve();
+    const second = read(tableUrl).then(response => response.json());
+    finish(original);
+    expect(await Promise.all([first, second])).toEqual([[42], [42]]);
+    expect(network).toHaveBeenCalledOnce();
+    expect(original.bodyUsed).toBe(true);
+  });
+
   it('clears a failed read so a subsequent attempt can succeed', async () => {
     const network = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(new Response('ok'));
     vi.stubGlobal('fetch', network);

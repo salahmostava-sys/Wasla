@@ -21,6 +21,17 @@ async function withDataApiErrorStatus(response: Response, method: string): Promi
   }), { status: response.status, statusText: response.statusText, headers });
 }
 
+type PendingRead = { response: Promise<Response>; readers: number };
+
+function takeResponse(read: PendingRead) {
+  read.readers += 1;
+  return read.response.then(response => {
+    // The entry is already retired. Only the last consumer may take the original.
+    read.readers -= 1;
+    return read.readers === 0 ? response : response.clone();
+  });
+}
+
 /** Keep Auth/Storage/Realtime on Supabase; Data API requests pass through server limits. */
 export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApiOptions): typeof fetch {
   // Explicit local preview support for databases that do not have the gateway
@@ -29,7 +40,7 @@ export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApi
     && ['localhost', '127.0.0.1', '[::1]'].includes(local.hostname);
   const origin = new URL(supabaseUrl).origin;
   // Share only unfinished table reads. Never retain a response across requests or writes.
-  const pending = new Map<string, Promise<Response>>();
+  const pending = new Map<string, PendingRead>();
   return async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.origin !== origin || !url.pathname.startsWith('/rest/v1/')) return fetch(input, init);
@@ -44,14 +55,15 @@ export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApi
       // Includes authorization, schema, range and count preferences. Never log this key.
       const key = JSON.stringify([method, url.href, Array.from(new Headers(init?.headers).entries())]);
       const existing = pending.get(key);
-      if (existing) return existing.then(response => response.clone());
+      if (existing) return takeResponse(existing);
       const request = fetch(direct ? input : proxyPath, init)
         .then(response => withDataApiErrorStatus(response, method))
         .finally(() => {
-          if (pending.get(key) === request) pending.delete(key);
+          if (pending.get(key)?.response === request) pending.delete(key);
         });
-      pending.set(key, request);
-      return request;
+      const readEntry = { response: request, readers: 0 };
+      pending.set(key, readEntry);
+      return takeResponse(readEntry);
     }
     let response: Response;
     if (direct) {
