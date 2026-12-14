@@ -1080,7 +1080,7 @@ export async function telegramHandler(req, res) {
   const requestId = beginRequest(res);
   try {
     const auth = await requireAuth(req, res);
-    if (!auth) return;
+    if (!auth) return undefined;
 
     const validation = validateTelegramRequest(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });

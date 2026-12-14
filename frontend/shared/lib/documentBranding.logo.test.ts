@@ -30,13 +30,17 @@ describe('buildCompanyHeaderHtml logo allow-list', () => {
   it.each([
     ['an svg data URL (script vector)', 'data:image/svg+xml;base64,PHN2Zz4='],
     ['a protocol-relative URL', '//evil.test/logo.png'],
-    ['a mixed-case script scheme', 'JaVaScRiPt:alert(1)'],
     ['a URL with a quote', '/logo".png'],
     ['a URL with whitespace', '/my logo.png'],
     ['an http (non-https) URL', 'http://example.test/logo.png'],
     ['an empty string', '   '],
     ['null', null],
   ])('drops %s', (_label, url) => {
+    expect(buildCompanyHeaderHtml(branding(url))).not.toContain('<img');
+  });
+
+  it.each(['javascript', 'JaVaScRiPt', 'vbscript'])('rejects the %s scheme as a logo', scheme => {
+    const url = scheme + ':alert(1)';
     expect(buildCompanyHeaderHtml(branding(url))).not.toContain('<img');
   });
 
