@@ -23,6 +23,10 @@ export interface AppHoursSettings {
   default_shift_hours: number | null;
 }
 
+function dependencyCount(result: { count: number | null }) {
+  return result.count ?? 0;
+}
+
 export const appService = {
   getActiveApps: async () => {
     const { data, error } = await supabase
@@ -145,34 +149,17 @@ export const appService = {
       if (res.error) handleSupabaseError(res.error, `appService.getAppDependencies.${label}`);
     }
 
-    const employeeAppsCount = employeeApps.count ?? 0;
-    const dailyOrdersCount = dailyOrders.count ?? 0;
-    const appTargetsCount = appTargets.count ?? 0;
-    const pricingRulesCount = pricingRules.count ?? 0;
-    const dailyShiftsCount = dailyShifts.count ?? 0;
-    const hybridRulesCount = hybridRules.count ?? 0;
-    const monthlyActivationsCount = monthlyActivations.count ?? 0;
-    const salaryTiersCount = salaryTiers.count ?? 0;
-
-    return {
-      employeeAppsCount,
-      dailyOrdersCount,
-      appTargetsCount,
-      pricingRulesCount,
-      dailyShiftsCount,
-      hybridRulesCount,
-      monthlyActivationsCount,
-      salaryTiersCount,
-      hasAnyDependencies:
-        employeeAppsCount > 0 ||
-        dailyOrdersCount > 0 ||
-        appTargetsCount > 0 ||
-        pricingRulesCount > 0 ||
-        dailyShiftsCount > 0 ||
-        hybridRulesCount > 0 ||
-        monthlyActivationsCount > 0 ||
-        salaryTiersCount > 0,
+    const counts = {
+      employeeAppsCount: dependencyCount(employeeApps),
+      dailyOrdersCount: dependencyCount(dailyOrders),
+      appTargetsCount: dependencyCount(appTargets),
+      pricingRulesCount: dependencyCount(pricingRules),
+      dailyShiftsCount: dependencyCount(dailyShifts),
+      hybridRulesCount: dependencyCount(hybridRules),
+      monthlyActivationsCount: dependencyCount(monthlyActivations),
+      salaryTiersCount: dependencyCount(salaryTiers),
     };
+    return { ...counts, hasAnyDependencies: Object.values(counts).some(count => count > 0) };
   },
 
   countActiveEmployeeApps: async (appId: string) => {

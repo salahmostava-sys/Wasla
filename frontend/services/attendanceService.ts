@@ -251,16 +251,23 @@ const attendanceService = {
 
   getMonthlyEmployeesAndAttendance: async (startDate: string, endDate: string) => {
     const monthKey = startDate.slice(0, 7);
+    function monthlyOrderIds(data: unknown): string[] | null {
+      if (!data || typeof data !== 'object' || !('order_employee_ids' in data)) return null;
+      const ids = data.order_employee_ids;
+      if (!Array.isArray(ids)) return null;
+      return ids.filter((id): id is string => typeof id === 'string' && id.length > 0);
+    }
+
     const fetchMonthlyOrderEmployeeIds = async (): Promise<string[]> => {
       if (/^\d{4}-\d{2}$/.test(monthKey)) {
         const rpcRes = await supabase.rpc('get_monthly_active_employee_ids', { p_month_year: monthKey });
-        if (!rpcRes.error && rpcRes.data && typeof rpcRes.data === 'object') {
-          const ids = (rpcRes.data as { order_employee_ids?: unknown }).order_employee_ids;
-          if (Array.isArray(ids)) {
-            return ids.filter((id): id is string => typeof id === 'string' && id.length > 0);
+        if (rpcRes.error) {
+          if (!isMissingRpcError(rpcRes.error)) {
+            handleSupabaseError(rpcRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.orders');
           }
-        } else if (rpcRes.error && !isMissingRpcError(rpcRes.error)) {
-          handleSupabaseError(rpcRes.error, 'attendanceService.getMonthlyEmployeesAndAttendance.orders');
+        } else {
+          const ids = monthlyOrderIds(rpcRes.data);
+          if (ids) return ids;
         }
       }
       const orderRows = await fetchAllPagesOrThrow<{ employee_id: string }>(

@@ -144,6 +144,13 @@ async function listEmployeeCommercialRecordUsage(): Promise<Map<string, { name: 
   return counts;
 }
 
+function throwRecordUpdateError(updateRecordError: unknown): never {
+  if (isMissingCommercialRecordsTable(updateRecordError)) {
+    throw new ServiceError(COMMERCIAL_RECORDS_MIGRATION_REQUIRED_MESSAGE, updateRecordError);
+  }
+  throw toServiceError(updateRecordError, 'commercialRecordService.updateRecord.record');
+}
+
 export const commercialRecordService = {
   async listCatalog(): Promise<CommercialRecordCatalog> {
     const usageMap = await listEmployeeCommercialRecordUsage();
@@ -226,12 +233,7 @@ export const commercialRecordService = {
       .update(payload)
       .eq('id', recordId);
 
-    if (updateRecordError) {
-      if (isMissingCommercialRecordsTable(updateRecordError)) {
-        throw new ServiceError(COMMERCIAL_RECORDS_MIGRATION_REQUIRED_MESSAGE, updateRecordError);
-      }
-      throw toServiceError(updateRecordError, 'commercialRecordService.updateRecord.record');
-    }
+    if (updateRecordError) throwRecordUpdateError(updateRecordError);
 
     if (normalizedPrevious && normalizedPrevious !== normalizedName) {
       const { error: syncEmployeesError } = await supabase
