@@ -84,7 +84,7 @@ const Attendance = () => {
 
     if (json.length === 0) {
       toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });
-      return;
+      return null;
     }
 
     const daysInMonth = monthLength(globalMonth);
@@ -93,7 +93,7 @@ const Attendance = () => {
 
     if (parsedRecords.length === 0 && invalidRows.length === 0) {
       toast({ title: t('emptyFile'), description: t('noDataAfterHeader'), variant: 'destructive' });
-      return;
+      return null;
     }
     return { invalidRows, parsedRecords };
   }
