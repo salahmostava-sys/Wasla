@@ -1,0 +1,1478 @@
+{
+  "schema_version": 1,
+  "status": "approved",
+  "project_ref": "plxpehtkabmfkdlgjyin",
+  "baseline_through_migration": "20261213180000",
+  "drift_count": 183,
+  "canonical_drift_hash": "1e637290d3271d0cee504dde6c3da464a806c68342cb7ef6a84cc0248e4dd073",
+  "drift_entries": [
+    {
+      "section": "routines",
+      "id": "public|calculate_salary(uuid,text,text,numeric,text)",
+      "kind": "field",
+      "field": "arguments",
+      "local_fingerprint": "382eea251cb5e4f209c153be7fd6e6c06f774cf55fc75af854c228bb10ea1955",
+      "remote_fingerprint": "ea3a9a4ab6841f115ae75821019640ca1ff83486323600d19174ad5673e4c87e"
+    },
+    {
+      "section": "columns",
+      "id": "public|maintenance_parts|cost_at_time",
+      "kind": "field",
+      "field": "default_expression",
+      "local_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "remote_fingerprint": "98089e6d36f78e9766c9ea34d5acb3611f3a92cd81c5eb102095d924ffc7d08b"
+    },
+    {
+      "section": "columns",
+      "id": "public|salary_slip_templates|footer_html",
+      "kind": "field",
+      "field": "default_expression",
+      "local_fingerprint": "fa41505af522827ab6a751d9d6654d2c4c6ecb8e8ef5e0f0be15ac56c869729b",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "columns",
+      "id": "public|salary_slip_templates|header_html",
+      "kind": "field",
+      "field": "default_expression",
+      "local_fingerprint": "fa41505af522827ab6a751d9d6654d2c4c6ecb8e8ef5e0f0be15ac56c869729b",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "constraints",
+      "id": "public|salary_scheme_tiers|salary_scheme_tiers_tier_type_check",
+      "kind": "field",
+      "field": "definition",
+      "local_fingerprint": "fb9bbf1ddf36abc1c124d23529d6cb8e03f34a41b412e34305323745f6a856a2",
+      "remote_fingerprint": "4957c75d56bce539a9a297057574281a8e8eac5ea7c65c2629ae76df586e4e53"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_approval_approved()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_calc_calculated()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_calc_method_mixed()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_calc_method_orders_fallback()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_calc_method_orders()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_calc_method_shift_fixed()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_calc_method_shift_full_month()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_calc_method_shift()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_calc_source_v6()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_calc_source_v7()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_days_per_month()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_employee_active()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_installment_deferred()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_installment_pending()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_order_cancelled()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_payment_bank()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_payment_cash()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_role_admin()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_role_finance()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_role_hr()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_role_operations()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_role_viewer()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_tier_fixed()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_tier_incremental()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_work_hybrid()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_work_orders()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_work_shift()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|_permission_resource_key(text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70",
+      "remote_fingerprint": "f70ab5b8f33d5c3f8936f2ec80a59d9fb596c5cfbd732f348523195c38faddda"
+    },
+    {
+      "section": "routines",
+      "id": "public|add_leave_adjustment(uuid,numeric,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "f70ab5b8f33d5c3f8936f2ec80a59d9fb596c5cfbd732f348523195c38faddda"
+    },
+    {
+      "section": "routines",
+      "id": "public|approve_leave_request(uuid,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|calc_tier_salary(integer,uuid)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|calculate_employee_salary(uuid,text,text,numeric,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|calculate_salary(uuid,text,text,numeric,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|cancel_leave_request(uuid,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|cancel_letter_stamp_request(uuid)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|capture_salary_month_snapshot(text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|check_employee_operational_records(uuid)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|check_in(uuid,timestamp with time zone)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|check_no_overlap_orders_shifts()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|check_out(uuid,timestamp with time zone)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "d7dba074a2a985f918d718efdfccd82872358abbb50aff02a6d4bc9a0f7d4238"
+    },
+    {
+      "section": "routines",
+      "id": "public|create_maintenance_invoice_with_items(text,date,text,text,jsonb)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "f70ab5b8f33d5c3f8936f2ec80a59d9fb596c5cfbd732f348523195c38faddda"
+    },
+    {
+      "section": "routines",
+      "id": "public|deduct_spare_part_stock()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|delete_maintenance_invoice(uuid)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|employees_block_delete_with_records()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "4e3c97e3e2904d509f85cfcfa24f545cfe04d30b0795bfb2ad23e4901c56d8d4",
+      "remote_fingerprint": "d7dba074a2a985f918d718efdfccd82872358abbb50aff02a6d4bc9a0f7d4238"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_advance_status_text(advance_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_app_role_text(app_role,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_approval_status_text(approval_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_attendance_status_text(attendance_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_city_enum_text(city_enum,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_deduction_type_text(deduction_type,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_emp_status_text(employee_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_employee_status_text(employee_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_installment_status_text(installment_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_license_status_enum_text(license_status_enum,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_maintenance_type_text(maintenance_type,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_salary_type_text(salary_type,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_scheme_status_text(scheme_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_sponsorship_status_enum_text(sponsorship_status_enum,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_advance_status(text,advance_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_app_role(text,app_role)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_approval_status(text,approval_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_attendance_status(text,attendance_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_city_enum(text,city_enum)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_deduction_type(text,deduction_type)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_emp_status(text,employee_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_employee_status(text,employee_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_installment_status(text,installment_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_license_status_enum(text,license_status_enum)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_maintenance_type(text,maintenance_type)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_salary_type(text,salary_type)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_scheme_status(text,scheme_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_sponsorship_status_enum(text,sponsorship_status_enum)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_vehicle_status(text,vehicle_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_text_vehicle_type(text,vehicle_type)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_vehicle_status_text(vehicle_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|eq_vehicle_type_text(vehicle_type,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|fill_maintenance_employee()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|get_monthly_active_employee_ids(text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|handle_new_user_role()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "4e3c97e3e2904d509f85cfcfa24f545cfe04d30b0795bfb2ad23e4901c56d8d4",
+      "remote_fingerprint": "d7dba074a2a985f918d718efdfccd82872358abbb50aff02a6d4bc9a0f7d4238"
+    },
+    {
+      "section": "routines",
+      "id": "public|handle_new_user()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "4e3c97e3e2904d509f85cfcfa24f545cfe04d30b0795bfb2ad23e4901c56d8d4",
+      "remote_fingerprint": "d7dba074a2a985f918d718efdfccd82872358abbb50aff02a6d4bc9a0f7d4238"
+    },
+    {
+      "section": "routines",
+      "id": "public|increment_salary_record_version()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|is_salary_admin_job_title(text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|jwt_company_id()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|leave_ledger_guard_insert()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|leave_requests_guard_return()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|leave_requests_guard_transition()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|leave_requests_reject_overlap()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|list_letter_approvers()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|log_audit_event()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "4e3c97e3e2904d509f85cfcfa24f545cfe04d30b0795bfb2ad23e4901c56d8d4",
+      "remote_fingerprint": "d7dba074a2a985f918d718efdfccd82872358abbb50aff02a6d4bc9a0f7d4238"
+    },
+    {
+      "section": "routines",
+      "id": "public|mark_salary_paid(uuid)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_advance_status_text(advance_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_app_role_text(app_role,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_approval_status_text(approval_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_attendance_status_text(attendance_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_city_enum_text(city_enum,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_deduction_type_text(deduction_type,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_emp_status_text(employee_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_employee_status_text(employee_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_installment_status_text(installment_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_license_status_enum_text(license_status_enum,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_maintenance_type_text(maintenance_type,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_salary_type_text(salary_type,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_scheme_status_text(scheme_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_sponsorship_status_enum_text(sponsorship_status_enum,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_advance_status(text,advance_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_app_role(text,app_role)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_approval_status(text,approval_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_attendance_status(text,attendance_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_city_enum(text,city_enum)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_deduction_type(text,deduction_type)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_emp_status(text,employee_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_employee_status(text,employee_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_installment_status(text,installment_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_license_status_enum(text,license_status_enum)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_maintenance_type(text,maintenance_type)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_salary_type(text,salary_type)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_scheme_status(text,scheme_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_sponsorship_status_enum(text,sponsorship_status_enum)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_vehicle_status(text,vehicle_status)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_text_vehicle_type(text,vehicle_type)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_vehicle_status_text(vehicle_status,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|neq_vehicle_type_text(vehicle_type,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|prevent_overlapping_vehicle_custody()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|protect_approved_salary_record()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "4e3c97e3e2904d509f85cfcfa24f545cfe04d30b0795bfb2ad23e4901c56d8d4",
+      "remote_fingerprint": "d7dba074a2a985f918d718efdfccd82872358abbb50aff02a6d4bc9a0f7d4238"
+    },
+    {
+      "section": "routines",
+      "id": "public|prune_activity_logs_two_months()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "4e3c97e3e2904d509f85cfcfa24f545cfe04d30b0795bfb2ad23e4901c56d8d4",
+      "remote_fingerprint": "d7dba074a2a985f918d718efdfccd82872358abbb50aff02a6d4bc9a0f7d4238"
+    },
+    {
+      "section": "routines",
+      "id": "public|reject_leave_request(uuid,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "f70ab5b8f33d5c3f8936f2ec80a59d9fb596c5cfbd732f348523195c38faddda"
+    },
+    {
+      "section": "routines",
+      "id": "public|reject_letter_stamp(uuid,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|replace_daily_shifts_month_for_app(text,uuid,jsonb)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|request_letter_stamp(uuid,uuid,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|require_invoice_for_new_spare_part()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|restore_spare_part_stock()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|save_employee_platform_assignments(uuid,uuid[])",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "859c264ae1d870e6e87f2f96ebb29a2629bf7fbcc5f2fcbe68a97b68b9ca1c70"
+    },
+    {
+      "section": "routines",
+      "id": "public|set_audit_columns()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "4e3c97e3e2904d509f85cfcfa24f545cfe04d30b0795bfb2ad23e4901c56d8d4",
+      "remote_fingerprint": "d7dba074a2a985f918d718efdfccd82872358abbb50aff02a6d4bc9a0f7d4238"
+    },
+    {
+      "section": "routines",
+      "id": "public|settle_leave_balance(uuid,numeric,text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "c1c8e73fe6a35c67f4e86928c6bf13c0f3e88f8c816307bd7ef56f7a1ebcccd3",
+      "remote_fingerprint": "f70ab5b8f33d5c3f8936f2ec80a59d9fb596c5cfbd732f348523195c38faddda"
+    },
+    {
+      "section": "routines",
+      "id": "public|snapshot_maintenance_invoice_item()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|sync_employee_telegram_with_sponsorship_status()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|text_to_employee_status(text)",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|update_daily_shifts_updated_at()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|update_maintenance_total_cost()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|update_salary_drafts_updated_at()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|update_updated_at_column()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "routines",
+      "id": "public|validate_telegram_violation_acknowledgement()",
+      "kind": "field",
+      "field": "execute_acl",
+      "local_fingerprint": "124d75bd6b9bb3831bdcadd6a20a29c6a04ff78575d741ae86a58df114f7c8e4",
+      "remote_fingerprint": "710253bc2bbd6881b79cc38eca851d8610894d43ea3e596232ec53dc3475d9b1"
+    },
+    {
+      "section": "columns",
+      "id": "public|apps|is_archived",
+      "kind": "field",
+      "field": "not_null",
+      "local_fingerprint": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "remote_fingerprint": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "section": "columns",
+      "id": "public|salary_slip_templates|created_at",
+      "kind": "field",
+      "field": "not_null",
+      "local_fingerprint": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "remote_fingerprint": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "section": "columns",
+      "id": "public|salary_slip_templates|is_default",
+      "kind": "field",
+      "field": "not_null",
+      "local_fingerprint": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "remote_fingerprint": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "section": "columns",
+      "id": "public|salary_slip_templates|updated_at",
+      "kind": "field",
+      "field": "not_null",
+      "local_fingerprint": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "remote_fingerprint": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "section": "routines",
+      "id": "private|private.get_company_branding()",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "2e858a314213d59857bd466c318fca64ce74865918e0f124988c4ff7457a893f",
+      "remote_fingerprint": "dad3db37f9a66dbdec21a4fba19b8da403c9ef337495b081b64f01b10f4eb3d1"
+    },
+    {
+      "section": "routines",
+      "id": "private|private.is_admin_or_hr(uuid)",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "c23319fd7bc4c3113af2e532d4ce2d9963e3555c145558f62926d800a03b3a68",
+      "remote_fingerprint": "1c925a265b788e3d46f4774e0e7732dd24a8e6cac6922b8c294953a2d535fb16"
+    },
+    {
+      "section": "routines",
+      "id": "private|private.performance_dashboard_rpc_linter_impl(text,date)",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "381676ebe894fc35755b81222f89f24ac26373a6758bda2f4f5c8e54241a4ec8",
+      "remote_fingerprint": "6b2c6570f95ba9230b491d7479799f3d477ead3598471d705c4bfb92bb555992"
+    },
+    {
+      "section": "routines",
+      "id": "private|private.replace_daily_orders_month_rpc(text,jsonb,text,text,uuid)",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "b77039497ac4567db94527c76d6eb9931d57ac22defc1a9d6907143b06afb449",
+      "remote_fingerprint": "a32ff9332d0c1886b900c6c3ad47a5e3d315595cc4ef03b29df5dda3b4985ba5"
+    },
+    {
+      "section": "routines",
+      "id": "private|private.rider_profile_performance_rpc(uuid,text,date)",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "7ff0cd135f00473a398be4895884582436fcb8d6a03ee12cd1f0fb0f4e7e5093",
+      "remote_fingerprint": "3578f3829ed3442a9c54f4c53f29537158face638b1ed11b2c5c93710f6e57a2"
+    },
+    {
+      "section": "routines",
+      "id": "public|calc_tier_salary(integer,uuid)",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "73d156d0a6f9f6ef7d71a98d90c501ca3f6230782a08d69f45eed4d31f40c55e",
+      "remote_fingerprint": "bdd079c3d3d15aaa01814af08961da8a843a688d96712e4669f5e796ba8a4d4d"
+    },
+    {
+      "section": "routines",
+      "id": "public|check_no_overlap_orders_shifts()",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "bc590b9c2bbc974d110f30f2f19d62bd7f831b733199d4a75e64ba099da93923",
+      "remote_fingerprint": "e1ddd302f8a544aee766bffb590d6fb8c1d3764b066bd9c8073331790fab7154"
+    },
+    {
+      "section": "routines",
+      "id": "public|dashboard_overview_rpc(text,date)",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "ec2206e7e0d998b37dcaddc555a023dd8d7d3e3b58ec27f999bc53124418215e",
+      "remote_fingerprint": "def6dd97ec58ef0f913c079e2f5035b00ae4a11ed77980c6bffb6e07ec97da51"
+    },
+    {
+      "section": "routines",
+      "id": "public|deduct_spare_part_stock()",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "e2fd9a08060e454a3548dc53690d25bfac387c270781dec2b521de0df2422ea5",
+      "remote_fingerprint": "a782bb0252275d3452cf3528510908b8ec39a8f72e9f9f05b4990e246c7b4476"
+    },
+    {
+      "section": "routines",
+      "id": "public|is_salary_admin_job_title(text)",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "6ae8b3064971c74ae65c08768a876c5b68c7f8c64cced699d274b3c5d6004954",
+      "remote_fingerprint": "355b5bb855370b2edb9d4bf065fbbed408321310efca055717a4f19d116c5247"
+    },
+    {
+      "section": "routines",
+      "id": "public|is_salary_month_visible_employee(uuid,text,text,text,text)",
+      "kind": "field",
+      "field": "routine_body",
+      "local_fingerprint": "77106022c2911eab309eb7338d2e75cbc7c4f607d1f465c42d10d08765b0a5be",
+      "remote_fingerprint": "fb467baa266cbcff922c0206ac21e6c0f35a0533dffcbc6894dc540730f56c7e"
+    },
+    {
+      "section": "routines",
+      "id": "public|check_out(uuid,timestamp with time zone)",
+      "kind": "field",
+      "field": "security_definer",
+      "local_fingerprint": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "remote_fingerprint": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    {
+      "section": "routines",
+      "id": "public|enforce_rate_limit(text,integer,integer)",
+      "kind": "field",
+      "field": "security_definer",
+      "local_fingerprint": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "remote_fingerprint": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    {
+      "section": "policies",
+      "id": "public|attendance_status_configs|unified_select_policy|SELECT",
+      "kind": "policy-semantic",
+      "field": "using_expression",
+      "local_fingerprint": "a7715c4f7d071bcbe6d5eaf1058197a4b060b8efb26199b45771413200882a9f",
+      "remote_fingerprint": "e1568216d0dc6f1b5619e2916e266024a5a3fbb598ed917b47d9157078abeba0"
+    },
+    {
+      "section": "policies",
+      "id": "public|user_permissions|unified_select_policy|SELECT",
+      "kind": "policy-semantic",
+      "field": "using_expression",
+      "local_fingerprint": "801f1dc441ca07be10e1b25c51329f9b4c84ce8132facd0c93f63eba4234db6e",
+      "remote_fingerprint": "bc1f078209a565860367f62a5c87068da2de283f95759ae2a54b2ea792b38cd9"
+    },
+    {
+      "section": "policies",
+      "id": "public|user_roles|unified_select_policy|SELECT",
+      "kind": "policy-semantic",
+      "field": "using_expression",
+      "local_fingerprint": "d847622ecdd7630fdf88be5ae883004233e3c46afee36fe5a7a68cd2f98b3d0a",
+      "remote_fingerprint": "c9a7e6098f716340008eed9a957b9154965a00813521fee7f50b1b9cf4a4752d"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_dashboard_alert_high()",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "fc89bc02004280abda9c89f243d6ee9e26560c857a243ce5383c1533ccd348ba",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_dashboard_alert_medium()",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "956271fd1497cbdd5917992a497ab267adb4fc206280fbf533f76e762cc185b9",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_dashboard_date_format()",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "537b95942aa056c3c870813a9196f0d2553a38def06aa3f23d1b68024dfdbe27",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_dashboard_month_format()",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "4a56da5dcc3c57fbac0204805913edc8f36c796d5bf08c6bd6a34d1abc850fa2",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_dashboard_month_start_suffix()",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "0cdc50de5ce0b1c3962eb713f7a178c31e69aef2031f8540b5eda459a730c37d",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_dashboard_one_day()",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "c8359e1d54fb0bdb25bdbccb32a0d5041251eb35f46ed79a123074ac60381c7c",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_dashboard_one_month()",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "130d18215f9bf41bff1e0015344afce7f346712def3d9323057154566bd25fd8",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_dashboard_six_days()",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "71103e6026ee8c215665840d6d4756631861825ed280ef4b5f46e4d3b679d7f1",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_dashboard_text_color_default()",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "f404bb5b30f14b25227eb409fabd360fdd8a9a05ec5ee07ea77e497bd2031e26",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "routines",
+      "id": "public|_const_dashboard_trend_stable()",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "868ea4a25c503650c7385b81a5c922f85c92984552d7e27a32e29d2cd5c05b9c",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "routines",
+      "id": "public|calculate_salary_for_employee_month(uuid,text)",
+      "kind": "remote-missing",
+      "field": null,
+      "local_fingerprint": "28e15a4be92d5deb0376b2def5e660f84d9e8f48396278e34e3709372070cb14",
+      "remote_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "section": "constraints",
+      "id": "public|commercial_records|commercial_records_residency_renewal_cost_non_negative",
+      "kind": "remote-only",
+      "field": null,
+      "local_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "remote_fingerprint": "e7bd797cf735c7b3d9a4834de55cd8722f3ef8df773452b9000afce96440e227"
+    },
+    {
+      "section": "columns",
+      "id": "public|commercial_records|residency_renewal_cost",
+      "kind": "remote-only",
+      "field": null,
+      "local_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "remote_fingerprint": "22734504e8db68866320ac23f02c75800bbde840ac88d0306ed4b12647747804"
+    },
+    {
+      "section": "constraints",
+      "id": "public|maintenance_logs|maintenance_logs_created_by_fkey1",
+      "kind": "remote-only",
+      "field": null,
+      "local_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "remote_fingerprint": "75f93e5fdf0a2602bf4a354179c09b82aa0b26e1cb0f60d5a856b9ea7efa299f"
+    },
+    {
+      "section": "constraints",
+      "id": "public|maintenance_parts|maintenance_parts_quantity_used_check",
+      "kind": "remote-only",
+      "field": null,
+      "local_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "remote_fingerprint": "0560ea67274cfbde0fb5527b8e1837863fda6332a76a39feb5e2dfcc7ae32d46"
+    },
+    {
+      "section": "columns",
+      "id": "public|salary_slip_templates|template_json",
+      "kind": "remote-only",
+      "field": null,
+      "local_fingerprint": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "remote_fingerprint": "404b6cc6084a365ff24ed179f5c42018f378ef5b91417f3b41054d4e1d4b21c5"
+    }
+  ],
+  "generated_at": "2026-12-14T13:56:18.677Z",
+  "approved_at": "2026-12-14T14:13:38.616Z",
+  "approved_by": "SALAH",
+  "approval_reason": "Explicit user approval for 20261213180000 on 2026-12-14. All 183 entries match the prior baseline. Two execute ACL differences resolved for approve_letter_stamp and leave_ledger_block_mutation."
+}
