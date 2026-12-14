@@ -6,7 +6,7 @@ describe('data gateway transport', () => {
   const tableUrl = 'https://project.supabase.co/rest/v1/employees?select=id';
 
   it('serves simultaneous identical reads once with independent response bodies, then reads fresh', async () => {
-    const network = vi.fn(async () => new Response('[1]'));
+    const network = vi.fn(() => Promise.resolve(new Response('[1]')));
     vi.stubGlobal('fetch', network);
     const read = createDataGatewayFetch('https://project.supabase.co');
     const results = await Promise.all(Array.from({ length: 5 }, async () => {
@@ -20,7 +20,7 @@ describe('data gateway transport', () => {
   });
 
   it('keeps identities, ranges, abortable reads, RPCs and writes independent', async () => {
-    const network = vi.fn(async () => new Response('[]'));
+    const network = vi.fn(() => Promise.resolve(new Response('[]')));
     vi.stubGlobal('fetch', network);
     const read = createDataGatewayFetch('https://project.supabase.co');
     const rpc = 'https://project.supabase.co/rest/v1/rpc/example';

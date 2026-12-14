@@ -221,24 +221,30 @@ type RequestRowProps = Pick<RequestsTableBodyProps, 'canEdit' | 'resolvingId' | 
   req: TelegramRiderRequestItem;
 };
 
-function RequestRow({ req, canEdit, resolvingId, onResolve, onPreview }: Readonly<RequestRowProps>) {
+function RequestEmployee({ req }: Readonly<Pick<RequestRowProps, 'req'>>) {
   const tl = useTl();
+  return (
+    <div className="flex items-center gap-2">
+      <div className="p-2 bg-muted rounded-full text-foreground">
+        <User className="h-4 w-4" />
+      </div>
+      <div>
+        <div className="font-bold">{req.employees?.name || tl('مندوب غير مسمّى')}</div>
+        <div className="text-xs text-muted-foreground text-start">
+          <span dir="ltr" className="inline-block">
+            {req.employees?.phone_number || (req.employees?.telegram_username ? `@${req.employees.telegram_username}` : tl('تليجرام'))}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RequestRow({ req, canEdit, resolvingId, onResolve, onPreview }: Readonly<RequestRowProps>) {
   return (
     <tr className="hover:bg-muted/50 transition-colors">
       <td className="py-3.5 px-1.5 font-medium">
-        <div className="flex items-center gap-2">
-          <div className="p-2 bg-muted rounded-full text-foreground">
-            <User className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="font-bold">{req.employees?.name || tl('مندوب غير مسمّى')}</div>
-            <div className="text-xs text-muted-foreground text-start">
-              <span dir="ltr" className="inline-block">
-                {req.employees?.phone_number || (req.employees?.telegram_username ? `@${req.employees.telegram_username}` : tl('تليجرام'))}
-              </span>
-            </div>
-          </div>
-        </div>
+        <RequestEmployee req={req} />
       </td>
       <td className="py-3.5 px-1.5">{renderRequestBadge(req.request_type)}</td>
       <td className="py-3.5 px-1.5 max-w-xs">

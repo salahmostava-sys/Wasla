@@ -32,6 +32,38 @@ function takeResponse(read: PendingRead) {
   });
 }
 
+type FetchInput = Parameters<typeof fetch>[0];
+
+function canShareRead(input: FetchInput, init: RequestInit | undefined, url: URL) {
+  if (input instanceof Request || init?.signal || init?.body) return false;
+  if (url.pathname.startsWith('/rest/v1/rpc/')) return false;
+  return Object.keys(init ?? {}).every(key => ['method', 'headers', 'signal', 'body'].includes(key));
+}
+
+function sharedRead(
+  pending: Map<string, PendingRead>, method: string, url: URL, target: FetchInput, init?: RequestInit,
+) {
+  // Includes authorization, schema, range and count preferences. Never log this key.
+  const key = JSON.stringify([method, url.href, Array.from(new Headers(init?.headers).entries())]);
+  const existing = pending.get(key);
+  if (existing) return takeResponse(existing);
+  const request = fetch(target, init)
+    .then(response => withDataApiErrorStatus(response, method))
+    .finally(() => {
+      if (pending.get(key)?.response === request) pending.delete(key);
+    });
+  const readEntry = { response: request, readers: 0 };
+  pending.set(key, readEntry);
+  return takeResponse(readEntry);
+}
+
+function send(input: FetchInput, init: RequestInit | undefined, proxyPath: string | null) {
+  if (!proxyPath) return fetch(input, init);
+  if (!(input instanceof Request)) return fetch(proxyPath, init);
+  const request = new Request(input, init);
+  return fetch(new Request(new URL(proxyPath, window.location.origin), request));
+}
+
 /** Keep Auth/Storage/Realtime on Supabase; Data API requests pass through server limits. */
 export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApiOptions): typeof fetch {
   // Explicit local preview support for databases that do not have the gateway
@@ -48,32 +80,10 @@ export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApi
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
     const read = method === 'GET' || method === 'HEAD';
     if (!read) pending.clear();
-    const shareable = read && !(input instanceof Request) && !init?.signal && !init?.body
-      && !url.pathname.startsWith('/rest/v1/rpc/')
-      && Object.keys(init ?? {}).every(key => ['method', 'headers', 'signal', 'body'].includes(key));
-    if (shareable) {
-      // Includes authorization, schema, range and count preferences. Never log this key.
-      const key = JSON.stringify([method, url.href, Array.from(new Headers(init?.headers).entries())]);
-      const existing = pending.get(key);
-      if (existing) return takeResponse(existing);
-      const request = fetch(direct ? input : proxyPath, init)
-        .then(response => withDataApiErrorStatus(response, method))
-        .finally(() => {
-          if (pending.get(key)?.response === request) pending.delete(key);
-        });
-      const readEntry = { response: request, readers: 0 };
-      pending.set(key, readEntry);
-      return takeResponse(readEntry);
+    if (read && canShareRead(input, init, url)) {
+      return sharedRead(pending, method, url, direct ? input : proxyPath, init);
     }
-    let response: Response;
-    if (direct) {
-      response = await fetch(input, init);
-    } else if (input instanceof Request) {
-      const request = new Request(input, init);
-      response = await fetch(new Request(new URL(proxyPath, window.location.origin), request));
-    } else {
-      response = await fetch(proxyPath, init);
-    }
+    const response = await send(input, init, direct ? null : proxyPath);
     if (!read) pending.clear();
     return withDataApiErrorStatus(response, method);
   };

@@ -5,6 +5,17 @@ import { tl } from '@app/i18n/literals';
 import { ServiceError, toServiceError } from '@services/serviceError';
 import { isMissingRpcError } from '@services/missingRpc';
 
+function requireSavedSchemeId(data: unknown, error: unknown): string {
+  if (isMissingRpcError(error)) {
+    throw new ServiceError(tl('حفظ مخطط الرواتب غير متاح حتى يتم تحديث قاعدة البيانات.'), error);
+  }
+  if (error) throw toServiceError(error, 'salarySchemeService.saveSchemeWithTiers');
+  if (typeof data !== 'string' || !data.trim()) {
+    throw new ServiceError(tl('تعذّر تأكيد الحفظ. حدّث الصفحة للتحقق قبل إعادة المحاولة.'));
+  }
+  return data;
+}
+
 interface SchemePayload {
   name: string;
   scheme_type: SchemeType;
@@ -62,14 +73,7 @@ export const salarySchemeService = {
       p_assign_app_id: !schemeId && assignAppId ? assignAppId : null,
     } as never);
 
-    if (isMissingRpcError(error)) {
-      throw new ServiceError(tl('حفظ مخطط الرواتب غير متاح حتى يتم تحديث قاعدة البيانات.'), error);
-    }
-    if (error) throw toServiceError(error, 'salarySchemeService.saveSchemeWithTiers');
-    if (typeof data !== 'string' || !data.trim()) {
-      throw new ServiceError(tl('تعذّر تأكيد الحفظ. حدّث الصفحة للتحقق قبل إعادة المحاولة.'));
-    }
-    return data;
+    return requireSavedSchemeId(data, error);
   },
 
   updateSchemeStatus: async (schemeId: string, status: 'active' | 'archived') => {

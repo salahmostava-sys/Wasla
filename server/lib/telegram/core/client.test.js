@@ -122,9 +122,9 @@ const FILE_TOKEN = '123456:SECRET-file-token';
 
 test('downloadTelegramFile aborts after the timeout', async () => {
   let signalAborted = false;
-  const fetchImpl = async (url, init) => {
+  const fetchImpl = (url, init) => {
     if (url.includes('/getFile')) {
-      return new Response(JSON.stringify({ ok: true, result: { file_path: 'docs/a.xlsx' } }));
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, result: { file_path: 'docs/a.xlsx' } })));
     }
     return new Promise((_resolve, reject) => {
       init.signal.addEventListener('abort', () => {
@@ -146,15 +146,15 @@ test('downloadTelegramFile times out when the body stalls after headers arrive',
   let cancelled = false;
   const stalledBody = {
     getReader: () => ({
-      read: () => new Promise(() => {}),
-      cancel: async () => { cancelled = true; },
+      read: () => new Promise(() => { /* Simulate a stream that never delivers a chunk. */ }),
+      cancel: () => { cancelled = true; return Promise.resolve(); },
     }),
   };
-  const fetchImpl = async (url) => {
+  const fetchImpl = (url) => {
     if (url.includes('/getFile')) {
-      return new Response(JSON.stringify({ ok: true, result: { file_path: 'docs/a.xlsx' } }));
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, result: { file_path: 'docs/a.xlsx' } })));
     }
-    return { ok: true, headers: new Headers(), body: stalledBody };
+    return Promise.resolve({ ok: true, headers: new Headers(), body: stalledBody });
   };
   const startedAt = Date.now();
   await assert.rejects(

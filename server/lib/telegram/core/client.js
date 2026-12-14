@@ -162,7 +162,7 @@ export async function readBoundedResponseBytes(response, maxBytes = TELEGRAM_MAX
   let total = 0;
   // A reader-locked stream cannot be cancelled through response.body, so a
   // deadline must cancel the reader itself to release the connection.
-  const cancelOnAbort = () => { void reader.cancel?.().catch(() => {}); };
+  const cancelOnAbort = () => reader.cancel?.().catch(() => null);
   if (signal?.aborted) cancelOnAbort();
   else signal?.addEventListener('abort', cancelOnAbort, { once: true });
   try {
@@ -178,7 +178,7 @@ export async function readBoundedResponseBytes(response, maxBytes = TELEGRAM_MAX
     return new Uint8Array(Buffer.concat(chunks, total));
   } finally {
     signal?.removeEventListener('abort', cancelOnAbort);
-    await reader.cancel?.().catch(() => {});
+    await reader.cancel?.().catch(() => null);
   }
 }
 
@@ -233,19 +233,19 @@ export async function downloadTelegramFile(botToken, fileId, {
   // unbounded. This second deadline covers the whole download including the body.
   const controller = new AbortController();
   let timedOut = false;
-  let rejectOnTimeout;
-  const timedOutPromise = new Promise((_, reject) => { rejectOnTimeout = reject; });
-  timedOutPromise.catch(() => {});
-  const deadline = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-    rejectOnTimeout(new TelegramWebhookError('Telegram request timed out', 504, {
-      deliveryOutcome: TELEGRAM_DELIVERY_OUTCOME.AMBIGUOUS,
-    }));
-  }, timeoutMs);
-  let response;
+  let deadline = null;
+  const timedOutPromise = new Promise((_, reject) => {
+    deadline = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      reject(new TelegramWebhookError('Telegram request timed out', 504, {
+        deliveryOutcome: TELEGRAM_DELIVERY_OUTCOME.AMBIGUOUS,
+      }));
+    }, timeoutMs);
+  });
+
   try {
-    response = await Promise.race([
+    const response = await Promise.race([
       fetchTelegramFile(botToken, filePath, { fetchImpl, timeoutMs, signal: controller.signal }),
       timedOutPromise,
     ]);

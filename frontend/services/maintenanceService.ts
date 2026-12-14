@@ -356,13 +356,17 @@ async function saveMaintenanceLog(
     throw new ServiceError(tl('حفظ الصيانة غير متاح حتى يتم تحديث قاعدة البيانات.'), error);
   }
   if (error) throwMaintenanceSchemaError(error, 'maintenanceService.saveMaintenanceLog');
+  return getMaintenanceLogById(requireSavedLogId(data));
+}
+
+function requireSavedLogId(data: unknown): string {
   if (typeof data !== 'string' || !data.trim()) {
     throw new ServiceError(tl('تعذّر تأكيد الحفظ. حدّث الصفحة للتحقق قبل إعادة المحاولة.'));
   }
-  return getMaintenanceLogById(data);
+  return data;
 }
 
-export async function createMaintenanceLog(
+export function createMaintenanceLog(
   data: CreateMaintenanceLogInput,
   parts: MaintenancePartInput[]
 ): Promise<MaintenanceLogWithDetails> {
@@ -396,7 +400,7 @@ function buildMaintenanceLogPatch(data: Partial<CreateMaintenanceLogInput>): Rec
   return patch;
 }
 
-export async function updateMaintenanceLog(
+export function updateMaintenanceLog(
   id: string,
   data: Partial<CreateMaintenanceLogInput>,
   parts?: MaintenancePartInput[]

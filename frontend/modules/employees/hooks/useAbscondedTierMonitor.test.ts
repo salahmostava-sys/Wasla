@@ -103,7 +103,7 @@ describe('useAbscondedTierMonitor', () => {
     mocks.getAssignmentsByEmployees.mockResolvedValue([
       { employee_id: 'employee-1', vehicle_id: 'v1', vehicles: { plate_number: 'أ ب ج 1234' } },
     ]);
-    mocks.updateTiers.mockResolvedValue(undefined);
+    mocks.updateTiers.mockImplementation(() => Promise.resolve());
     const { result } = renderHook(() => useAbscondedTierMonitor({
       tiers: [tier('tier-1'), tier('tier-2')],
       employees: [abscondedEmployee],

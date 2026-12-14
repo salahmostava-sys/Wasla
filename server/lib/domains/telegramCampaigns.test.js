@@ -586,11 +586,11 @@ function createFailingRecipientsClient({ deleteError = null } = {}) {
   const client = {
     from(table) {
       if (table === 'admin_action_log') {
-        return { insert: async () => ({ data: null, error: null }) };
+        return { insert: () => Promise.resolve({ data: null, error: null }) };
       }
       if (table === 'telegram_data_campaigns') {
         return {
-          insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'camp-new' }, error: null }) }) }),
+          insert: () => ({ select: () => ({ single: () => Promise.resolve({ data: { id: 'camp-new' }, error: null }) }) }),
           delete: () => ({
             eq: (_column, value) => thenable({ error: deleteError }, () => {
               log.deleteExecuted = true;
@@ -600,7 +600,7 @@ function createFailingRecipientsClient({ deleteError = null } = {}) {
         };
       }
       if (table === 'telegram_campaign_recipients') {
-        return { insert: async () => ({ data: null, error: { message: 'recipients insert failed' } }) };
+        return { insert: () => Promise.resolve({ data: null, error: { message: 'recipients insert failed' } }) };
       }
       if (table === 'employees') {
         const query = {

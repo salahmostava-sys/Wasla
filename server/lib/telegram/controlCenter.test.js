@@ -201,7 +201,7 @@ test('executeControlCenterAction passes snake_case employee_id to simulateRider 
         return {
           select() { return this; },
           eq() { return this; },
-          async maybeSingle() { return { data: { is_active: true, is_super_admin: true }, error: null }; },
+          maybeSingle() { return Promise.resolve({ data: { is_active: true, is_super_admin: true }, error: null }); },
         };
       }
       assert.equal(table, 'employees');
@@ -273,7 +273,7 @@ test('readDeliveryHistory blocks salary_slip_delivery_id oracle and redacts payr
       const builder = {
         select() { return builder; }, eq() { return builder; }, not() { return builder; },
         order() { return builder; },
-        range: async () => ({ data: [payrollSummary], count: 1, error: null }),
+        range: () => Promise.resolve({ data: [payrollSummary], count: 1, error: null }),
       };
       return builder;
     },
@@ -291,7 +291,7 @@ test('retryDelivery refuses truncated preview ending with ellipsis', async () =>
   };
   const client = {
     from() {
-      const builder = { select() { return builder; }, eq() { return builder; }, maybeSingle: async () => ({ data: truncated, error: null }) };
+      const builder = { select() { return builder; }, eq() { return builder; }, maybeSingle: () => Promise.resolve({ data: truncated, error: null }) };
       return builder;
     },
   };
@@ -309,12 +309,12 @@ test('actor_mapping_update refuses non-admin caller and protects Super Admin tar
       const builder = {
         select() { return builder; },
         eq(c, v) { filters[c] = v; return builder; },
-        async maybeSingle() {
-          if (table === 'telegram_actor_mappings') return { data: mappingRow, error: null };
+        maybeSingle() {
+          if (table === 'telegram_actor_mappings') return Promise.resolve({ data: mappingRow, error: null });
           if (table === 'profiles') {
-            return { data: { is_super_admin: filters.id === 'caller-1' ? callerSuper : targetSuper }, error: null };
+            return Promise.resolve({ data: { is_super_admin: filters.id === 'caller-1' ? callerSuper : targetSuper }, error: null });
           }
-          return { data: null, error: null };
+          return Promise.resolve({ data: null, error: null });
         },
         then(resolve) {
           if (table === 'user_roles') {

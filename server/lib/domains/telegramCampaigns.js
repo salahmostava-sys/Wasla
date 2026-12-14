@@ -118,8 +118,8 @@ async function createCampaign(adminClient, request, context) {
     .single();
   if (insertError) throw new Error(insertError.message);
 
-  let rows;
-  let eligible;
+  let rows = [];
+  let eligible = [];
   try {
     rows = await readTelegramAudienceRows(adminClient, requestedEmployeeIds);
     eligible = rows.filter(isTelegramAudienceEligible);

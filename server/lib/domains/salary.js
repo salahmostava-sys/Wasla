@@ -66,7 +66,7 @@ async function executeMonthPreviewMode(adminClient, payload) {
   return { status: 200, data: requireRecordArray(data, 'Salary preview RPC') };
 }
 
-async function executeSalaryEngineMode(adminClient, payload) {
+function executeSalaryEngineMode(adminClient, payload) {
   if (payload.mode === 'employee') return executeEmployeeMode(adminClient, payload);
   if (payload.mode === 'month') return executeMonthMode(adminClient, payload);
   return executeMonthPreviewMode(adminClient, payload);

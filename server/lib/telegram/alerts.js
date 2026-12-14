@@ -98,26 +98,26 @@ async function readAlertInputs(adminClient, today, thresholds) {
   const horizon = new Date(isoDay(today) + farthest * DAY_MS).toISOString().slice(0, 10);
   const [employees, vehicles, accounts] = await Promise.all([
     readAlertPages(() => {
-      let q = adminClient.from('employees')
+      let query = adminClient.from('employees')
         .select('id, name, residency_expiry, license_expiry, health_insurance_expiry')
         .eq('status', 'active')
         .or(`residency_expiry.lte.${horizon},license_expiry.lte.${horizon},health_insurance_expiry.lte.${horizon}`);
-      if (typeof q.order === 'function') q = q.order('id');
-      return q;
+      if (typeof query.order === 'function') query = query.order('id');
+      return query;
     }),
     readAlertPages(() => {
-      let q = adminClient.from('vehicles')
+      let query = adminClient.from('vehicles')
         .select('id, plate_number, plate_number_en, insurance_expiry, registration_expiry, authorization_expiry')
         .or(`insurance_expiry.lte.${horizon},registration_expiry.lte.${horizon},authorization_expiry.lte.${horizon}`);
-      if (typeof q.order === 'function') q = q.order('id');
-      return q;
+      if (typeof query.order === 'function') query = query.order('id');
+      return query;
     }),
     readAlertPages(() => {
-      let q = adminClient.from('employee_apps')
+      let query = adminClient.from('employee_apps')
         .select('id, account_username, iqama_expiry_date, iqama_cost')
         .not('iqama_expiry_date', 'is', null).lte('iqama_expiry_date', horizon);
-      if (typeof q.order === 'function') q = q.order('id');
-      return q;
+      if (typeof query.order === 'function') query = query.order('id');
+      return query;
     }),
   ]);
   return buildOperationsExpiryAlerts({

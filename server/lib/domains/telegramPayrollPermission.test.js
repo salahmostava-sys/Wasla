@@ -14,8 +14,8 @@ function permissionClient({ salaries = {}, settings = {}, roles = [], isSuperAdm
         const builder = {
           select() { return builder; },
           eq() { return builder; },
-          async maybeSingle() {
-            return { data: { is_super_admin: isSuperAdmin }, error: null };
+          maybeSingle() {
+            return Promise.resolve({ data: { is_super_admin: isSuperAdmin }, error: null });
           },
         };
         return builder;

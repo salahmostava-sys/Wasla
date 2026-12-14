@@ -820,7 +820,7 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
   const bytes = await readBoundedResponseBytes(imageResponse, MAX_REQUEST_PHOTO_BYTES);
   const detectedMime = detectAllowedDocumentMime(bytes);
   const headerMime = imageResponse.headers?.get?.('content-type') || '';
-  const contentType = detectedMime && detectedMime.startsWith('image/')
+  const contentType = detectedMime?.startsWith('image/')
     ? detectedMime
     : (headerMime.startsWith('image/') ? headerMime.split(';')[0].trim() : 'image/jpeg');
   if (detectedMime === 'application/pdf') {
@@ -1117,7 +1117,7 @@ export async function telegramHandler(req, res) {
     const canViewEmployees = request.action === 'get_audience'
       ? await hasEffectiveWaslaPermission(adminClient, auth.user.id, { key: 'employees', field: 'can_view' })
       : true;
-    return res.json(await executeTelegramAction(adminClient, settings, request, {
+    const result = await executeTelegramAction(adminClient, settings, request, {
       allowedRequestTypes: authorization?.allowedTypes ?? [],
       actorUserId: auth.user.id,
       storedSettings,
@@ -1125,7 +1125,8 @@ export async function telegramHandler(req, res) {
       multiBotColumnsAvailable,
       canViewPayroll,
       canViewEmployees,
-    }));
+    });
+    return res.json(result);
   } catch (error) {
     const { status, body } = telegramErrorResponse(error);
     logError('Telegram request failed', { request_id: requestId, status, error: redactTokens(getErrorMessage(error)) });

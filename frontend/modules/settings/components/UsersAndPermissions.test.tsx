@@ -28,7 +28,7 @@ const {
     upsertRole: vi.fn().mockResolvedValue(undefined),
     deletePermission: vi.fn().mockResolvedValue(undefined),
     upsertPermission: vi.fn().mockResolvedValue(undefined),
-    upsertPermissionsBulk: vi.fn().mockResolvedValue(undefined),
+    upsertPermissionsBulk: vi.fn(() => Promise.resolve()),
   },
   auditServiceMock: { logAdminAction: vi.fn().mockResolvedValue(undefined) },
   queryRowsMock: [

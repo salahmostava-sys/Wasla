@@ -22,20 +22,20 @@ async function invokeSalary({
   const originalLogInfo = api.logInfo;
   const rpcCalls = [];
 
-  api.logError = () => {};
-  api.logInfo = () => {};
-  api.requireAuth = async () => ({
+  api.logError = () => null;
+  api.logInfo = () => null;
+  api.requireAuth = () => Promise.resolve({
     user: { id: ACTOR_ID },
     callerClient: {
-      from: () => ({ select() { return this; }, eq: async () => ({ data: [{ role }], error: null }) }),
-      rpc: async () => ({ data: hasPermission, error: null }),
+      from: () => ({ select() { return this; }, eq: () => Promise.resolve({ data: [{ role }], error: null }) }),
+      rpc: () => Promise.resolve({ data: hasPermission, error: null }),
     },
   });
   api.getAdminClient = () => ({
-    rpc: async (name, args) => {
-      if (name === 'enforce_rate_limit') return { data: [{ allowed: rateAllowed }], error: null };
+    rpc: (name, args) => {
+      if (name === 'enforce_rate_limit') return Promise.resolve({ data: [{ allowed: rateAllowed }], error: null });
       rpcCalls.push({ name, args });
-      return rpcResult;
+      return Promise.resolve(rpcResult);
     },
   });
 
