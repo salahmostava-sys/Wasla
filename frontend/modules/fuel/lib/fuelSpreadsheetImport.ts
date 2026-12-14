@@ -120,6 +120,25 @@ export type ParsedFuelImport = {
   errors: string[];
   /** First spreadsheet row a matched/unmatched name appeared on — lets the dialog report "row N is fine" per row, not just per error. */
   nameRows: Map<string, number>;
+}
+
+function reportInvalidSheet(result: Extract<ReturnType<typeof parseFuelMatrix>, { ok: false }>) {
+  if (result.code === 'header_mismatch') {
+    toast.error(tl('هيكل الملف غير صحيح'), {
+      description: tl('عدد الأعمدة المتوقع: {{expected}}، والموجود: {{actual}}. استخدم القالب الصحيح لهذا الشهر', {
+        expected: result.detail?.expected ?? '',
+        actual: result.detail?.actual ?? '',
+      }),
+    });
+  } else if (result.code === 'no_rows') {
+    toast.error(tl('لا توجد بيانات للاستيراد'), {
+      description: tl('الملف لا يحتوي على أسماء مناديب أو أرقام لوحات في أول عمودين'),
+    });
+  } else {
+    toast.error(tl('ملف فارغ'), {
+      description: tl('يجب أن يحتوي الملف على صف عناوين وصف بيانات واحد على الأقل'),
+    });
+  }
 };
 
 /** Parses an uploaded workbook into per-employee/day cell values, without resolving unmatched names yet. */
@@ -144,22 +163,7 @@ export async function parseFuelImportFile(params: {
   const result = parseFuelMatrix({ matrix, dayArr, year, month, employees, assignmentHistory });
 
   if (!result.ok) {
-    if (result.code === 'header_mismatch') {
-      toast.error(tl('هيكل الملف غير صحيح'), {
-        description: tl('عدد الأعمدة المتوقع: {{expected}}، والموجود: {{actual}}. استخدم القالب الصحيح لهذا الشهر', {
-          expected: result.detail?.expected ?? '',
-          actual: result.detail?.actual ?? '',
-        }),
-      });
-    } else if (result.code === 'no_rows') {
-      toast.error(tl('لا توجد بيانات للاستيراد'), {
-        description: tl('الملف لا يحتوي على أسماء مناديب أو أرقام لوحات في أول عمودين'),
-      });
-    } else {
-      toast.error(tl('ملف فارغ'), {
-        description: tl('يجب أن يحتوي الملف على صف عناوين وصف بيانات واحد على الأقل'),
-      });
-    }
+    reportInvalidSheet(result);
     return null;
   }
 

@@ -341,6 +341,11 @@ describe('employeeService', () => {
       ]);
     });
 
+    it('rejects malformed IDs before making any partial assignment changes', async () => {
+      await expect(employeeService.replaceEmployeeApps('e1', [appId, 'invalid'])).rejects.toThrow('Invalid platform ID');
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+
     it('stops before cleanup on upsert failure', async () => {
       tableResults.employee_apps = { error: new Error('upsert failed') };
       await expect(employeeService.replaceEmployeeApps('e1', [appId])).rejects.toThrow('upsert failed');

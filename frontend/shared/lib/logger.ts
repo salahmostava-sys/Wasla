@@ -55,6 +55,31 @@ function sendToMonitoring(entry: LogMeta) {
   }
 }
 
+function exceptionMessage(sanitizedError: unknown, safeMessage: string) {
+  return typeof sanitizedError === 'object' && sanitizedError !== null && 'message' in sanitizedError
+      ? String((sanitizedError as { message?: unknown }).message ?? safeMessage)
+      : safeMessage;
+}
+
+function sanitizedException(error: unknown, message: string) {
+  if (error instanceof Error && error.message === message) return error;
+  const exception = new Error(message);
+  if (error instanceof Error && error.name) exception.name = error.name;
+  return exception;
+}
+
+function monitoringEntry(level: LogLevel, safeMessage: string, payload: unknown): LogMeta {
+  return {
+    level,
+    message: safeMessage,
+    payload: sanitizeObjectForLog(payload),
+    ts: new Date().toISOString(),
+    href: typeof globalThis.location?.href === 'string' ? globalThis.location.href : '',
+    mode: import.meta.env.MODE,
+    ...(APP_RELEASE ? { release: APP_RELEASE } : {}),
+  };
+}
+
 function captureToSentry(
   level: LogLevel,
   safeMessage: string,
@@ -72,17 +97,7 @@ function captureToSentry(
     return;
   }
 
-  const errMsg =
-    typeof sanitizedError === 'object' && sanitizedError !== null && 'message' in sanitizedError
-      ? String((sanitizedError as { message?: unknown }).message ?? safeMessage)
-      : safeMessage;
-  let safeException: Error;
-  if (error instanceof Error && error.message === errMsg) {
-    safeException = error;
-  } else {
-    safeException = new Error(errMsg);
-    if (error instanceof Error && error.name) safeException.name = error.name;
-  }
+  const safeException = sanitizedException(error, exceptionMessage(sanitizedError, safeMessage));
   Sentry.captureException(safeException, {
     extra: { message: safeMessage, payload, ...metaExtra },
   });
@@ -102,15 +117,7 @@ function track(level: LogLevel, message: string, error?: unknown, options?: { me
 
   captureToSentry(level, safeMessage, error, sanitizedError, payload, sanitizedMeta);
 
-  sendToMonitoring({
-    level,
-    message: safeMessage,
-    payload: sanitizeObjectForLog(payload),
-    ts: new Date().toISOString(),
-    href: typeof globalThis.location?.href === 'string' ? globalThis.location.href : '',
-    mode: import.meta.env.MODE,
-    ...(APP_RELEASE ? { release: APP_RELEASE } : {}),
-  });
+  sendToMonitoring(monitoringEntry(level, safeMessage, payload));
 
   if (!import.meta.env.PROD) {
     emitLog(level, safeMessage, payload);

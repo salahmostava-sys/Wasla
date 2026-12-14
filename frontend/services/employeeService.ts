@@ -180,6 +180,35 @@ function sanitizeEmployeePayload(payload: Record<string, unknown>): Record<strin
   return safePayload;
 }
 
+// Older installations without save_employee_platform_assignments.
+async function replaceLegacyAssignments(employeeId: string, uniqueIds: string[]) {
+  const canonicalId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iu;
+  if (!uniqueIds.every(id => canonicalId.test(id))) {
+    throw new Error('Invalid platform ID');
+  }
+  if (uniqueIds.length > 0) {
+    const rows = uniqueIds.map((appId) => ({
+      employee_id: employeeId,
+      app_id: appId,
+      status: 'active' as const,
+    }));
+    const { error: upsertError } = await supabase
+      .from('employee_apps')
+      .upsert(rows, { onConflict: 'employee_id,app_id' });
+    if (upsertError) throw toServiceError(upsertError, 'employeeService.replaceEmployeeApps.upsert');
+  }
+
+  let cleanupQuery = supabase
+    .from('employee_apps')
+    .delete()
+    .eq('employee_id', employeeId);
+  if (uniqueIds.length > 0) {
+    cleanupQuery = cleanupQuery.filter('app_id', 'not.in', `(${uniqueIds.join(',')})`);
+  }
+  const { error: cleanupError } = await cleanupQuery;
+  if (cleanupError) throw toServiceError(cleanupError, 'employeeService.replaceEmployeeApps.cleanup');
+}
+
 export const employeeService = {
   getActiveEmployees: async () => {
     type EmployeeRow = { id: string; name: string; personal_photo_url: string | null; city: string | null; sponsorship_status: string | null; probation_end_date: string | null; status: string | null; job_title: string | null };
@@ -402,15 +431,12 @@ export const employeeService = {
       .eq('id', employeeId);
     if (updateError) throw toServiceError(updateError, 'employeeService.deleteEmployeeDocument.update');
 
-    if (filePath) {
-      const safePath = sanitizeStoragePath(filePath);
-      if (safePath) {
-        const { error: removeError } = await supabase.storage
-          .from('employee-documents')
-          .remove([safePath]);
-        if (removeError) throw toServiceError(removeError, 'employeeService.deleteEmployeeDocument.storage');
-      }
-    }
+    const safePath = filePath ? sanitizeStoragePath(filePath) : null;
+    if (!safePath) return;
+    const { error: removeError } = await supabase.storage
+      .from('employee-documents')
+      .remove([safePath]);
+    if (removeError) throw toServiceError(removeError, 'employeeService.deleteEmployeeDocument.storage');
   },
 
   async getActiveForSalaryContext() {
@@ -590,31 +616,7 @@ export const employeeService = {
       throw toServiceError(rpcError, 'employeeService.replaceEmployeeApps');
     }
 
-    // Legacy fallback only when RPC is unavailable in isolated unit mocks.
-    if (uniqueIds.length > 0) {
-      const rows = uniqueIds.map((appId) => ({
-        employee_id: employeeId,
-        app_id: appId,
-        status: 'active' as const,
-      }));
-      const { error: upsertError } = await supabase
-        .from('employee_apps')
-        .upsert(rows, { onConflict: 'employee_id,app_id' });
-      if (upsertError) throw toServiceError(upsertError, 'employeeService.replaceEmployeeApps.upsert');
-    }
-
-    let cleanupQuery = supabase
-      .from('employee_apps')
-      .delete()
-      .eq('employee_id', employeeId);
-    if (uniqueIds.length > 0) {
-      const safeUuids = uniqueIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
-      if (safeUuids.length > 0) {
-        cleanupQuery = cleanupQuery.filter('app_id', 'not.in', `(${safeUuids.join(',')})`);
-      }
-    }
-    const { error: cleanupError } = await cleanupQuery;
-    if (cleanupError) throw toServiceError(cleanupError, 'employeeService.replaceEmployeeApps.cleanup');
+    await replaceLegacyAssignments(employeeId, uniqueIds);
   },
 
   async upsertEmployeeApp(employeeId: string, appId: string) {

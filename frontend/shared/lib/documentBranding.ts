@@ -69,24 +69,23 @@ function allowedLogoHttpsOrigin(): string | null {
   }
 }
 
+function isAllowedRemoteLogo(url: string) {
+  if (!url.startsWith('https://')) return false;
+  try {
+    const parsed = new URL(url);
+    const origin = allowedLogoHttpsOrigin();
+    return !origin || parsed.origin === origin;
+  } catch {
+    return false;
+  }
+}
+
 function isSafeLogoUrl(url: string | null | undefined): url is string {
   if (!url) return false;
   const trimmed = url.trim();
-  if (!trimmed || /[\s"'<>]/.test(trimmed)) return false;
-  if (SAFE_DATA_LOGO_URL.test(trimmed)) return true;
-  // Allow app-relative single-slash paths, explicitly rejecting protocol-relative `//host/...`.
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
-  if (trimmed.startsWith('https://')) {
-    try {
-      const parsed = new URL(trimmed);
-      const allowedOrigin = allowedLogoHttpsOrigin();
-      if (allowedOrigin) return parsed.origin === allowedOrigin;
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  return false;
+  if (/[\s"'<>]/u.test(trimmed)) return false;
+  if (trimmed.startsWith('/')) return !trimmed.startsWith('//');
+  return SAFE_DATA_LOGO_URL.test(trimmed) || isAllowedRemoteLogo(trimmed);
 }
 
 /**

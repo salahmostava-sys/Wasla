@@ -13,12 +13,16 @@ export type AdminActionLogPayload = {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function auditFields(payload: AdminActionLogPayload) {
+  const safeRecordId = payload.record_id && UUID_PATTERN.test(payload.record_id) ? payload.record_id : null;
+  const tableName = payload.table_name ?? 'system';
+  const meta = (payload.meta ?? {}) as Json;
+  return { safeRecordId, tableName, meta };
+}
+
 export const auditService = {
   logAdminAction: async (payload: AdminActionLogPayload) => {
-    const safeRecordId = payload.record_id && UUID_PATTERN.test(payload.record_id) ? payload.record_id : null;
-    const tableName = payload.table_name ?? 'system';
-    const meta = (payload.meta ?? {}) as Json;
-
+    const { safeRecordId, tableName, meta } = auditFields(payload);
     const rpcRes = await supabase.rpc('log_client_audit_event' as never, {
       p_action: payload.action,
       p_table_name: tableName,

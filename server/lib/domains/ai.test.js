@@ -36,20 +36,20 @@ async function runAiHandler({
     else process.env[key] = value;
   }
 
-  api.requireAuth = async () => ({
+  api.requireAuth = () => Promise.resolve({
     user: { id: ACTOR_ID },
     callerClient: {
-      rpc: async (name) => {
-        if (name === 'has_permission') return { data: allowed, error: null };
-        if (name === 'get_my_role') return { data: 'viewer', error: null };
-        return { data: null, error: null };
+      rpc: (name) => {
+        if (name === 'has_permission') return Promise.resolve({ data: allowed, error: null });
+        if (name === 'get_my_role') return Promise.resolve({ data: 'viewer', error: null });
+        return Promise.resolve({ data: null, error: null });
       },
     },
   });
   api.getAdminClient = () => ({
-    rpc: async (name) => {
-      if (name === 'enforce_rate_limit') return { data: [{ allowed: true }], error: null };
-      return { data: null, error: null };
+    rpc: (name) => {
+      if (name === 'enforce_rate_limit') return Promise.resolve({ data: [{ allowed: true }], error: null });
+      return Promise.resolve({ data: null, error: null });
     },
   });
   if (fetchImpl) global.fetch = fetchImpl;
@@ -86,9 +86,7 @@ test('aiAnalyticsHandler awaits upstream call and maps AbortError timeout to 504
     allowed: true,
     body: { path: '/analyze', payload: { base_salary: 3000, orders: 100, bonus: 0 } },
     env: { AI_BACKEND_URL: 'https://ai.example.invalid', AI_INTERNAL_KEY: 'secret-key' },
-    fetchImpl: async () => {
-      throw Object.assign(new Error('timed out'), { name: 'AbortError' });
-    },
+    fetchImpl: () => Promise.reject(Object.assign(new Error('timed out'), { name: 'AbortError' })),
     tag: 'analytics-504',
   });
   assert.equal(res.code, 504);
@@ -113,7 +111,7 @@ test('aiAnalyticsHandler maps upstream 5xx to 502', async () => {
     allowed: true,
     body: { path: '/analyze', payload: { base_salary: 3000, orders: 100, bonus: 0 } },
     env: { AI_BACKEND_URL: 'https://ai.example.invalid', AI_INTERNAL_KEY: 'secret-key' },
-    fetchImpl: async () => new Response('upstream failure', { status: 503 }),
+    fetchImpl: () => Promise.resolve(new Response('upstream failure', { status: 503 })),
     tag: 'analytics-502',
   });
   assert.equal(res.code, 502);

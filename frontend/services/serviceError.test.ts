@@ -42,6 +42,13 @@ describe('serviceError', () => {
     });
 
     it.each([
+      ['Operator does not exist: date = integer', 'تعذر معالجة البيانات بسبب عدم توافق في أنواع الحقول.'],
+      ['Permission denied for table employees', 'عذراً، لا تملك الصلاحيات الكافية لتنفيذ هذه العملية.'],
+      ['violates foreign key constraint', 'لا يمكن إتمام العملية لارتباط هذا السجل ببيانات أخرى في النظام.'],
+      ['duplicate key value violates unique constraint', 'هذا السجل موجود مسبقاً.'],
+      ['Vehicle already has a custodian during this period', 'لا يمكن تسليم المركبة لأنها مسلّمة حالياً لمندوب أو لجهة إيجار. سجّل الإعادة أولاً ثم حاول مرة أخرى.'],
+      ['Replacing maintenance parts requires maintenance delete permission', 'تغيير قطع الغيار يتطلب صلاحية حذف في الصيانة. لم يتم حفظ أي تغيير.'],
+      ['canceling statement due to statement timeout', 'انتهى وقت الاتصال بالخادم، يرجى المحاولة لاحقاً.'],
       ['Replacing salary scheme tiers requires salary scheme delete permission', 'تعديل شرائح المخطط يتطلب صلاحية حذف مخططات الرواتب. لم يتم حفظ أي تغيير.'],
       ['Cannot assign salary scheme to the requested app', 'تعذّر ربط المخطط بالمنصة المحددة، لم يتم حفظ المخطط.'],
       ['This shift month is locked. Unlock it before editing.', 'هذا الشهر مقفل، لا يمكن تعديل الورديات. افتح الشهر أولاً ثم حاول مرة أخرى.'],
