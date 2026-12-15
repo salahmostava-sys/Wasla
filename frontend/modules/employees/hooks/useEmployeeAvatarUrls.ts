@@ -14,7 +14,7 @@ export function useEmployeeAvatarUrls(employees: readonly Employee[], showNames:
   const { enabled, userId } = useAuthQueryGate();
   const paths = showNames
     ? [...new Set(employees.map((employee) => employeeAvatarPath(employee.personal_photo_url))
-      .filter((path): path is string => path !== null))].sort()
+      .filter((path): path is string => path !== null))].sort((a, b) => a.localeCompare(b))
     : [];
 
   const query = useQuery({

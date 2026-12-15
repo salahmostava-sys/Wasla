@@ -136,6 +136,21 @@ export interface LetterFileNameParts {
 const MAX_FILE_STEM_LENGTH = 140;
 const RESERVED_WINDOWS_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 
+const WHITESPACE_CHAR = /\s/;
+
+function isEdgeFillerChar(ch: string): boolean {
+  return ch === '.' || ch === '-' || WHITESPACE_CHAR.test(ch);
+}
+
+/** Linear-time replacement for /^[.\s-]+|[.\s-]+$/g (avoids regex backtracking). */
+function trimEdgeFiller(value: string, trimStart: boolean): string {
+  let start = 0;
+  let end = value.length;
+  while (trimStart && start < end && isEdgeFillerChar(value[start])) start += 1;
+  while (end > start && isEdgeFillerChar(value[end - 1])) end -= 1;
+  return value.slice(start, end);
+}
+
 function stripControlChars(input: string): string {
   let out = '';
   for (const ch of input) {
@@ -147,11 +162,13 @@ function stripControlChars(input: string): string {
 
 function sanitizeFileSegment(value: string | null | undefined): string {
   if (!value) return '';
-  return stripControlChars(value)
-    .replaceAll(/[/\\]+/g, '-')
-    .replaceAll(/[:*?"<>|]+/g, ' ')
-    .replaceAll(/\s+/g, ' ')
-    .replace(/^[.\s-]+|[.\s-]+$/g, '');
+  return trimEdgeFiller(
+    stripControlChars(value)
+      .replaceAll(/[/\\]+/g, '-')
+      .replaceAll(/[:*?"<>|]+/g, ' ')
+      .replaceAll(/\s+/g, ' '),
+    true,
+  );
 }
 
 /**
@@ -159,12 +176,14 @@ function sanitizeFileSegment(value: string | null | undefined): string {
  * `سند لأمر - عبدالرحمن أحمد - 2026-12-11 - 2026-0007`.
  */
 export function letterFileStem(parts: LetterFileNameParts): string {
-  const joined = [parts.title, parts.personName, parts.date, parts.letterNumber]
-    .map(sanitizeFileSegment)
-    .filter(Boolean)
-    .join(' - ')
-    .slice(0, MAX_FILE_STEM_LENGTH)
-    .replace(/[.\s-]+$/g, '');
+  const joined = trimEdgeFiller(
+    [parts.title, parts.personName, parts.date, parts.letterNumber]
+      .map(sanitizeFileSegment)
+      .filter(Boolean)
+      .join(' - ')
+      .slice(0, MAX_FILE_STEM_LENGTH),
+    false,
+  );
   if (!joined || RESERVED_WINDOWS_NAME.test(joined)) return 'letter';
   return joined;
 }

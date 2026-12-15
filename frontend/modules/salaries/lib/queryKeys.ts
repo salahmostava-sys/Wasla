@@ -17,7 +17,7 @@ export const salaryQueryKeys = {
     month,
     contextUpdatedAt,
     previewUpdatedAt,
-    [...(activeEmployeeIds ?? [])].sort(),
+    [...(activeEmployeeIds ?? [])].sort((a, b) => a.localeCompare(b)),
   ] as const,
 };
 

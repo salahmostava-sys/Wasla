@@ -102,12 +102,12 @@ export function useLoginForm() {
   const credentialsVersion = useRef(0);
 
   useEffect(() => {
-    fetchSettingsSafely(setSettings);
+    fetchSettingsSafely(setSettings).catch(() => undefined);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    fetchRememberedEmailSafely(setRememberMe, setEmail, () => cancelled);
+    fetchRememberedEmailSafely(setRememberMe, setEmail, () => cancelled).catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
 

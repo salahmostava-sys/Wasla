@@ -25,13 +25,21 @@ const CITY_MARKER = /مكان\s*:\s*([^—\n]+?)(?=\s+-\s+|\s*—|$)/u;
 const KIND_PREFIX = /^\s*مخالفة\s+مرورية\s*/u;
 
 /** Collapses the separators left behind once markers are removed. */
+const SEPARATOR_CHAR = /[\s\-—]/u;
+
+/** Linear-time replacement for /^[\s\-—]+|[\s\-—]+$/gu (avoids regex backtracking). */
+function trimSeparators(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && SEPARATOR_CHAR.test(text[start])) start += 1;
+  while (end > start && SEPARATOR_CHAR.test(text[end - 1])) end -= 1;
+  return text.slice(start, end);
+}
+
 function tidyRemainder(text: string): string {
-  return text
-    .replace(/\s*—\s*/gu, ' ')
-    .replace(/\s+-\s+/gu, ' ')
-    .replace(/^[\s\-—]+|[\s\-—]+$/gu, '')
-    .replace(/\s{2,}/gu, ' ')
-    .trim();
+  // Each em dash (with its surrounding whitespace) becomes one space.
+  const withoutDashes = text.split('—').map((part) => part.trim()).join(' ');
+  return trimSeparators(withoutDashes.replace(/\s-\s/gu, ' ').replace(/\s{2,}/gu, ' ')).trim();
 }
 
 export function parseViolationNote(note: string | null | undefined): ParsedViolationNote {

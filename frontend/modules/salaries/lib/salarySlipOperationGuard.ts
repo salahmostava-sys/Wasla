@@ -12,7 +12,7 @@ export function salarySlipOperationKey(
 ): string {
   const scope = employeeIds === undefined
     ? 'all'
-    : [...employeeIds].sort().join(',');
+    : [...employeeIds].sort((a, b) => a.localeCompare(b)).join(',');
   return `salarySlip:${operation}:${monthYear}:${scope}`;
 }
 

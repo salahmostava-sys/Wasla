@@ -9,6 +9,8 @@ export function getLoginDestination(state: unknown): string {
   const search = 'search' in from && typeof from.search === 'string' && from.search.startsWith('?') ? from.search : '';
   const hash = 'hash' in from && typeof from.hash === 'string' && from.hash.startsWith('#') ? from.hash : '';
   const destination = new URL(pathname + search + hash, 'https://wasla.local');
-  if (destination.pathname.replace(/\/+$/, '') === '/login') return '/';
+  let loginPath = destination.pathname;
+  while (loginPath.endsWith('/')) loginPath = loginPath.slice(0, -1);
+  if (loginPath === '/login') return '/';
   return destination.pathname + destination.search + destination.hash;
 }
