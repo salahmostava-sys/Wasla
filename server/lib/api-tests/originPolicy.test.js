@@ -71,9 +71,9 @@ test('Vercel setCors enforces the shared rule and advertises the shared headers'
   process.env.NODE_ENV = 'production';
   process.env.SUPABASE_URL ??= 'https://example.supabase.co';
   process.env.SUPABASE_ANON_KEY ??= 'anon';
-  delete require.cache[LIB_PATH];
+  Reflect.deleteProperty(require.cache, LIB_PATH);
   const { setCors } = require(LIB_PATH);
-  for (const key of Object.keys(process.env)) if (!(key in prev)) delete process.env[key];
+  for (const key of Object.keys(process.env)) if (!(key in prev)) Reflect.deleteProperty(process.env, key);
   Object.assign(process.env, prev);
 
   const headers = {};

@@ -30,7 +30,7 @@ export function clearEmployeeAppMonthData(
   dayArr: number[],
 ) {
   for (const day of dayArr) {
-    delete nextData[`${empId}::${appId}::${day}`];
+    Reflect.deleteProperty(nextData, `${empId}::${appId}::${day}`);
   }
 }
 

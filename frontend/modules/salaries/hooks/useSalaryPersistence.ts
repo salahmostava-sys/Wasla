@@ -158,7 +158,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
         setPendingRowOperations((current) => {
           if (current[rowId] !== operationName) return current;
           const next = { ...current };
-          delete next[rowId];
+          Reflect.deleteProperty(next, rowId);
           return next;
         });
       }

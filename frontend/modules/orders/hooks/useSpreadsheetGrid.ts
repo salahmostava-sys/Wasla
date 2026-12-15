@@ -248,7 +248,7 @@ export function useSpreadsheetGrid() {
       Object.entries(vals).forEach(([appId, count]) => {
         const key = `${empId}::${appId}::${day}`;
         if (count > 0) next[key] = count;
-        else delete next[key];
+        else Reflect.deleteProperty(next, key);
       });
       return next;
     });

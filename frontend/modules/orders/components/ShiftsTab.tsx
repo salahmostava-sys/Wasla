@@ -209,7 +209,7 @@ export function ShiftsTab({
     setGrid((prev) => {
       const next = { ...prev };
       if (value === null) {
-        delete next[key]; // "فاضي" — remove from grid
+        Reflect.deleteProperty(next, key); // "فاضي" — remove from grid
       } else {
         next[key] = value; // 0=غائب, >0=حاضر/ساعات, -1=إجازة براتب, -2=إجازة مرضى
       }

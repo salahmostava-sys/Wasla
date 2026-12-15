@@ -72,7 +72,7 @@ describe('employeeActivityService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetMockTableResults(tableResults);
-    for (const key of Object.keys(tablePages)) delete tablePages[key];
+    for (const key of Object.keys(tablePages)) Reflect.deleteProperty(tablePages, key);
     queryCalls.length = 0;
     // Default: the RPC is not deployed, so every existing case drives the paging fallback.
     rpcMock.mockResolvedValue(MISSING_RPC);

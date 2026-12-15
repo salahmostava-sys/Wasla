@@ -22,7 +22,7 @@ import { alertsService } from './alertsService';
 describe('alertsService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const k of Object.keys(tableResults)) delete tableResults[k];
+    for (const k of Object.keys(tableResults)) Reflect.deleteProperty(tableResults, k);
   });
 
   it('maps the lightweight alert summary', async () => {

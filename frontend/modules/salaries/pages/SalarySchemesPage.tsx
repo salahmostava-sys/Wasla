@@ -360,7 +360,7 @@ const SalarySchemes = () => {
     setSnapshotYearByScheme(prev => ({ ...prev, [schemeId]: year }));
     setPinSelectionByScheme(prev => {
       const next = { ...prev };
-      delete next[schemeId];
+      Reflect.deleteProperty(next, schemeId);
       return next;
     });
   };
@@ -573,7 +573,7 @@ const SalarySchemes = () => {
                     onClearSelection={() =>
                       setPinSelectionByScheme((prev) => {
                         const next = { ...prev };
-                        delete next[s.id];
+                        Reflect.deleteProperty(next, s.id);
                         return next;
                       })
                     }

@@ -52,7 +52,7 @@ const reads = (table: string) => boundary.from.mock.calls.filter(([name]) => nam
 describe('network request budgets', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const key of Object.keys(boundary.tables)) delete boundary.tables[key];
+    for (const key of Object.keys(boundary.tables)) Reflect.deleteProperty(boundary.tables, key);
     boundary.from.mockImplementation((table: string) =>
       createQueryBuilder(boundary.tables[table] ?? { data: [], error: null }),
     );

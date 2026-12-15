@@ -99,20 +99,20 @@ export function useTierRowEditor({
     setRowErrors((current) => {
       if (!current[id]) return current;
       const next = { ...current };
-      delete next[id];
+      Reflect.deleteProperty(next, id);
       return next;
     });
   };
   const cancelRow = (id: string) => {
     setEditRows((current) => {
       const next = { ...current };
-      delete next[id];
+      Reflect.deleteProperty(next, id);
       return next;
     });
     setRowErrors((current) => {
       if (!current[id]) return current;
       const next = { ...current };
-      delete next[id];
+      Reflect.deleteProperty(next, id);
       return next;
     });
   };

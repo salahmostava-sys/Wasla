@@ -28,7 +28,7 @@ import * as maintenanceService from './maintenanceService';
 describe('maintenanceService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const k of Object.keys(tableResults)) delete tableResults[k];
+    for (const k of Object.keys(tableResults)) Reflect.deleteProperty(tableResults, k);
     fromMock.mockImplementation((table: string) =>
       createQueryBuilder(tableResults[table] ?? { data: null, error: null }),
     );
