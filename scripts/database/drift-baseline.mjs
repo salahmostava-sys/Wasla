@@ -13,7 +13,7 @@ function canonicalize(value) {
   if (Array.isArray(value)) return value.map(canonicalize);
   if (value && typeof value === 'object') {
     return Object.fromEntries(
-      Object.keys(value).sort().map((key) => [key, canonicalize(value[key])]),
+      Object.keys(value).sort((a, b) => Number(a > b) - Number(a < b)).map((key) => [key, canonicalize(value[key])]),
     );
   }
   return value;

@@ -12,7 +12,7 @@ import {
 } from '@shared/components/ui/dropdown-menu';
 import { cn } from '@shared/lib/utils';
 import { useToast } from '@shared/hooks/use-toast';
-import { logError } from '@shared/lib/logger';
+import { logError, runSafe } from '@shared/lib/logger';
 
 export type FileActionLabels = Readonly<{
   export: string;
@@ -76,7 +76,7 @@ export function FileActionsMenu({
   const handleImportPick = () => {
     if (busy || !onImportFile) return;
     if (onImportFile.length === 0) {
-      run(onImportFile as () => void | Promise<void>);
+      runSafe(run(onImportFile as () => void | Promise<void>), 'FileActionsMenu.run');
     } else {
       fileRef.current?.click();
     }
@@ -165,13 +165,13 @@ export function FileActionsMenu({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {onExport && (
-            <DropdownMenuItem onClick={() => { run(onExport); }} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
+            <DropdownMenuItem onClick={() => { runSafe(run(onExport), 'FileActionsMenu.run'); }} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
               <Download size={14} className="text-muted-foreground shrink-0" />
               <span>{labels.export}</span>
             </DropdownMenuItem>
           )}
           {onDownloadTemplate && (
-            <DropdownMenuItem onClick={() => { run(onDownloadTemplate); }} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
+            <DropdownMenuItem onClick={() => { runSafe(run(onDownloadTemplate), 'FileActionsMenu.run'); }} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
               <FileSpreadsheet size={14} className="text-muted-foreground shrink-0" />
               <span>{labels.template}</span>
             </DropdownMenuItem>
@@ -186,7 +186,7 @@ export function FileActionsMenu({
           {onPrint && (
             <>
               {(onExport || onDownloadTemplate || showImportItem || extraMenuItems) && <DropdownMenuSeparator />}
-              <DropdownMenuItem onClick={() => { run(onPrint); }} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
+              <DropdownMenuItem onClick={() => { runSafe(run(onPrint), 'FileActionsMenu.run'); }} className="flex flex-row items-center gap-2 text-start justify-start cursor-pointer">
                 <Printer size={14} className="text-muted-foreground shrink-0" />
                 <span>{labels.print}</span>
               </DropdownMenuItem>

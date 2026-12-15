@@ -15,7 +15,7 @@ import { NameMappingDialog } from '@modules/orders/components/NameMappingDialog'
 import type { UnmatchedEmployeeName } from '@shared/lib/nameMatching';
 import type { Employee, DailyRow } from '@modules/fuel/types/fuel.types';
 import { getErrorMessage } from '@services/serviceError';
-import { logError } from '@shared/lib/logger';
+import { logError, runSafe } from '@shared/lib/logger';
 import {
   clearImportFailure,
   readImportFailure,
@@ -347,7 +347,7 @@ export function FuelImportDialog({
               }}
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) handleFileSelected(file);
+                if (file) runSafe(handleFileSelected(file), 'FuelImportDialog.handleFileSelected');
               }}
             />
           </div>
@@ -438,7 +438,7 @@ export function FuelImportDialog({
           const finalMapping = new Map<string, string>();
           pendingState.matched.forEach((m, name) => finalMapping.set(name, m.id));
           mapping.forEach((id, name) => finalMapping.set(name, id));
-          finalizeImport(finalMapping, pendingState);
+          runSafe(finalizeImport(finalMapping, pendingState), 'FuelImportDialog.finalizeImport');
         }}
         onCancel={() => resetState()}
       />

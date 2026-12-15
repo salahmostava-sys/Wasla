@@ -22,10 +22,13 @@ export function isTransientAuditFailure(output) {
 }
 
 function runAuditCommand() {
-  const result = spawnSync('npm', AUDIT_ARGS, {
+  const bin = path.dirname(process.execPath);
+  const npmCli = process.platform === 'win32'
+    ? path.join(bin, 'node_modules/npm/bin/npm-cli.js')
+    : path.resolve(bin, '../lib/node_modules/npm/bin/npm-cli.js');
+  const result = spawnSync(process.execPath, [npmCli, ...AUDIT_ARGS], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
-    shell: process.platform === 'win32',
     stdio: 'pipe',
   });
 

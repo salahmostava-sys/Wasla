@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { systemTool } from '../system-tool.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -106,14 +107,14 @@ site_url = "http://127.0.0.1:3000"
 }
 
 function removeProjectContainers(projectId = LOCAL_PROJECT_ID) {
-  const lookup = spawnSync('docker', ['ps', '-aq', '-f', `name=${projectId}`], { encoding: 'utf8' });
+  const lookup = spawnSync(systemTool('docker'), ['ps', '-aq', '-f', `name=${projectId}`], { encoding: 'utf8' });
   if (lookup.error) throw lookup.error;
   const ids = lookup.stdout
     .split(/\r?\n/u)
     .map((line) => line.trim())
     .filter(Boolean);
   if (ids.length === 0) return;
-  spawnSync('docker', ['rm', '-f', ...ids], { encoding: 'utf8', stdio: 'inherit' });
+  spawnSync(systemTool('docker'), ['rm', '-f', ...ids], { encoding: 'utf8', stdio: 'inherit' });
 }
 
 function stopDisposableStack(workdir, projectId = LOCAL_PROJECT_ID) {
@@ -233,7 +234,7 @@ function resolveDbContainer(workdir, projectId = LOCAL_PROJECT_ID) {
 
   const containerName = `supabase_db_${projectId}`;
   const lookup = spawnSync(
-    'docker',
+    systemTool('docker'),
     ['ps', '-q', '-f', `name=^/${containerName}$`],
     { encoding: 'utf8' },
   );
@@ -247,7 +248,7 @@ function resolveDbContainer(workdir, projectId = LOCAL_PROJECT_ID) {
 
 function psqlExec(containerId, sql, { onErrorStop = true } = {}) {
   return execFileSync(
-    'docker',
+    systemTool('docker'),
     [
       'exec',
       '-i',
@@ -367,14 +368,14 @@ export function runPgTapTests(containerId, testsDir = TESTS_DIR, filter = null) 
 
 export function pgTapOutputFailed(output) {
   const failurePatterns = [
-    /(^|\n)\s*not ok /u,
+    /^[ \t]*not ok /mu,
     /# Looks like you failed/u,
-    /(^|\n)\s*ERROR:/u,
+    /^[ \t]*ERROR:/mu,
     /^[ \t]*Bail out!/imu,
   ];
   if (failurePatterns.some((pattern) => pattern.test(output))) return true;
 
-  const plans = [...output.matchAll(/^[ \t]*1\.\.(\d+)(?:[ \t]+#.*)?[ \t]*$/gmu)];
+  const plans = [...output.matchAll(/^[ \t]*1\.\.(\d+)[ \t]*(?:#.*)?$/gmu)];
   if (plans.length !== 1) return true;
   const expectedCount = Number(plans[0][1]);
   const assertions = [...output.matchAll(/^[ \t]*ok[ \t]+(\d+)\b/gmu)];
@@ -386,7 +387,7 @@ export function captureCatalog(containerId, repoRoot = REPO_ROOT) {
   const snapshotPath = path.join(repoRoot, 'scripts', 'baseline', 'catalog-snapshot.sql');
   const sql = readFileSync(snapshotPath, 'utf8');
   const raw = execFileSync(
-    'docker',
+    systemTool('docker'),
     ['exec', '-i', containerId, 'psql', '-U', 'postgres', '-d', 'postgres', '-X', '-qAt'],
     { input: sql, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 },
   );
@@ -470,7 +471,7 @@ export async function bootstrapFreshDatabase({
 
   const catalog = captureCatalog(containerId, repoRoot);
   const migrationCount = execFileSync(
-    'docker',
+    systemTool('docker'),
     [
       'exec',
       containerId,

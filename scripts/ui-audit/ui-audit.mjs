@@ -19,6 +19,7 @@
  *
  * Exit code: 1 عند وجود error جديد، أو warnings أكثر من --max-warnings.
  */
+import { systemTool } from '../system-tool.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -88,7 +89,7 @@ function walk(absDir, out) {
 
 function gitFiles(args) {
   try {
-    return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' }).split('\n').map((s) => s.trim()).filter(Boolean);
+    return execFileSync(systemTool('git'), args, { cwd: REPO_ROOT, encoding: 'utf8' }).split('\n').map((s) => s.trim()).filter(Boolean);
   } catch {
     console.error(`${C.red}git ${args.join(' ')} failed — is this a git checkout?${C.reset}`);
     process.exit(2);
@@ -112,7 +113,7 @@ function collectFiles(opts) {
       return statSync(abs).isDirectory() ? walk(abs, []).map(toRepoPath) : [toRepoPath(abs)];
     });
   }
-  return [...new Set(rels)].filter(isAuditable).sort();
+  return [...new Set(rels)].filter(isAuditable).sort((a, b) => Number(a > b) - Number(a < b));
 }
 
 const baselineKey = (f) => `${f.file}::${f.rule}`;

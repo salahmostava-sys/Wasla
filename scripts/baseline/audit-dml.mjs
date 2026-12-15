@@ -9,7 +9,7 @@ import { splitSqlStatements } from '../check-migration-history.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MIGRATIONS_DIR = path.join(REPO_ROOT, 'supabase', 'migrations');
-const DML_PATTERN = /(?:^|[;\r\n]|\bBEGIN\b|\bTHEN\b|\bELSE\b)\s*(INSERT\s+INTO|UPDATE|DELETE\s+FROM|COPY)\s+(?:ONLY\s+)?([A-Za-z0-9_."]+)/giu;
+const DML_PATTERN = /(?:^|[;]|\bBEGIN\b|\bTHEN\b|\bELSE\b)[ \t]*(INSERT\s+INTO|UPDATE|DELETE\s+FROM|COPY)\s+(?:ONLY\s+)?([A-Za-z0-9_."]+)/gimu;
 const SERVICE_CALL_PATTERN = /\b(?:SELECT|PERFORM)\s+((?:cron\.schedule)|(?:vault\.[A-Za-z0-9_]+))\s*\(/giu;
 const CRITICAL_TARGET = /(?:storage\.buckets|cron\.|vault\.|public\.(?:roles|salary_constants|system_settings|app_permissions|role_permissions))/iu;
 

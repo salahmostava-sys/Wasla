@@ -1,6 +1,11 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import { cn } from '@shared/lib/utils';
 
+// Keep scrolling reachable by keyboard in browsers without automatic focus.
+export function scrollRegionProps(label: string) {
+  return { role: 'region', 'aria-label': label, tabIndex: 0 } as const;
+}
+
 export interface TableScrollRegionProps extends ComponentPropsWithoutRef<'div'> {
   ariaLabel: string;
 }
@@ -15,9 +20,7 @@ export function TableScrollRegion({
   return (
     <div
       {...props}
-      role="region"
-      aria-label={ariaLabel}
-      tabIndex={0}
+      {...scrollRegionProps(ariaLabel)}
       className={cn('table-scroll-region', className)}
     >
       {children}

@@ -1,3 +1,4 @@
+import { scrollRegionProps } from '@shared/components/ui/table-scroll-region';
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { parseISO, format } from "date-fns";
 import { Users } from "lucide-react";
@@ -276,9 +277,7 @@ function EmployeeDetailedTableInner() {
           <div
             ref={topScrollRef}
             className="employees-table-scroll-top w-full overflow-x-scroll overflow-y-hidden bg-card"
-            role="region"
-            aria-label={t('employeeTableScrollHint')}
-            tabIndex={0}
+            {...scrollRegionProps(t('employeeTableScrollHint'))}
             onScroll={(event) => syncScroll(event.currentTarget, tableScrollRef.current)}
           >
             <div aria-hidden="true" className="h-px" style={{ width: topScrollWidth }} />
@@ -288,10 +287,8 @@ function EmployeeDetailedTableInner() {
           ref={tableScrollRef}
           onScroll={(event) => syncScroll(event.currentTarget, topScrollRef.current)}
           className="employees-table-scroll w-full overflow-x-auto"
-          role="region"
-          aria-label={t('employeeTable')}
+          {...scrollRegionProps(t('employeeTable'))}
           aria-busy={loading}
-          tabIndex={0}
         >
           <table className="employees-table text-start align-middle whitespace-nowrap" style={{ width: tableWidth, minWidth: '100%' }} ref={tableRef} aria-busy={loading}>
         <caption className="sr-only">{t('employeeTable')}</caption>

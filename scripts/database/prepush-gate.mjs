@@ -229,7 +229,7 @@ function verifyDryRun(policy, report) {
 }
 
 function verifyDbLint(ownership, report) {
-  const schemas = [...ownership.waslaOwnedSchemas].sort();
+  const schemas = [...ownership.waslaOwnedSchemas].sort((a, b) => Number(a > b) - Number(a < b));
   if (schemas.length === 0) {
     report.dbLint.pass = false;
     report.dbLint.status = 'UNVERIFIED';
@@ -748,8 +748,8 @@ export async function runPrepushGate({ allowHighRisk = false } = {}) {
   const policy = loadPolicy(REPO_ROOT);
   const ownership = loadOwnershipManifest(REPO_ROOT);
   const report = createReport();
-  report.ownership.waslaOwnedSchemas = [...ownership.waslaOwnedSchemas].sort();
-  report.ownership.platformManagedSchemas = [...ownership.platformManagedSchemas].sort();
+  report.ownership.waslaOwnedSchemas = [...ownership.waslaOwnedSchemas].sort((a, b) => Number(a > b) - Number(a < b));
+  report.ownership.platformManagedSchemas = [...ownership.platformManagedSchemas].sort((a, b) => Number(a > b) - Number(a < b));
 
   verifyGitState(report);
   verifyLinkedProject(policy, report);

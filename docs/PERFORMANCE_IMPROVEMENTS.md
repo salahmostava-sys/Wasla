@@ -23,14 +23,7 @@ Five fresh Chromium contexts per build, each with a cold visit followed by a war
 
 The ten-read integration test still executes all ten data reads with the caller's authorization. The 80% figure concerns internal ingress checks; sparse traffic and cold runtimes may achieve less. The frontend build remains within the repository's bundle budgets: 336.7 KiB initial entry graph, 264.9 KiB largest chunk and 1,602.8 KiB total compressed JavaScript. Cold login loads additional lazy modules beyond the initial entry graph. Finer splitting increases asset requests from 13 to 21 and warm revalidation overhead from 3,900 B to 6,300 B; warm-load speed is not claimed as a gain.
 
-Reproduce the browser measurement after building the selected checkout:
-
-```powershell
-node scripts/archive/profile-login.mjs before <baseline-dist-folder>
-node scripts/archive/profile-login.mjs after frontend/dist
-```
-
-The script writes raw samples, medians and a screenshot under `.tmp/performance-speed/`. Chromium must be installed for the project's existing Playwright dependency. Compare on the same machine with other heavy work stopped. In this run, cold FCP samples were consistently lower after the change; a separate run while the frontend suite was running showed a smaller gain, so the final comparison was repeated with the suite complete.
+The retired login profiler recorded samples, medians and screenshots with Playwright Chromium. Compare on the same machine with other heavy work stopped. In this run, cold FCP samples were consistently lower after the change; a separate run while the frontend suite was running showed a smaller gain, so the final comparison was repeated with the suite complete.
 
 ## Discarded attempt
 

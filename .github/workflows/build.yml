@@ -111,7 +111,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       # Runs before every other gate: verifies the gates themselves still gate.
       - name: Verify quality gates are wired up
@@ -187,19 +187,19 @@ jobs:
       - name: Install Playwright browsers
         if: (needs.classify-changes.outputs.run_e2e == 'true' || contains(github.event.head_commit.message, '[e2e]') || github.event_name == 'workflow_dispatch') && steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: frontend
-        run: npx playwright install --with-deps
+        run: ../node_modules/.bin/playwright install --with-deps
 
       - name: Run public E2E tests
         if: needs.classify-changes.outputs.run_e2e == 'true' || contains(github.event.head_commit.message, '[e2e]') || github.event_name == 'workflow_dispatch'
         working-directory: frontend
-        run: npx playwright test --project=public
+        run: ../node_modules/.bin/playwright test --project=public
 
       - name: Run authenticated E2E tests
         if: (needs.classify-changes.outputs.run_e2e == 'true' || contains(github.event.head_commit.message, '[e2e]') || github.event_name == 'workflow_dispatch') && env.E2E_DASHBOARD_EMAIL != '' && env.E2E_DASHBOARD_PASSWORD != ''
         working-directory: frontend
         env:
           E2E_ASSERT_AUTHENTICATED_DASHBOARD: '1'
-        run: npx playwright test --project=chromium
+        run: ../node_modules/.bin/playwright test --project=chromium
 
   sonarcloud:
     name: SonarCloud

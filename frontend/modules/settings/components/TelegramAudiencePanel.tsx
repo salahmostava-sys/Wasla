@@ -1,3 +1,4 @@
+import { scrollRegionProps } from '@shared/components/ui/table-scroll-region';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -284,7 +285,7 @@ export default function TelegramAudiencePanel({ canEdit, canSend }: TelegramAudi
             </Checkbox>
           </div>
 
-          <div className="max-h-[390px] overflow-auto rounded-xl border border-border" tabIndex={0}>
+          <div className="max-h-[390px] overflow-auto rounded-xl border border-border" {...scrollRegionProps(tl('قائمة الموظفين المرتبطين بالتليجرام'))}>
             {filteredRows.length === 0 ? (
               <div className="grid min-h-32 place-items-center px-4 text-center text-sm text-muted-foreground">
                 {tl('لا توجد حسابات مرتبطة تطابق البحث.')}

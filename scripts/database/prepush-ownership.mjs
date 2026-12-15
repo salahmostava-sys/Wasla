@@ -227,10 +227,10 @@ function normalizeSqlCommentsAndWhitespace(value) {
     // Comments may sit directly beside punctuation. Once comments are removed,
     // whitespace around these SQL separators is representation-only; whitespace
     // between words remains significant and is deliberately preserved.
-    .replace(/\s*([,;])\s*/gu, '$1')
+    .replace(/ ?([,;]) ?/gu, '$1')
     .replace(/([\[(])\s*/gu, '$1')
-    .replace(/\s*([\])])/gu, '$1')
-    .replace(/\s*\.\s*/gu, '.')
+    .replace(/ ?([\])])/gu, '$1')
+    .replace(/ ?\. ?/gu, '.')
     .trim();
 }
 
@@ -320,7 +320,7 @@ function stableJson(value) {
     }
     if (input && typeof input === 'object') {
       return Object.fromEntries(
-        Object.keys(input).sort().map((key) => [key, canonicalize(input[key])]),
+        Object.keys(input).sort((a, b) => Number(a > b) - Number(a < b)).map((key) => [key, canonicalize(input[key])]),
       );
     }
     return input;
@@ -471,7 +471,7 @@ function compareOwnedEntry(section, id, left, right, result) {
     if (section === 'views' && field === 'options') {
       const canonicalOptions = (options = []) => options.map((option) => option
         .replace(/=on$/iu, '=true')
-        .replace(/=off$/iu, '=false')).sort();
+        .replace(/=off$/iu, '=false')).sort((a, b) => Number(a > b) - Number(a < b));
       if (JSON.stringify(canonicalOptions(left[field])) === JSON.stringify(canonicalOptions(right[field]))) {
         record(result.normalized, section, id, 'view-option-boolean', { field });
         continue;
@@ -568,7 +568,7 @@ export function compareWaslaCatalogs(localCatalog, remoteCatalog, manifest) {
   const result = { matches: false, material: [], normalized: [], external: [], unknown: [] };
   const sections = [...new Set([...Object.keys(localCatalog), ...Object.keys(remoteCatalog)])]
     .filter((section) => section !== 'observed_schemas')
-    .sort();
+    .sort((a, b) => Number(a > b) - Number(a < b));
 
   const observedSchemas = new Map();
   for (const schema of [...(localCatalog.observed_schemas ?? []), ...(remoteCatalog.observed_schemas ?? [])]) {

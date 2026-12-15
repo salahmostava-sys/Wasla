@@ -57,7 +57,7 @@ function assertMetadataOnly(candidate) {
     /postgres(?:ql)?:\/\/[^"\s]+/iu,
     /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/u,
     /\b\d{8,12}:[A-Za-z0-9_-]{30,}\b/u,
-    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/iu,
+    /[A-Z0-9._%+-]@[A-Z0-9.-]+\.[A-Z]{2,}/iu,
   ];
   if (forbidden.some((pattern) => pattern.test(serialized))) {
     throw new Error('Candidate baseline contains a forbidden sensitive-data marker.');

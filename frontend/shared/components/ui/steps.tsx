@@ -123,17 +123,6 @@ export const StepsItem = React.forwardRef<HTMLLIElement, StepsItemProps>(
     // Click permission: completed steps or current step or allowJumpAhead
     const isClickable = Boolean(onStepClick) && (isCompleted || isCurrent || allowJumpAhead);
 
-    const handleClick = (e: React.MouseEvent<HTMLLIElement>) => {
-      onClick?.(e);
-      // Prevent jumping ahead if flow is validation-gated
-      if (!isClickable && isUpcoming && !allowJumpAhead) {
-        return;
-      }
-      if (onStepClick) {
-        onStepClick(stepIndex);
-      }
-    };
-
     const statusText = isCompleted
       ? t('completed')
       : isCurrent
@@ -150,14 +139,7 @@ export const StepsItem = React.forwardRef<HTMLLIElement, StepsItemProps>(
         aria-label={accessibleLabel}
         data-state={stepState}
         data-step-index={stepIndex}
-        onClick={handleClick}
-        tabIndex={isClickable ? 0 : -1}
-        onKeyDown={(e) => {
-          if (isClickable && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            onStepClick?.(stepIndex);
-          }
-        }}
+        onClick={onClick}
         className={cn(
           "group relative flex flex-1 items-center gap-3 sm:gap-4 transition-[opacity,box-shadow] duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg p-1",
           isClickable ? "cursor-pointer select-none" : "cursor-default",
@@ -167,6 +149,14 @@ export const StepsItem = React.forwardRef<HTMLLIElement, StepsItemProps>(
         {...props}
       >
         {children}
+        {isClickable && (
+          <button
+            type="button"
+            aria-label={accessibleLabel}
+            className="absolute inset-0 rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+            onClick={() => onStepClick?.(stepIndex)}
+          />
+        )}
       </li>
     );
   }

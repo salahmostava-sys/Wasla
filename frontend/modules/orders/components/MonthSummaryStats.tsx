@@ -1,3 +1,4 @@
+import { runSafe } from '@shared/lib/logger';
 import type React from 'react';
 import { Loader2 } from 'lucide-react';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
@@ -44,6 +45,10 @@ export function MonthSummaryStats(props: Readonly<Props>) {
   } = props;
 
   if (loading || apps.length === 0) return null;
+
+  const persistTargets = (...args: Parameters<typeof saveTargets>) => {
+    runSafe(Promise.resolve(saveTargets(...args)), 'MonthSummaryStats.saveTargets');
+  };
 
   return (
     <div className="flex flex-wrap items-stretch gap-2.5">
@@ -134,8 +139,8 @@ export function MonthSummaryStats(props: Readonly<Props>) {
                     const val = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d).toString()).replace(/\D/g, '');
                     setTargets((prev) => ({ ...prev, [app.id]: val }));
                   }}
-                  onBlur={(e) => { saveTargets(app.id, e.target.value, employeeTargets[app.id] ?? ''); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { saveTargets(app.id, targets[app.id] ?? '0', employeeTargets[app.id] ?? ''); } }}
+                  onBlur={(e) => { persistTargets(app.id, e.target.value, employeeTargets[app.id] ?? ''); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { persistTargets(app.id, targets[app.id] ?? '0', employeeTargets[app.id] ?? ''); } }}
                   disabled={!canEdit || isMonthLocked}
                   className="h-6 w-14 rounded-md border-border/80 bg-muted/30 px-1 text-center text-xs font-semibold tabular-nums shadow-2xs focus-visible:ring-1 focus-visible:ring-primary"
                 />
@@ -154,8 +159,8 @@ export function MonthSummaryStats(props: Readonly<Props>) {
                     const val = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d).toString()).replace(/\D/g, '');
                     setEmployeeTargets((prev) => ({ ...prev, [app.id]: val }));
                   }}
-                  onBlur={(e) => { saveTargets(app.id, targets[app.id] ?? '0', e.target.value); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { saveTargets(app.id, targets[app.id] ?? '0', employeeTargets[app.id] ?? ''); } }}
+                  onBlur={(e) => { persistTargets(app.id, targets[app.id] ?? '0', e.target.value); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { persistTargets(app.id, targets[app.id] ?? '0', employeeTargets[app.id] ?? ''); } }}
                   disabled={!canEdit || isMonthLocked}
                   className="h-6 w-12 rounded-md border-border/80 bg-muted/30 px-1 text-center text-xs font-semibold tabular-nums shadow-2xs focus-visible:ring-1 focus-visible:ring-primary"
                 />

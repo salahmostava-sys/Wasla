@@ -12,7 +12,7 @@ import {
 } from '@shared/components/ui/dialog';
 import { Button } from '@shared/components/ui/button';
 import { toast } from '@shared/components/ui/sonner';
-import { logError } from '@shared/lib/logger';
+import { logError, runSafe } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
 import { defaultQueryRetry } from '@shared/lib/query';
@@ -321,7 +321,7 @@ function OpeningBalanceFilePicker({
         }}
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) handleFile(file);
+          if (file) runSafe(handleFile(file), 'OpeningBalanceImport.handleFile');
         }}
       />
     </div>

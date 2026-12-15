@@ -10,7 +10,7 @@ import { Input } from '@shared/components/ui/input';
 import { TableScrollRegion } from '@shared/components/ui/table-scroll-region';
 import { useToast } from '@shared/hooks/use-toast';
 import { formatCurrency } from '@shared/lib/formatters';
-import { logError } from '@shared/lib/logger';
+import { logError, runSafe } from '@shared/lib/logger';
 import type { AdvanceTransactionRow } from '@modules/advances/lib/advanceTransactions';
 
 export function AdvanceTransactionsTable({
@@ -161,7 +161,7 @@ function AdvanceNoteEditor({
         aria-label={t('advanceNoteNamed', { row: index + 1, month: row.month_year })}
         placeholder={t('advanceNotePlaceholder')}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') onSave();
+          if (event.key === 'Enter') runSafe(onSave(), 'AdvanceTransactionsTable.onSave');
           if (event.key === 'Escape') onCancel();
         }}
       />

@@ -1,3 +1,4 @@
+import { runSafe } from '@shared/lib/logger';
 import React from 'react';
 import { format } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
@@ -70,14 +71,14 @@ function RemovalActions({ deleting, deleteMode, confirmDelete, canDelete }:
     <AlertDialogFooter className="gap-2 flex-col sm:flex-row">
       <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
       <AlertDialogAction
-        onClick={(event) => { event.preventDefault(); confirmDelete('soft'); }}
+        onClick={(event) => { event.preventDefault(); runSafe(Promise.resolve(confirmDelete('soft')), 'AppsPage.confirmDelete'); }}
         disabled={deleting}
         className="bg-warning text-warning-foreground hover:bg-warning/90"
       >
         {activeMode === 'soft' ? t('archiving') : <><Package size={14} className="inline me-1" aria-hidden />{t('archive')}</>}
       </AlertDialogAction>
       <AlertDialogAction
-        onClick={(event) => { event.preventDefault(); confirmDelete('hard'); }}
+        onClick={(event) => { event.preventDefault(); runSafe(Promise.resolve(confirmDelete('hard')), 'AppsPage.confirmDelete'); }}
         disabled={deleting || !canDelete}
         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
       >
@@ -209,11 +210,11 @@ const AppsPage = () => {
                     onEdit={openingEditModal}
                     onToggleActive={(item, event) => {
                       event.stopPropagation();
-                      toggleMonthlyActive(item);
+                      runSafe(toggleMonthlyActive(item), 'AppsPage.toggleMonthlyActive');
                     }}
                     onDelete={(item, event) => {
                       event.stopPropagation();
-                      setDeleteApp(item);
+                      runSafe(setDeleteApp(item), 'AppsPage.setDeleteApp');
                     }}
                     onWorkTypeChange={(item: AppData, choice: WorkTypeChoice) => {
                       // An hours app needs a monthly target, so that choice is made on the settings page.

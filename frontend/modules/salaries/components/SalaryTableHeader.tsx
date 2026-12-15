@@ -113,7 +113,7 @@ export function SalaryTableHeader({
         {isVisible(SALARY_COLUMN_IDS.actions) && <th className="table-col-compact ta-th border-b border-border/40 border-e">{tl('الإجراءات')}</th>}
       </tr>
       <tr style={{ backgroundColor: 'hsl(var(--card))' }}>
-        {isVisible(SALARY_COLUMN_IDS.index) && <th className={`${salaryTableHeaderFrozenClass} text-center`} style={{ ...fixedSalaryColumnWidth(salaryTableFrozenWidth.index), insetInlineStart: stickyOffsets.index }} aria-hidden="true" />}
+        {isVisible(SALARY_COLUMN_IDS.index) && <th className={`${salaryTableHeaderFrozenClass} text-center`} style={{ ...fixedSalaryColumnWidth(salaryTableFrozenWidth.index), insetInlineStart: stickyOffsets.index }} scope="col">#</th>}
         {isVisible(SALARY_COLUMN_IDS.employeeName) && sortableHeader('employeeName', tl('الاسم'), `${salaryTableHeaderFrozenClass} hover:text-primary`, { ...fixedSalaryColumnWidth(salaryTableFrozenWidth.name), insetInlineStart: stickyOffsets.employeeName })}
         {isVisible(SALARY_COLUMN_IDS.jobTitle) && sortableHeader('jobTitle', tl('المسمى الوظيفي'), `${salaryTableHeaderFrozenClass} hover:text-primary`, { ...fixedSalaryColumnWidth(salaryTableFrozenWidth.jobTitle), insetInlineStart: stickyOffsets.jobTitle })}
         {isVisible(SALARY_COLUMN_IDS.nationalId) && sortableHeader('nationalId', tl('رقم الهوية'), `${salaryTableHeaderFrozenClass} hover:text-primary`, { ...fixedSalaryColumnWidth(salaryTableFrozenWidth.nationalId), insetInlineStart: stickyOffsets.nationalId })}

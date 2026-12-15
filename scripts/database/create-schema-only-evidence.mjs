@@ -4,6 +4,7 @@
 // Production batch.  The command consumes a locally captured backup manifest;
 // it never performs a Production write and never self-approves the evidence.
 
+import { systemTool } from '../system-tool.mjs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
@@ -326,7 +327,7 @@ export async function createSchemaOnlyEvidence({
   }
   const audit = migrationAudit(repoRoot);
   if (audit.status !== 'passed') fail('Migration audit did not pass.');
-  const headSha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).stdout.trim();
+  const headSha = spawnSync(systemTool('git'), ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).stdout.trim();
   if (!/^[a-f0-9]{40}$/iu.test(headSha)) fail('Could not resolve current repository HEAD.');
   const evidence = buildSchemaOnlyEvidence({
     policy,

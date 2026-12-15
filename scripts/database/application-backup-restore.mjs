@@ -151,11 +151,11 @@ function copyBlocks(sql) {
 
 function errorRecords(result, relation, phase) {
   const output = `${result.stdout}\n${result.stderr}`;
-  const records = [...output.matchAll(/^ERROR:\s*(.+)$/gimu)].map((match) => ({
+  const records = [...output.matchAll(/^ERROR:(.+)$/gimu)].map((match) => ({
     phase,
     schema: relation?.split('.')[0] ?? schemaFromMessage(match[1]),
     relation: relation?.split('.')[1] ?? relationFromMessage(match[1]),
-    message: match[1].slice(0, 240),
+    message: match[1].trimStart().slice(0, 240),
   }));
   if (!result.ok && records.length === 0) records.push({ phase, schema: null, relation: null, message: 'restore command failed without a classified error' });
   return records;

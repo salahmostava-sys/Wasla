@@ -21,7 +21,7 @@ import { TOUCH_TARGET } from "@shared/components/ui/touch-target";
  * Rebuilding all of that inside React Aria's shape would mean either duplicating every
  * panel (once for the desktop strip, once for the mobile select) or restructuring five
  * pages around the component instead of the layout. So this is the plain WAI-ARIA tabs
- * pattern: a context holding the selected value, `role="tablist"`, `role="tab"` buttons
+ * pattern: a context holding the selected value, `role="tablist" tabIndex={-1}`, `role="tab"` buttons
  * wired with `aria-controls`, and `role="tabpanel"` regions that mount only when
  * selected. That is what Radix's Tabs was, and no second component library is involved.
  *
@@ -103,7 +103,7 @@ const TabsList = React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef
   ({ className, onKeyDown, ...props }, ref) => (
     <div
       ref={ref}
-      role="tablist"
+      role="tablist" tabIndex={-1}
       className={cn(
         "inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground",
         className,
