@@ -16,9 +16,9 @@ export function parseCivilDate(str?: string): CivilDate | null {
   const match = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.exec(str.trim());
   if (!match) return null;
   return {
-    year: parseInt(match[1], 10),
-    month: parseInt(match[2], 10),
-    day: parseInt(match[3], 10),
+    year: Number.parseInt(match[1], 10),
+    month: Number.parseInt(match[2], 10),
+    day: Number.parseInt(match[3], 10),
   };
 }
 
@@ -206,8 +206,6 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
         "w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-border bg-popover p-3 font-sans text-popover-foreground shadow-lg select-none focus-visible:outline-hidden",
         className
       )}
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
     >
       {/* Calendar Header Navigation (button_previous / button_next) */}
       <div className="flex items-center justify-between mb-3 px-1">
@@ -244,7 +242,7 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
       </div>
 
       {/* Month Grid (role="grid") */}
-      <div role="grid" aria-label={monthLabel} className="grid grid-cols-7 gap-y-1 text-center text-xs">
+      <div role="grid" tabIndex={0} onKeyDown={handleKeyDown} aria-label={monthLabel} className="grid grid-cols-7 gap-y-1 text-center text-xs">
         {/* Leading empty cells */}
         {Array.from({ length: startDayOffset }).map((_, i) => (
           <div key={`empty-${i}`} />
@@ -265,6 +263,8 @@ export function DayPickerRange({ value = { start: "", end: "" }, onChange, class
             <div
               key={dayNum}
               role="gridcell"
+              tabIndex={-1}
+              onFocus={() => setFocusedDate(currentCellDate)}
               aria-selected={isStart || isEnd || isMiddle}
               onClick={() => handleDayClick(currentCellDate)}
               className={cn(
@@ -432,8 +432,19 @@ export function DateRangePickerPopover({
         setIsOpen(false);
       }
     };
+    const closeCalendar = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    };
+    const container = containerRef.current;
+    container?.addEventListener('keydown', closeCalendar);
     document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
+    return () => {
+      container?.removeEventListener('keydown', closeCalendar);
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
   }, [isOpen]);
 
   const isAr = locale.toLocaleLowerCase('en-US').startsWith('ar');
@@ -445,13 +456,6 @@ export function DateRangePickerPopover({
       ref={containerRef}
       dir={isAr ? 'rtl' : 'ltr'}
       className={cn("relative min-w-0 w-auto font-sans text-sm", className)}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && isOpen) {
-          event.stopPropagation();
-          setIsOpen(false);
-          triggerRef.current?.focus();
-        }
-      }}
     >
       {label && <label className="block text-xs font-semibold mb-1.5 text-foreground">{label}</label>}
 

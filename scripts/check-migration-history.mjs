@@ -164,7 +164,9 @@ function functionIdentity(statement) {
   const args = statement
     .slice(opening + 1, closing)
     .replace(/\bDEFAULT\b[\s\S]*?(?=,|$)/giu, '')
-    .replace(/\s*=\s*[^,]+(?=,|$)/gu, '');
+    .split(',')
+    .map(arg => arg.split('=', 1)[0].trimEnd())
+    .join(',');
   return `function:${normalizeIdentifier(match[1])}(${normalizeSql(args)})`;
 }
 
@@ -197,10 +199,13 @@ export function extractDefinedObjects(sql) {
     }
 
     const trigger = statement.match(
-      /^CREATE\s+(?:OR\s+REPLACE\s+)?TRIGGER\s+("(?:[^"]|"")+"|[A-Za-z_][\w$]*)[\s\S]*?\sON\s+((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))?)/iu,
+      /^CREATE\s+(?:OR\s+REPLACE\s+)?TRIGGER\s+("(?:[^"]|"")+"|[A-Za-z_][\w$]*)/iu,
     );
-    if (trigger) {
-      definitions.push(`trigger:${normalizeIdentifier(trigger[2])}:${normalizeIdentifier(trigger[1])}`);
+    const triggerTable = trigger && statement.slice(trigger[0].length).match(
+      /\sON\s+((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))?)/iu,
+    );
+    if (trigger && triggerTable) {
+      definitions.push(`trigger:${normalizeIdentifier(triggerTable[1])}:${normalizeIdentifier(trigger[1])}`);
       continue;
     }
 

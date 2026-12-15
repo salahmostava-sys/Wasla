@@ -179,9 +179,9 @@ export function validateSchemaOnlyEvidence({
   if (evidence?.isolatedReplay?.status !== 'passed') errors.push('isolated migration replay did not pass');
   if (evidence?.migrationAudit?.status !== 'passed') errors.push('migration audit did not pass');
   const observedApprovals = evidence?.approvedPendingConflicts ?? [];
-  const expectedApprovals = expectedApprovedPendingConflicts.map(pendingConflictApprovalIdentity).sort();
+  const expectedApprovals = expectedApprovedPendingConflicts.map(pendingConflictApprovalIdentity).sort((a, b) => Number(a > b) - Number(a < b));
   const actualApprovals = Array.isArray(observedApprovals)
-    ? observedApprovals.map(pendingConflictApprovalIdentity).sort()
+    ? observedApprovals.map(pendingConflictApprovalIdentity).sort((a, b) => Number(a > b) - Number(a < b))
     : null;
   if (JSON.stringify(actualApprovals) !== JSON.stringify(expectedApprovals)
       || new Set(expectedApprovals).size !== expectedApprovals.length) {

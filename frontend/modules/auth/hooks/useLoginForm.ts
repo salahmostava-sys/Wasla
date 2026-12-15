@@ -5,7 +5,7 @@ import type { TFunction } from 'i18next';
 import { useAuth } from '@app/providers/AuthContext';
 import { settingsHubService } from '@services/settingsHubService';
 import { loadRememberedEmail, persistRememberedEmail } from '@shared/lib/loginRememberStorage';
-import { logError } from '@shared/lib/logger';
+import { logError, runSafe } from '@shared/lib/logger';
 import { getLoginDestination } from '@modules/auth/lib/loginDestination';
 
 export interface SystemSettings {
@@ -102,12 +102,12 @@ export function useLoginForm() {
   const credentialsVersion = useRef(0);
 
   useEffect(() => {
-    fetchSettingsSafely(setSettings).catch(() => undefined);
+    runSafe(fetchSettingsSafely(setSettings), 'useLoginForm.fetchSettingsSafely');
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    fetchRememberedEmailSafely(setRememberMe, setEmail, () => cancelled).catch(() => undefined);
+    runSafe(fetchRememberedEmailSafely(setRememberMe, setEmail, () => cancelled), 'useLoginForm.fetchRememberedEmailSafely');
     return () => { cancelled = true; };
   }, []);
 

@@ -334,8 +334,8 @@ export const SalaryTable = memo(function SalaryTable(props: Readonly<SalaryTable
       const colStr = currentTd.getAttribute('data-col');
       if (rowStr === null || colStr === null) return;
 
-      const currentRow = parseInt(rowStr, 10);
-      const currentCol = parseInt(colStr, 10);
+      const currentRow = Number.parseInt(rowStr, 10);
+      const currentCol = Number.parseInt(colStr, 10);
       const isInput = activeEl instanceof HTMLInputElement;
 
       // In input, allow left/right arrows for normal text cursor navigation

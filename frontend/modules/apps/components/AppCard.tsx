@@ -122,19 +122,7 @@ export const AppCard = ({
         </h3>
         <div className="mt-1 flex justify-center">
           {canEdit && onWorkTypeChange ? (
-            /* The whole card is clickable, so interacting with the select must not reach
-               it. The handlers sit on this wrapper rather than on SelectTrigger because
-               the React Aria Select filters unknown props off its trigger — only ids, aria-*
-               and data-* survive — so a DOM handler passed there would be dropped. */
-            <div
-              className="pointer-events-auto"
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.stopPropagation();
-                }
-              }}
-            >
+            <div className="pointer-events-auto">
             <Select
               value={workTypeChoice}
               onValueChange={(v) => onWorkTypeChange(app, v as WorkTypeChoice)}

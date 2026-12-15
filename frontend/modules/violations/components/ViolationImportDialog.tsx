@@ -11,7 +11,7 @@ import {
 import { Button } from '@shared/components/ui/button';
 import { toast } from '@shared/components/ui/sonner';
 import { readExcelMatrix } from '@shared/lib/xlsx';
-import { logError } from '@shared/lib/logger';
+import { logError, runSafe } from '@shared/lib/logger';
 import { getErrorMessage } from '@services/serviceError';
 import { violationService } from '@services/violationService';
 import { advanceService } from '@services/advanceService';
@@ -241,7 +241,7 @@ export function ViolationImportDialog({ open, onOpenChange, onImported }: Props)
               className="hidden"
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file) handleFile(file);
+                if (file) runSafe(handleFile(file), 'ViolationImportDialog.handleFile');
               }}
             />
           </div>

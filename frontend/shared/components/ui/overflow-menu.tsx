@@ -136,7 +136,7 @@ export function OverflowMenu({
         <div
           ref={menuRef}
           id={menuId}
-          role="menu"
+          role="menu" tabIndex={-1}
           aria-label={resolvedLabel}
           onKeyDown={handleMenuKeyDown}
           className={cn(

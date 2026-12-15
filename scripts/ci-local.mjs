@@ -31,8 +31,8 @@ export const GATES = [
     // developer's node_modules and reinstall from scratch, so the dry run stands in:
     // it performs the same resolution and fails on the same lockfile/package.json
     // mismatch, in about a second, without touching the tree.
-    command: 'npm ci --dry-run',
-    workflowCommand: 'npm ci',
+    command: 'npm ci --ignore-scripts --dry-run',
+    workflowCommand: 'npm ci --ignore-scripts',
   },
   { name: 'Verify quality gates are wired up', command: 'node --test scripts/gates.test.mjs scripts/npm-audit-retry.test.mjs scripts/publish-frontend.test.mjs' },
   { name: 'Dependency audit (production)', command: 'node scripts/npm-audit-retry.mjs' },

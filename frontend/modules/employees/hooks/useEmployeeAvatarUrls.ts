@@ -10,12 +10,16 @@ export function employeeAvatarPath(value: string | null | undefined) {
   return path ? sanitizeStoragePath(path) : null;
 }
 
+export function employeeAvatarPaths(employees: readonly Pick<Employee, 'personal_photo_url'>[], showNames: boolean) {
+  if (!showNames) return [];
+  const paths = employees.map(employee => employeeAvatarPath(employee.personal_photo_url))
+    .filter((path): path is string => path !== null);
+  return [...new Set(paths)].sort((a, b) => a.localeCompare(b, 'en'));
+}
+
 export function useEmployeeAvatarUrls(employees: readonly Employee[], showNames: boolean) {
   const { enabled, userId } = useAuthQueryGate();
-  const paths = showNames
-    ? [...new Set(employees.map((employee) => employeeAvatarPath(employee.personal_photo_url))
-      .filter((path): path is string => path !== null))].sort((a, b) => a.localeCompare(b))
-    : [];
+  const paths = employeeAvatarPaths(employees, showNames);
 
   const query = useQuery({
     queryKey: ['employee-avatar-urls', authQueryUserId(userId), paths],

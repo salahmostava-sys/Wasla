@@ -163,6 +163,8 @@ function MultiSelectOption({ option, index, isSelected, isFocused, monoLabels, c
     <div
       id={`${controlId}-option-${index}`}
       role="option"
+      tabIndex={-1}
+      onMouseDown={event => event.preventDefault()}
       aria-selected={isSelected}
       aria-disabled={option.disabled}
       onClick={event => !option.disabled && toggleOption(option.value, event)}
@@ -367,7 +369,7 @@ export function MultiSelect({
     if (option && !option.disabled) toggleOption(option.value);
   };
 
-  const closeOnEscape = (e: React.KeyboardEvent): boolean => {
+  const closeOnEscape = (e: KeyboardEvent): boolean => {
     if (!isOpen || e.key !== 'Escape') return false;
     e.preventDefault();
     setIsOpen(false);
@@ -375,7 +377,7 @@ export function MultiSelect({
     return true;
   };
 
-  const activateControl = (e: React.KeyboardEvent) => {
+  const activateControl = (e: KeyboardEvent) => {
     if (e.key === ' ' && e.target === searchInputRef.current) return;
     e.preventDefault();
     if (e.target === triggerRef.current) {
@@ -386,7 +388,7 @@ export function MultiSelect({
     }
   };
 
-  const handleControlKey = (e: React.KeyboardEvent) => {
+  const handleControlKey = (e: KeyboardEvent) => {
     switch (e.key) {
       case 'ArrowDown':
       case 'ArrowUp':
@@ -403,16 +405,22 @@ export function MultiSelect({
   };
 
   // Editing text and activating sibling buttons must keep their native keys.
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (disabled || e.nativeEvent.isComposing) return;
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (disabled || e.isComposing) return;
     if (closeOnEscape(e)) return;
     const controls: EventTarget[] = [searchInputRef.current, triggerRef.current, listboxRef.current].filter(control => control !== null);
-    if (!controls.includes(e.target)) return;
+    if (!e.target || !controls.includes(e.target)) return;
     handleControlKey(e);
   };
 
+  React.useEffect(() => {
+    const container = containerRef.current;
+    container?.addEventListener('keydown', handleKeyDown);
+    return () => container?.removeEventListener('keydown', handleKeyDown);
+  });
+
   return (
-    <div ref={containerRef} className={cn("relative w-full font-sans text-sm", className)} onKeyDown={handleKeyDown}>
+    <div ref={containerRef} className={cn("relative w-full font-sans text-sm", className)}>
       <MultiSelectLabel label={label} controlId={controlId} />
 
       {/* Main Trigger displaying selected count badge & chips */}

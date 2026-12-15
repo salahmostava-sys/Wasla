@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { afterAll, beforeEach, describe, it, expect } from 'vitest';
 import { CheckoutSteps } from './steps';
 import i18n from '@app/i18n';
@@ -83,7 +83,7 @@ describe('Steps / Stepper Audit & Debugging Tests', () => {
     const items = screen.getAllByRole('listitem');
 
     // Clicking completed step 1 IS allowed (for editing previous info)
-    fireEvent.click(items[1]);
+    fireEvent.click(within(items[1]).getByRole('button'));
     expect(handleClick).toHaveBeenCalledWith(1);
 
     handleClick.mockClear();
@@ -98,7 +98,7 @@ describe('Steps / Stepper Audit & Debugging Tests', () => {
     render(<CheckoutSteps activeStep={2} onStepClick={handleClick} allowJumpAhead={true} />);
 
     const items = screen.getAllByRole('listitem');
-    fireEvent.click(items[3]);
+    fireEvent.click(within(items[3]).getByRole('button'));
     expect(handleClick).toHaveBeenCalledWith(3);
   });
 });

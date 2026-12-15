@@ -1,3 +1,4 @@
+import { runSafe } from '@shared/lib/logger';
 import { formatCurrency } from '@shared/lib/formatters';
 
 import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
@@ -48,10 +49,10 @@ const DeleteAllEmployeeAdvancesDialog = lazy(() =>
 );
 
 const prefetchAdvanceDialogs = () => {
-  loadTransactionsModal().catch(() => undefined);
-  loadManagementDialogs().catch(() => undefined);
-  loadWriteOffDialogs().catch(() => undefined);
-  loadEditAdvanceDialog().catch(() => undefined);
+  runSafe(loadTransactionsModal(), 'AdvancesPage.loadTransactionsModal');
+  runSafe(loadManagementDialogs(), 'AdvancesPage.loadManagementDialogs');
+  runSafe(loadWriteOffDialogs(), 'AdvancesPage.loadWriteOffDialogs');
+  runSafe(loadEditAdvanceDialog(), 'AdvancesPage.loadEditAdvanceDialog');
 };
 type TransactionsEmployee = {
   id: string;

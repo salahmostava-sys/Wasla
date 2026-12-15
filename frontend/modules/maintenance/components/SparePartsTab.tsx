@@ -1,3 +1,4 @@
+import { scrollRegionProps } from '@shared/components/ui/table-scroll-region';
 import { BaseInput } from '@shared/components/ui/base-input';
 import { formatStandardDateTime } from '@shared/lib/formatters';
 
@@ -552,7 +553,7 @@ type StockRowProps = StockTableActions & Readonly<{ part: SparePart }>;
 function SparePartsTable({ parts, ...actions }: StockTableActions & Readonly<{ parts: SparePart[] }>) {
   const tl = useTl();
   return (
-    <div className="border border-border/60 rounded-xl overflow-x-auto" role="region" aria-label={tl('المخزون')} tabIndex={0}>
+    <div className="border border-border/60 rounded-xl overflow-x-auto" {...scrollRegionProps(tl('المخزون'))}>
       <table className="data-table w-full min-w-[640px] text-sm">
         <SparePartsTableHeader showActions={actions.permissions.can_edit || actions.permissions.can_delete} />
         <tbody className="divide-y divide-border/50">

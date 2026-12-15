@@ -1,3 +1,4 @@
+import { runSafe } from '@shared/lib/logger';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { flushSync } from 'react-dom';
@@ -348,12 +349,12 @@ export function useSpreadsheetGrid() {
   };
 
   const handleTemplate = () => {
-    downloadSpreadsheetTemplate({
+    runSafe(downloadSpreadsheetTemplate({
       dayArr,
       employees: filteredEmployees,
       empDayTotal,
       empMonthTotal,
-    }).catch(() => undefined);
+    }), 'downloadSpreadsheetTemplate');
   };
 
   // The grid only mounts the riders near the viewport; printing clones the live

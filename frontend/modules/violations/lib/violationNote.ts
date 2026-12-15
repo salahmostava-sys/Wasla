@@ -20,8 +20,16 @@ export type ParsedViolationNote = {
 };
 
 /** Marker value runs until the next separator (`—` or ` - `) or end of line. */
-const PLATE_MARKER = /لوحة\s*:\s*([^—\n]+?)(?=\s+-\s+|\s*—|$)/u;
-const CITY_MARKER = /مكان\s*:\s*([^—\n]+?)(?=\s+-\s+|\s*—|$)/u;
+function readMarker(text: string, marker: RegExp) {
+  const match = marker.exec(text);
+  if (!match) return null;
+  const tail = text.slice(match.index + match[0].length);
+  const boundary = tail.search(/—|\n|(?<=\s)-(?=\s)/u);
+  const value = boundary < 0 ? tail : tail.slice(0, boundary);
+  if (!value.trim() || tail[boundary] === '\n') return null;
+  return [match[0] + value, value] as const;
+}
+
 const KIND_PREFIX = /^\s*مخالفة\s+مرورية\s*/u;
 
 /** Collapses the separators left behind once markers are removed. */
@@ -46,8 +54,8 @@ export function parseViolationNote(note: string | null | undefined): ParsedViola
   const text = (note ?? '').trim();
   if (!text) return { plateNumber: null, city: null, remainder: '' };
 
-  const plateMatch = PLATE_MARKER.exec(text);
-  const cityMatch = CITY_MARKER.exec(text);
+  const plateMatch = readMarker(text, /لوحة\s*:/u);
+  const cityMatch = readMarker(text, /مكان\s*:/u);
 
   let rest = text.replace(KIND_PREFIX, '');
   if (plateMatch) rest = rest.replace(plateMatch[0], '');

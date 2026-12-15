@@ -37,13 +37,13 @@ export const RULES = [
     kinds: ['tsx', 'ts', 'css'],
     check({ code, ext, isPrint }) {
       const hits = [];
-      for (const h of all(/\btext-\[(\d*\.?\d+)(px|rem|em)\]/g, code)) {
+      for (const h of all(/\btext-\[((?:\d+\.)?\d+|\.\d+)(px|rem|em)\]/g, code)) {
         const [, n, unit] = h.m;
         const px = unit === 'px' ? Number(n) : Number(n) * 16;
         if (px < 12) hits.push({ ...h, message: `حجم ${h.m[1]}${unit} = ${px}px أقل من الحد الأدنى 12px.` });
       }
       if (ext === 'css' && !isPrint) {
-        for (const h of all(/font-size:\s*(\d*\.?\d+)(px|rem)\b/g, code)) {
+        for (const h of all(/font-size:\s*((?:\d+\.)?\d+|\.\d+)(px|rem)\b/g, code)) {
           const px = h.m[2] === 'px' ? Number(h.m[1]) : Number(h.m[1]) * 16;
           if (px < 12) hits.push({ ...h, message: `font-size ${px}px أقل من 12px.` });
         }
@@ -71,7 +71,7 @@ export const RULES = [
     kinds: ['tsx', 'ts', 'css'],
     check: ({ code }) => [
       ...all(/\btransition-\[[^\]]*\b(?:width|height|top|left|right|bottom|margin|padding|inset)\b[^\]]*\]/g, code),
-      ...all(/transition(?:-property)?:\s*[^;]*\b(?:width|height|top|left|right|bottom)\b/g, code),
+      ...all(/transition(?:-property)?:[^;]*\b(?:width|height|top|left|right|bottom)\b/g, code),
       ...all(/\b(?:animate|initial|exit|whileHover|whileTap)=\{\{[^}]*\b(?:width|height|top|left|right|bottom)\s*:/g, code),
       ...all(/\btransition-\[?(?:width|height|spacing)\]?(?=[\s"'`])/g, code),
     ],

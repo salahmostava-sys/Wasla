@@ -1,3 +1,4 @@
+import { runSafe } from '@shared/lib/logger';
 import type { VehicleInventoryRow } from '@services/vehicleReportService';
 import { useTranslation } from 'react-i18next';
 
@@ -46,7 +47,7 @@ const LazyVehicleFormModal = lazy(() =>
 );
 
 const prefetchVehicleFormModal = () => {
-  loadVehicleFormModal().catch(() => undefined);
+  runSafe(loadVehicleFormModal(), 'MotorcyclesPage.loadVehicleFormModal');
 };
 
 const loadVehicleDetailsModal = () => import('@modules/vehicles/components/VehicleDetailsModal');
