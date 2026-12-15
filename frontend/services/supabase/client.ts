@@ -35,7 +35,7 @@ const getRequestUrl = (input: RequestInfo | URL): string => {
   return input.url;
 };
 
-const shouldAttemptSilentRefresh = (res: Response, input: RequestInfo | URL): boolean => {
+export const shouldAttemptSilentRefresh = (res: Response, input: RequestInfo | URL): boolean => {
   if (res.status !== 401) return false;
   const url = getRequestUrl(input);
   // Avoid recursion / loops when refreshing auth tokens.

@@ -69,10 +69,12 @@ function isExpandedOrCombobox(el: HTMLElement): boolean {
 }
 
 /** Text fields keep the arrows they use for caret movement (all four for a textarea). */
+const HORIZONTAL_ARROWS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight']);
+const VERTICAL_ARROWS: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown']);
+
 function isKeyReservedByField(key: string, el: HTMLElement): boolean {
-  const isHorizontal = key === 'ArrowLeft' || key === 'ArrowRight';
-  if (el instanceof HTMLTextAreaElement) return isHorizontal || key === 'ArrowUp' || key === 'ArrowDown';
-  return el instanceof HTMLInputElement && isHorizontal;
+  if (el instanceof HTMLTextAreaElement) return HORIZONTAL_ARROWS.has(key) || VERTICAL_ARROWS.has(key);
+  return el instanceof HTMLInputElement && HORIZONTAL_ARROWS.has(key);
 }
 
 function computeTargetCoordinates({

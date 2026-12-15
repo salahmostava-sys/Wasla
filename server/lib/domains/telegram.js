@@ -158,17 +158,11 @@ async function updateTelegramSettings(adminClient, currentSettings, request) {
   };
   if (request.bot_token !== undefined) updates.bot_token = request.bot_token;
 
-  let query = currentSettings?.id
-    ? adminClient.from('telegram_settings').update(updates).eq('id', currentSettings.id)
-    : adminClient.from('telegram_settings').insert(updates);
-  let { data: savedSettings, error } = await query.select().single();
+  let { data: savedSettings, error } = await saveTelegramSettingsRow(adminClient, currentSettings, updates);
 
   if (error?.message?.includes('admin_personal_chat_id')) {
     delete updates.admin_personal_chat_id;
-    query = currentSettings?.id
-      ? adminClient.from('telegram_settings').update(updates).eq('id', currentSettings.id)
-      : adminClient.from('telegram_settings').insert(updates);
-    const retryRes = await query.select().single();
+    const retryRes = await saveTelegramSettingsRow(adminClient, currentSettings, updates);
     if (retryRes.error) throw new Error(retryRes.error.message);
     savedSettings = retryRes.data;
   } else if (error) {
@@ -176,6 +170,13 @@ async function updateTelegramSettings(adminClient, currentSettings, request) {
   }
 
   return publicTelegramSettings(savedSettings);
+}
+
+function saveTelegramSettingsRow(adminClient, currentSettings, updates) {
+  const query = currentSettings?.id
+    ? adminClient.from('telegram_settings').update(updates).eq('id', currentSettings.id)
+    : adminClient.from('telegram_settings').insert(updates);
+  return query.select().single();
 }
 
 

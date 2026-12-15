@@ -66,16 +66,13 @@ type AvatarContentProps = Pick<AvatarProps, "src" | "alt" | "name" | "fallback" 
   onImageError: () => void;
 };
 
+function AvatarImage({ src, alt, onError }: Readonly<{ src: string | null | undefined; alt: string; onError: () => void }>) {
+  return <img src={src ?? undefined} alt={alt} onError={onError} className="h-full w-full object-cover rounded-full" />;
+}
+
 function AvatarContent({ src, alt, name, fallback, children, showImage, initials, onImageError }: Readonly<AvatarContentProps>) {
-  if (!showImage) return <>{fallback || children || <span>{initials}</span>}</>;
-  return (
-    <img
-      src={src ?? undefined}
-      alt={alt || name || "Avatar"}
-      onError={onImageError}
-      className="h-full w-full object-cover rounded-full"
-    />
-  );
+  if (showImage) return <AvatarImage src={src} alt={alt || name || "Avatar"} onError={onImageError} />;
+  return fallback || children || <span>{initials}</span>;
 }
 
 export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(

@@ -78,10 +78,12 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
   const isClippedAway = (cs: CSSStyleDeclaration) =>
     cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)';
 
+  // A box under 1px, or the 1px sr-only box, is not visible.
+  const isTooSmall = (r: DOMRect) => r.width < 1 || r.height < 1 || (r.width <= 1 && r.height <= 1);
+
   const isVisible = (el: Element) => {
     const r = el.getBoundingClientRect();
-    // r.width <= 1 && r.height <= 1 is the sr-only 1px box.
-    if (r.width < 1 || r.height < 1 || (r.width <= 1 && r.height <= 1)) return false;
+    if (isTooSmall(r)) return false;
     const cs = getComputedStyle(el);
     if (isStyleHidden(cs) || el.closest('[aria-hidden="true"], [hidden], [inert]')) return false;
     return !isClippedAway(cs);
