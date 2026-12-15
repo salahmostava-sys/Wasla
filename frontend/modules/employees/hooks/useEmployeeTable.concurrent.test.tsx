@@ -65,6 +65,19 @@ describe('useEmployeeActions destructive-operation guard', () => {
     vi.clearAllMocks();
   });
 
+  it.each([
+    ['', { city: 'Jeddah' }],
+    ['all', { city: 'Jeddah' }],
+    ['active', { city: 'Jeddah', status: 'active' }],
+  ])('updates only the requested column filter for "%s"', (value, expected) => {
+    const params = buildParams();
+    const { result } = renderHook(() => useEmployeeActions(params));
+    const previous = Object.freeze({ city: 'Jeddah', status: 'inactive' });
+    act(() => result.current.setColFilter('status', value));
+    const update = params.setColFilters.mock.calls[0][0];
+    expect(update(previous)).toEqual(expected);
+  });
+
   it('executes a double-invoked employee delete only once and releases on success', async () => {
     const pending = deferred();
     deleteById.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(undefined);

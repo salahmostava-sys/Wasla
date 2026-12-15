@@ -50,6 +50,16 @@ vi.mock('@services/performanceService', () => ({ performanceService: {} }));
 vi.mock('@services/bulkDeleteService', () => ({ bulkDeleteService: {} }));
 vi.mock('@modules/salaries/lib/payrollFreshness', () => ({ payrollMonthChanged: vi.fn() }));
 
+it('removes a zeroed platform count without changing other platforms or days', () => {
+  const { result } = renderHook(() => useSpreadsheetGrid());
+  act(() => result.current.handlePopoverApply('driver', 1, { first: 4, second: 9 }));
+  act(() => result.current.handlePopoverApply('driver', 2, { first: 2 }));
+  act(() => result.current.handlePopoverApply('driver', 1, { first: 0 }));
+  expect(result.current.data).not.toHaveProperty('driver::first::1');
+  expect(result.current.data['driver::first::2']).toBe(2);
+  expect(result.current.data['driver::second::1']).toBe(9);
+});
+
 describe('useSpreadsheetGrid reference stability', () => {
   it('keeps visibleApps, dayArr and toggleExpand identical across re-renders with the same inputs', () => {
     const { result, rerender } = renderHook(() => useSpreadsheetGrid());

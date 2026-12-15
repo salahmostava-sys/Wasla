@@ -43,6 +43,24 @@ const tier: TierRow = {
 describe('useTierRowEditor', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('clears validation errors on correction and restores the original row on cancel', async () => {
+    const { result } = renderHook(() => useTierRowEditor({
+      canEdit: true, canDelete: true, refetch: vi.fn(),
+    }));
+    act(() => result.current.patchRow(tier.id, { package_type: '' }));
+    await act(() => result.current.saveRow(tier));
+    expect(result.current.rowErrors[tier.id]).toBeTruthy();
+    act(() => result.current.patchRow(tier.id, { package_type: '20GB' }));
+    expect(result.current.rowErrors).not.toHaveProperty(tier.id);
+    act(() => result.current.patchRow(tier.id, { package_type: ' ' }));
+    await act(() => result.current.saveRow(tier));
+    expect(result.current.rowErrors[tier.id]).toBeTruthy();
+    act(() => result.current.cancelRow(tier.id));
+    expect(result.current.rowErrors).not.toHaveProperty(tier.id);
+    expect(result.current.isDirty(tier)).toBe(false);
+    expect(mocks.updateTier).not.toHaveBeenCalled();
+  });
+
   it('blocks row saves when edit permission is missing', async () => {
     const { result } = renderHook(() => useTierRowEditor({
       canEdit: false,
