@@ -44,7 +44,8 @@ export function parseMigrationListOutput(output) {
   }
   const rows = [];
   const migrationVersion = (cell) => {
-    const normalized = cell.replace(/\x1b\[[0-9;]*m/gu, '').trim().replace(/^`|`$/gu, '').trim();
+    // Strips ANSI colour escapes (ESC [ ... m) from CLI output; the control char is intentional.
+    const normalized = cell.replace(/\x1b\[[0-9;]*m/gu, '').trim().replace(/^`|`$/gu, '').trim(); // skipcq: JS-0004, JS-W1035
     return /^\d{14}$/u.test(normalized) ? normalized : null;
   };
   for (const line of output.split(/\r?\n/u)) {

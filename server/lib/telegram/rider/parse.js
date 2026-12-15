@@ -6,7 +6,8 @@ const SAUDI_IBAN_PATTERN = /^SA\d{22}$/u;
 
 const PHONE_PATTERN = /^\+?[0-9]{7,15}$/u;
 
-const CONTROL_CHAR_PATTERN = /[\u0000-\u001F\u007F]/u;
+// Matching control characters is the whole point of this pattern (input rejection).
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001F\u007F]/u; // skipcq: JS-0004
 
 const MAX_DOCUMENT_FILE_SIZE = 8 * 1024 * 1024;
 

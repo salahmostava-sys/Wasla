@@ -54,7 +54,7 @@ const Autocomplete = React.forwardRef<HTMLInputElement, AutocompleteProps>(
   ({ items, onSelect, placeholder, emptyContent, className, autoFocus, "aria-label": ariaLabel }, ref) => (
     <AriaComboBox
       aria-label={ariaLabel}
-      autoFocus={autoFocus}
+      autoFocus={autoFocus} // skipcq: JS-0757
       allowsEmptyCollection
       menuTrigger="focus"
       className="w-full"

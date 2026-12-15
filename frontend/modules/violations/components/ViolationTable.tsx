@@ -142,7 +142,7 @@ export default function ViolationTable({
                       <Button
                         variant="ghost"
                         type="button"
-                        onClick={() => toggleVSort(col.sortField!)}
+                        onClick={() => col.sortField && toggleVSort(col.sortField)}
                         className="h-auto min-w-0 select-none bg-transparent p-0 text-inherit text-xs font-bold hover:bg-transparent hover:underline"
                       >
                         {col.label} {sortArrowOrNeutral(vSortField, col.sortField, vSortDir, '')}

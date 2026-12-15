@@ -103,10 +103,9 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
       .forEach((v) => {
         const empId = v.employee_id || 'unknown';
         const empName = v.employee_name || 'مندوب غير محدد';
-        if (!map.has(empId)) {
-          map.set(empId, { employeeName: empName, violations: [] });
-        }
-        map.get(empId)!.violations.push(v);
+        const entry = map.get(empId) ?? { employeeName: empName, violations: [] };
+        map.set(empId, entry);
+        entry.violations.push(v);
       });
 
     return Array.from(map.entries()).map(([empId, data]) => ({

@@ -51,7 +51,8 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
     monthly.forEach((row) => {
       days.forEach((d) => {
         const entry = fuelByEmpDay.get(row.employee_id)?.get(d);
-        const dayTotal = totals.get(d)!;
+        const dayTotal = totals.get(d);
+        if (!dayTotal) return;
         dayTotal.fuel += entry?.fuel ?? 0;
         dayTotal.km += entry?.km ?? 0;
         dayTotal.orders += ordersByEmpDay.get(row.employee_id)?.get(d) ?? 0;
@@ -155,7 +156,8 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
               {t('grandTotal')}
             </td>
             {days.map((d) => {
-              const totals = dayTotals.get(d)!;
+              const totals = dayTotals.get(d);
+              if (!totals) return null;
               const bgClass = weekendDays.has(d) ? 'bg-primary/20' : 'bg-primary/10';
               return (
                 <React.Fragment key={`tot-${d}`}>

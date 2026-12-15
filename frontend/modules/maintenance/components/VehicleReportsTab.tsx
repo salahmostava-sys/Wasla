@@ -202,16 +202,17 @@ export function VehicleReportsTab() {
     for (const log of filteredLogsByDate) {
       if (!log.vehicles) continue;
       const vId = log.vehicle_id;
-      if (!groups.has(vId)) {
-        groups.set(vId, {
+      let g = groups.get(vId);
+      if (!g) {
+        g = {
           vehicle_id: vId,
           plate_number: log.vehicles.plate_number,
           type: log.vehicles.type,
           logs: [],
           total_cost: 0,
-        });
+        };
+        groups.set(vId, g);
       }
-      const g = groups.get(vId)!;
       g.logs.push(log);
       g.total_cost += Number(log.total_cost) || 0;
     }

@@ -36,7 +36,7 @@ export function buildTierSpreadsheetRows(
   tiers: TierRow[],
   apps: AppRow[],
   employeeMap: Record<string, Employee>,
-  locale: string = 'ar',
+  locale = 'ar',
 ) {
   return tiers.map((tier) => {
     const platformLabel = apps

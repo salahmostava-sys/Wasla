@@ -72,7 +72,7 @@ export function HoursCellMenu({
           <Input
             type="text"
             inputMode="decimal"
-            autoFocus
+            autoFocus // skipcq: JS-0757
             aria-label={tl('عدد الساعات')}
             aria-invalid={error !== null}
             placeholder={tl('اكتب الساعات… مثلاً 9.5')}

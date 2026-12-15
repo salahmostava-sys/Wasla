@@ -26,7 +26,7 @@ import { fetchAllPages } from '@shared/lib/supabaseUtils';
  */
 type GenericTableClient = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  from: (table: string) => any;
+  from: (table: string) => any; // skipcq: JS-0323
 };
 
 const sb = supabase as unknown as GenericTableClient & typeof supabase;

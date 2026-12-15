@@ -46,7 +46,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
 
     const containerRef = React.useRef<HTMLDivElement>(null);
     const inputRef = React.useRef<HTMLInputElement>(null);
-    React.useImperativeHandle(ref, () => inputRef.current!);
+    React.useImperativeHandle(ref, () => inputRef.current!); // skipcq: JS-0339 -- the ref is always attached once the handle is read
 
     const listboxId = React.useId();
     const generatedInputId = React.useId();

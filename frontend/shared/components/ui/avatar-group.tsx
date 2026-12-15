@@ -101,7 +101,7 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
       >
         {showImage ? (
           <img
-            src={src!}
+            src={src ?? undefined}
             alt={alt || name || "Avatar"}
             onError={() => setImageError(true)}
             className="h-full w-full object-cover rounded-full"

@@ -80,7 +80,7 @@ export function ColumnTextFilter({
       value={value}
       onChange={(event) => onChange(event.target.value)}
       onClick={(event) => event.stopPropagation()}
-      autoFocus
+      autoFocus // skipcq: JS-0757
     />
   );
 }

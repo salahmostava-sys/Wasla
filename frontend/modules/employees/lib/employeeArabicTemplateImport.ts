@@ -227,9 +227,8 @@ function assertQiwaConsistency(values: Partial<Record<QiwaMoneyKey, number>>): v
   const transport = values.qiwa_transport_allowance;
   const other = values.qiwa_other_cash_allowances;
   const total = values.qiwa_contract_value;
-  const allPresent = [basic, housing, transport, other].every((n) => n !== undefined);
-  if (!allPresent || total === undefined) return;
-  const sum = Math.round((basic! + housing! + transport! + other!) * 100) / 100;
+  if (basic === undefined || housing === undefined || transport === undefined || other === undefined || total === undefined) return;
+  const sum = Math.round((basic + housing + transport + other) * 100) / 100;
   const storedTotal = Math.round(total * 100) / 100;
   if (Math.abs(sum - storedTotal) > 0.005) {
     throw new Error(

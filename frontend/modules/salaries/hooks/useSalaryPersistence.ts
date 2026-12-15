@@ -386,8 +386,9 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
           });
           return;
         }
+        const salaryDbId = row.dbId;
         const payment = await run(
-          () => salaryDataService.markSalaryPaid(row.dbId!),
+          () => salaryDataService.markSalaryPaid(salaryDbId),
           { errorTitle: paymentErrorTitle },
         );
         if (!payment) return;

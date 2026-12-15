@@ -85,9 +85,8 @@ export const employeeFormSchema = z
     const transport = parseQiwaMoney(v.qiwa_transport_allowance);
     const other = parseQiwaMoney(v.qiwa_other_cash_allowances);
     const total = parseQiwaMoney(v.qiwa_contract_value);
-    const allPresent = [basic, housing, transport, other].every((n) => n !== null);
-    if (!allPresent || total === null) return;
-    const sum = Math.round((basic! + housing! + transport! + other!) * 100) / 100;
+    if (basic === null || housing === null || transport === null || other === null || total === null) return;
+    const sum = Math.round((basic + housing + transport + other) * 100) / 100;
     const storedTotal = Math.round(total * 100) / 100;
     if (Math.abs(sum - storedTotal) > 0.005) {
       ctx.addIssue({

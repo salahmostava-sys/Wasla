@@ -161,7 +161,7 @@ export function ViolationReviewQueue({ canEdit, canDelete, onImport, onTransferr
     try {
       await Promise.all(rows
         .filter(usesAutomaticLessor)
-        .map((row) => violationService.chargeViolationReviewToLessor(row.id, row.rental_lessor_name!)));
+        .map((row) => violationService.chargeViolationReviewToLessor(row.id, row.rental_lessor_name ?? '')));
       const transferred = await violationService.transferAssignedViolationReviews(assignedIds);
       setSelectedIds(new Set());
       await refresh();

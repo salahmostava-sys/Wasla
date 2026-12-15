@@ -88,4 +88,6 @@ function DesignSystem() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<DesignSystem />);
+const rootElement = document.getElementById('root');
+if (!rootElement) throw new Error('Missing #root element');
+createRoot(rootElement).render(<DesignSystem />);
