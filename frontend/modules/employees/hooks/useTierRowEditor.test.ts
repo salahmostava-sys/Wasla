@@ -78,7 +78,7 @@ describe('useTierRowEditor', () => {
     const { result } = renderHook(() => useTierRowEditor({ canEdit: true, canDelete: true, refetch: vi.fn() }));
 
     act(() => result.current.patchRow(tier.id, { package_type: '' }));
-    await act(async () => result.current.saveRow(tier));
+    await act(() => result.current.saveRow(tier));
     expect(result.current.rowErrors[tier.id]).toBeTruthy();
     expect(mocks.updateTier).not.toHaveBeenCalled();
 
@@ -90,7 +90,7 @@ describe('useTierRowEditor', () => {
     const { result } = renderHook(() => useTierRowEditor({ canEdit: true, canDelete: true, refetch: vi.fn() }));
 
     act(() => result.current.patchRow(tier.id, { package_type: '' }));
-    await act(async () => result.current.saveRow(tier));
+    await act(() => result.current.saveRow(tier));
     expect(result.current.rowErrors[tier.id]).toBeTruthy();
 
     act(() => result.current.cancelRow(tier.id));

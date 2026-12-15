@@ -148,7 +148,7 @@ function publicTelegramSettings(settings) {
   };
 }
 
-async function updateTelegramSettings(adminClient, currentSettings, request) {
+function buildTelegramSettingsUpdates(request) {
   const updates = {
     admin_group_id: request.admin_group_id,
     admin_personal_chat_id: request.admin_personal_chat_id ?? null,
@@ -157,18 +157,24 @@ async function updateTelegramSettings(adminClient, currentSettings, request) {
     updated_at: new Date().toISOString(),
   };
   if (request.bot_token !== undefined) updates.bot_token = request.bot_token;
+  return updates;
+}
 
-  let { data: savedSettings, error } = await saveTelegramSettingsRow(adminClient, currentSettings, updates);
+/** Saves the row, retrying once without admin_personal_chat_id on a database that predates that column. */
+async function saveTelegramSettingsWithFallback(adminClient, currentSettings, updates) {
+  const first = await saveTelegramSettingsRow(adminClient, currentSettings, updates);
+  if (!first.error?.message?.includes('admin_personal_chat_id')) return first;
+  delete updates.admin_personal_chat_id;
+  return saveTelegramSettingsRow(adminClient, currentSettings, updates);
+}
 
-  if (error?.message?.includes('admin_personal_chat_id')) {
-    delete updates.admin_personal_chat_id;
-    const retryRes = await saveTelegramSettingsRow(adminClient, currentSettings, updates);
-    if (retryRes.error) throw new Error(retryRes.error.message);
-    savedSettings = retryRes.data;
-  } else if (error) {
-    throw new Error(error.message);
-  }
-
+async function updateTelegramSettings(adminClient, currentSettings, request) {
+  const { data: savedSettings, error } = await saveTelegramSettingsWithFallback(
+    adminClient,
+    currentSettings,
+    buildTelegramSettingsUpdates(request),
+  );
+  if (error) throw new Error(error.message);
   return publicTelegramSettings(savedSettings);
 }
 

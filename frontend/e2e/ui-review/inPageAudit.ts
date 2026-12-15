@@ -181,7 +181,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
   const allowedFamilies = /^(alexandria|inter tight|ui-monospace|sfmono-regular|menlo|consolas|monospace|sans-serif|ui-sans-serif|system-ui|-apple-system|segoe ui)$/;
   for (const el of textElements) {
     const cs = getComputedStyle(el);
-    const size = parseFloat(cs.fontSize);
+    const size = Number.parseFloat(cs.fontSize);
     if (size < 11.95) report('font-size-floor', 'error', el, `font-size ${size}px < 12px`);
     const families = cs.fontFamily.split(',').map((f) => f.trim().replace(/^["']|["']$/g, '').toLowerCase());
     const foreign = families.find((f) => !allowedFamilies.test(f));
@@ -223,7 +223,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     for (let i = layers.length - 1; i >= 0; i -= 1) surface = blend(layers[i], surface);
     const text = blend(fg, surface);
     const ratio = contrast(text, surface);
-    const size = parseFloat(cs.fontSize);
+    const size = Number.parseFloat(cs.fontSize);
     const bold = Number(cs.fontWeight) >= 700;
     const needed = size >= 24 || (size >= 18.66 && bold) ? 3 : 4.5;
     if (ratio < needed - 0.05) {
@@ -243,7 +243,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
   for (const el of all) {
     const cs = getComputedStyle(el);
     if (cs.transitionProperty.split(',').some((p) => p.trim() === 'all')
-      && cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0) && isVisible(el)) {
+      && cs.transitionDuration.split(',').some((d) => Number.parseFloat(d) > 0) && isVisible(el)) {
       report('transition-all', 'warning', el, `transition: all ${cs.transitionDuration}`);
     }
   }
