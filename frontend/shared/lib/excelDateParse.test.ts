@@ -13,6 +13,11 @@ describe('parseExcelDate', () => {
     expect(parseExcelDate('2024-03-15')).toBe('2024-03-15');
   });
 
+  it('normalizes timestamps and rejects unrecognizable text', () => {
+    expect(parseExcelDate('2024-03-15T23:00:00Z')).toBe('2024-03-15');
+    expect(parseExcelDate('invalid-date')).toBeNull();
+  });
+
   it('parses dd/MM/yyyy', () => {
     expect(parseExcelDate('5/3/2024')).toBe('2024-03-05');
     expect(parseExcelDate('05/03/2024')).toBe('2024-03-05');
