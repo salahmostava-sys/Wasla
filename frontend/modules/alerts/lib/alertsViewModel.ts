@@ -248,9 +248,7 @@ const isIsoDate = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value);
 const matchesDueDateRangeFilter = (alert: Alert, fromRaw: string, toRaw: string): boolean => {
   const from = isIsoDate(fromRaw) ? fromRaw : null;
   const to = isIsoDate(toRaw) ? toRaw : null;
-  if (from !== null && alert.dueDate < from) return false;
-  if (to !== null && alert.dueDate > to) return false;
-  return true;
+  return (from === null || alert.dueDate >= from) && (to === null || alert.dueDate <= to);
 };
 
 /**

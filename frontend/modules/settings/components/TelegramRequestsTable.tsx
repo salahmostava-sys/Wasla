@@ -394,8 +394,7 @@ export default function TelegramRequestsTable({ canEdit, onRequestResolved, onPe
   };
 
   const filteredRequests = requests.filter((r) => {
-    if (typeFilter !== 'all' && r.request_type !== typeFilter) return false;
-    return true;
+    return typeFilter === 'all' || r.request_type === typeFilter;
   });
 
   return (

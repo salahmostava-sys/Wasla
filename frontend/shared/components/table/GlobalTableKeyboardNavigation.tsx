@@ -35,9 +35,7 @@ function findCellAtColumn(row: HTMLTableRowElement, targetCol: number): HTMLTabl
  */
 function getVisibleRows(table: HTMLTableElement): HTMLTableRowElement[] {
   return Array.from(table.rows).filter((r) => {
-    if (r.hidden || r.style.display === 'none') return false;
-    if (r.classList.contains('hidden')) return false;
-    return true;
+    return !(r.hidden || r.style.display === 'none') && !r.classList.contains('hidden');
   });
 }
 
@@ -67,9 +65,7 @@ function shouldIgnoreKeyNavigation(event: KeyboardEvent, activeEl: HTMLElement, 
 
   const isInput = activeEl instanceof HTMLInputElement || activeEl instanceof HTMLTextAreaElement;
   if (isInput && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return true;
-  if (activeEl instanceof HTMLTextAreaElement && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) return true;
-
-  return false;
+  return activeEl instanceof HTMLTextAreaElement && (event.key === 'ArrowUp' || event.key === 'ArrowDown');
 }
 
 function computeTargetCoordinates({

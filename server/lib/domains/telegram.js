@@ -163,7 +163,7 @@ async function updateTelegramSettings(adminClient, currentSettings, request) {
     : adminClient.from('telegram_settings').insert(updates);
   let { data: savedSettings, error } = await query.select().single();
 
-  if (error && error.message && error.message.includes('admin_personal_chat_id')) {
+  if (error?.message?.includes('admin_personal_chat_id')) {
     delete updates.admin_personal_chat_id;
     query = currentSettings?.id
       ? adminClient.from('telegram_settings').update(updates).eq('id', currentSettings.id)

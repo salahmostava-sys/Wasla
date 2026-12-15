@@ -8,7 +8,7 @@ describe('Avatar & AvatarGroup Detailed Audit Tests', () => {
     expect(getInitials('عمرو حامد')).toBe('عح');
     expect(getInitials('Single')).toBe('SI');
     expect(getInitials('')).toBe('?');
-    expect(getInitials(undefined)).toBe('?');
+    expect(getInitials()).toBe('?');
   });
 
   it('anatomy 1: negative margin-inline-start (-ml-3) overlaps avatars without affecting the first child', () => {

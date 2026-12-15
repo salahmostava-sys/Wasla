@@ -68,8 +68,8 @@ export function formatOperationsAlert(alert, mode = 'ar') {
   const remainingEn = alert.daysRemaining < 0 ? `Expired ${Math.abs(alert.daysRemaining)} days ago` : `${alert.daysRemaining} days remaining`;
   const costAr = alert.cost === null ? 'التكلفة غير متاحة' : `التكلفة: ${alert.cost}`;
   const costEn = alert.cost === null ? 'Cost unavailable' : `Cost: ${alert.cost}`;
-  const ar = [`تنبيه تشغيلي`, `الموظف/الأصل: ${alert.subjectName}`, `المستند: ${alert.documentNameAr}`, `تاريخ الانتهاء: ${alert.expiryDate}`, remainingAr, costAr].join('\n');
-  const en = [`Operations alert`, `Employee/asset: ${alert.subjectName}`, `Document: ${alert.documentNameEn}`, `Expiry date: ${alert.expiryDate}`, remainingEn, costEn].join('\n');
+  const ar = ['تنبيه تشغيلي', `الموظف/الأصل: ${alert.subjectName}`, `المستند: ${alert.documentNameAr}`, `تاريخ الانتهاء: ${alert.expiryDate}`, remainingAr, costAr].join('\n');
+  const en = ['Operations alert', `Employee/asset: ${alert.subjectName}`, `Document: ${alert.documentNameEn}`, `Expiry date: ${alert.expiryDate}`, remainingEn, costEn].join('\n');
   if (mode === 'en') return en;
   if (mode === 'bilingual') return `${ar}\n\n${en}`;
   return ar;

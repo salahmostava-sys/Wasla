@@ -48,7 +48,9 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     const hit = colorCache.get(css);
     if (hit) return hit;
     ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = '#000';
+    // Intentional reset: an unparsable colour is ignored by the setter, so without
+    // the black baseline a stale previous value would be read back.
+    ctx.fillStyle = '#000'; // skipcq: JS-W1032
     ctx.fillStyle = css;
     ctx.fillRect(0, 0, 1, 1);
     const d = ctx.getImageData(0, 0, 1, 1).data;
@@ -78,8 +80,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     if (el.closest('[aria-hidden="true"], [hidden], [inert]')) return false;
     // sr-only pattern: 1px box clipped away.
     if (r.width <= 1 && r.height <= 1) return false;
-    if (cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)') return false;
-    return true;
+    return cs.clip !== 'rect(0px, 0px, 0px, 0px)' && cs.clipPath !== 'inset(50%)';
   };
 
   const selectorOf = (el: Element) => {

@@ -72,8 +72,7 @@ function parseApproved(val: unknown): boolean {
     rawStr = String(val);
   }
   const s = rawStr.trim().toLowerCase();
-  if (s === '1' || s === 'true' || s === 'yes' || s === 'نعم' || s === 'معتمد') return true;
-  return false;
+  return s === '1' || s === 'true' || s === 'yes' || s === 'نعم' || s === 'معتمد';
 }
 
 function parseMappedCell(

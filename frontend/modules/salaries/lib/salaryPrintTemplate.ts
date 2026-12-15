@@ -60,7 +60,7 @@ function buildRowHtml(
     .map((p) =>
       r.registeredApps.includes(p)
         ? `<td style="text-align:center">${r.platformOrders[p] || 0}</td>`
-        : `<td style="text-align:center;color:#ccc">—</td>`,
+        : '<td style="text-align:center;color:#ccc">—</td>',
     )
     .join('');
 

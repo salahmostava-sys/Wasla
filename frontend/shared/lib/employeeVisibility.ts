@@ -152,11 +152,10 @@ export function isEmployeeVisibleInMonth(
 ): boolean {
   if (isInventoryJobTitle(employee.job_title ?? null)) return false;
   if (hasRecordedMonthActivity(employee, activeEmployeeIdsInMonth)) return true;
-  if (isEmployeeExcluded(employee)) return false;
 
   // If they are not excluded (i.e. they are active), they should always be visible
   // so new employees can have orders assigned to them.
-  return true;
+  return !isEmployeeExcluded(employee);
 }
 
 export function filterVisibleEmployeesInMonth<T extends EmployeeLike>(
@@ -287,8 +286,7 @@ export function isAttendanceRosterVisibleInMonth(
   // disappear from the sheet that recorded them.
   if (hasRecordedMonthActivity(employee, activeEmployeeIdsInMonth)) return true;
   if (employee.status === 'inactive' || employee.status === 'ended') return false;
-  if (!isExcludedSponsorshipStatus(employee.sponsorship_status ?? null)) return true;
-  return false;
+  return !isExcludedSponsorshipStatus(employee.sponsorship_status ?? null);
 }
 
 export function filterEmployeesForAttendanceMonth<T extends EmployeeLike>(

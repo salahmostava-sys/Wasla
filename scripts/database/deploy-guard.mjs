@@ -474,8 +474,7 @@ function shouldScanExecutableFile(filePath, relativePath) {
   const extension = path.extname(filePath).toLowerCase();
   if (JAVASCRIPT_EXTENSIONS.has(extension) || COMMAND_TEXT_EXTENSIONS.has(extension)) return true;
   if (extension === '.sql' && relativePath.startsWith('supabase/oneoff/')) return true;
-  if (extension === '' && (relativePath.startsWith('.husky/') || readFileSync(filePath, 'utf8').startsWith('#!'))) return true;
-  return false;
+  return extension === '' && (relativePath.startsWith('.husky/') || readFileSync(filePath, 'utf8').startsWith('#!'));
 }
 
 function walkExecutableFiles(repoRoot, dir = repoRoot) {

@@ -45,9 +45,7 @@ const matchesDate = (source: string | null | undefined, filterValue: string): bo
   if (!dateStr) return false;
   if (filterValue.includes('..')) {
     const [from, to] = filterValue.split('..');
-    if (from && dateStr < from) return false;
-    if (to && dateStr > to) return false;
-    return true;
+    return !(from && dateStr < from) && !(to && dateStr > to);
   }
   return dateStr === filterValue;
 };

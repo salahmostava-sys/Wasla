@@ -30,14 +30,14 @@ describe('toCityArabicLabel', () => {
   it('returns dash for unknown or undefined', () => {
     expect(toCityArabicLabel('riyadh')).toBe('—');
     expect(toCityArabicLabel(null)).toBe('—');
-    expect(toCityArabicLabel(undefined)).toBe('—');
+    expect(toCityArabicLabel()).toBe('—');
   });
 });
 
 describe('hasPlatformActivity', () => {
   it('returns false for null or empty metric', () => {
     expect(hasPlatformActivity(null)).toBe(false);
-    expect(hasPlatformActivity(undefined)).toBe(false);
+    expect(hasPlatformActivity()).toBe(false);
     expect(hasPlatformActivity({ ordersCount: 0, shiftDays: 0, salary: 0 } as any)).toBe(false);
   });
 

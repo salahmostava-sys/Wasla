@@ -23,9 +23,7 @@ function matchesRangeCondition<T extends Record<string, unknown>>(
   const [from, to] = values;
 
   if (key === 'date_range' || key.endsWith('_date_range')) {
-    if (from && itemVal < from) return false;
-    if (to && itemVal > to) return false;
-    return true;
+    return !(from && itemVal < from) && !(to && itemVal > to);
   }
 
   const numericValue = Number(rawValue);
@@ -33,8 +31,7 @@ function matchesRangeCondition<T extends Record<string, unknown>>(
   const max = to === '' || to === undefined ? null : Number(to);
   if (!Number.isFinite(numericValue)) return false;
   if (min !== null && (!Number.isFinite(min) || numericValue < min)) return false;
-  if (max !== null && (!Number.isFinite(max) || numericValue > max)) return false;
-  return true;
+  return !(max !== null && (!Number.isFinite(max) || numericValue > max));
 }
 
 export function applyFilters<T extends Record<string, unknown>>(

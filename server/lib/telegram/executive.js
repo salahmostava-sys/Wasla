@@ -194,7 +194,7 @@ async function deliverExecutiveMessage({ adminClient, bot, update, text, intent,
 export async function handleExecutiveUpdate({
   bot, update, adminClient, locale = resolveTelegramLocale({ telegramLanguageCode: updateSender(update)?.language_code }),
   resolveActor = (telegramUserId, capability) => resolveTelegramActor(adminClient, telegramUserId, { role: 'executive', capability }),
-  readData = (intent) => readExecutiveData(adminClient, intent, locale),
+  readData = (intent, context) => readExecutiveData(adminClient, intent, context?.locale ?? locale),
   deliver = (delivery) => deliverExecutiveMessage({ adminClient, bot, update, locale, ...delivery }),
 }) {
   if (updateMessage(update)?.chat?.type !== 'private') {
