@@ -12,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@shared/components/ui/switch';
 import { useToast } from '@shared/hooks/use-toast';
 import { salarySchemeService } from '@services/salarySchemeService';
-import { appService } from '@services/appService';
 import { getErrorMessage } from '@services/serviceError';
 import { Scheme, Tier, SchemeType, AppItem } from '@modules/salaries/types/scheme.ui.types';
 import { checkSchemeCurve, toSchemeTierDrafts } from '@modules/salaries/lib/schemeCurveCheck';
@@ -145,33 +144,23 @@ export function SchemeFormModal({
     [watchedTiers, hasTarget, targetOrders, targetBonus, tr],
   );
 
+  const notifySaved = () => {
+    toast({ title: editing ? tr("formUiSchemeUpdatedTitle") : tr("formUiSchemeAddedTitle"), description: editing ? tr("formUiSchemeUpdated") : tr("formUiSchemeAdded") });
+  };
+
   const onSave = handleSubmit(async (values) => {
     try {
       const schemePayload = buildSchemePayload(values, editing);
-      let schemeId = editing?.id;
+      const tierDrafts = values.schemeType === 'order_based' ? toSchemeTierDrafts(values.tiers) : [];
 
-      if (editing) {
-        await salarySchemeService.updateScheme(editing.id, schemePayload);
-        await salarySchemeService.deleteSchemeTiers(editing.id);
-      } else {
-        const created = await salarySchemeService.createScheme(schemePayload);
-        schemeId = created.id;
-      }
+      await salarySchemeService.saveSchemeWithTiers({
+        schemeId: editing?.id,
+        payload: schemePayload,
+        tiers: tierDrafts,
+        assignAppId: !editing ? values.assignAppId || null : null,
+      });
 
-      if (schemeId && values.schemeType === 'order_based') {
-        await salarySchemeService.insertSchemeTiers(
-          toSchemeTierDrafts(values.tiers).map(draft => ({
-            ...draft,
-            scheme_id: schemeId,
-          }))
-        );
-      }
-
-      if (!editing && values.assignAppId && schemeId) {
-        await appService.assignScheme(values.assignAppId, schemeId);
-      }
-
-      toast({ title: editing ? tr("formUiSchemeUpdatedTitle") : tr("formUiSchemeAddedTitle"), description: editing ? tr("formUiSchemeUpdated") : tr("formUiSchemeAdded") });
+      notifySaved();
       onSuccess();
     } catch (err: unknown) {
       const message = getErrorMessage(err, tr("formUiUnexpectedError"));

@@ -21,6 +21,21 @@ type UseAuthedQueryParams<TData, TQueryKey extends QueryKey> = {
   refetchOnReconnect?: boolean | 'always';
 };
 
+function queryTiming(options: Pick<UseAuthedQueryParams<unknown, QueryKey>,
+  'staleTime' | 'gcTime' | 'refetchOnWindowFocus' | 'refetchOnReconnect'>) {
+  const { staleTime, gcTime, refetchOnWindowFocus, refetchOnReconnect } = options;
+  return {
+    ...(staleTime !== undefined && { staleTime }),
+    ...(gcTime !== undefined && { gcTime }),
+    ...(refetchOnWindowFocus !== undefined && { refetchOnWindowFocus }),
+    ...(refetchOnReconnect !== undefined && { refetchOnReconnect }),
+  };
+}
+
+function canRunQuery(session: unknown, ready: boolean, requireUser: boolean, hasUser: boolean, enabled: boolean) {
+  return Boolean(session) && ready && (!requireUser || hasUser) && enabled;
+}
+
 export function useAuthedQuery<TData, TQueryKey extends QueryKey = QueryKey>({
   buildQueryKey,
   queryFn,
@@ -40,11 +55,8 @@ export function useAuthedQuery<TData, TQueryKey extends QueryKey = QueryKey>({
   const query = useQuery<TData, Error, TData, TQueryKey>({
     queryKey: buildQueryKey(uid),
     queryFn,
-    staleTime,
-    gcTime,
-    enabled: !!session && authReady && (!requireUser || !!user?.id) && enabled,
-    refetchOnWindowFocus,
-    refetchOnReconnect,
+    ...queryTiming({ staleTime, gcTime, refetchOnWindowFocus, refetchOnReconnect }),
+    enabled: canRunQuery(session, authReady, requireUser, Boolean(user?.id), enabled),
     structuralSharing: false,
   });
 

@@ -150,7 +150,7 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
           })}
         </tbody>
         <tfoot className="sticky bottom-0 z-30 font-bold">
-          <tr className="bg-primary/10 border-t-2 border-primary/40 text-primary shadow-lg">
+          <tr className="bg-primary/10 border-t-2 border-primary/40 text-primary shadow-card">
             <td className="ta-td text-start font-bold sticky start-0 bg-primary/15 backdrop-blur-md z-30 border-e-2 border-primary/50 whitespace-nowrap">
               {t('grandTotal')}
             </td>

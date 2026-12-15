@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { MultiSelect, TransferList, SelectOption } from './multi-select';
+import { MultiSelect, type SelectOption } from './multi-select';
 
 const sampleOptions: SelectOption[] = [
   { value: 'react', label: 'React.js' },
@@ -9,7 +9,7 @@ const sampleOptions: SelectOption[] = [
   { value: 'svelte', label: 'Svelte' },
 ];
 
-describe('MultiSelect & TransferList Audit & Debugging Tests', () => {
+describe('MultiSelect Audit & Debugging Tests', () => {
   it('leaves spaces in the editable search field to normal text input', () => {
     const onChange = vi.fn();
     render(<MultiSelect placeholder="اختر الموظفين" options={[{ value: 'm', label: 'محمد علي' }]} value={[]} onChange={onChange} />);
@@ -137,37 +137,6 @@ describe('MultiSelect & TransferList Audit & Debugging Tests', () => {
     expect(handleChange).toHaveBeenCalledWith(['vue']);
     // Verify popup remains closed
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-  });
-
-  it('rule 7: transfer list move buttons stay disabled when no eligible item is checked', () => {
-    const handleChange = vi.fn();
-    render(
-      <TransferList
-        dataSource={sampleOptions}
-        targetKeys={['react']}
-        onChange={handleChange}
-        titles={['Available', 'Selected']}
-      />
-    );
-
-    const moveRightBtn = screen.getByRole('button', { name: 'Move selected items right' });
-    const moveLeftBtn = screen.getByRole('button', { name: 'Move selected items left' });
-
-    // Nothing checked initially -> both move buttons disabled
-    expect(moveRightBtn).toBeDisabled();
-    expect(moveLeftBtn).toBeDisabled();
-
-    // Check an item in Available pane (e.g. Vue.js)
-    const vueCheckbox = screen.getByText('Vue.js');
-    fireEvent.click(vueCheckbox);
-
-    // Right move button should now be ENABLED
-    expect(moveRightBtn).not.toBeDisabled();
-    expect(moveLeftBtn).toBeDisabled();
-
-    // Click move right
-    fireEvent.click(moveRightBtn);
-    expect(handleChange).toHaveBeenCalledWith(['react', 'vue']);
   });
 });
 

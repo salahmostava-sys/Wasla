@@ -3,6 +3,7 @@ import { riderKeyboard } from './riderMenu.js';
 const TELEGRAM_API_BASE = 'https://api.telegram.org';
 export const TELEGRAM_REQUEST_TIMEOUT_MS = 15_000;
 export const TELEGRAM_DOCUMENT_TIMEOUT_MS = 30_000;
+export const TELEGRAM_MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const TELEGRAM_DELIVERY_OUTCOME = Object.freeze({
   CONFIRMED_FAILURE: 'confirmed_failure',
   AMBIGUOUS: 'ambiguous',
@@ -138,15 +139,84 @@ export async function sendTelegramMessage(botToken, chatId, text, options = {}) 
 export function fetchTelegramFile(botToken, filePath, {
   fetchImpl = fetch,
   timeoutMs = TELEGRAM_DOCUMENT_TIMEOUT_MS,
+  signal,
 } = {}) {
-  return fetchTelegram(`${TELEGRAM_API_BASE}/file/bot${botToken}/${filePath}`, {}, fetchImpl, timeoutMs);
+  return fetchTelegram(`${TELEGRAM_API_BASE}/file/bot${botToken}/${filePath}`, signal ? { signal } : {}, fetchImpl, timeoutMs);
 }
 
-/** getFile, then download the file, both under the bounded deadline. */
-export async function downloadTelegramFile(botToken, fileId, {
-  fetchImpl = fetch,
-  timeoutMs = TELEGRAM_DOCUMENT_TIMEOUT_MS,
-} = {}) {
+function checkDeclaredSize(response, maxBytes) {
+  const declared = Number(response.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new TelegramWebhookError('Telegram file exceeds maximum allowed size', 413);
+  }
+}
+
+async function readBufferedFile(response, maxBytes) {
+  const buffer = new Uint8Array(await response.arrayBuffer());
+  if (buffer.byteLength > maxBytes) {
+    throw new TelegramWebhookError('Telegram file exceeds maximum allowed size', 413);
+  }
+  return buffer;
+}
+
+async function readFileStream(response, maxBytes, signal) {
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  // A reader-locked stream cannot be cancelled through response.body, so a
+  // deadline must cancel the reader itself to release the connection.
+  const cancelOnAbort = () => reader.cancel?.().catch(() => null);
+  if (signal?.aborted) cancelOnAbort();
+  else signal?.addEventListener('abort', cancelOnAbort, { once: true });
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        throw new TelegramWebhookError('Telegram file exceeds maximum allowed size', 413);
+      }
+      chunks.push(Buffer.from(value));
+    }
+    return new Uint8Array(Buffer.concat(chunks, total));
+  } finally {
+    signal?.removeEventListener('abort', cancelOnAbort);
+    await reader.cancel?.().catch(() => null);
+  }
+}
+
+/** Read a fetch Response body up to `maxBytes`, aborting if exceeded. */
+export async function readBoundedResponseBytes(response, maxBytes = TELEGRAM_MAX_FILE_BYTES, { signal } = {}) {
+  checkDeclaredSize(response, maxBytes);
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    return await readBufferedFile(response, maxBytes);
+  }
+  return await readFileStream(response, maxBytes, signal);
+}
+
+/** Validates file magic bytes and returns canonical MIME type (or null if unsupported). */
+const DOCUMENT_SIGNATURES = [
+  ['image/jpeg', [0xff, 0xd8, 0xff]],
+  ['image/png', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]],
+  // RIFF length varies, followed by WEBP at offset 8.
+  ['image/webp', [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50]],
+  ['application/pdf', [0x25, 0x50, 0x44, 0x46, 0x2d]],
+];
+
+function matchesSignature(bytes, signature) {
+  return bytes.byteLength >= signature.length
+    && signature.every((value, index) => value === null || bytes[index] === value);
+}
+
+export function detectAllowedDocumentMime(bytes) {
+  if (!bytes || bytes.byteLength < 4) return null;
+  for (const [mime, signature] of DOCUMENT_SIGNATURES) {
+    if (matchesSignature(bytes, signature)) return mime;
+  }
+  return null;
+}
+
+async function getFileMetadata(botToken, fileId, fetchImpl, timeoutMs) {
   const getFileResponse = await fetchTelegram(`${TELEGRAM_API_BASE}/bot${botToken}/getFile`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -156,8 +226,59 @@ export async function downloadTelegramFile(botToken, fileId, {
   if (!getFileResponse.ok || envelope?.ok !== true) {
     throw new TelegramWebhookError(envelope?.description || 'Telegram rejected the request', 502);
   }
+  return envelope;
+}
+
+function validateFileMetadata(envelope, maxBytes) {
   const filePath = envelope.result?.file_path;
-  const response = await fetchTelegramFile(botToken, filePath, { fetchImpl, timeoutMs });
-  if (!response.ok) throw new TelegramWebhookError('Failed to download Telegram file', 502);
-  return { bytes: new Uint8Array(await response.arrayBuffer()), filePath };
+  if (!filePath || typeof filePath !== 'string') {
+    throw new TelegramWebhookError('Telegram file path is unavailable', 404);
+  }
+  if (typeof envelope.result?.file_size === 'number' && envelope.result.file_size > maxBytes) {
+    throw new TelegramWebhookError('Telegram file exceeds maximum allowed size', 413);
+  }
+  return filePath;
+}
+
+/** getFile, then download the file, both under the bounded deadline and byte cap. */
+export async function downloadTelegramFile(botToken, fileId, {
+  fetchImpl = fetch,
+  timeoutMs = TELEGRAM_DOCUMENT_TIMEOUT_MS,
+  maxBytes = 20 * 1024 * 1024,
+} = {}) {
+  const envelope = await getFileMetadata(botToken, fileId, fetchImpl, timeoutMs);
+  const filePath = validateFileMetadata(envelope, maxBytes);
+  // fetchTelegram's deadline ends once headers arrive, so a slow body would be
+  // unbounded. This second deadline covers the whole download including the body.
+  const controller = new AbortController();
+  let timedOut = false;
+  let deadline = null;
+  const timedOutPromise = new Promise((_, reject) => {
+    deadline = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      reject(new TelegramWebhookError('Telegram request timed out', 504, {
+        deliveryOutcome: TELEGRAM_DELIVERY_OUTCOME.AMBIGUOUS,
+      }));
+    }, timeoutMs);
+  });
+
+  try {
+    const response = await Promise.race([
+      fetchTelegramFile(botToken, filePath, { fetchImpl, timeoutMs, signal: controller.signal }),
+      timedOutPromise,
+    ]);
+    if (!response.ok) throw new TelegramWebhookError('Failed to download Telegram file', 502);
+    const bytes = await Promise.race([readBoundedResponseBytes(response, maxBytes, { signal: controller.signal }), timedOutPromise]);
+    return { bytes, filePath };
+  } catch (error) {
+    if (timedOut) {
+      throw new TelegramWebhookError('Telegram request timed out', 504, {
+        deliveryOutcome: TELEGRAM_DELIVERY_OUTCOME.AMBIGUOUS,
+      });
+    }
+    throw error;
+  } finally {
+    clearTimeout(deadline);
+  }
 }

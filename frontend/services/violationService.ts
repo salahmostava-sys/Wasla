@@ -1,6 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
-import { sanitizeLikeQuery } from '@shared/lib/security';
+import { sanitizeLikeQuery, sanitizePostgrestOrValue } from '@shared/lib/security';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import type { TablesInsert } from '@services/supabase/types';
 
@@ -137,27 +137,35 @@ export const violationService = {
     status: 'due' | 'invoiced' | 'settled',
   ) => {
     if (chargeIds.length === 0) return;
-    const { error } = await supabase
-      .from(RENTAL_CHARGE_TABLE)
-      .update({
-        status,
-        settled_at: status === 'settled' ? new Date().toISOString() : null,
-        updated_at: new Date().toISOString(),
-      })
-      .in('id', chargeIds);
-    if (error) throw toServiceError(error, 'violationService.updateRentalViolationChargeStatus');
+    const nowIso = new Date().toISOString();
+    for (let i = 0; i < chargeIds.length; i += 100) {
+      const chunk = chargeIds.slice(i, i + 100);
+      const { error } = await supabase
+        .from(RENTAL_CHARGE_TABLE)
+        .update({
+          status,
+          settled_at: status === 'settled' ? nowIso : null,
+          updated_at: nowIso,
+        })
+        .in('id', chunk);
+      if (error) throw toServiceError(error, 'violationService.updateRentalViolationChargeStatus');
+    }
   },
 
   deleteRentalViolationCharges: async (chargeIds: string[]) => {
     if (chargeIds.length === 0) return;
-    const { error } = await supabase.from(RENTAL_CHARGE_TABLE).delete().in('id', chargeIds);
-    if (error) throw toServiceError(error, 'violationService.deleteRentalViolationCharges');
+    for (let i = 0; i < chargeIds.length; i += 100) {
+      const { error } = await supabase.from(RENTAL_CHARGE_TABLE).delete().in('id', chargeIds.slice(i, i + 100));
+      if (error) throw toServiceError(error, 'violationService.deleteRentalViolationCharges');
+    }
   },
 
   deleteViolationReviews: async (reviewIds: string[]) => {
     if (reviewIds.length === 0) return;
-    const { error } = await supabase.from(VIOLATION_REVIEW_TABLE).delete().in('id', reviewIds);
-    if (error) throw toServiceError(error, 'violationService.deleteViolationReviews');
+    for (let i = 0; i < reviewIds.length; i += 100) {
+      const { error } = await supabase.from(VIOLATION_REVIEW_TABLE).delete().in('id', reviewIds.slice(i, i + 100));
+      if (error) throw toServiceError(error, 'violationService.deleteViolationReviews');
+    }
   },
 
   transferAssignedViolationReviews: async (reviewIds: string[]) => {
@@ -206,10 +214,12 @@ export const violationService = {
   },
 
   findVehiclesByPlateQuery: async (q: string) => {
+    const safeQ = sanitizePostgrestOrValue(q);
+    if (!safeQ) return [];
     const { data, error } = await supabase
       .from('vehicles')
       .select('id, plate_number, plate_number_en, brand, type')
-      .or(`plate_number.ilike.%${sanitizeLikeQuery(q)}%,plate_number_en.ilike.%${sanitizeLikeQuery(q)}%`)
+      .or(`plate_number.ilike.%${safeQ}%,plate_number_en.ilike.%${safeQ}%`)
       .eq('status', 'active')
       .limit(8);
     if (error) throw toServiceError(error, 'violationService.findVehiclesByPlateQuery');
@@ -223,25 +233,35 @@ export const violationService = {
   },
 
   getAssignmentsByVehicleIds: async (vehicleIds: string[]) => {
-    const { data, error } = await supabase
-      .from('vehicle_assignments')
-      .select('id, vehicle_id, employee_id, start_date, start_at, returned_at, end_date, employees(id, name, national_id), vehicles(plate_number, brand, type)')
-      .in('vehicle_id', vehicleIds)
-      .order('start_at', { ascending: false });
-    if (error) throw toServiceError(error, 'violationService.getAssignmentsByVehicleIds');
-    return data ?? [];
+    if (vehicleIds.length === 0) return [];
+    const chunks = Array.from({ length: Math.ceil(vehicleIds.length / 100) }, (_, i) => vehicleIds.slice(i * 100, (i + 1) * 100));
+    const results = await Promise.all(chunks.map(async (chunk) => {
+      const { data, error } = await supabase
+        .from('vehicle_assignments')
+        .select('id, vehicle_id, employee_id, start_date, start_at, returned_at, end_date, employees(id, name, national_id), vehicles(plate_number, brand, type)')
+        .in('vehicle_id', chunk)
+        .order('start_at', { ascending: false });
+      if (error) throw toServiceError(error, 'violationService.getAssignmentsByVehicleIds');
+      return data ?? [];
+    }));
+    return results.flat();
   },
 
   getExistingFineDeductions: async (employeeIds: string[], incidentDate: string, applyMonth: string) => {
-    const { data, error } = await supabase
-      .from('external_deductions')
-      .select('id, employee_id, amount')
-      .eq('type', 'fine')
-      .in('employee_id', employeeIds)
-      .eq('incident_date', incidentDate)
-      .eq('apply_month', applyMonth);
-    if (error) throw toServiceError(error, 'violationService.getExistingFineDeductions');
-    return data ?? [];
+    if (employeeIds.length === 0) return [];
+    const chunks = Array.from({ length: Math.ceil(employeeIds.length / 100) }, (_, i) => employeeIds.slice(i * 100, (i + 1) * 100));
+    const results = await Promise.all(chunks.map(async (chunk) => {
+      const { data, error } = await supabase
+        .from('external_deductions')
+        .select('id, employee_id, amount')
+        .eq('type', 'fine')
+        .in('employee_id', chunk)
+        .eq('incident_date', incidentDate)
+        .eq('apply_month', applyMonth);
+      if (error) throw toServiceError(error, 'violationService.getExistingFineDeductions');
+      return data ?? [];
+    }));
+    return results.flat();
   },
 
   createFineDeduction: async (payload: Record<string, unknown>) => {

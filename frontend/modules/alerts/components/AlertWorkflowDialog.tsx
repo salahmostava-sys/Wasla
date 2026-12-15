@@ -96,7 +96,7 @@ export function AlertWorkflowDialog({
     <Dialog open={Boolean(alert)} onOpenChange={(open) => !open && !saving && onClose()}>
       <DialogContent
         dir={isRTL ? 'rtl' : 'ltr'}
-        className="max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-lg bg-background shadow-xl"
+        className="max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-lg bg-background shadow-float"
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">

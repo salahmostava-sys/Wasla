@@ -3,6 +3,64 @@ import { createDataGatewayFetch } from './dataGatewayFetch';
 
 describe('data gateway transport', () => {
   afterEach(() => vi.unstubAllGlobals());
+  const tableUrl = 'https://project.supabase.co/rest/v1/employees?select=id';
+
+  it('serves simultaneous identical reads once with independent response bodies, then reads fresh', async () => {
+    const network = vi.fn(() => Promise.resolve(new Response('[1]')));
+    vi.stubGlobal('fetch', network);
+    const read = createDataGatewayFetch('https://project.supabase.co');
+    const results = await Promise.all(Array.from({ length: 5 }, async () => {
+      const response = await read(tableUrl, { headers: { Authorization: 'Bearer a' } });
+      return response.json();
+    }));
+    expect(results).toEqual([[1], [1], [1], [1], [1]]);
+    expect(network).toHaveBeenCalledTimes(1);
+    await read(tableUrl, { headers: { Authorization: 'Bearer a' } });
+    expect(network).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps identities, ranges, abortable reads, RPCs and writes independent', async () => {
+    const network = vi.fn(() => Promise.resolve(new Response('[]')));
+    vi.stubGlobal('fetch', network);
+    const read = createDataGatewayFetch('https://project.supabase.co');
+    const rpc = 'https://project.supabase.co/rest/v1/rpc/example';
+    const init = { headers: { Authorization: 'Bearer a' } };
+    await Promise.all([
+      read(tableUrl, init), read(tableUrl, { headers: { Authorization: 'Bearer b' } }),
+      read(tableUrl, { headers: { ...init.headers, Range: '0-19' } }),
+      read(tableUrl, { ...init, signal: new AbortController().signal }),
+      read(rpc), read(rpc), read(tableUrl, { method: 'PATCH' }),
+      read(tableUrl, { method: 'PATCH' }), read(tableUrl, init),
+    ]);
+    expect(network).toHaveBeenCalledTimes(9);
+  });
+
+  it('gives a late subscriber an independent body while the first reader consumes immediately', async () => {
+    let finish!: (response: Response) => void;
+    const network = vi.fn(() => new Promise<Response>(resolve => { finish = resolve; }));
+    vi.stubGlobal('fetch', network);
+    const read = createDataGatewayFetch('https://project.supabase.co');
+    const original = new Response('[42]');
+    const first = read(tableUrl).then(response => {
+      expect(response).not.toBe(original);
+      return response.json();
+    });
+    await Promise.resolve();
+    const second = read(tableUrl).then(response => response.json());
+    finish(original);
+    expect(await Promise.all([first, second])).toEqual([[42], [42]]);
+    expect(network).toHaveBeenCalledOnce();
+    expect(original.bodyUsed).toBe(true);
+  });
+
+  it('clears a failed read so a subsequent attempt can succeed', async () => {
+    const network = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(new Response('ok'));
+    vi.stubGlobal('fetch', network);
+    const read = createDataGatewayFetch('https://project.supabase.co');
+    await expect(read(tableUrl)).rejects.toThrow('offline');
+    expect(await (await read(tableUrl)).text()).toBe('ok');
+  });
+
   it.each([
     { development: true, hostname: 'localhost', direct: true },
     { development: true, hostname: '127.0.0.1', direct: true },

@@ -197,6 +197,13 @@ test('executeControlCenterAction passes snake_case employee_id to simulateRider 
   };
   const adminClient = {
     from(table) {
+      if (table === 'profiles') {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle() { return Promise.resolve({ data: { is_active: true, is_super_admin: true }, error: null }); },
+        };
+      }
       assert.equal(table, 'employees');
       return employeeQuery;
     },
@@ -253,4 +260,86 @@ test('executeControlCenterAction ignores prototype keys instead of treating them
   for (const action of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
     assert.equal(await executeControlCenterAction({}, { action }, {}), null, action);
   }
+});
+
+test('readDeliveryHistory blocks salary_slip_delivery_id oracle and redacts payroll_summary for non-payroll viewers', async () => {
+  await assert.rejects(
+    () => readDeliveryHistory(historyClient(), { page: 1, page_size: 25, salary_slip_delivery_id: 's1' }, { canViewPayroll: false }),
+    (error) => error.status === 403,
+  );
+  const payrollSummary = { ...salaryDelivery, message_category: 'payroll_summary', safe_preview_text: 'Salary slip — 2026-07' };
+  const summaryClient = {
+    from() {
+      const builder = {
+        select() { return builder; }, eq() { return builder; }, not() { return builder; },
+        order() { return builder; },
+        range: () => Promise.resolve({ data: [payrollSummary], count: 1, error: null }),
+      };
+      return builder;
+    },
+  };
+  const result = await readDeliveryHistory(summaryClient, { page: 1, page_size: 25 }, { canViewPayroll: false });
+  assert.equal(result.rows[0].employee_id, null);
+  assert.equal(result.rows[0].safe_preview_text, 'Payroll summary');
+});
+
+test('retryDelivery refuses truncated preview ending with ellipsis', async () => {
+  const truncated = {
+    id: 'delivery-trunc', bot_role: 'operations', recipient_type: 'operations_group',
+    telegram_chat_id: '-1001', message_category: 'operations_alert', delivery_source: 'operations_alert',
+    safe_preview_text: 'Long text truncated…', status: 'failed', attempt_count: 1,
+  };
+  const client = {
+    from() {
+      const builder = { select() { return builder; }, eq() { return builder; }, maybeSingle: () => Promise.resolve({ data: truncated, error: null }) };
+      return builder;
+    },
+  };
+  await assert.rejects(
+    () => retryDelivery(client, { delivery_id: 'delivery-trunc' }, retryContext),
+    (error) => error.status === 409,
+  );
+});
+
+test('actor_mapping_update refuses non-admin caller and protects Super Admin targets', async () => {
+  const mappingRow = { id: 'map-1', user_id: 'super-1', executive_enabled: true, executive_domains: [] };
+  const makeAdminClient = ({ callerSuper = false, callerRoles = ['operations'], targetSuper = true, targetRoles = ['admin'] }) => ({
+    from(table) {
+      const filters = {};
+      const builder = {
+        select() { return builder; },
+        eq(c, v) { filters[c] = v; return builder; },
+        maybeSingle() {
+          if (table === 'telegram_actor_mappings') return Promise.resolve({ data: mappingRow, error: null });
+          if (table === 'profiles') {
+            return Promise.resolve({ data: { is_super_admin: filters.id === 'caller-1' ? callerSuper : targetSuper }, error: null });
+          }
+          return Promise.resolve({ data: null, error: null });
+        },
+        then(resolve) {
+          if (table === 'user_roles') {
+            const roles = filters.user_id === 'caller-1' ? callerRoles : targetRoles;
+            resolve({ data: roles.map((role) => ({ role })), error: null });
+          } else {
+            resolve({ data: [], error: null });
+          }
+        },
+      };
+      return builder;
+    },
+  });
+  const req = {
+    action: 'actor_mapping_update', mapping_id: 'map-1',
+    operations_enabled: false, executive_enabled: false, executive_domains: [], is_active: false,
+  };
+  // Non-admin with settings.can_edit cannot modify actor mappings.
+  await assert.rejects(
+    () => executeControlCenterAction(makeAdminClient({ callerRoles: ['operations'] }), req, { actorUserId: 'caller-1' }),
+    (error) => error.status === 403,
+  );
+  // Regular admin cannot disable a Super Admin's mapping.
+  await assert.rejects(
+    () => executeControlCenterAction(makeAdminClient({ callerRoles: ['admin'], targetSuper: true }), req, { actorUserId: 'caller-1' }),
+    (error) => error.status === 403,
+  );
 });

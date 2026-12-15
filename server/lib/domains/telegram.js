@@ -11,10 +11,13 @@ import { riyadhToday as riyadhDate } from '../telegram/core/time.js';
 import { TELEGRAM_BOT_ROLE_RIDER } from '../telegram/core/botRoles.js';
 import {
   callTelegramBotEnvelope,
+  detectAllowedDocumentMime,
   fetchTelegramFile,
+  readBoundedResponseBytes,
   TELEGRAM_REQUEST_TIMEOUT_MS,
   TelegramWebhookError,
 } from '../telegram/core/client.js';
+import { hasEffectiveWaslaPermission } from '../telegram/actors.js';
 import {
   BATCH_SEND_CONCURRENCY,
   chunkEmployeeIds,
@@ -59,6 +62,45 @@ const {
 
 // ─── Telegram ────────────────────────────────────────────────────────────────
 
+async function requestTypeAccess(adminClient, userId, permission) {
+  // Passing this gate only proves the caller may reach the action at all. WHICH
+  // requests they may see or resolve is decided per row, against the stored
+  // request_type, by the handlers.
+  const allowedTypes = await readRequestTypesByPermission(adminClient ?? getAdminClient(), userId, permission.requestScoped);
+  if (allowedTypes.length === 0) {
+    throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
+  }
+  return { allowedTypes };
+}
+
+async function moduleAccess(callerClient, userId, permission) {
+  const { module: permissionKey, field: permissionField } = permission;
+  if (await isTelegramSuperAdmin(callerClient, userId)) return {};
+  const { data: row, error } = await callerClient
+    .from('user_permissions')
+    .select('can_view, can_edit')
+    .eq('user_id', userId)
+    .eq('permission_key', permissionKey)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row?.[permissionField]) throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
+  return {};
+}
+
+async function isTelegramSuperAdmin(callerClient, userId) {
+  const profileQuery = callerClient.from('profiles');
+  if (typeof profileQuery?.select === 'function') {
+    const { data: profileRow, error: profileError } = await profileQuery
+      .select('is_super_admin')
+      .eq('id', userId)
+      .maybeSingle();
+    if (!profileError && profileRow?.is_super_admin === true) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * `adminClient` judges requestScoped actions by the effective rule (Super Admin,
  * explicit row; a missing row denies); it defaults to the shared service client, only for requestScoped actions.
@@ -71,28 +113,10 @@ export async function assertTelegramPermission(callerClient, userId, action, adm
   // Authorized by the runner itself (resolve_rider_request).
   if (permission.selfAuthorizing) return {};
   if (permission.requestScoped) {
-    // Passing this gate only proves the caller may reach the action at all. WHICH
-    // requests they may see or resolve is decided per row, against the stored
-    // request_type, by the handlers.
-    const allowedTypes = await readRequestTypesByPermission(adminClient ?? getAdminClient(), userId, permission.requestScoped);
-    if (allowedTypes.length === 0) {
-      throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
-    }
-    return { allowedTypes };
+    return await requestTypeAccess(adminClient, userId, permission);
   }
 
-  const { module: permissionKey, field: permissionField } = permission;
-  const { data: row, error } = await callerClient
-    .from('user_permissions')
-    .select('can_view, can_edit')
-    .eq('user_id', userId)
-    .eq('permission_key', permissionKey)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!row?.[permissionField]) {
-    throw new TelegramRequestError('You do not have permission to use this Telegram action', 403);
-  }
-  return {};
+  return await moduleAccess(callerClient, userId, permission);
 }
 
 export async function assertSalarySlipPayrollPermission(callerClient, userId, action) {
@@ -651,9 +675,12 @@ async function executeRiderDailyBatch(adminClient, settings, request) {
   };
 }
 
+function dashboardCount(result) {
+  return result?.count ?? 0;
+}
+
 async function getTelegramDashboardStats(adminClient, settings) {
-  const now = new Date();
-  const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+  const firstDayOfMonth = `${riyadhDate().slice(0, 7)}-01T00:00:00+03:00`;
 
   const [
     resTotal,
@@ -666,15 +693,18 @@ async function getTelegramDashboardStats(adminClient, settings) {
     adminClient.from('telegram_rider_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
     adminClient.from('telegram_notification_logs').select('*', { count: 'exact', head: true }).gte('created_at', firstDayOfMonth),
   ]);
+  for (const res of [resTotal, resLinked, resPending, resLogs]) {
+    if (res?.error) throw new Error(res.error.message);
+  }
 
   return {
     bot_enabled: settings?.enabled ?? false,
     bot_configured: Boolean(settings?.bot_token),
     admin_group_configured: Boolean(settings?.admin_group_id),
-    total_active_employees: resTotal?.count ?? 0,
-    linked_telegram_employees: resLinked?.count ?? 0,
-    pending_rider_requests: resPending?.count ?? 0,
-    monthly_notifications_sent: resLogs?.count ?? 0,
+    total_active_employees: dashboardCount(resTotal),
+    linked_telegram_employees: dashboardCount(resLinked),
+    pending_rider_requests: dashboardCount(resPending),
+    monthly_notifications_sent: dashboardCount(resLogs),
   };
 }
 
@@ -738,6 +768,64 @@ export async function getRiderRequests(adminClient, statusFilter, allowedTypes) 
   }));
 }
 
+async function readAuthorizedPhoto(adminClient, requestId, allowedTypes) {
+  const { data: riderRequest, error } = await adminClient
+    .from('telegram_rider_requests')
+    .select('id, request_type, telegram_photo_file_id')
+    .eq('id', requestId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+
+  // Same response for "does not exist" and "not yours to see", so this cannot be
+  // used to probe which request ids exist.
+  if (!riderRequest || !allowedTypes.includes(riderRequest.request_type)) {
+    throw new TelegramRequestError('Request not found', 404);
+  }
+  if (!riderRequest.telegram_photo_file_id) {
+    throw new TelegramRequestError('This request has no photo', 404);
+  }
+  return riderRequest;
+}
+
+function validatePhotoResponse(fileResponse) {
+  if (!fileResponse?.ok || !fileResponse?.result?.file_path) {
+    throw new TelegramRequestError('Telegram photo file not found or expired', 404);
+  }
+
+  const MAX_REQUEST_PHOTO_BYTES = 5 * 1024 * 1024;
+  if (typeof fileResponse.result.file_size === 'number' && fileResponse.result.file_size > MAX_REQUEST_PHOTO_BYTES) {
+    throw new TelegramRequestError('Telegram photo exceeds maximum allowed size', 413);
+  }
+  return MAX_REQUEST_PHOTO_BYTES;
+}
+
+function encodeRequestPhoto(imageResponse, bytes) {
+  const detectedMime = detectAllowedDocumentMime(bytes);
+  const headerMime = imageResponse.headers?.get?.('content-type') || '';
+  const contentType = detectedMime?.startsWith('image/')
+    ? detectedMime
+    : (headerMime.startsWith('image/') ? headerMime.split(';')[0].trim() : 'image/jpeg');
+  if (detectedMime === 'application/pdf') {
+    throw new TelegramRequestError('Unsupported photo file type', 415);
+  }
+  const base64 = Buffer.from(bytes).toString('base64');
+  return { ok: true, content_type: contentType, data_url: `data:${contentType};base64,${base64}` };
+}
+
+async function requestPhotoFile(settings, riderRequest, callBotImpl) {
+  // Fixed a pre-existing production bug here: the default fallback pointed at a
+  // module that does not exist ('../telegramBotClient.js'), so this action threw
+  // "Cannot find module" whenever it ran without an explicit callBotImpl — i.e.
+  // every real call, since the only production call site (executeTelegramAction
+  // below) never supplies one. callTelegramBotEnvelope (telegram/core/client.js) is
+  // the function that actually returns the {ok, result} envelope this code reads.
+  const callBot = callBotImpl ?? callTelegramBotEnvelope;
+  const fileResponse = await callBot(settings.bot_token, 'getFile', {
+    file_id: riderRequest.telegram_photo_file_id,
+  });
+  return fileResponse;
+}
+
 /**
  * Returns a rider request's photo as inline image data, authorized by REQUEST ID.
  *
@@ -760,35 +848,10 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
   }
   if (!settings?.bot_token) throw new TelegramRequestError('Bot token is not configured', 503);
 
-  const { data: riderRequest, error } = await adminClient
-    .from('telegram_rider_requests')
-    .select('id, request_type, telegram_photo_file_id')
-    .eq('id', requestId)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
+  const riderRequest = await readAuthorizedPhoto(adminClient, requestId, allowedTypes);
 
-  // Same response for "does not exist" and "not yours to see", so this cannot be
-  // used to probe which request ids exist.
-  if (!riderRequest || !allowedTypes.includes(riderRequest.request_type)) {
-    throw new TelegramRequestError('Request not found', 404);
-  }
-  if (!riderRequest.telegram_photo_file_id) {
-    throw new TelegramRequestError('This request has no photo', 404);
-  }
-
-  // Fixed a pre-existing production bug here: the default fallback pointed at a
-  // module that does not exist ('../telegramBotClient.js'), so this action threw
-  // "Cannot find module" whenever it ran without an explicit callBotImpl — i.e.
-  // every real call, since the only production call site (executeTelegramAction
-  // below) never supplies one. callTelegramBotEnvelope (telegram/core/client.js) is
-  // the function that actually returns the {ok, result} envelope this code reads.
-  const callBot = callBotImpl ?? callTelegramBotEnvelope;
-  const fileResponse = await callBot(settings.bot_token, 'getFile', {
-    file_id: riderRequest.telegram_photo_file_id,
-  });
-  if (!fileResponse?.ok || !fileResponse?.result?.file_path) {
-    throw new TelegramRequestError('Telegram photo file not found or expired', 404);
-  }
+  const fileResponse = await requestPhotoFile(settings, riderRequest, callBotImpl);
+  const maxBytes = validatePhotoResponse(fileResponse);
 
   const imageResponse = await fetchTelegramFile(settings.bot_token, fileResponse.result.file_path, {
     timeoutMs: TELEGRAM_REQUEST_TIMEOUT_MS,
@@ -797,9 +860,8 @@ export async function getRiderRequestPhoto(adminClient, settings, requestId, all
     throw new TelegramRequestError('Telegram photo could not be downloaded', 502);
   }
 
-  const contentType = imageResponse.headers.get('content-type') || 'image/jpeg';
-  const base64 = Buffer.from(await imageResponse.arrayBuffer()).toString('base64');
-  return { ok: true, content_type: contentType, data_url: `data:${contentType};base64,${base64}` };
+  const bytes = await readBoundedResponseBytes(imageResponse, maxBytes);
+  return encodeRequestPhoto(imageResponse, bytes);
 }
 
 /**
@@ -1048,52 +1110,66 @@ export function telegramErrorResponse(error) {
   return { status, body: { error: message || 'Internal server error' } };
 }
 
+async function telegramVisibility(auth, request, adminClient) {
+  const canViewPayroll = ['delivery_history', 'delivery_details'].includes(request.action)
+    ? await callerCanViewSalarySlipDetails(auth.callerClient, auth.user.id)
+    : false;
+  const canViewEmployees = request.action === 'get_audience'
+    ? await hasEffectiveWaslaPermission(adminClient, auth.user.id, { key: 'employees', field: 'can_view' })
+    : true;
+  return { canViewPayroll, canViewEmployees };
+}
+
+async function runAuthorizedTelegramRequest(auth, request, res) {
+  const authorization = findTelegramAction(request.action)?.payrollRole
+    ? await assertSalarySlipPayrollPermission(auth.callerClient, auth.user.id, request.action)
+    : await assertTelegramPermission(auth.callerClient, auth.user.id, request.action);
+
+  const adminClient = getAdminClient();
+  const rateLimit = await checkRateLimit(adminClient, {
+    subject: auth.user.id, action: 'telegram', limit: 300, windowSeconds: 60,
+  });
+  if (!rateLimit.allowed) return res.status(429).json({ error: 'Too many Telegram requests' });
+
+  const { settings: storedSettings, multiBotColumnsAvailable } =
+    await readTelegramSettingsWithSchema(adminClient);
+  const settings = storedSettings && {
+    ...storedSettings,
+    // Preserve the legacy property consumed by the existing delivery functions,
+    // but populate it through the one canonical env-first resolver.
+    bot_token: resolveTelegramBotToken(TELEGRAM_BOT_ROLE_RIDER, storedSettings),
+  };
+  // Built from the STORED row, not from `settings` above: that copy has already had
+  // `bot_token` replaced by the env-first resolution, so a registry built from it
+  // would report `token_source: 'settings'` for a credential that actually lives in
+  // the environment.
+  const registry = buildTelegramBotRegistry({
+    settings: storedSettings,
+    serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
+  });
+  const { canViewPayroll, canViewEmployees } = await telegramVisibility(auth, request, adminClient);
+  const result = await executeTelegramAction(adminClient, settings, request, {
+    allowedRequestTypes: authorization?.allowedTypes ?? [],
+    actorUserId: auth.user.id,
+    storedSettings,
+    registry,
+    multiBotColumnsAvailable,
+    canViewPayroll,
+    canViewEmployees,
+  });
+  return res.json(result);
+}
+
 export async function telegramHandler(req, res) {
   const requestId = beginRequest(res);
   try {
     const auth = await requireAuth(req, res);
-    if (!auth) return;
+    if (!auth) return undefined;
 
     const validation = validateTelegramRequest(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const request = validation.value;
-    const authorization = findTelegramAction(request.action)?.payrollRole
-      ? await assertSalarySlipPayrollPermission(auth.callerClient, auth.user.id, request.action)
-      : await assertTelegramPermission(auth.callerClient, auth.user.id, request.action);
-
-    const adminClient = getAdminClient();
-    const rateLimit = await checkRateLimit(adminClient, {
-      subject: auth.user.id, action: 'telegram', limit: 300, windowSeconds: 60,
-    });
-    if (!rateLimit.allowed) return res.status(429).json({ error: 'Too many Telegram requests' });
-
-    const { settings: storedSettings, multiBotColumnsAvailable } =
-      await readTelegramSettingsWithSchema(adminClient);
-    const settings = storedSettings && {
-      ...storedSettings,
-      // Preserve the legacy property consumed by the existing delivery functions,
-      // but populate it through the one canonical env-first resolver.
-      bot_token: resolveTelegramBotToken(TELEGRAM_BOT_ROLE_RIDER, storedSettings),
-    };
-    // Built from the STORED row, not from `settings` above: that copy has already had
-    // `bot_token` replaced by the env-first resolution, so a registry built from it
-    // would report `token_source: 'settings'` for a credential that actually lives in
-    // the environment.
-    const registry = buildTelegramBotRegistry({
-      settings: storedSettings,
-      serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY,
-    });
-    const canViewPayroll = ['delivery_history', 'delivery_details'].includes(request.action)
-      ? await callerCanViewSalarySlipDetails(auth.callerClient, auth.user.id)
-      : false;
-    return res.json(await executeTelegramAction(adminClient, settings, request, {
-      allowedRequestTypes: authorization?.allowedTypes ?? [],
-      actorUserId: auth.user.id,
-      storedSettings,
-      registry,
-      multiBotColumnsAvailable,
-      canViewPayroll,
-    }));
+    return await runAuthorizedTelegramRequest(auth, request, res);
   } catch (error) {
     const { status, body } = telegramErrorResponse(error);
     logError('Telegram request failed', { request_id: requestId, status, error: redactTokens(getErrorMessage(error)) });

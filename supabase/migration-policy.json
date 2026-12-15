@@ -1,7 +1,7 @@
 {
-  "immutableThrough": "20261213090000",
+  "immutableThrough": "20261213180000",
   "baselineHistoryCoverageCutoff": "20260812003000",
-  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261213a-postdeploy.json",
+  "approvedHistoricalDriftBaseline": "supabase/baseline/production-drift-baseline-20261214a-postdeploy.json",
   "migrationsDirectory": "supabase/migrations",
   "baselineDirectory": "supabase/baseline",
   "baselineSqlFiles": [
@@ -99,7 +99,8 @@
     "20261211201500_letters_workflow_and_templates.sql",
     "20261211201600_fix_letter_stamp_rpc_guard.sql",
     "20261211201700_letters_new_template_keys.sql",
-    "20261213090000_employee_edit_authorizes_shift_platform_assignments.sql"
+    "20261213090000_employee_edit_authorizes_shift_platform_assignments.sql",
+    "20261213180000_full_audit_remediation.sql"
   ],
   "appliedStateExceptions": [
     {

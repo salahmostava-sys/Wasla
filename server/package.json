@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test": "node --test lib/*.test.js"
+    "test": "node --test lib/api-tests/*.test.js lib/*.test.js lib/domains/*.test.js lib/telegram/*.test.js lib/telegram/admin/*.test.js lib/telegram/core/*.test.js lib/telegram/operations/*.test.js lib/telegram/outbound/*.test.js lib/telegram/requests/*.test.js lib/telegram/rider/*.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.97.0",

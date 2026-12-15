@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useAuth } from '@app/providers/AuthContext';
-import { dashboardService } from '@services/dashboardService';
+import { settingsHubService } from '@services/settingsHubService';
 import { loadRememberedEmail, persistRememberedEmail } from '@shared/lib/loginRememberStorage';
 import { logError } from '@shared/lib/logger';
 import { getLoginDestination } from '@modules/auth/lib/loginDestination';
@@ -23,52 +23,36 @@ export interface SystemSettings {
  */
 const DEACTIVATED_LOGIN_MESSAGE = 'هذا الحساب معطّل. تواصل مع المسؤول.';
 
+function isDisabledAccount(message: string, code?: string) {
+  return code === 'account_disabled' || message === DEACTIVATED_LOGIN_MESSAGE || /معط|disabled|deactivated/i.test(message);
+}
+
+function confirmationErrorKey(message: string) {
+  return /email not confirmed|email_not_confirmed/.test(message) ? 'loginEmailNotConfirmed' : 'loginUnexpectedError';
+}
+
+function loginErrorKey(message: string, code?: string) {
+  if (message.includes('invalid login credentials')) return 'loginInvalidCredentials';
+  if (/rate limit|too many requests|over_email_send_rate_limit|429/.test(message)) return 'loginRateLimited';
+  if (code === 'timeout' || /timed out|timeout|failed to fetch|fetch failed|network|مهلة/.test(message)) {
+    return 'loginNetworkError';
+  }
+  return confirmationErrorKey(message);
+}
+
 /**
  * Turns a raw auth error into something a rider coordinator can act on.
  * Unknown details stay in the error log rather than the user-facing alert.
  */
-export function getFriendlyLoginErrorMessage(message: string, t: TFunction): string {
-  const normalized = message.toLowerCase();
-
-  if (message === DEACTIVATED_LOGIN_MESSAGE || normalized.includes('معط')) {
-    return t('loginAccountDisabled');
-  }
-  if (message === t('loginActionFailed')) {
-    return message;
-  }
-  if (normalized.includes('invalid login credentials')) {
-    return t('loginInvalidCredentials');
-  }
-  if (
-    normalized.includes('rate limit') ||
-    normalized.includes('too many requests') ||
-    normalized.includes('over_email_send_rate_limit') ||
-    normalized.includes('429')
-  ) {
-    return t('loginRateLimited');
-  }
-  if (
-    normalized.includes(':timeout') ||
-    normalized.includes('timed out') ||
-    normalized.includes('failed to fetch') ||
-    normalized.includes('fetch failed') ||
-    normalized.includes('network') ||
-    normalized.includes('مهلة')
-  ) {
-    return t('loginNetworkError');
-  }
-  if (
-    normalized.includes('email not confirmed') ||
-    normalized.includes('email_not_confirmed')
-  ) {
-    return t('loginEmailNotConfirmed');
-  }
-  return t('loginUnexpectedError');
+export function getFriendlyLoginErrorMessage(message: string, t: TFunction, code?: string): string {
+  if (isDisabledAccount(message, code)) return t('loginAccountDisabled');
+  if (message === t('loginActionFailed')) return message;
+  return t(loginErrorKey(message.toLowerCase(), code));
 }
 
 async function fetchSettingsSafely(setSettings: (s: SystemSettings) => void) {
   try {
-    const data = await dashboardService.getSystemSettings();
+    const data = await settingsHubService.getPublicSystemSettings();
     if (!data) return;
     setSettings({
       project_name_ar: data.project_name_ar ?? '',
@@ -135,7 +119,7 @@ export function useLoginForm() {
 
     setLoading(true);
     const submittedVersion = credentialsVersion.current;
-    let error: { message: string } | null;
+    let error: { message: string; code?: string } | null;
     try {
       const res = await signIn(email, password);
       error = res.error;
@@ -148,7 +132,7 @@ export function useLoginForm() {
 
     if (error) {
       if (submittedVersion !== credentialsVersion.current) return;
-      setLoginError(getFriendlyLoginErrorMessage(error.message, t));
+      setLoginError(getFriendlyLoginErrorMessage(error.message, t, error.code));
       setCredentialsInvalid(error.message.toLowerCase().includes('invalid login credentials'));
       return;
     }

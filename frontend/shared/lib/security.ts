@@ -44,6 +44,16 @@ export function sanitizeLikeQuery(input: string): string {
 }
 
 /**
+ * Sanitizes user input for PostgREST `.or(...)` filter expressions.
+ * Strips PostgREST logical delimiters (`,`, `(`, `)`, `"`) in addition to
+ * escaping LIKE wildcards so input cannot break or inject clauses into `.or()`.
+ */
+export function sanitizePostgrestOrValue(input: string): string {
+  if (!input) return '';
+  return sanitizeLikeQuery(input.replaceAll(/[,()"]/g, ' ').trim());
+}
+
+/**
  * Validates UUID format (v4)
  */
 export function isValidUUID(uuid: string): boolean {

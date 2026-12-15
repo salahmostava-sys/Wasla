@@ -17,31 +17,26 @@ function readErrorStringProp(obj: object, key: "message" | "error"): string | nu
   return typeof v === "string" && v ? v : null;
 }
 
+// Resolve the translation at call time so language switches take effect immediately.
+const postgresMessages = [
+  { terms: ['operator does not exist'], translate: () => tl('تعذر معالجة البيانات بسبب عدم توافق في أنواع الحقول.') },
+  { terms: ['permission denied'], translate: () => tl('عذراً، لا تملك الصلاحيات الكافية لتنفيذ هذه العملية.') },
+  { terms: ['foreign key constraint'], translate: () => tl('لا يمكن إتمام العملية لارتباط هذا السجل ببيانات أخرى في النظام.') },
+  { terms: ['violates unique constraint', 'duplicate key'], translate: () => tl('هذا السجل موجود مسبقاً.') },
+  { terms: ['vehicle already has a custodian during this period'], translate: () => tl('لا يمكن تسليم المركبة لأنها مسلّمة حالياً لمندوب أو لجهة إيجار. سجّل الإعادة أولاً ثم حاول مرة أخرى.') },
+  { terms: ['replacing salary scheme tiers requires salary scheme delete permission'], translate: () => tl('تعديل شرائح المخطط يتطلب صلاحية حذف مخططات الرواتب. لم يتم حفظ أي تغيير.') },
+  { terms: ['cannot assign salary scheme to the requested app'], translate: () => tl('تعذّر ربط المخطط بالمنصة المحددة، لم يتم حفظ المخطط.') },
+  { terms: ['replacing maintenance parts requires maintenance delete permission'], translate: () => tl('تغيير قطع الغيار يتطلب صلاحية حذف في الصيانة. لم يتم حفظ أي تغيير.') },
+  { terms: ['this shift month is locked'], translate: () => tl('هذا الشهر مقفل، لا يمكن تعديل الورديات. افتح الشهر أولاً ثم حاول مرة أخرى.') },
+  { terms: ['the same part cannot be listed with different unit costs'], translate: () => tl('لا يمكن إدراج نفس القطعة أكثر من مرة بتكلفة مختلفة. وحّد التكلفة أو ادمج الكميات.') },
+  { terms: ['timeout'], translate: () => tl('انتهى وقت الاتصال بالخادم، يرجى المحاولة لاحقاً.') },
+];
+
 function sanitizePostgresMessage(rawMessage: string): string {
   if (!rawMessage) return rawMessage;
-  
-  const lowerMsg = rawMessage.toLowerCase();
-  
-  if (lowerMsg.includes('operator does not exist')) {
-    return tl('تعذر معالجة البيانات بسبب عدم توافق في أنواع الحقول.');
-  }
-  if (lowerMsg.includes('permission denied')) {
-    return tl('عذراً، لا تملك الصلاحيات الكافية لتنفيذ هذه العملية.');
-  }
-  if (lowerMsg.includes('violates foreign key constraint') || lowerMsg.includes('foreign key constraint')) {
-    return tl('لا يمكن إتمام العملية لارتباط هذا السجل ببيانات أخرى في النظام.');
-  }
-  if (lowerMsg.includes('violates unique constraint') || lowerMsg.includes('duplicate key')) {
-    return tl('هذا السجل موجود مسبقاً.');
-  }
-  if (lowerMsg.includes('vehicle already has a custodian during this period')) {
-    return tl('لا يمكن تسليم المركبة لأنها مسلّمة حالياً لمندوب أو لجهة إيجار. سجّل الإعادة أولاً ثم حاول مرة أخرى.');
-  }
-  if (lowerMsg.includes('timeout') || lowerMsg.includes('statement timeout')) {
-    return tl('انتهى وقت الاتصال بالخادم، يرجى المحاولة لاحقاً.');
-  }
-  
-  return rawMessage;
+  const normalized = rawMessage.toLowerCase();
+  const match = postgresMessages.find(({ terms }) => terms.some(term => normalized.includes(term)));
+  return match ? match.translate() : rawMessage;
 }
 
 function resolveEdgeFunctionMessage(rawMessage: string, errorObj: object): string {

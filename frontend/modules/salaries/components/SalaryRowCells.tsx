@@ -1,8 +1,7 @@
 import type React from 'react';
 import { memo } from 'react';
-import { isCustomColumnAddition, isCustomColumnDeduction } from '@shared/lib/customColumns';
 import { Button } from '@shared/components/ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@shared/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@shared/components/ui/tooltip';
 import { CheckCircle, Printer, AlertTriangle, Loader2, Undo, BadgeCheck } from 'lucide-react';
 import type { CustomColumn } from '@shared/hooks/useAppColors';
 import { fixedSalaryColumnWidth as fixedWidth, salaryTableCellClass as tdClass, salaryTableFrozenWidth as FROZEN_WIDTH, getPayrollColumnTone, type SalaryCustomColumn } from '@modules/salaries/components/salaryTableLayout';
@@ -70,8 +69,8 @@ export const SalaryRowCells = memo(function SalaryRowCells({
   c,
   platforms,
   platformColors,
-  appCustomColumns: _appCustomColumns,
-  allCustomCols,
+  additionCustomCols,
+  deductionCustomCols,
   empPlatformScheme,
   editingPlatform,
   setEditingCell,
@@ -79,13 +78,13 @@ export const SalaryRowCells = memo(function SalaryRowCells({
   updatePlatformOrders,
   approveRow,
   unapproveRow,
-  pendingRowOperations,
+  pendingOperation,
   approveAllPending,
   markAsPaid,
   setPayslipRow,
-  telegramDeliveryStatusByEmployee,
+  telegramDeliveryStatus,
   persistEmployeePaymentMethod,
-  employeeFieldSaving,
+  isPaymentSaving,
   openEmployeeDetail,
   canApprove,
   canPay,
@@ -98,8 +97,8 @@ export const SalaryRowCells = memo(function SalaryRowCells({
   c: ReturnType<SalaryTableProps['computeRow']>;
   platforms: string[];
   platformColors: SalaryTableProps['platformColors'];
-  appCustomColumns: SalaryTableProps['appCustomColumns'];
-  allCustomCols: SalaryCustomColumn[];
+  additionCustomCols: SalaryCustomColumn[];
+  deductionCustomCols: SalaryCustomColumn[];
   empPlatformScheme: SalaryTableProps['empPlatformScheme'];
   /** The platform being edited in this row, or null. Passing this instead of the
    *  table-wide `editingCell` lets the memo skip rows the edit does not touch. */
@@ -109,13 +108,13 @@ export const SalaryRowCells = memo(function SalaryRowCells({
   updatePlatformOrders: SalaryTableProps['updatePlatformOrders'];
   approveRow: SalaryTableProps['approveRow'];
   unapproveRow: SalaryTableProps['unapproveRow'];
-  pendingRowOperations: SalaryTableProps['pendingRowOperations'];
+  pendingOperation: SalaryRowOperation | undefined;
   approveAllPending: SalaryTableProps['approveAllPending'];
   markAsPaid: SalaryTableProps['markAsPaid'];
   setPayslipRow: SalaryTableProps['setPayslipRow'];
-  telegramDeliveryStatusByEmployee: SalaryTableProps['telegramDeliveryStatusByEmployee'];
+  telegramDeliveryStatus: SalarySlipPayrollDeliveryStatus | undefined;
   persistEmployeePaymentMethod: SalaryTableProps['persistEmployeePaymentMethod'];
-  employeeFieldSaving: SalaryTableProps['employeeFieldSaving'];
+  isPaymentSaving: boolean;
   openEmployeeDetail: SalaryTableProps['openEmployeeDetail'];
   canApprove: boolean;
   canPay: boolean;
@@ -127,7 +126,6 @@ export const SalaryRowCells = memo(function SalaryRowCells({
   const canEditManualBaseSalary = !Object.values(r.platformMetrics || {}).some((metric) => hasPlatformActivity(metric));
   const needsApproval = r.status === 'pending' || !!r.isDirty;
   const approvalBlockReason = getSalaryApprovalBlockReason(r);
-  const pendingOperation = pendingRowOperations[r.id];
   const rowPending = pendingOperation !== undefined;
   const isVisible = (columnId: string) => visibleColumnIds.has(columnId);
 
@@ -142,40 +140,34 @@ export const SalaryRowCells = memo(function SalaryRowCells({
             {shortEmployeeName(r.employeeName)}
           </Button>
           {approvalBlockReason && (
-            <TooltipProvider delayDuration={120}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-destructive/20 text-destructive border border-destructive/40 cursor-help">
-                    <AlertTriangle size={11} />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="top">{approvalBlockReason}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <Tooltip delayDuration={120}>
+              <TooltipTrigger asChild>
+                <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-destructive/20 text-destructive border border-destructive/40 cursor-help">
+                  <AlertTriangle size={11} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top">{approvalBlockReason}</TooltipContent>
+            </Tooltip>
           )}
           {r.isDirty && (
-            <TooltipProvider delayDuration={120}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-warning/20 text-warning border border-warning/40 cursor-help">
-                    <AlertTriangle size={11} />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="top">{tl('يحتاج إعادة الاعتماد')}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <Tooltip delayDuration={120}>
+              <TooltipTrigger asChild>
+                <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-warning/20 text-warning border border-warning/40 cursor-help">
+                  <AlertTriangle size={11} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top">{tl('يحتاج إعادة الاعتماد')}</TooltipContent>
+            </Tooltip>
           )}
           {r.snapshotStale && !r.isDirty && (
-            <TooltipProvider delayDuration={120}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-destructive/20 text-destructive border border-destructive/40 cursor-help">
-                    <AlertTriangle size={11} />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="top">{tl('بيانات الطلبات تغيّرت منذ الاعتماد — أعد الاعتماد لتحديث الأرقام')}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <Tooltip delayDuration={120}>
+              <TooltipTrigger asChild>
+                <span className="inline-flex items-center justify-center h-5 w-5 rounded-full bg-destructive/20 text-destructive border border-destructive/40 cursor-help">
+                  <AlertTriangle size={11} />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top">{tl('بيانات الطلبات تغيّرت منذ الاعتماد — أعد الاعتماد لتحديث الأرقام')}</TooltipContent>
+            </Tooltip>
           )}
         </div>
       </td>}
@@ -231,7 +223,7 @@ export const SalaryRowCells = memo(function SalaryRowCells({
       </td>}
       {isVisible(SALARY_COLUMN_IDS.incentives) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('addition').cellClass} border-e border-border/40`}><EditableCell value={r.incentives} onChange={v => updateRow(r.id, { incentives: v })} className="text-foreground" /></td>}
       {isVisible(SALARY_COLUMN_IDS.sickAllowance) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('allowance').cellClass}`}><EditableCell value={r.sickAllowance} onChange={v => updateRow(r.id, { sickAllowance: v })} className="text-foreground" /></td>}
-      {allCustomCols.filter(col => isCustomColumnAddition(col.columnType)).map(col => (
+      {additionCustomCols.map(col => (
         <CustomPayrollCell key={col.fullKey} row={r} fullKey={col.fullKey} columnType={col.columnType} tdClass={tdClass} updateRow={updateRow} rowIdx={rowIdx} colIdx={cIdx++} />
       ))}
       {isVisible(SALARY_COLUMN_IDS.totalWithSalary) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('addition').cellClass} font-bold text-foreground border-e border-border/40`}>{c.totalWithSalary.toLocaleString('en-US')}</td>}
@@ -239,7 +231,7 @@ export const SalaryRowCells = memo(function SalaryRowCells({
         <EditableCell value={r.advanceDeduction} onChange={v => updateRow(r.id, { advanceDeduction: v })} className="text-foreground" />
       </td>}
       {isVisible(SALARY_COLUMN_IDS.violationDeduction) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass}`}>{r.violations > 0 ? r.violations.toLocaleString('en-US') : <span className="text-muted-foreground/30">—</span>}</td>}
-      {allCustomCols.filter(col => isCustomColumnDeduction(col.columnType)).map(col => (
+      {deductionCustomCols.map(col => (
         <CustomPayrollCell key={col.fullKey} row={r} fullKey={col.fullKey} columnType={col.columnType} tdClass={tdClass} updateRow={updateRow} rowIdx={rowIdx} colIdx={cIdx++} />
       ))}
       {isVisible(SALARY_COLUMN_IDS.totalDeductions) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} ${getPayrollColumnTone('deduction').cellClass} font-bold text-foreground border-e border-border/20`}>
@@ -254,14 +246,14 @@ export const SalaryRowCells = memo(function SalaryRowCells({
         <SalaryPaymentMethodCell
           method={r.paymentMethod}
           eligibility={r.paymentEligibility}
-          saving={employeeFieldSaving === `${r.employeeId}:payment` || rowPending || approveAllPending}
+          saving={isPaymentSaving || rowPending || approveAllPending}
           isRTL={isRTL}
           onChange={(method) => persistEmployeePaymentMethod(r, method)}
         />
       </td>}
       {isVisible(SALARY_COLUMN_IDS.actions) && <td data-row={rowIdx} data-col={cIdx++} tabIndex={0} className={`${tdClass} border-e border-border`}>
         <div className="flex items-center justify-center gap-1.5">
-          <SalarySlipTelegramStatusBadge status={telegramDeliveryStatusByEmployee[r.employeeId]} />
+          <SalarySlipTelegramStatusBadge status={telegramDeliveryStatus} />
           {needsApproval && canApprove && (
             <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-success border-success/40 hover:bg-success/10" onClick={() => approveRow(r.id)} disabled={rowPending || approveAllPending || !!approvalBlockReason}>
               {pendingOperation === 'approving' ? <Loader2 size={11} className="animate-spin" /> : <><CheckCircle size={11} />{' '}{tl('اعتماد')}</>}

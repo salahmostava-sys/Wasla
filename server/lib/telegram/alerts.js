@@ -3,8 +3,9 @@ import {
   createTelegramDelivery,
   settleTelegramDeliveryAttempt,
 } from './delivery.js';
-import { callTelegramBotEnvelope } from './core/client.js';
+import { callTelegramBotEnvelope, isAmbiguousTelegramError } from './core/client.js';
 import { riyadhToday } from './core/time.js';
+import { BATCH_SEND_CONCURRENCY, mapWithConcurrency } from './outbound/audience.js';
 
 const DAY_MS = 86_400_000;
 
@@ -74,29 +75,92 @@ export function formatOperationsAlert(alert, mode = 'ar') {
   return ar;
 }
 
+const ALERT_PAGE_SIZE = 1000;
+const ALERT_MAX_PAGES = 20;
+
+async function readPageChunk(query, from) {
+  const paged = typeof query.range === 'function' ? query.range(from, from + ALERT_PAGE_SIZE - 1) : query;
+  const result = await paged;
+  if (result.error) throw new Error(result.error.message);
+  const chunk = Array.isArray(result.data) ? result.data : [];
+  return chunk;
+}
+
+async function readAlertPages(buildQuery) {
+  const rows = [];
+  for (let page = 0; page < ALERT_MAX_PAGES; page++) {
+    const from = page * ALERT_PAGE_SIZE;
+    const query = buildQuery();
+    const chunk = await readPageChunk(query, from);
+    rows.push(...chunk);
+    if (typeof query.range !== 'function' || chunk.length < ALERT_PAGE_SIZE) break;
+  }
+  return rows;
+}
+
 async function readAlertInputs(adminClient, today, thresholds) {
   const farthest = Math.max(...thresholds.filter((value) => value >= 0), 0);
   const horizon = new Date(isoDay(today) + farthest * DAY_MS).toISOString().slice(0, 10);
   const [employees, vehicles, accounts] = await Promise.all([
-    adminClient.from('employees')
-      .select('id, name, residency_expiry, license_expiry, health_insurance_expiry')
-      .eq('status', 'active')
-      .or(`residency_expiry.lte.${horizon},license_expiry.lte.${horizon},health_insurance_expiry.lte.${horizon}`),
-    adminClient.from('vehicles')
-      .select('id, plate_number, plate_number_en, insurance_expiry, registration_expiry, authorization_expiry')
-      .or(`insurance_expiry.lte.${horizon},registration_expiry.lte.${horizon},authorization_expiry.lte.${horizon}`),
-    adminClient.from('employee_apps')
-      .select('id, account_username, iqama_expiry_date')
-      .not('iqama_expiry_date', 'is', null).lte('iqama_expiry_date', horizon),
+    readAlertPages(() => {
+      let query = adminClient.from('employees')
+        .select('id, name, residency_expiry, license_expiry, health_insurance_expiry')
+        .eq('status', 'active')
+        .or(`residency_expiry.lte.${horizon},license_expiry.lte.${horizon},health_insurance_expiry.lte.${horizon}`);
+      if (typeof query.order === 'function') query = query.order('id');
+      return query;
+    }),
+    readAlertPages(() => {
+      let query = adminClient.from('vehicles')
+        .select('id, plate_number, plate_number_en, insurance_expiry, registration_expiry, authorization_expiry')
+        .or(`insurance_expiry.lte.${horizon},registration_expiry.lte.${horizon},authorization_expiry.lte.${horizon}`);
+      if (typeof query.order === 'function') query = query.order('id');
+      return query;
+    }),
+    readAlertPages(() => {
+      let query = adminClient.from('employee_apps')
+        .select('id, account_username, iqama_expiry_date, iqama_cost')
+        .not('iqama_expiry_date', 'is', null).lte('iqama_expiry_date', horizon);
+      if (typeof query.order === 'function') query = query.order('id');
+      return query;
+    }),
   ]);
-  for (const result of [employees, vehicles, accounts]) if (result.error) throw new Error(result.error.message);
   return buildOperationsExpiryAlerts({
-    today, thresholds, employees: employees.data, vehicles: vehicles.data, platformAccounts: accounts.data,
+    today, thresholds, employees, vehicles, platformAccounts: accounts,
   });
 }
 
+async function sendReservedAlert(adminClient, created, botToken, settings, text, totals) {
+  const attempt = await beginTelegramDeliveryAttempt(adminClient, created.delivery.id);
+  try {
+    const envelope = await callTelegramBotEnvelope(botToken, 'sendMessage', {
+      chat_id: String(settings.operations_group_id), text,
+    });
+    if (envelope?.ok !== true) throw new Error('telegram_rejected');
+    await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
+      status: 'sent', telegramMessageId: envelope.result?.message_id,
+    });
+    totals.sent += 1;
+  } catch (error) {
+    if (isAmbiguousTelegramError(error)) {
+      await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
+        status: 'sending', errorCode: 'delivery_state_unknown',
+      });
+    } else {
+      await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
+        status: 'failed', errorCode: error?.message === 'telegram_rejected' ? 'telegram_rejected' : 'transport_error',
+      });
+    }
+    totals.failed += 1;
+  }
+}
+
+function alertsConfigured(settings, botToken) {
+  return Boolean(settings?.operations_group_id && botToken && settings.enabled !== false);
+}
+
 export async function sendOperationsAlerts({ adminClient, settings, botToken, now = new Date() }) {
-  if (!settings?.operations_group_id || !botToken || settings.enabled === false) {
+  if (!alertsConfigured(settings, botToken)) {
     return { sent: 0, failed: 0, skipped: 0, reason: 'not_configured' };
   }
   const configResult = await adminClient.from('telegram_operations_alert_config')
@@ -107,7 +171,7 @@ export async function sendOperationsAlerts({ adminClient, settings, botToken, no
   const today = riyadhToday(now);
   const alerts = await readAlertInputs(adminClient, today, configResult.data.thresholds);
   const totals = { sent: 0, failed: 0, skipped: 0 };
-  for (const alert of alerts) {
+  await mapWithConcurrency(alerts, BATCH_SEND_CONCURRENCY, async (alert) => {
     const text = formatOperationsAlert(alert, settings.group_language_mode);
     const created = await createTelegramDelivery(adminClient, {
       botRole: 'operations', recipientType: 'operations_group', telegramChatId: settings.operations_group_id,
@@ -116,31 +180,16 @@ export async function sendOperationsAlerts({ adminClient, settings, botToken, no
       idempotencyKey: `operations-alert:${alert.alertKey}`,
       metadata: { subject_type: alert.subjectType, subject_id: alert.subjectId, expiry_date: alert.expiryDate, threshold: alert.threshold },
     });
-    if (!created.created) { totals.skipped += 1; continue; }
+    if (!created.created) { totals.skipped += 1; return; }
     const reserved = await adminClient.from('telegram_alert_deliveries').insert({
       alert_key: alert.alertKey, alert_category: `${alert.category}_expiry`,
       subject_type: alert.subjectType, subject_id: alert.subjectId,
       threshold_key: alert.threshold, delivery_id: created.delivery.id,
     });
-    if (reserved.error?.code === '23505') { totals.skipped += 1; continue; }
+    if (reserved.error?.code === '23505') { totals.skipped += 1; return; }
     if (reserved.error) throw new Error(reserved.error.message);
 
-    const attempt = await beginTelegramDeliveryAttempt(adminClient, created.delivery.id);
-    try {
-      const envelope = await callTelegramBotEnvelope(botToken, 'sendMessage', {
-        chat_id: String(settings.operations_group_id), text,
-      });
-      if (envelope?.ok !== true) throw new Error('telegram_rejected');
-      await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
-        status: 'sent', telegramMessageId: envelope.result?.message_id,
-      });
-      totals.sent += 1;
-    } catch (error) {
-      await settleTelegramDeliveryAttempt(adminClient, created.delivery.id, attempt, {
-        status: 'failed', errorCode: error?.message === 'telegram_rejected' ? 'telegram_rejected' : 'transport_error',
-      });
-      totals.failed += 1;
-    }
-  }
+    await sendReservedAlert(adminClient, created, botToken, settings, text, totals);
+  });
   return totals;
 }

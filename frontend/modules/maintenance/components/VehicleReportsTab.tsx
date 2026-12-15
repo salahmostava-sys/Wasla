@@ -14,6 +14,7 @@ import { useCompanyBranding } from '@shared/hooks/useCompanyBranding';
 import { buildCompanyHeaderHtml, buildCompanyFooterHtml } from '@shared/lib/documentBranding';
 import type { MaintenanceLogWithDetails } from '@services/maintenanceService';
 import { downloadJsonWorkbook } from '@shared/lib/xlsx';
+import { logError } from '@shared/lib/logger';
 import { escapeHtml } from '@shared/lib/security';
 import { printHtmlDocument } from '@shared/lib/printing';
 import { isStringValue, usePersistentState } from '@shared/hooks/usePersistentState';
@@ -293,7 +294,7 @@ export function VehicleReportsTab() {
       }
       await downloadJsonWorkbook(rows, { sheetName: 'تقارير المركبات', fileName: 'Vehicle_Reports.xlsx' });
     } catch (err) {
-      console.error('Failed to export to excel', err);
+      logError('[VehicleReportsTab] Failed to export to excel', err);
     }
   };
 

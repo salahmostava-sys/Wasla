@@ -1,6 +1,7 @@
 -- Leave & travel: return tracking columns, the deploy-day backfill, the
 -- record_leave_return RPC and the leave_returns slice of alerts_page_data_rpc.
 BEGIN;
+SET LOCAL TIME ZONE 'Asia/Riyadh';
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET search_path = public, extensions;
 SELECT no_plan();

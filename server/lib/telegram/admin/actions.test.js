@@ -98,7 +98,7 @@ const EXPECTED_PERMISSIONS = {
   employee_test: 'employees.can_edit', rider_daily_preview: 'orders.can_edit',
   rider_daily_batch: 'orders.can_edit', violation_notice_preview: 'violation_resolver.can_view',
   violation_notice_batch: 'violation_resolver.can_edit', get_telegram_dashboard_stats: 'settings.can_view',
-  inspect_telegram_bot: 'settings.can_view', get_rider_requests: 'requestScoped.can_view',
+  inspect_telegram_bot: 'settings.can_edit', get_rider_requests: 'requestScoped.can_view',
   get_request_photo: 'requestScoped.can_view', resolve_rider_request: 'selfAuthorizing',
   campaign_list: 'settings.can_view', campaign_create: 'settings.can_edit',
   campaign_send: 'settings.can_edit', campaign_progress: 'settings.can_view',

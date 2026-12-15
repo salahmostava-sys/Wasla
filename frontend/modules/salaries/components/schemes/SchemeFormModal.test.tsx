@@ -15,12 +15,9 @@ import type { Scheme, Tier } from '@modules/salaries/types/scheme.ui.types';
  * useWatch to lag by one makes that window deterministic; without the fallback in
  * the row renderer, rendering throws instead of returning an element.
  */
-const { lagState, updateScheme, createScheme, deleteSchemeTiers, insertSchemeTiers } = vi.hoisted(() => ({
+const { lagState, saveSchemeWithTiers } = vi.hoisted(() => ({
   lagState: { enabled: false },
-  updateScheme: vi.fn().mockResolvedValue(undefined),
-  createScheme: vi.fn().mockResolvedValue({ id: 'new-scheme-1' }),
-  deleteSchemeTiers: vi.fn().mockResolvedValue(undefined),
-  insertSchemeTiers: vi.fn().mockResolvedValue(undefined),
+  saveSchemeWithTiers: vi.fn().mockResolvedValue('scheme-1'),
 }));
 
 vi.mock('react-hook-form', async (importOriginal) => {
@@ -39,7 +36,7 @@ vi.mock('react-hook-form', async (importOriginal) => {
 
 vi.mock('@shared/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@services/salarySchemeService', () => ({
-  salarySchemeService: { updateScheme, createScheme, deleteSchemeTiers, insertSchemeTiers },
+  salarySchemeService: { saveSchemeWithTiers },
 }));
 vi.mock('@services/appService', () => ({ appService: {} }));
 
@@ -82,14 +79,16 @@ describe('SchemeFormModal', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'حفظ التعديلات' }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
-    expect(updateScheme).toHaveBeenCalledWith(scheme.id, expect.objectContaining({
-      scheme_type: 'revenue_share',
-      contract_rule: contractRule,
-      target_orders: null,
-      target_bonus: null,
+    expect(saveSchemeWithTiers).toHaveBeenCalledWith(expect.objectContaining({
+      schemeId: scheme.id,
+      payload: expect.objectContaining({
+        scheme_type: 'revenue_share',
+        contract_rule: contractRule,
+        target_orders: null,
+        target_bonus: null,
+      }),
+      tiers: [],
     }));
-    expect(deleteSchemeTiers).toHaveBeenCalledWith(scheme.id);
-    expect(insertSchemeTiers).not.toHaveBeenCalled();
   });
 
   it('edits and saves a target_salary scheme without leaking NaN on cleared inputs', async () => {
@@ -114,11 +113,15 @@ describe('SchemeFormModal', () => {
     expect(screen.getByRole('status')).toHaveTextContent('3,200');
     fireEvent.click(screen.getByRole('button', { name: 'حفظ التعديلات' }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
-    expect(updateScheme).toHaveBeenCalledWith(scheme.id, expect.objectContaining({
-      scheme_type: 'target_salary',
-      target_orders: 400,
-      target_bonus: null,
-      contract_rule: { targetSalary: 3200, extraRate: 8, shortfallMode: 'prorate' },
+    expect(saveSchemeWithTiers).toHaveBeenCalledWith(expect.objectContaining({
+      schemeId: scheme.id,
+      payload: expect.objectContaining({
+        scheme_type: 'target_salary',
+        target_orders: 400,
+        target_bonus: null,
+        contract_rule: { targetSalary: 3200, extraRate: 8, shortfallMode: 'prorate' },
+      }),
+      tiers: [],
     }));
   });
 
@@ -160,14 +163,17 @@ describe('SchemeFormModal', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'حفظ التعديلات' }));
       await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
-      expect(updateScheme).toHaveBeenCalledWith(scheme.id, expect.objectContaining({
-        scheme_type: 'hours_target',
-        contract_rule: hoursRule,
-        target_orders: null,
-        target_bonus: null,
-        monthly_amount: null,
+      expect(saveSchemeWithTiers).toHaveBeenCalledWith(expect.objectContaining({
+        schemeId: scheme.id,
+        payload: expect.objectContaining({
+          scheme_type: 'hours_target',
+          contract_rule: hoursRule,
+          target_orders: null,
+          target_bonus: null,
+          monthly_amount: null,
+        }),
+        tiers: [],
       }));
-      expect(insertSchemeTiers).not.toHaveBeenCalled();
     });
 
     it('previews against 260 hours and says so when no app is linked', () => {

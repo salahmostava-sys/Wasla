@@ -1,5 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { ServiceError, toServiceError } from '@services/serviceError';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
+import { logError } from '@shared/lib/logger';
 import { tlKey } from '@app/i18n/literals';
 
 export const COMMERCIAL_RECORDS_MIGRATION_REQUIRED_MESSAGE = tlKey(
@@ -85,13 +87,20 @@ const isMissingCommercialRecordsTable = (error: unknown) => {
 };
 
 async function listManagedCommercialRecords(): Promise<CommercialRecordRow[]> {
-  const { data, error } = await supabase
+  const data = await fetchAllPages<{
+    id: string;
+    name: string;
+    registration_number: string | null;
+    residency_renewal_monthly_cost: number | null;
+    residency_renewal_cost_period: string | null;
+  }>(async (offset, limit) => await supabase
     .from('commercial_records')
     .select('id, name, registration_number, residency_renewal_monthly_cost, residency_renewal_cost_period')
-    .order('name', { ascending: true });
+    .order('name', { ascending: true })
+    .order('id', { ascending: true })
+    .range(offset, offset + limit - 1));
 
-  if (error) throw error;
-  return (data ?? []).map((row) => ({
+  return data.map((row) => ({
     ...row,
     residency_renewal_cost_period:
       row.residency_renewal_cost_period === 'yearly'
@@ -103,13 +112,18 @@ async function listManagedCommercialRecords(): Promise<CommercialRecordRow[]> {
 }
 
 async function listEmployeeCommercialRecordUsage(): Promise<Map<string, { name: string; count: number }>> {
-  const { data, error } = await supabase
-    .from('employees')
-    .select('commercial_record, status, sponsorship_status')
-    .not('commercial_record', 'is', null)
-    .eq('status', 'active');
-
-  if (error) throw toServiceError(error, 'commercialRecordService.listEmployeeCommercialRecordUsage');
+  let data: Array<{ commercial_record?: string | null; status?: string | null; sponsorship_status?: string | null }>;
+  try {
+    data = await fetchAllPages(async (offset, limit) => await supabase
+      .from('employees')
+      .select('commercial_record, status, sponsorship_status')
+      .not('commercial_record', 'is', null)
+      .eq('status', 'active')
+      .order('id')
+      .range(offset, offset + limit - 1));
+  } catch (error) {
+    throw toServiceError(error, 'commercialRecordService.listEmployeeCommercialRecordUsage');
+  }
 
   const excludedSponsorshipStatuses = new Set(['absconded', 'terminated', 'final_exit', 'expired', 'inactive', 'canceled']);
   const counts = new Map<string, { name: string; count: number }>();
@@ -128,6 +142,13 @@ async function listEmployeeCommercialRecordUsage(): Promise<Map<string, { name: 
     }
   }
   return counts;
+}
+
+function throwRecordUpdateError(updateRecordError: unknown): never {
+  if (isMissingCommercialRecordsTable(updateRecordError)) {
+    throw new ServiceError(COMMERCIAL_RECORDS_MIGRATION_REQUIRED_MESSAGE, updateRecordError);
+  }
+  throw toServiceError(updateRecordError, 'commercialRecordService.updateRecord.record');
 }
 
 export const commercialRecordService = {
@@ -212,12 +233,7 @@ export const commercialRecordService = {
       .update(payload)
       .eq('id', recordId);
 
-    if (updateRecordError) {
-      if (isMissingCommercialRecordsTable(updateRecordError)) {
-        throw new ServiceError(COMMERCIAL_RECORDS_MIGRATION_REQUIRED_MESSAGE, updateRecordError);
-      }
-      throw toServiceError(updateRecordError, 'commercialRecordService.updateRecord.record');
-    }
+    if (updateRecordError) throwRecordUpdateError(updateRecordError);
 
     if (normalizedPrevious && normalizedPrevious !== normalizedName) {
       const { error: syncEmployeesError } = await supabase
@@ -226,10 +242,13 @@ export const commercialRecordService = {
         .eq('commercial_record', normalizedPrevious);
 
       if (syncEmployeesError) {
-        await supabase
+        const { error: rollbackError } = await supabase
           .from('commercial_records')
           .update(previousPayload)
           .eq('id', recordId);
+        if (rollbackError) {
+          logError('[commercialRecordService] failed to roll back commercial_records update', rollbackError, { meta: { recordId } });
+        }
         throw toServiceError(syncEmployeesError, 'commercialRecordService.updateRecord.syncEmployees');
       }
     }

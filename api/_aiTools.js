@@ -320,12 +320,29 @@ async function _toolAlertsSummary(sb, ctx) {
     .eq('status', 'active')
     .not('residency_expiry', 'is', null)
     .lte('residency_expiry', ctx.monthTo));
+  const todayRiyadh = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(ctx.now);
+  const todayUtcMs = Date.parse(`${todayRiyadh}T00:00:00.000Z`);
   const expiring = data.map(e => ({
     name: e.name,
     expiry: e.residency_expiry,
-    days_left: Math.round((new Date(e.residency_expiry).getTime() - ctx.now.getTime()) / 86400000),
+    days_left: Math.round((Date.parse(`${e.residency_expiry}T00:00:00.000Z`) - todayUtcMs) / 86400000),
   })).sort((a, b) => a.days_left - b.days_left);
   return { expiring_residencies: expiring.length, details: expiring.slice(0, 10) };
+}
+
+async function canReadEmployeeSalary(sb, userRole) {
+  const allowedRole = userRole === 'admin' || userRole === 'finance';
+  if (typeof sb?.rpc !== 'function') return allowedRole;
+  const result = await sb.rpc('has_permission', { p_resource: 'salaries', p_action: 'view' });
+  return allowedRole && !result?.error && result?.data === true;
+}
+
+function employeeDetailFields(canViewSalary) {
+  return [
+    'id', 'name', 'city', 'status',
+    'sponsorship_status', 'job_title', 'join_date', 'residency_expiry',
+    ...(canViewSalary ? ['base_salary'] : []),
+  ].join(', ');
 }
 
 /**
@@ -342,15 +359,11 @@ async function _toolAlertsSummary(sb, ctx) {
 async function _toolEmployeeDetails(sb, args, userRole) {
   const pattern = buildNamePattern(args.name ?? '');
   if (!pattern) return { found: false, message: 'يرجى تحديد اسم الموظف.' };
-  const canViewSalary = userRole === 'admin' || userRole === 'finance';
-  const fields = [
-    'id', 'name', 'city', 'status',
-    'sponsorship_status', 'job_title', 'join_date', 'residency_expiry',
-    ...(canViewSalary ? ['base_salary'] : []),
-  ].join(', ');
+  const canViewSalary = await canReadEmployeeSalary(sb, userRole);
+  const fields = employeeDetailFields(canViewSalary);
   const { data, error } = await sb.from('employees').select(fields).ilike('name', pattern).limit(5);
   if (error) throw error;
-  if (!data || data.length === 0) return { found: false, message: `لم يُعثر على موظف باسم "${args.name}"` };
+  if (!data?.length) return { found: false, message: `لم يُعثر على موظف باسم "${args.name}"` };
   return {
     found: true,
     employees: data,

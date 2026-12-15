@@ -124,52 +124,70 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
     ? Number.parseFloat(totalCostOverride) || 0
     : partsTotalCost;
 
-  const handleSave = async () => {
-    if (saving) return;
-    if (!vehicleId) { toast({ title: tl('اختر المركبة'), variant: 'destructive' }); return; }
-    if (!maintenanceDate) { toast({ title: tl('اختر التاريخ'), variant: 'destructive' }); return; }
+  const validatedParts = () => {
+    if (!vehicleId) { toast({ title: tl('اختر المركبة'), variant: 'destructive' }); return null; }
+    if (!maintenanceDate) { toast({ title: tl('اختر التاريخ'), variant: 'destructive' }); return null; }
 
     const validParts = rows.filter(r => r.part_id && Number.parseFloat(r.quantity_used) > 0);
     const hasInvalidPart = validParts.some(r => Number.parseFloat(r.cost_at_time) <= 0);
     if (hasInvalidPart) {
       toast({ title: tl('أدخل سعر الشراء لكل قطعة'), variant: 'destructive' });
-      return;
+      return null;
     }
 
     const partIds = validParts.map(r => r.part_id);
     const uniquePartIds = new Set(partIds);
     if (partIds.length !== uniquePartIds.size) {
       toast({ title: tl('لا يمكن إضافة نفس القطعة أكثر من مرة'), variant: 'destructive' });
-      return;
+      return null;
     }
+    return validParts;
+  };
+
+  const saveLog = async (validParts: PartRow[]) => {
+    const parts = validParts.map(r => ({
+      part_id: r.part_id,
+      quantity_used: Number.parseFloat(r.quantity_used),
+      cost_at_time: Number.parseFloat(r.cost_at_time),
+    }));
+
+    const logData = {
+      vehicle_id: vehicleId,
+      maintenance_date: maintenanceDate,
+      type: maintType,
+      notes: notes || null,
+      total_cost: finalTotalCost,
+    };
+
+    if (editLog) {
+      const original = new Map(editLog.maintenance_parts.map(part => [part.part_id, part]));
+      const unchanged = parts.length === editLog.maintenance_parts.length && parts.every(part => {
+        const previous = original.get(part.part_id);
+        return previous && Number(previous.quantity_used) === part.quantity_used
+          && Number(previous.cost_at_time) === part.cost_at_time;
+      });
+      await maintenanceService.updateMaintenanceLog(editLog.id, logData, unchanged ? undefined : parts);
+    } else {
+      await maintenanceService.createMaintenanceLog(logData, parts);
+    }
+  };
+
+  const missingCost = (parts: PartRow[]) => parts.length === 0 && !totalCostOverride;
+
+  const handleSave = async () => {
+    if (saving) return;
+    const validParts = validatedParts();
+    if (!validParts) return;
 
     setSaving(true);
     try {
-      if (validParts.length === 0 && !totalCostOverride) {
+      if (missingCost(validParts)) {
         toast({ title: tl('أدخل التكلفة أو أضف قطع غيار'), variant: 'destructive' });
         setSaving(false);
         return;
       }
 
-      const parts = validParts.map(r => ({
-        part_id: r.part_id,
-        quantity_used: Number.parseFloat(r.quantity_used),
-        cost_at_time: Number.parseFloat(r.cost_at_time),
-      }));
-
-      const logData = {
-        vehicle_id: vehicleId,
-        maintenance_date: maintenanceDate,
-        type: maintType,
-        notes: notes || null,
-        total_cost: finalTotalCost,
-      };
-
-      if (editLog) {
-        await maintenanceService.updateMaintenanceLog(editLog.id, logData, parts);
-      } else {
-        await maintenanceService.createMaintenanceLog(logData, parts);
-      }
+      await saveLog(validParts);
 
       toast({ title: tl('تم تسجيل الصيانة بنجاح') });
       invalidate();

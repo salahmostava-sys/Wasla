@@ -332,103 +332,88 @@ const Salaries = () => {
   });
 
   const monthLabel = months.find((m) => m.v === selectedMonth)?.l || selectedMonth;
-  const visibleTelegramDeliveryStatusByEmployee = isShowingPlaceholder
-    ? {}
-    : telegramDeliveryStatusByEmployee;
+  const visibleTelegramDeliveryStatusByEmployee = useMemo(
+    () => (isShowingPlaceholder ? {} : telegramDeliveryStatusByEmployee),
+    [isShowingPlaceholder, telegramDeliveryStatusByEmployee],
+  );
 
-  // ── Render ────────────────────────────────────────────────────────────────
-  return (
-    <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Breadcrumb is rendered inside SalaryMonthSelector — no duplicate here */}
-
-      <CardErrorBoundary title={tr('pageUiMonthSelectorError')}>
-        <SalaryMonthSelector
-          loadingData={loadingData}
-          previewBackendError={previewBackendError}
-          isRefreshingPreview={isRefreshingPreview}
-        />
-      </CardErrorBoundary>
-
-      {/* Phase 1 load failure — inline error card */}
-      <CardErrorBoundary title={tr('pageUiBaseSalaryError')}>
-        {showSalaryDataError && (
-          <div className="flex items-center gap-3 bg-destructive/10 border border-destructive/30 rounded-xl px-4 py-3">
-            <AlertTriangle size={18} className="text-destructive flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground">{tr('pageUiSalaryLoadError')}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {salaryDataError?.message || tr('pageUiSalaryUnexpectedError')}
-              </p>
-            </div>
-            <Button variant="ghost"
-              type="button"
-              className="flex-shrink-0 text-xs font-medium text-destructive hover:underline px-3 py-1.5 rounded-lg border border-destructive/30 hover:bg-destructive/10 transition-colors"
-              onClick={() => {
-                queryClient.invalidateQueries({ queryKey: salaryQueryKeys.context(uid, selectedMonth) });
-              }}
-            >
-              {tr('pageUiRetry')}
-            </Button>
-          </div>
-        )}
-      </CardErrorBoundary>
-
-      {/* Placeholder banner — shown when previous month's data is displayed while new month loads */}
-      {isShowingPlaceholder && (
-        <div className="flex items-center gap-3 bg-warning/10 border border-warning/30 rounded-xl px-4 py-3 ">
-          <Clock size={16} className="text-warning flex-shrink-0 animate-pulse" />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-foreground ">
-              {tr('pageUiLoadingSalaryMonth', { month: monthLabel })}
-            </p>
-            <p className="text-xs text-warning mt-0.5">
-              {tr('pageUiPreviousMonthWarning')}
-            </p>
-          </div>
-          <div className="flex-shrink-0">
-            <span className="inline-flex items-center gap-1.5 text-xs text-foreground ">
-              <span className="h-2 w-2 rounded-full bg-warning animate-ping" />{' '}
-              {tr('pageUiLoadingNow')}
-            </span>
-          </div>
-        </div>
+  const renderDeliveryAndDetailDialogs = () => (
+    <>
+      {telegramSlipSendOpen && (
+        <Suspense fallback={<InlineLoader />}>
+          <SalarySlipTelegramSendPanel
+            open={telegramSlipSendOpen}
+            onOpenChange={setTelegramSlipSendOpen}
+            rows={rows}
+            selectedMonth={selectedMonth}
+            monthLabel={monthLabel}
+            projectName={projectName}
+            template={salarySlipTemplate}
+            initialEmployeeId={telegramSlipEmployeeId}
+            onDeliveryChange={() => { refetchTelegramSlipStatuses(); }}
+          />
+        </Suspense>
       )}
 
-      <SalarySummaryCards
-        totalNet={totalNet}
-        platforms={platforms}
-        platformColors={platformColors}
-        filtered={filtered}
-        computeRow={computeRow}
-        loading={loadingData && filtered.length === 0}
-      />
+      {telegramDeliveryDetail && (
+        <Suspense fallback={<InlineLoader />}>
+          <SalarySlipTelegramDeliveryDialog
+            employeeId={telegramDeliveryDetail.employeeId}
+            employeeName={telegramDeliveryDetail.employeeName}
+            monthYear={selectedMonth}
+            onClose={() => setTelegramDeliveryDetail(null)}
+          />
+        </Suspense>
+      )}
 
-      <CardErrorBoundary title={tr('pageUiPreviewBoundaryError')}>
-        {previewBackendError && (
-          <div className="flex items-center gap-3 bg-destructive/10 border border-destructive/30 rounded-xl px-4 py-3">
-            <AlertTriangle size={18} className="text-destructive flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground">{tr('pageUiSalaryPreviewError')}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {tr('pageUiPreviewSourcesFailed')} {previewBackendError}
-              </p>
-            </div>
-            {/* FIX #8: retry button for phase 2 preview failures */}
-            <Button variant="ghost"
-              type="button"
-              className="flex-shrink-0 text-xs font-medium text-destructive hover:underline px-3 py-1.5 rounded-lg border border-destructive/30 hover:bg-destructive/10 transition-colors"
-              onClick={() => {
-                queryClient.invalidateQueries({
-                  queryKey: salaryQueryKeys.preview(uid, selectedMonth),
-                });
-              }}
-            >
-              {tr('pageUiRetry')}
-            </Button>
-          </div>
-        )}
-      </CardErrorBoundary>
+      {detailRow && (
+        <Suspense fallback={<InlineLoader />}>
+          <SalaryDetailDialog
+            detailRow={detailRow}
+            computeRow={computeRow}
+            platforms={platforms}
+            platformColors={platformColors}
+            appCustomColumns={appCustomColumns}
+            selectedMonth={selectedMonth}
+            monthLabel={monthLabel}
+            setDetailRow={setDetailRow}
+            setPayslipRow={setPayslipRow}
+          />
+        </Suspense>
+      )}
+    </>
+  );
 
+  const renderPayslip = () => (
+    payslipRow && (
+      <Suspense fallback={<InlineLoader />}>
+        <PayslipModal
+          row={payslipRow}
+          selectedMonth={selectedMonth}
+          companyName={projectName}
+          canApprove={permissions.can_approve === true}
+          approvalPending={actions.pendingRowOperations[payslipRow.id] !== undefined || actions.approveAllPending}
+          template={salarySlipTemplate}
+          canSendTelegram={permissions.can_edit && !loadingData && !isShowingPlaceholder}
+          telegramDeliveryStatus={visibleTelegramDeliveryStatusByEmployee[payslipRow.employeeId]}
+          onClose={() => setPayslipRow(null)}
+          onApprove={() => { actions.approveRow(payslipRow.id); }}
+          onSendTelegram={() => {
+            setTelegramSlipEmployeeId(payslipRow.employeeId);
+            setPayslipRow(null);
+            setTelegramSlipSendOpen(true);
+          }}
+          onViewTelegramDelivery={() => {
+            setTelegramDeliveryDetail({ employeeId: payslipRow.employeeId, employeeName: payslipRow.employeeName });
+            setPayslipRow(null);
+          }}
+        />
+      </Suspense>
+    )
+  );
+
+  const renderSalaryWorkspace = () => (
+    <>
       <SalarySchemeSelector
         appsWithoutScheme={salaryMeta.appsWithoutScheme}
         appsWithoutPricingRulesDeduped={appsWithoutPricingRulesDeduped}
@@ -543,75 +528,119 @@ const Salaries = () => {
           onZoomChange={setTableZoom}
         />
       )}
+    </>
+  );
 
-      {payslipRow && (
-        <Suspense fallback={<InlineLoader />}>
-          <PayslipModal
-            row={payslipRow}
-            selectedMonth={selectedMonth}
-            companyName={projectName}
-            canApprove={permissions.can_approve === true}
-            approvalPending={actions.pendingRowOperations[payslipRow.id] !== undefined || actions.approveAllPending}
-            template={salarySlipTemplate}
-            canSendTelegram={permissions.can_edit && !loadingData && !isShowingPlaceholder}
-            telegramDeliveryStatus={visibleTelegramDeliveryStatusByEmployee[payslipRow.employeeId]}
-            onClose={() => setPayslipRow(null)}
-            onApprove={() => { void actions.approveRow(payslipRow.id); }}
-            onSendTelegram={() => {
-              setTelegramSlipEmployeeId(payslipRow.employeeId);
-              setPayslipRow(null);
-              setTelegramSlipSendOpen(true);
-            }}
-            onViewTelegramDelivery={() => {
-              setTelegramDeliveryDetail({ employeeId: payslipRow.employeeId, employeeName: payslipRow.employeeName });
-              setPayslipRow(null);
-            }}
-          />
-        </Suspense>
-      )}
+  const renderSummary = () => (
+    <>
+      <SalarySummaryCards
+        totalNet={totalNet}
+        platforms={platforms}
+        platformColors={platformColors}
+        filtered={filtered}
+        computeRow={computeRow}
+        loading={loadingData && filtered.length === 0}
+      />
 
-      {telegramSlipSendOpen && (
-        <Suspense fallback={<InlineLoader />}>
-          <SalarySlipTelegramSendPanel
-            open={telegramSlipSendOpen}
-            onOpenChange={setTelegramSlipSendOpen}
-            rows={rows}
-            selectedMonth={selectedMonth}
-            monthLabel={monthLabel}
-            projectName={projectName}
-            template={salarySlipTemplate}
-            initialEmployeeId={telegramSlipEmployeeId}
-            onDeliveryChange={() => { void refetchTelegramSlipStatuses(); }}
-          />
-        </Suspense>
-      )}
+      <CardErrorBoundary title={tr('pageUiPreviewBoundaryError')}>
+        {previewBackendError && (
+          <div className="flex items-center gap-3 bg-destructive/10 border border-destructive/30 rounded-xl px-4 py-3">
+            <AlertTriangle size={18} className="text-destructive flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">{tr('pageUiSalaryPreviewError')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {tr('pageUiPreviewSourcesFailed')} {previewBackendError}
+              </p>
+            </div>
+            {/* FIX #8: retry button for phase 2 preview failures */}
+            <Button variant="ghost"
+              type="button"
+              className="flex-shrink-0 text-xs font-medium text-destructive hover:underline px-3 py-1.5 rounded-lg border border-destructive/30 hover:bg-destructive/10 transition-colors"
+              onClick={() => {
+                queryClient.invalidateQueries({
+                  queryKey: salaryQueryKeys.preview(uid, selectedMonth),
+                });
+              }}
+            >
+              {tr('pageUiRetry')}
+            </Button>
+          </div>
+        )}
+      </CardErrorBoundary>
+    </>
+  );
 
-      {telegramDeliveryDetail && (
-        <Suspense fallback={<InlineLoader />}>
-          <SalarySlipTelegramDeliveryDialog
-            employeeId={telegramDeliveryDetail.employeeId}
-            employeeName={telegramDeliveryDetail.employeeName}
-            monthYear={selectedMonth}
-            onClose={() => setTelegramDeliveryDetail(null)}
-          />
-        </Suspense>
-      )}
+  const renderLoadFeedback = () => (
+    <>
+      {/* Phase 1 load failure — inline error card */}
+      <CardErrorBoundary title={tr('pageUiBaseSalaryError')}>
+        {showSalaryDataError && (
+          <div className="flex items-center gap-3 bg-destructive/10 border border-destructive/30 rounded-xl px-4 py-3">
+            <AlertTriangle size={18} className="text-destructive flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground">{tr('pageUiSalaryLoadError')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {salaryDataError?.message || tr('pageUiSalaryUnexpectedError')}
+              </p>
+            </div>
+            <Button variant="ghost"
+              type="button"
+              className="flex-shrink-0 text-xs font-medium text-destructive hover:underline px-3 py-1.5 rounded-lg border border-destructive/30 hover:bg-destructive/10 transition-colors"
+              onClick={() => {
+                queryClient.invalidateQueries({ queryKey: salaryQueryKeys.context(uid, selectedMonth) });
+              }}
+            >
+              {tr('pageUiRetry')}
+            </Button>
+          </div>
+        )}
+      </CardErrorBoundary>
 
-      {detailRow && (
-        <Suspense fallback={<InlineLoader />}>
-          <SalaryDetailDialog
-            detailRow={detailRow}
-            computeRow={computeRow}
-            platforms={platforms}
-            platformColors={platformColors}
-            appCustomColumns={appCustomColumns}
-            selectedMonth={selectedMonth}
-            monthLabel={monthLabel}
-            setDetailRow={setDetailRow}
-            setPayslipRow={setPayslipRow}
-          />
-        </Suspense>
+      {/* Placeholder banner — shown when previous month's data is displayed while new month loads */}
+      {isShowingPlaceholder && (
+        <div className="flex items-center gap-3 bg-warning/10 border border-warning/30 rounded-xl px-4 py-3 ">
+          <Clock size={16} className="text-warning flex-shrink-0 animate-pulse" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-foreground ">
+              {tr('pageUiLoadingSalaryMonth', { month: monthLabel })}
+            </p>
+            <p className="text-xs text-warning mt-0.5">
+              {tr('pageUiPreviousMonthWarning')}
+            </p>
+          </div>
+          <div className="flex-shrink-0">
+            <span className="inline-flex items-center gap-1.5 text-xs text-foreground ">
+              <span className="h-2 w-2 rounded-full bg-warning animate-ping" />{' '}
+              {tr('pageUiLoadingNow')}
+            </span>
+          </div>
+        </div>
       )}
+    </>
+  );
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  return (
+    <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
+      {/* Breadcrumb is rendered inside SalaryMonthSelector — no duplicate here */}
+
+      <CardErrorBoundary title={tr('pageUiMonthSelectorError')}>
+        <SalaryMonthSelector
+          loadingData={loadingData}
+          previewBackendError={previewBackendError}
+          isRefreshingPreview={isRefreshingPreview}
+        />
+      </CardErrorBoundary>
+
+      {renderLoadFeedback()}
+
+      {renderSummary()}
+
+      {renderSalaryWorkspace()}
+
+      {renderPayslip()}
+
+      {renderDeliveryAndDetailDialogs()}
     </div>
   );
 };

@@ -242,4 +242,5 @@ select is(
 
 reset role;
 
+select finish();
 rollback;

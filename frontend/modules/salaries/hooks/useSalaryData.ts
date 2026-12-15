@@ -94,17 +94,22 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
     staleTime: 5 * 60_000,
     retry: defaultQueryRetry,
     structuralSharing: false,
-    queryFn: () => {
+    queryFn: async () => {
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
       const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(
+        timeoutId = setTimeout(
           () => reject(new Error('انتهت مهلة تحميل بيانات الرواتب. حاول مرة أخرى.')),
           PHASE1_TIMEOUT_MS,
         );
       });
-      return Promise.race([
-        salaryDataService.getMonthlyContext(selectedMonth),
-        timeoutPromise,
-      ]);
+      try {
+        return await Promise.race([
+          salaryDataService.getMonthlyContext(selectedMonth),
+          timeoutPromise,
+        ]);
+      } finally {
+        if (timeoutId !== undefined) clearTimeout(timeoutId);
+      }
     },
   });
 
@@ -198,7 +203,7 @@ export function useSalaryData({ selectedMonth, salariesDraftKey }: UseSalaryData
     },
   });
 
-  const SYNC_TABLES = useMemo(() => ['daily_orders', 'attendance'] as const, []);
+  const SYNC_TABLES = useMemo(() => ['daily_orders', 'daily_shifts', 'attendance'] as const, []);
 
   // ── Realtime: invalidate on monthly order or attendance changes ─────────
   // Debounced 2s — avoids rapid re-fetches when multiple rows change at once

@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 import { resetMockTableResults } from '@shared/test/mocks/serviceLayerTestUtils';
 
-const { tableResults, fromMock } = vi.hoisted(() => {
+const { tableResults, fromMock, rpc } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
   return {
+    rpc: vi.fn(),
     tableResults: tableResultsLocal,
     fromMock: vi.fn((table: string) => createQueryBuilder(tableResultsLocal[table] ?? { data: null, error: null })),
   };
@@ -13,6 +14,7 @@ const { tableResults, fromMock } = vi.hoisted(() => {
 vi.mock('@services/supabase/client', () => ({
   supabase: {
     from: fromMock,
+    rpc,
   },
 }));
 
@@ -52,45 +54,27 @@ describe('salarySchemeService', () => {
     });
   });
 
-  describe('updateScheme', () => {
-    it('updates scheme', async () => {
-      tableResults.salary_schemes = { data: null, error: null };
-      await salarySchemeService.updateScheme('s1', { name: 'test' } as any);
-      expect(fromMock).toHaveBeenCalledWith('salary_schemes');
+  describe('saveSchemeWithTiers', () => {
+    const payload = { name: 'Monthly', scheme_type: 'fixed_monthly' as const, monthly_amount: 2000, target_orders: null, target_bonus: null };
+
+    it('creates and links in one call', async () => {
+      rpc.mockResolvedValueOnce({ data: 's1', error: null });
+      await expect(salarySchemeService.saveSchemeWithTiers({ payload, tiers: [], assignAppId: 'a1' })).resolves.toBe('s1');
+      expect(rpc).toHaveBeenCalledWith('save_salary_scheme_with_tiers', expect.objectContaining({ p_assign_app_id: 'a1' }));
+      expect(fromMock).not.toHaveBeenCalled();
     });
-  });
 
-  describe('createScheme', () => {
-    it('creates a new scheme and returns its id', async () => {
-      tableResults.salary_schemes = { data: { id: 'scheme1' }, error: null };
-
-      const payload = {
-        name: 'New Scheme',
-        scheme_type: 'order_based' as const,
-        monthly_amount: null,
-        target_orders: null,
-        target_bonus: null,
-      };
-
-      const result = await salarySchemeService.createScheme(payload);
-      expect(fromMock).toHaveBeenCalledWith('salary_schemes');
-      expect(result).toEqual({ id: 'scheme1' });
+    it.each([undefined, 's1'])('does not write individual tables without RPC for %s', async schemeId => {
+      rpc.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202' } });
+      await expect(salarySchemeService.saveSchemeWithTiers({ schemeId, payload, tiers: [] })).rejects.toThrow(/تحديث قاعدة البيانات/);
+      expect(fromMock).not.toHaveBeenCalled();
     });
-  });
 
-  describe('deleteSchemeTiers', () => {
-    it('deletes tiers', async () => {
-      tableResults.salary_scheme_tiers = { data: null, error: null };
-      await salarySchemeService.deleteSchemeTiers('s1');
-      expect(fromMock).toHaveBeenCalledWith('salary_scheme_tiers');
-    });
-  });
-
-  describe('insertSchemeTiers', () => {
-    it('inserts tiers', async () => {
-      tableResults.salary_scheme_tiers = { data: null, error: null };
-      await salarySchemeService.insertSchemeTiers([{} as any]);
-      expect(fromMock).toHaveBeenCalledWith('salary_scheme_tiers');
+    it('does not retry a save with an ambiguous result', async () => {
+      rpc.mockResolvedValueOnce({ data: null, error: null });
+      await expect(salarySchemeService.saveSchemeWithTiers({ payload, tiers: [] })).rejects.toThrow(/تأكيد الحفظ/);
+      expect(rpc).toHaveBeenCalledTimes(1);
+      expect(fromMock).not.toHaveBeenCalled();
     });
   });
 

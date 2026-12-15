@@ -2,9 +2,15 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
 import {
+  AUDIT_ARGS,
   isTransientAuditFailure,
   runAuditWithRetry,
 } from './npm-audit-retry.mjs';
+
+test('production dependency checks block high and critical findings', () => {
+  assert.ok(AUDIT_ARGS.includes('--audit-level=high'));
+  assert.ok(AUDIT_ARGS.includes('--omit=dev'));
+});
 
 test('classifies npm registry 503 as transient', () => {
   assert.equal(

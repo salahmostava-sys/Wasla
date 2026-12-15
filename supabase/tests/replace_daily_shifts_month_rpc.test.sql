@@ -159,4 +159,5 @@ select throws_ok(
 );
 
 reset role;
+select finish();
 rollback;

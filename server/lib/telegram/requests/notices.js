@@ -118,8 +118,29 @@ export async function notifyAttendanceCorrectionAdmin(context, employee, action,
   ].join('\n'), replyMarkup ? { replyMarkup } : {});
 }
 
+function attendanceTargets(context) {
+  const targets = new Set();
+  if (context.settings.admin_group_id) targets.add(String(context.settings.admin_group_id));
+  if (context.settings.admin_personal_chat_id) targets.add(String(context.settings.admin_personal_chat_id));
+  return targets;
+}
+
+async function notifyAttendanceTargets(context, send) {
+  let delivered = 0;
+  let lastError = null;
+  for (const target of attendanceTargets(context)) {
+    try {
+      await send(target);
+      delivered += 1;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  if (delivered === 0 && lastError) throw lastError;
+}
+
 export async function notifyCheckInAdmin(context, { employee, action, requestId }) {
-  const timeFormatted = action.timeStr || new Date().toLocaleTimeString('ar-SA');
+  const timeFormatted = action.timeStr || new Date().toLocaleTimeString('ar-SA', { timeZone: 'Asia/Riyadh' });
   const captionText = [
     '🟢 إثبات حضور جديد (بالصورة)',
     `المندوب: ${employee.name}`,
@@ -137,30 +158,22 @@ export async function notifyCheckInAdmin(context, { employee, action, requestId 
     ],
   } : undefined;
 
-  const targets = new Set();
-  if (context.settings.admin_group_id) targets.add(String(context.settings.admin_group_id));
-  if (context.settings.admin_personal_chat_id) targets.add(String(context.settings.admin_personal_chat_id));
-
-  for (const targetChatId of targets) {
-    try {
-      if (action.photoFileId) {
-        await context.callBot('sendPhoto', {
-          chat_id: targetChatId,
-          photo: action.photoFileId,
-          caption: captionText,
-          ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-        });
-      } else {
-        await context.sendMessage(targetChatId, captionText, replyMarkup ? { replyMarkup } : {});
-      }
-    } catch {
-      // ignore single destination error
+  await notifyAttendanceTargets(context, async (targetChatId) => {
+    if (action.photoFileId) {
+      await context.callBot('sendPhoto', {
+        chat_id: targetChatId,
+        photo: action.photoFileId,
+        caption: captionText,
+        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+      });
+    } else {
+      await context.sendMessage(targetChatId, captionText, replyMarkup ? { replyMarkup } : {});
     }
-  }
+  });
 }
 
 export async function notifyCheckOutAdmin(context, { employee, action, requestId }) {
-  const timeFormatted = action.timeStr || new Date().toLocaleTimeString('ar-SA');
+  const timeFormatted = action.timeStr || new Date().toLocaleTimeString('ar-SA', { timeZone: 'Asia/Riyadh' });
   const textMsg = [
     '🔴 تسجيل انصراف جديد',
     `المندوب: ${employee.name}`,
@@ -178,15 +191,6 @@ export async function notifyCheckOutAdmin(context, { employee, action, requestId
     ],
   } : undefined;
 
-  const targets = new Set();
-  if (context.settings.admin_group_id) targets.add(String(context.settings.admin_group_id));
-  if (context.settings.admin_personal_chat_id) targets.add(String(context.settings.admin_personal_chat_id));
-
-  for (const targetChatId of targets) {
-    try {
-      await context.sendMessage(targetChatId, textMsg, replyMarkup ? { replyMarkup } : {});
-    } catch {
-      // ignore
-    }
-  }
+  await notifyAttendanceTargets(context, (targetChatId) =>
+    context.sendMessage(targetChatId, textMsg, replyMarkup ? { replyMarkup } : {}));
 }

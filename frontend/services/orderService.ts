@@ -9,9 +9,7 @@ import { supabase } from '@services/supabase/client';
 import { toServiceError } from '@services/serviceError';
 import { authService } from '@services/authService';
 import { appService, type AppHoursSettings } from '@services/appService';
-import { createPagedResult } from '@shared/types/pagination';
 import { monthBounds } from '@shared/lib/businessMonth';
-import { sanitizeLikeQuery } from '@shared/lib/security';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { tl } from '@app/i18n/literals';
 
@@ -127,39 +125,20 @@ function isMissingReplaceMonthRpc(error: unknown): boolean {
 }
 
 export const orderService = {
-  getMonthlyOrders: async (monthStart: string, monthEnd: string) => {
-    type Row = { employee_id: string; orders_count: number };
-    return await fetchAllPages<Row>(async (offset, limit) => {
-      const { data, error } = await supabase
-        .from('daily_orders')
-        .select('employee_id, orders_count')
-        .gte('date', monthStart)
-        .lte('date', monthEnd)
-        .order('date')
-        .order('employee_id')
-        // A row is per (employee_id, app_id, date), so an employee working
-        // several apps the same day ties on both columns above; `id` breaks
-        // the tie so paging is deterministic.
-        .order('id')
-        .range(offset, offset + limit - 1);
-
-      return { data, error };
-    });
-  },
-
-  getOrdersByEmployeeMonth: async (employeeId: string, monthYear: string) => {
+  /** Only the identifiers and counts needed for the platform overview and detail. */
+  getMonthOrdersForOverview: async (monthYear: string) => {
     const { from, to } = monthBounds(monthYear);
-
-    const { data, error } = await supabase
-      .from('daily_orders')
-      .select('id, employee_id, date, app_id, platform_account_id, orders_count, notes, created_at, updated_at')
-      .eq('employee_id', employeeId)
-      .gte('date', from)
-      .lte('date', to)
-      .order('date', { ascending: true });
-
-    if (error) throw toServiceError(error, 'orderService.getOrdersByEmployeeMonth');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('daily_orders')
+        .select('employee_id, app_id, orders_count')
+        .gte('date', from)
+        .lte('date', to)
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      throw toServiceError(error, 'orderService.getMonthOrdersForOverview');
+    }
   },
 
   getSalaryContextOrdersByMonth: async (monthYear: string) => {
@@ -198,86 +177,27 @@ export const orderService = {
     return allRows;
   },
 
-  getByDate: async (date: string, filters: Pick<OrderFilter, 'employeeId' | 'appId'> = {}) => {
-    let query = supabase
-      .from('daily_orders')
-      .select('*, employees(name, name_en), apps(name, name_en, brand_color)')
-      .eq('date', date)
-      .order('created_at', { ascending: false });
-
-    if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);
-    if (filters.appId) query = query.eq('app_id', filters.appId);
-
-    const { data, error } = await query;
-    if (error) throw toServiceError(error, 'orderService.getByDate');
-    return data ?? [];
-  },
-
   getByMonth: async (monthYear: string, filters: Pick<OrderFilter, 'employeeId' | 'appId'> = {}) => {
     const { from, to } = monthBounds(monthYear);
+    try {
+      return await fetchAllPages(async (offset, limit) => {
+        let query = supabase
+          .from('daily_orders')
+          .select('*, employees(name, name_en), apps(name, name_en, brand_color)')
+          .gte('date', from)
+          .lte('date', to)
+          .order('date', { ascending: false })
+          .order('id')
+          .range(offset, offset + limit - 1);
 
-    let query = supabase
-      .from('daily_orders')
-      .select('*, employees(name, name_en), apps(name, name_en, brand_color)')
-      .gte('date', from)
-      .lte('date', to)
-      .order('date', { ascending: false });
+        if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);
+        if (filters.appId) query = query.eq('app_id', filters.appId);
 
-    if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);
-    if (filters.appId) query = query.eq('app_id', filters.appId);
-
-    const { data, error } = await query;
-    if (error) throw toServiceError(error, 'orderService.getByMonth');
-    return data ?? [];
-  },
-
-  /**
-   * Server-side list for large volumes (pagination + filters).
-   * Notes:
-   * - Branch filter is derived from employees.city (makkah/jeddah).
-   * - Search applies to employee name (fallback) and can be extended later (order number if you add it).
-   */
-  getMonthPaged: async (params: {
-    monthYear: string;
-    page: number; // 1-based
-    pageSize: number;
-    filters?: Pick<OrderFilter, 'employeeId' | 'appId' | 'appIds' | 'search' | 'branch'>;
-  }) => {
-    const { monthYear, page, pageSize } = params;
-    const filters = params.filters ?? {};
-    const { from, to } = monthBounds(monthYear);
-
-    const fromIdx = (page - 1) * pageSize;
-    const toIdx = fromIdx + pageSize - 1;
-
-    let query = supabase
-      .from('daily_orders')
-      .select('employee_id, app_id, date, orders_count, employees(id, name, city), apps(id, name)', { count: 'exact' })
-      .gte('date', from)
-      .lte('date', to)
-      .order('date', { ascending: false })
-      .range(fromIdx, toIdx);
-
-    if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);
-    if (filters.appIds && filters.appIds.length > 0) {
-      query = query.in('app_id', filters.appIds);
-    } else if (filters.appId) {
-      query = query.eq('app_id', filters.appId);
+        return await query;
+      });
+    } catch (error) {
+      throw toServiceError(error, 'orderService.getByMonth');
     }
-    if (filters.branch) query = query.eq('employees.city', filters.branch);
-    if (filters.search?.trim()) {
-      const sq = sanitizeLikeQuery(filters.search.trim());
-      query = query.ilike('employees.name', `%${sq}%`);
-    }
-
-    const { data, error, count } = await query;
-    if (error) throw toServiceError(error, 'orderService.getMonthPaged');
-    return createPagedResult({
-      rows: (data || []),
-      total: count,
-      page,
-      pageSize,
-    });
   },
 
   upsert: async (employeeId: string, date: string, appId: string, ordersCount: number) => {
@@ -313,20 +233,6 @@ export const orderService = {
       const { error } = await supabase.from('daily_orders').delete().or(filters);
       if (error) throw toServiceError(error, 'orderService.deleteDailyOrders');
     }
-  },
-
-  getTotalByEmployee: async (employeeId: string, monthYear: string) => {
-    const { from, to } = monthBounds(monthYear);
-
-    const { data, error } = await supabase
-      .from('daily_orders')
-      .select('orders_count')
-      .eq('employee_id', employeeId)
-      .gte('date', from)
-      .lte('date', to);
-    if (error) throw toServiceError(error, 'orderService.getTotalByEmployee');
-
-    return data?.reduce((sum, row) => sum + (row.orders_count ?? 0), 0) ?? 0;
   },
 
   getAppTargets: async (monthYear: string) => {

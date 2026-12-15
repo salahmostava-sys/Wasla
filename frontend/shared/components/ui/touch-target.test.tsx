@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Button } from './button';
 import { Input } from './input';
-import { OverflowMenu, HamburgerButton } from './overflow-menu';
+import { OverflowMenu } from './overflow-menu';
 import { PaginationLink, PaginationNext } from './pagination';
 import { Tabs, TabsList, TabsTrigger } from './tabs';
 import { INPUT_CHROME, TEXTAREA_NATIVE_CHROME, TRIGGER_NATIVE_CHROME } from './field-chrome';
@@ -53,14 +53,12 @@ describe('44px touch targets on coarse pointers', () => {
         <PaginationLink>7</PaginationLink>
         <PaginationNext />
         <OverflowMenu label="row options" items={[{ id: 'edit', label: 'Edit row' }]} />
-        <HamburgerButton targetDrawerId="drawer" />
       </>,
     );
 
     expectTouchFloor(screen.getByRole('tab', { name: 'tab-a' }));
     expectTouchFloor(screen.getByRole('button', { name: '7' }));
     expectTouchFloor(screen.getByRole('button', { name: 'row options' }));
-    expectTouchFloor(screen.getByRole('button', { name: 'Open main navigation menu' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'row options' }));
     expect(screen.getByRole('menuitem', { name: 'Edit row' })).toHaveClass('pointer-coarse:min-h-11');

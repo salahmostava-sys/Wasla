@@ -91,7 +91,9 @@ const ENTRIES = {
   },
   get_audience: {
     permission: view('settings'),
-    run: ({ adminClient }) => readTelegramAudience(adminClient),
+    run: ({ adminClient, context }) => readTelegramAudience(adminClient, {
+      includeRows: context?.canViewEmployees !== false,
+    }),
   },
   get_bot_roles: {
     permission: view('settings'),
@@ -186,7 +188,7 @@ const ENTRIES = {
     permission: view('settings'),
     run: ({ adminClient, settings, local }) => local.getTelegramDashboardStats(adminClient, settings),
   },
-  inspect_telegram_bot: { permission: view('settings'), run: inspectTelegramBot },
+  inspect_telegram_bot: { permission: edit('settings'), run: inspectTelegramBot },
   // The two request-scoped reads: passing the gate only proves the caller may
   // reach the action at all. WHICH requests they may see is decided per row by
   // the handler, against the stored request_type.

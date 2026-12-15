@@ -20,6 +20,17 @@ export interface MileageMonthlyPayload {
   notes: string | null;
 }
 
+function mileageEmployeeJoin(filters: { branch?: string; search?: string }) {
+  const needsInnerEmployeeJoin = Boolean(filters.branch || filters.search?.trim());
+  return needsInnerEmployeeJoin ? 'employees!inner(id, name, city)' : 'employees(id, name, city)';
+}
+
+function validateMileageDates(params: { monthStart: string; monthEnd: string }) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(params.monthStart) || !/^\d{4}-\d{2}-\d{2}$/.test(params.monthEnd)) {
+    throw new Error('Invalid date format. Expected YYYY-MM-DD');
+  }
+}
+
 export const fuelService = {
   getMonthlyDailyMileage: async (monthStart: string, monthEnd: string) => {
     type Row = { employee_id: string; km_total: number; fuel_cost: number; employees: { name: string; personal_photo_url: string | null } | null };
@@ -126,23 +137,20 @@ export const fuelService = {
       search?: string; // employee name
     };
   }) => {
-    // Validate date formats
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(params.monthStart) || !/^\d{4}-\d{2}-\d{2}$/.test(params.monthEnd)) {
-      throw new Error('Invalid date format. Expected YYYY-MM-DD');
-    }
-    
-    const { monthStart, monthEnd, page, pageSize } = params;
-    const filters = params.filters ?? {};
+    validateMileageDates(params);
+    const { monthStart, monthEnd, page, pageSize, filters = {} } = params;
 
     const fromIdx = (page - 1) * pageSize;
     const toIdx = fromIdx + pageSize - 1;
 
+    const employeeJoin = mileageEmployeeJoin(filters);
     let query = supabase
       .from('vehicle_mileage_daily')
-      .select('id, employee_id, date, km_total, fuel_cost, notes, employees(id, name, city)', { count: 'exact' })
+      .select(`id, employee_id, date, km_total, fuel_cost, notes, ${employeeJoin}`, { count: 'exact' })
       .gte('date', monthStart)
       .lte('date', monthEnd)
       .order('date', { ascending: false })
+      .order('id')
       .range(fromIdx, toIdx);
 
     if (filters.employeeId) query = query.eq('employee_id', filters.employeeId);

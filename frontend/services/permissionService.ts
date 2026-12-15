@@ -6,19 +6,19 @@
 import type { PagePermission, PermissionMap } from '@services/permissionsService';
 import { userPermissionService, type PagePermissionRow } from '@services/userPermissionService';
 import type { AppRole } from '@shared/constants/permissionDefaults';
-import { getDefaultPermissionUpserts, getPermissionUpserts } from '@shared/lib/permissionUpserts';
+import { buildDefaultPermissionRows, buildPermissionRows } from '@shared/lib/permissionUpserts';
 import { can, type PermissionAction } from '@shared/lib/permissionActions';
 
 export const permissionService = {
   getAllUserPermissionRows: userPermissionService.getAllUserPermissions,
 
-  updateUserPermissions: async (
+  updateUserPermissions: (
     userId: string,
     matrix: Record<string, PagePermission>,
-  ) => Promise.all(getPermissionUpserts(matrix, userId)),
+  ) => userPermissionService.upsertPermissionsBulk(buildPermissionRows(matrix, userId)),
 
-  resetUserPermissionsToRoleDefaults: async (userId: string, role: AppRole) =>
-    Promise.all(getDefaultPermissionUpserts(userId, role)),
+  resetUserPermissionsToRoleDefaults: (userId: string, role: AppRole) =>
+    userPermissionService.upsertPermissionsBulk(buildDefaultPermissionRows(userId, role)),
 };
 
 export type { PagePermission, PermissionMap, PagePermissionRow };

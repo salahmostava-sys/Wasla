@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, ReactNode, useMemo, useState } from 'react';
 import i18n from '@app/i18n';
+import { requestEnglishLiteralCatalog } from '@app/i18n/literals';
 import {
   getInitialLanguage,
   persistLanguage,
@@ -19,6 +20,9 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
 
   const isRTL = language === 'ar';
   const setLang = useCallback((nextLanguage: AppLanguage) => {
+    if (nextLanguage === 'en') {
+      requestEnglishLiteralCatalog(true);
+    }
     // Switch i18next before the state update, so the render it triggers already
     // reads the new language — plain helpers that call `tl()` read it directly.
     void i18n.changeLanguage(nextLanguage);

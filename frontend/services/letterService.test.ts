@@ -38,46 +38,52 @@ describe('letterService', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('creates a printed letter with printed_at and never sends a number', async () => {
-    const q = chain({ data: row, error: null });
-    fromMock.mockReturnValue(q);
+    const query = chain({ data: row, error: null });
+    fromMock.mockReturnValue(query);
     await letterService.create(draft, { printed: true });
-    const payload = q.insert.mock.calls[0][0];
+    const payload = query.insert.mock.calls[0][0];
     expect(payload.printed_at).toEqual(expect.any(String));
     expect(payload).not.toHaveProperty('letter_number');
   });
 
   it('creates a saved-only letter without printed_at', async () => {
-    const q = chain({ data: row, error: null });
-    fromMock.mockReturnValue(q);
+    const query = chain({ data: row, error: null });
+    fromMock.mockReturnValue(query);
     await letterService.create(draft, { printed: false });
-    expect(q.insert.mock.calls[0][0].printed_at).toBeNull();
+    expect(query.insert.mock.calls[0][0].printed_at).toBeNull();
   });
 
   it('marks printed only while still unprinted', async () => {
-    const q = chain({ data: row, error: null });
-    fromMock.mockReturnValue(q);
+    const query = chain({ data: row, error: null });
+    fromMock.mockReturnValue(query);
     await letterService.markPrinted('l1');
-    expect(q.update).toHaveBeenCalledWith({ printed_at: expect.any(String) });
-    expect(q.is).toHaveBeenCalledWith('printed_at', null);
-    expect(q.eq).toHaveBeenCalledWith('id', 'l1');
+    expect(query.update).toHaveBeenCalledWith({ printed_at: expect.any(String) });
+    expect(query.is).toHaveBeenCalledWith('printed_at', null);
+    expect(query.eq).toHaveBeenCalledWith('id', 'l1');
   });
 
-  it('cancels by status, never by delete', async () => {
-    const q = chain({ data: null, error: null });
-    fromMock.mockReturnValue(q);
+  it('cancels by status, never by delete, and checks a row was updated', async () => {
+    const query = chain({ data: [{ id: 'l1' }], error: null });
+    fromMock.mockReturnValue(query);
     await letterService.cancel('l1');
-    expect(q.update).toHaveBeenCalledWith({ status: 'cancelled' });
-    expect(q.delete).not.toHaveBeenCalled();
+    expect(query.update).toHaveBeenCalledWith({ status: 'cancelled' });
+    expect(query.select).toHaveBeenCalledWith('id');
+    expect(query.delete).not.toHaveBeenCalled();
+  });
+
+  it('treats a cancel that updated nothing as refused', async () => {
+    fromMock.mockReturnValue(chain({ data: [], error: null }));
+    await expect(letterService.cancel('l1')).rejects.toThrow('letter_not_cancelled');
   });
 
   it('restores a cancelled letter back to active and checks a row was updated', async () => {
-    const q = chain({ data: [{ id: 'l1' }], error: null });
-    fromMock.mockReturnValue(q);
+    const query = chain({ data: [{ id: 'l1' }], error: null });
+    fromMock.mockReturnValue(query);
     await letterService.restore('l1');
-    expect(q.update).toHaveBeenCalledWith({ status: 'active' });
-    expect(q.eq).toHaveBeenCalledWith('id', 'l1');
-    expect(q.eq).toHaveBeenCalledWith('status', 'cancelled');
-    expect(q.select).toHaveBeenCalledWith('id');
+    expect(query.update).toHaveBeenCalledWith({ status: 'active' });
+    expect(query.eq).toHaveBeenCalledWith('id', 'l1');
+    expect(query.eq).toHaveBeenCalledWith('status', 'cancelled');
+    expect(query.select).toHaveBeenCalledWith('id');
   });
 
   it('treats a restore that updated nothing as refused', async () => {
@@ -86,12 +92,12 @@ describe('letterService', () => {
   });
 
   it('deletes a letter for good and checks a row was removed', async () => {
-    const q = chain({ data: [{ id: 'l1' }], error: null });
-    fromMock.mockReturnValue(q);
+    const query = chain({ data: [{ id: 'l1' }], error: null });
+    fromMock.mockReturnValue(query);
     await letterService.remove('l1');
-    expect(q.delete).toHaveBeenCalled();
-    expect(q.eq).toHaveBeenCalledWith('id', 'l1');
-    expect(q.select).toHaveBeenCalledWith('id');
+    expect(query.delete).toHaveBeenCalled();
+    expect(query.eq).toHaveBeenCalledWith('id', 'l1');
+    expect(query.select).toHaveBeenCalledWith('id');
   });
 
   it('treats a delete that removed nothing as refused', async () => {
@@ -100,8 +106,8 @@ describe('letterService', () => {
   });
 
   it('pages and filters the saved list', async () => {
-    const q = chain({ data: [row], error: null, count: 1 });
-    fromMock.mockReturnValue(q);
+    const query = chain({ data: [row], error: null, count: 1 });
+    fromMock.mockReturnValue(query);
     const result = await letterService.list({
       templateKey: 'leave_start',
       status: 'active',
@@ -111,12 +117,12 @@ describe('letterService', () => {
       page: 3,
       pageSize: 20,
     });
-    expect(q.eq).toHaveBeenCalledWith('template_key', 'leave_start');
-    expect(q.eq).toHaveBeenCalledWith('status', 'active');
-    expect(q.gte).toHaveBeenCalledWith('letter_date', '2026-01-01');
-    expect(q.lte).toHaveBeenCalledWith('letter_date', '2026-12-31');
-    expect(q.range).toHaveBeenCalledWith(40, 59);
-    const orFilter: string = q.or.mock.calls[0][0];
+    expect(query.eq).toHaveBeenCalledWith('template_key', 'leave_start');
+    expect(query.eq).toHaveBeenCalledWith('status', 'active');
+    expect(query.gte).toHaveBeenCalledWith('letter_date', '2026-01-01');
+    expect(query.lte).toHaveBeenCalledWith('letter_date', '2026-12-31');
+    expect(query.range).toHaveBeenCalledWith(40, 59);
+    const orFilter: string = query.or.mock.calls[0][0];
     expect(orFilter).toContain('letter_number.ilike.');
     expect(orFilter).toContain('created_by_name.ilike.');
     expect(orFilter).not.toContain('محمد%%');

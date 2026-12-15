@@ -217,8 +217,14 @@ const Employees = () => {
   });
 
   // Wrappers: reset page when sort/filter changes (avoids double re-render from useEffect)
-  const handleSortWithPageReset: typeof handleSort = (...args) => { handleSort(...args); setPage(1); };
-  const setColFilterWithPageReset: typeof setColFilter = (...args) => { setColFilter(...args); setPage(1); };
+  const handleSortWithPageReset = useCallback<typeof handleSort>(
+    (...args) => { handleSort(...args); setPage(1); },
+    [handleSort, setPage],
+  );
+  const setColFilterWithPageReset = useCallback<typeof setColFilter>(
+    (...args) => { setColFilter(...args); setPage(1); },
+    [setColFilter, setPage],
+  );
 
   const isTableLoading = loading;
   const hasNoPaginatedRows = paginated.length === 0;

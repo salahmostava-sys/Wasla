@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useLanguage } from '@app/providers/LanguageContext';
 import { getAppColor, type AppColorData } from '@shared/hooks/useAppColors';
 import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { ColorDot } from '@shared/components/ui/ColorDot';
@@ -55,6 +56,7 @@ type RowProps = {
   dayMeta: DayMeta[];
   visibleApps: App[];
   appColorsList: AppColorData[];
+  appColorByName: ReadonlyMap<string, ReturnType<typeof getAppColor>>;
   canEditMonth: boolean;
   getVal: (empId: string, appId: string, day: number) => number;
   getActiveApps: (empId: string) => App[];
@@ -84,6 +86,7 @@ const OrdersGridRow = React.memo(({
   dayMeta,
   visibleApps,
   appColorsList,
+  appColorByName,
   canEditMonth,
   getVal,
   getActiveApps,
@@ -142,9 +145,9 @@ const OrdersGridRow = React.memo(({
               {activeApps.length > 0 && (
                 <div className="flex items-center gap-0.5 flex-nowrap flex-shrink-0 ms-auto">
                   {activeApps.slice(0, 3).map(a => {
-                    const c = getAppColor(appColorsList, a.name);
+                    const appColor = appColorByName.get(a.name) ?? getAppColor(appColorsList, a.name);
                     return (
-                      <ColorBadge key={a.id} label={a.name.slice(0, 4)} bg={c.solid} fg={c.solidText} className="text-xs px-1 py-0 rounded flex-shrink-0" />
+                      <ColorBadge key={a.id} label={a.name.slice(0, 4)} bg={appColor.solid} fg={appColor.solidText} className="text-xs px-1 py-0 rounded flex-shrink-0" />
                     );
                   })}
                   {activeApps.length > 3 && <span className="text-xs text-muted-foreground flex-shrink-0">+{activeApps.length - 3}</span>}
@@ -183,8 +186,8 @@ const OrdersGridRow = React.memo(({
                     {dayApps.length > 0 && (
                       <div className="flex gap-0.5 mt-0.5">
                         {dayApps.slice(0, 3).map(a => {
-                          const c = getAppColor(appColorsList, a.name);
-                          return <ColorDot key={a.id} color={c.solid} />;
+                          const appColor = appColorByName.get(a.name) ?? getAppColor(appColorsList, a.name);
+                          return <ColorDot key={a.id} color={appColor.solid} />;
                         })}
                       </div>
                     )}
@@ -206,9 +209,9 @@ const OrdersGridRow = React.memo(({
       </tr>
 
       {isExpanded && activeApps.map(app => {
-        const c = getAppColor(appColorsList, app.name);
+        const appColor = appColorByName.get(app.name) ?? getAppColor(appColorsList, app.name);
         const appTotal = empAppMonthTotal(emp.id, app.id);
-        const rowStyle = { '--rowbg': c.cellBg, '--cval': c.text } as React.CSSProperties;
+        const rowStyle = { '--rowbg': appColor.cellBg, '--cval': appColor.text } as React.CSSProperties;
         return (
           <tr
             key={`${emp.id}-${app.id}`}
@@ -219,7 +222,7 @@ const OrdersGridRow = React.memo(({
             <td className="ta-td sticky z-10 px-1.5 border-e-2 border-border bg-[var(--rowbg)] shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]" style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>
               <div className="flex items-center gap-1.5 ps-5 pe-2">
                 <span className="text-muted-foreground/40 font-mono text-xs select-none" aria-hidden>↳</span>
-                <ColorBadge label={app.name} bg={c.solid} fg={c.solidText} className="text-xs" />
+                <ColorBadge label={app.name} bg={appColor.solid} fg={appColor.solidText} className="text-xs" />
               </div>
             </td>
             {dayMeta.map(({ d, isWeekend, isThursday, isToday }) => {
@@ -274,6 +277,20 @@ type Props = {
   renderAllRows?: boolean;
 };
 
+function adjacentCell(key: string, row: number, day: number, rowCount: number, days: number, rtl: boolean) {
+  switch (key) {
+    case 'ArrowDown': return [Math.min(row + 1, rowCount - 1), day];
+    case 'ArrowUp': return [Math.max(row - 1, 0), day];
+    case 'ArrowLeft':
+    case 'ArrowRight': return [row, adjacentDay(day, days, (key === 'ArrowLeft') === rtl)];
+    default: return null;
+  }
+}
+
+function adjacentDay(day: number, days: number, forward: boolean) {
+  return forward ? Math.min(day + 1, days) : Math.max(day - 1, 1);
+}
+
 export const OrdersGridTable = React.memo(({
   loading,
   tableRef,
@@ -302,7 +319,15 @@ export const OrdersGridTable = React.memo(({
   renderAllRows = false,
 }: Readonly<Props>) => {
   const { t } = useTranslation();
+  const { isRTL } = useLanguage();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const appColorByName = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof getAppColor>>();
+    for (const app of appColorsList) {
+      map.set(app.name, getAppColor(appColorsList, app.name));
+    }
+    return map;
+  }, [appColorsList]);
   // Grid height = space left below its header in the page shell, so the shell itself
   // does not scroll as well. null until measured (and in jsdom): use the viewport fallback.
   const [maxHeightPx, setMaxHeightPx] = useState<number | null>(null);
@@ -395,24 +420,10 @@ export const OrdersGridTable = React.memo(({
     (e: React.KeyboardEvent<HTMLButtonElement>, empIdx: number, day: number) => {
       // A newer key press supersedes any move still waiting for its row to mount.
       pendingFocusRef.current = null;
-      let nextEmpIdx = empIdx;
-      let nextDay = day;
-
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        nextEmpIdx = Math.min(empIdx + 1, filteredEmployees.length - 1);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        nextEmpIdx = Math.max(empIdx - 1, 0);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        nextDay = Math.max(day - 1, 1);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        nextDay = Math.min(day + 1, days);
-      } else {
-        return;
-      }
+      const destination = adjacentCell(e.key, empIdx, day, filteredEmployees.length, days, isRTL);
+      if (!destination) return;
+      e.preventDefault();
+      const [nextEmpIdx, nextDay] = destination;
 
       if (nextEmpIdx !== empIdx || nextDay !== day) {
         const targetSelector = `button[data-emp-idx="${nextEmpIdx}"][data-day="${nextDay}"]`;
@@ -426,7 +437,7 @@ export const OrdersGridTable = React.memo(({
         rowVirtualizer.scrollToIndex(nextEmpIdx, { align: 'auto' });
       }
     },
-    [days, filteredEmployees.length, rowVirtualizer, tableRef]
+    [days, filteredEmployees.length, isRTL, rowVirtualizer, tableRef]
   );
 
   return (
@@ -507,6 +518,7 @@ export const OrdersGridTable = React.memo(({
                 dayMeta={dayMeta}
                 visibleApps={visibleApps}
                 appColorsList={appColorsList}
+                appColorByName={appColorByName}
                 canEditMonth={canEditMonth}
                 getVal={getVal}
                 getActiveApps={getActiveApps}

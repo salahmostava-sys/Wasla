@@ -1,54 +1,44 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { OverflowMenu, HamburgerButton, CommandButton, MenuItem } from './overflow-menu';
+import { OverflowMenu, type MenuItem } from './overflow-menu';
 
-const sampleItems: MenuItem[] = [
-  { id: 'edit', label: 'Edit' },
-  { id: 'duplicate', label: 'Duplicate' },
-  { id: 'delete', label: 'Delete', destructive: true },
-];
-
-describe('Three Dots & Overflow Menu Audit Tests', () => {
-  it('renders OverflowMenu with button[aria-haspopup="menu"] and toggles role="menu" popup', () => {
+describe('OverflowMenu', () => {
+  it('toggles menu popup, invokes item handler, and closes with Escape/Arrow keys', () => {
     const handleEdit = vi.fn();
-    sampleItems[0].onClick = handleEdit;
+    const items: MenuItem[] = [
+      { id: 'edit', label: 'Edit', onClick: handleEdit },
+      { id: 'duplicate', label: 'Duplicate' },
+      { id: 'delete', label: 'Delete', destructive: true },
+    ];
 
-    render(<OverflowMenu items={sampleItems} variant="kebab" label="Options" />);
+    render(<OverflowMenu items={items} variant="kebab" label="Options" />);
 
     const button = screen.getByRole('button', { name: 'Options' });
     expect(button).toHaveAttribute('aria-haspopup', 'menu');
     expect(button).toHaveAttribute('aria-expanded', 'false');
 
-    // Click to open menu
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-
     const menu = screen.getByRole('menu');
     expect(menu).toBeInTheDocument();
 
-    const editItem = screen.getByRole('menuitem', { name: 'Edit' });
-    fireEvent.click(editItem);
+    // Arrow navigation moves focus through items
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(screen.getByRole('menuitem', { name: 'Duplicate' })).toHaveFocus();
+    fireEvent.keyDown(menu, { key: 'End' });
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
 
-    expect(handleEdit).toHaveBeenCalled();
+    // Escape closes and restores focus to trigger
+    fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-  });
+    expect(button).toHaveFocus();
 
-  it('renders HamburgerButton with button[aria-controls="main-nav-drawer"]', () => {
-    const handleToggle = vi.fn();
-    render(<HamburgerButton targetDrawerId="main-nav-drawer" isOpen={false} onToggle={handleToggle} />);
-
-    const button = screen.getByRole('button', { name: 'Open main navigation menu' });
-    expect(button).toHaveAttribute('aria-controls', 'main-nav-drawer');
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-
+    // Reopen and click Edit
     fireEvent.click(button);
-    expect(handleToggle).toHaveBeenCalled();
-  });
-
-  it('renders CommandButton with ellipsis ("Open…") indicating command requires more input', () => {
-    render(<CommandButton requiresInput={true}>Save as</CommandButton>);
-    const button = screen.getByRole('button');
-
-    expect(button).toHaveTextContent('Save as…');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(handleEdit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 });

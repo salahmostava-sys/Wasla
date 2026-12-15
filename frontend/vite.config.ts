@@ -159,7 +159,7 @@ export default defineConfig({
         onlyExplicitManualChunks: true,
         // Merge tiny automatic chunks to reduce per-file Sentry/runtime overhead.
         // Explicit PDF/Excel chunks stay separate; Rollup preserves side effects.
-        experimentalMinChunkSize: 30_000,
+        experimentalMinChunkSize: 60_000,
       },
     },
   },

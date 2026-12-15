@@ -1,9 +1,8 @@
 import * as React from "react";
-import { MoreHorizontal, MoreVertical, Menu as HamburgerIcon } from "lucide-react";
+import { MoreHorizontal, MoreVertical } from "lucide-react";
 import { cn } from "@shared/lib/utils";
 import { TOUCH_TARGET, TOUCH_TARGET_HEIGHT } from "@shared/components/ui/touch-target";
-
-// ─── Types & Interfaces ────────────────(──────────────────────────────────────
+import { useTl } from "@app/i18n/literals";
 
 export interface MenuItem {
   id: string;
@@ -14,75 +13,147 @@ export interface MenuItem {
   onClick?: () => void;
 }
 
-// ─── Component 1: OverflowMenu (Meatballs / Kebab Menu Button) ────────────────
-
 export interface OverflowMenuProps extends React.HTMLAttributes<HTMLDivElement> {
   items: MenuItem[];
-  variant?: "meatballs" | "kebab"; // horizontal vs vertical dots
+  variant?: "meatballs" | "kebab";
   label?: string;
   /** Edge the popup lines up with. Resolved logically: "left" = inline-start, "right" = inline-end, so it mirrors in RTL. */
   align?: "left" | "right";
   className?: string;
 }
 
+function menuIcon(variant?: string) {
+  return variant === "meatballs" ? MoreHorizontal : MoreVertical;
+}
+
 export function OverflowMenu({
   items,
   variant = "kebab",
-  label = "More options",
+  label,
   align = "left",
   className,
   ...props
 }: Readonly<OverflowMenuProps>) {
+  const tl = useTl();
+  const resolvedLabel = label ?? tl("خيارات إضافية");
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const menuRef = React.useRef<HTMLDivElement>(null);
   const menuId = React.useId();
 
+  const focusMenuItem = React.useCallback((index: number) => {
+    const buttons = menuRef.current?.querySelectorAll<HTMLButtonElement>(
+      'button[role="menuitem"]:not(:disabled)'
+    );
+    if (!buttons || buttons.length === 0) return;
+    const bounded = ((index % buttons.length) + buttons.length) % buttons.length;
+    buttons[bounded]?.focus();
+  }, []);
+
   React.useEffect(() => {
+    if (!isOpen) return undefined;
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
     document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, []);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen]);
 
-  const IconComponent = variant === "meatballs" ? MoreHorizontal : MoreVertical;
+  const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!isOpen) {
+        setIsOpen(true);
+        requestAnimationFrame(() => focusMenuItem(e.key === "ArrowUp" ? -1 : 0));
+      } else {
+        focusMenuItem(e.key === "ArrowUp" ? -1 : 0);
+      }
+    }
+  };
+
+  const menuTarget = (key: string, index: number, last: number) => {
+    const targets = new Map([
+      ['ArrowDown', index + 1],
+      ['ArrowUp', index <= 0 ? last : index - 1],
+      ['Home', 0],
+      ['End', last],
+    ]);
+    return targets.get(key);
+  };
+
+  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const buttons = Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)') ?? []
+    );
+    if (buttons.length === 0) return;
+    const activeIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
+
+    const target = menuTarget(e.key, activeIndex, buttons.length - 1);
+    if (target !== undefined) {
+      e.preventDefault();
+      focusMenuItem(target);
+    } else if (e.key === 'Tab') {
+      setIsOpen(false);
+    }
+  };
+
+  const IconComponent = menuIcon(variant);
 
   return (
     <div ref={containerRef} className={cn("relative inline-block text-start font-sans", className)} {...props}>
-      {/* Trigger Button with aria-haspopup="menu" */}
       <button
+        ref={triggerRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
-        aria-label={label}
+        aria-label={resolvedLabel}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={cn(TOUCH_TARGET, "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary shadow-xs")}
+        onKeyDown={handleTriggerKeyDown}
+        className={cn(
+          TOUCH_TARGET,
+          "flex h-8 w-8 items-center justify-center rounded-lg border border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary shadow-xs"
+        )}
       >
         <IconComponent className="h-4 w-4" />
       </button>
 
-      {/* Dropdown Menu Popup (role="menu") */}
       {isOpen && (
         <div
+          ref={menuRef}
           id={menuId}
           role="menu"
-          aria-label={label}
+          aria-label={resolvedLabel}
+          onKeyDown={handleMenuKeyDown}
           className={cn(
-            "absolute z-50 mt-1.5 w-48 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg animate-in fade-in-50 zoom-in-95 p-1 space-y-0.5",
+            "absolute z-50 mt-1.5 w-48 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-float animate-in fade-in-50 zoom-in-95 p-1 space-y-0.5",
             align === "right" ? "end-0" : "start-0"
           )}
         >
           {items.map((item) => (
             <button
               key={item.id}
+              type="button"
               role="menuitem"
               disabled={item.disabled}
               onClick={() => {
                 item.onClick?.();
                 setIsOpen(false);
+                triggerRef.current?.focus();
               }}
               className={cn(
                 TOUCH_TARGET_HEIGHT,
@@ -102,63 +173,3 @@ export function OverflowMenu({
     </div>
   );
 }
-
-// ─── Component 2: HamburgerButton (Main Nav Drawer Trigger) ───────────────────
-
-export interface HamburgerButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  targetDrawerId: string;
-  isOpen?: boolean;
-  onToggle?: () => void;
-}
-
-export const HamburgerButton = React.forwardRef<HTMLButtonElement, HamburgerButtonProps>(
-  ({ targetDrawerId, isOpen = false, onToggle, className, ...props }, ref) => (
-    <button
-      ref={ref}
-      type="button"
-      aria-label="Open main navigation menu"
-      aria-controls={targetDrawerId}
-      aria-expanded={isOpen}
-      onClick={onToggle}
-      className={cn(
-        TOUCH_TARGET,
-        "flex h-9 w-9 items-center justify-center rounded-xl border border-input bg-background text-foreground hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary shadow-xs",
-        className
-      )}
-      {...props}
-    >
-      <HamburgerIcon className="h-5 w-5" />
-    </button>
-  )
-);
-HamburgerButton.displayName = "HamburgerButton";
-
-// ─── Component 3: CommandButton (Action with Punctuation Ellipsis "Command…") ─
-
-export interface CommandButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  requiresInput?: boolean;
-  children: string;
-}
-
-export const CommandButton = React.forwardRef<HTMLButtonElement, CommandButtonProps>(
-  ({ requiresInput = true, children, className, ...props }, ref) => {
-    // Append Unicode ellipsis "…" if command requires additional user input/dialog
-    const labelText = requiresInput && !children.endsWith("…") ? `${children}…` : children;
-
-    return (
-      <button
-        ref={ref}
-        type="button"
-        className={cn(
-          TOUCH_TARGET,
-          "inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors",
-          className
-        )}
-        {...props}
-      >
-        {labelText}
-      </button>
-    );
-  }
-);
-CommandButton.displayName = "CommandButton";

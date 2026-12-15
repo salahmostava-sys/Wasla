@@ -76,7 +76,7 @@ export default function ActivityLogContent() {
     'all',
     isStringValue,
   );
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Wrappers: reset page to 0 when any filter changes (avoids double re-render from useEffect)
@@ -164,17 +164,16 @@ export default function ActivityLogContent() {
 
       const userIds = [...new Set((data || []).map((l) => l.user_id).filter(Boolean))] as string[];
       const profileMap: Record<string, { name: string | null; email: string | null }> = {};
-      if (userIds.length > 0) {
-        const profiles = await settingsHubService.getAuditProfilesByIds(userIds);
-        profiles.forEach((p) => {
-          profileMap[p.id] = { name: p.name, email: p.email };
-        });
-      }
-
+      const [profiles, referenceLabels] = await Promise.all([
+        userIds.length > 0 ? settingsHubService.getAuditProfilesByIds(userIds) : Promise.resolve([]),
+        settingsHubService.getAuditReferenceLabels(
+          collectAuditReferenceIds(auditRowsWithProfiles(data, profileMap)),
+        ),
+      ]);
+      profiles.forEach((p) => {
+        profileMap[p.id] = { name: p.name, email: p.email };
+      });
       const rows = auditRowsWithProfiles(data, profileMap);
-      const referenceLabels = await settingsHubService.getAuditReferenceLabels(
-        collectAuditReferenceIds(rows),
-      );
 
       return {
         rows,
@@ -251,7 +250,6 @@ export default function ActivityLogContent() {
       />
 
       <ActivityLogFilters
-        isRTL={isRTL}
         search={search}
         handleSetSearch={handleSetSearch}
         auditUsers={auditUsers}
@@ -338,7 +336,6 @@ function auditExportRow(
 }
 
 function ActivityLogFilters({
-  isRTL,
   search,
   handleSetSearch,
   auditUsers,
@@ -351,7 +348,6 @@ function ActivityLogFilters({
   activeFilters,
   resetFilters,
 }: Readonly<{
-  isRTL: boolean;
   search: string;
   handleSetSearch: (value: string) => void;
   auditUsers: UserProfile[];
@@ -390,14 +386,14 @@ function ActivityLogFilters({
       <div className="relative flex-1 min-w-[180px]">
         <Search
           size={13}
-          className={`absolute top-1/2 -translate-y-1/2 text-muted-foreground ${isRTL ? 'right-3' : 'left-3'}`}
+          className="absolute top-1/2 -translate-y-1/2 text-muted-foreground start-3"
         />
         <Input
           value={search}
           onChange={(e) => handleSetSearch(e.target.value)}
           aria-label={tl('البحث في سجل النشاط')}
           placeholder={tl('بحث بالاسم أو رقم الخطاب أو السجل…')}
-          className={`h-8 text-sm ${isRTL ? 'pr-8' : 'pl-8'}`}
+          className="h-8 text-sm ps-8"
         />
       </div>
 

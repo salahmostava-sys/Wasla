@@ -38,6 +38,19 @@ describe('useAuthedQuery', () => {
     mockGateState.authReady = true;
   });
 
+  it('inherits the app freshness policy when remounting a page', async () => {
+    const wrapper = createQueryClientWrapper({ queries: { staleTime: 300_000, retry: false } });
+    const queryFn = vi.fn().mockResolvedValue('result');
+    const usePage = () => useAuthedQuery({ buildQueryKey: uid => ['page', uid], queryFn });
+    const first = renderHook(usePage, { wrapper });
+    await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+    first.unmount();
+    const second = renderHook(usePage, { wrapper });
+    expect(second.result.current.data).toBe('result');
+    expect(second.result.current.isFetching).toBe(false);
+    expect(queryFn).toHaveBeenCalledTimes(1);
+  });
+
   it('runs the query with the authenticated user key and forwards toast wiring', async () => {
     const buildQueryKey = vi.fn((uid: string) => ['resource', uid, 'list'] as const);
     const queryFn = vi.fn().mockResolvedValue([{ id: '1' }]);

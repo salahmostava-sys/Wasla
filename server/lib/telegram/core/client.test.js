@@ -121,24 +121,50 @@ test('an unreadable Telegram response is ambiguous for a side-effecting caller',
 const FILE_TOKEN = '123456:SECRET-file-token';
 
 test('downloadTelegramFile aborts after the timeout', async () => {
-  const fetchImpl = async (url, init) => {
+  let signalAborted = false;
+  const fetchImpl = (url, init) => {
     if (url.includes('/getFile')) {
-      return new Response(JSON.stringify({ ok: true, result: { file_path: 'docs/a.xlsx' } }));
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, result: { file_path: 'docs/a.xlsx' } })));
     }
     return new Promise((_resolve, reject) => {
       init.signal.addEventListener('abort', () => {
+        signalAborted = true;
         reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
       }, { once: true });
     });
   };
-  const started = Date.now();
   await assert.rejects(
     downloadTelegramFile(FILE_TOKEN, 'file-1', { fetchImpl, timeoutMs: 10 }),
     (error) => error instanceof TelegramWebhookError
       && error.status === 504
       && !error.message.includes(FILE_TOKEN),
   );
-  assert.ok(Date.now() - started < 1000);
+  assert.equal(signalAborted, true);
+});
+
+test('downloadTelegramFile times out when the body stalls after headers arrive', async () => {
+  let cancelled = false;
+  const stalledBody = {
+    getReader: () => ({
+      read: () => new Promise(() => { /* Simulate a stream that never delivers a chunk. */ }),
+      cancel: () => { cancelled = true; return Promise.resolve(); },
+    }),
+  };
+  const fetchImpl = (url) => {
+    if (url.includes('/getFile')) {
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, result: { file_path: 'docs/a.xlsx' } })));
+    }
+    return Promise.resolve({ ok: true, headers: new Headers(), body: stalledBody });
+  };
+  const startedAt = Date.now();
+  await assert.rejects(
+    downloadTelegramFile(FILE_TOKEN, 'file-1', { fetchImpl, timeoutMs: 50 }),
+    (error) => error instanceof TelegramWebhookError
+      && error.status === 504
+      && !error.message.includes(FILE_TOKEN),
+  );
+  assert.ok(Date.now() - startedAt < 2000, 'must not wait for the stalled body');
+  assert.equal(cancelled, true, 'the locked body reader must be cancelled on timeout');
 });
 
 test('downloadTelegramFile returns bytes and filePath on success', async () => {

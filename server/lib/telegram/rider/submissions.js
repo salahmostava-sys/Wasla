@@ -2,13 +2,21 @@
 
 import { telegramT } from '../core/i18n.js';
 import { riyadhToday as riyadhDate } from '../core/time.js';
-import { attributeCampaignResponse } from '../../domains/telegramCampaigns.js';
+import {
+  findMatchingCampaignRecipient,
+  markCampaignRecipientResponded,
+} from '../../domains/telegramCampaigns.js';
 import { readCurrentVehicle, throwIfError } from './common.js';
 import { DOCUMENT_SLOT_META, telegramMessageInstant } from './parse.js';
 import { adminNotificationFailed, notifyAttendanceCorrectionAdmin, notifyCheckInAdmin, notifyCheckOutAdmin, notifyDocumentUpdateAdmin, notifyFaultAdmin, notifyIbanAdmin, notifyProfileFieldAdmin } from '../requests/notices.js';
 
+function matchedCampaignId(match) {
+  return match?.campaignId ?? null;
+}
+
 export async function submitIban(context, employee, action, message) {
   const locale = context.locale;
+  const campaignMatch = await findMatchingCampaignRecipient(context.adminClient, employee.id, 'iban_update');
   const saved = await insertRiderRequest(context.adminClient, {
     employee_id: employee.id,
     request_type: 'iban_update',
@@ -16,10 +24,12 @@ export async function submitIban(context, employee, action, message) {
     // because the rider is the author of the request.
     description: telegramT(locale, 'rider.iban.request_description', { iban: action.newIban }),
     new_iban: action.newIban,
+    campaign_id: matchedCampaignId(campaignMatch),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
   });
   if (saved.duplicate) return telegramT(locale, 'rider.iban.duplicate');
+  if (campaignMatch) await markCampaignRecipientResponded(context.adminClient, campaignMatch.recipientId);
   if (!context.settings.admin_group_id) {
     return telegramT(locale, 'rider.iban.saved_no_group', { id: saved.id });
   }
@@ -33,22 +43,20 @@ export async function submitIban(context, employee, action, message) {
     : telegramT(locale, 'rider.iban.saved');
 }
 
-async function campaignIdForSubmission(adminClient, employeeId, requestType) {
-  return attributeCampaignResponse(adminClient, employeeId, requestType);
-}
-
 export async function submitNameChange(context, employee, action, message) {
   const locale = context.locale;
+  const campaignMatch = await findMatchingCampaignRecipient(context.adminClient, employee.id, 'name_change');
   const saved = await insertRiderRequest(context.adminClient, {
     employee_id: employee.id,
     request_type: 'name_change',
     description: telegramT(locale, 'rider.name.request_description', { name: action.proposedName }),
     proposed_name: action.proposedName,
-    campaign_id: await campaignIdForSubmission(context.adminClient, employee.id, 'name_change'),
+    campaign_id: matchedCampaignId(campaignMatch),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
   });
   if (saved.duplicate) return telegramT(locale, 'rider.request.duplicate_pending');
+  if (campaignMatch) await markCampaignRecipientResponded(context.adminClient, campaignMatch.recipientId);
   if (!context.settings.admin_group_id) return telegramT(locale, 'rider.name.saved_no_group', { id: saved.id });
   const notificationFailed = await adminNotificationFailed(
     context,
@@ -62,16 +70,18 @@ export async function submitNameChange(context, employee, action, message) {
 
 export async function submitPhoneChange(context, employee, action, message) {
   const locale = context.locale;
+  const campaignMatch = await findMatchingCampaignRecipient(context.adminClient, employee.id, 'phone_change');
   const saved = await insertRiderRequest(context.adminClient, {
     employee_id: employee.id,
     request_type: 'phone_change',
     description: telegramT(locale, 'rider.phone.request_description', { phone: action.proposedPhone }),
     proposed_phone: action.proposedPhone,
-    campaign_id: await campaignIdForSubmission(context.adminClient, employee.id, 'phone_change'),
+    campaign_id: matchedCampaignId(campaignMatch),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
   });
   if (saved.duplicate) return telegramT(locale, 'rider.request.duplicate_pending');
+  if (campaignMatch) await markCampaignRecipientResponded(context.adminClient, campaignMatch.recipientId);
   if (!context.settings.admin_group_id) return telegramT(locale, 'rider.phone.saved_no_group', { id: saved.id });
   const notificationFailed = await adminNotificationFailed(
     context,
@@ -85,16 +95,18 @@ export async function submitPhoneChange(context, employee, action, message) {
 
 export async function submitLanguageChange(context, employee, action, message) {
   const locale = context.locale;
+  const campaignMatch = await findMatchingCampaignRecipient(context.adminClient, employee.id, 'language_change');
   const saved = await insertRiderRequest(context.adminClient, {
     employee_id: employee.id,
     request_type: 'language_change',
     description: telegramT(locale, 'rider.language.request_description', { language: action.proposedLanguage }),
     proposed_language: action.proposedLanguage,
-    campaign_id: await campaignIdForSubmission(context.adminClient, employee.id, 'language_change'),
+    campaign_id: matchedCampaignId(campaignMatch),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
   });
   if (saved.duplicate) return telegramT(locale, 'rider.request.duplicate_pending');
+  if (campaignMatch) await markCampaignRecipientResponded(context.adminClient, campaignMatch.recipientId);
   if (!context.settings.admin_group_id) return telegramT(locale, 'rider.language.saved_no_group', { id: saved.id });
   const notificationFailed = await adminNotificationFailed(
     context,
@@ -106,22 +118,28 @@ export async function submitLanguageChange(context, employee, action, message) {
     : telegramT(locale, 'rider.language.saved');
 }
 
+function documentSize(action) {
+  return action.fileSize ?? null;
+}
+
 export async function submitDocumentUpdate(context, employee, action, message, requestType) {
   const locale = context.locale;
   const meta = DOCUMENT_SLOT_META[requestType];
   const documentLabel = telegramT(locale, meta.labelKey);
+  const campaignMatch = await findMatchingCampaignRecipient(context.adminClient, employee.id, requestType);
   const saved = await insertRiderRequest(context.adminClient, {
     employee_id: employee.id,
     request_type: requestType,
     description: telegramT(locale, 'rider.document.request_description', { document: documentLabel }),
-    campaign_id: await campaignIdForSubmission(context.adminClient, employee.id, requestType),
+    campaign_id: matchedCampaignId(campaignMatch),
     telegram_chat_id: String(context.chatId),
     telegram_message_id: message.message_id,
     telegram_photo_file_id: action.fileId,
     telegram_document_mime_type: action.mimeType,
-    telegram_document_file_size: action.fileSize ?? null,
+    telegram_document_file_size: documentSize(action),
   });
   if (saved.duplicate) return telegramT(locale, 'rider.request.duplicate_pending');
+  if (campaignMatch) await markCampaignRecipientResponded(context.adminClient, campaignMatch.recipientId);
   if (!context.settings.admin_group_id) {
     return telegramT(locale, 'rider.document.saved_no_group', { document: documentLabel, id: saved.id });
   }

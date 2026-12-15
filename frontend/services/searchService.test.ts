@@ -73,14 +73,16 @@ describe('searchService', () => {
       expect(fromMock).not.toHaveBeenCalled();
     });
 
-    it('does not short circuit on a whitespace-only query (the term is not trimmed)', async () => {
-      tableResults.employees = { data: [], error: null };
-      tableResults.vehicles = { data: [], error: null };
+    it('short circuits on a whitespace-only query after trimming', async () => {
+      const res = await searchService.searchEmployeesAndVehicles('  ');
 
-      await searchService.searchEmployeesAndVehicles('  ');
-
-      expect(fromMock).toHaveBeenCalledWith('employees');
-      expect(argsOf('vehicles', 'ilike')).toEqual(['plate_number', '%  %']);
+      expect(res).toEqual({
+        employees: [],
+        vehicles: [],
+        employeeError: null,
+        vehicleError: null,
+      });
+      expect(fromMock).not.toHaveBeenCalled();
     });
   });
 
@@ -114,13 +116,11 @@ describe('searchService', () => {
       expect(argsOf('vehicles', 'ilike')).toEqual(['plate_number', String.raw`%a\\\_b%`]);
     });
 
-    it('leaves PostgREST filter separators unescaped inside the employee or() string', async () => {
-      // sanitizeLikeQuery only handles LIKE metacharacters, so a comma from the
-      // user lands raw in the or() expression and splits it into extra terms.
+    it('sanitizes PostgREST filter separators inside the employee or() string', async () => {
       await searchService.searchEmployeesAndVehicles('Ali,Ahmed');
 
       expect(orFilter()).toBe(
-        'name.ilike.%Ali,Ahmed%,name_en.ilike.%Ali,Ahmed%,phone.ilike.%Ali,Ahmed%,national_id.ilike.%Ali,Ahmed%',
+        'name.ilike.%Ali Ahmed%,name_en.ilike.%Ali Ahmed%,phone.ilike.%Ali Ahmed%,national_id.ilike.%Ali Ahmed%',
       );
       // The vehicle side passes the term as an argument, so it stays intact.
       expect(argsOf('vehicles', 'ilike')).toEqual(['plate_number', '%Ali,Ahmed%']);

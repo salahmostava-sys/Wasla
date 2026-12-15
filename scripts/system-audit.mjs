@@ -14,6 +14,7 @@ const skipBackend = args.has('--skip-backend');
 const skipSupabase = args.has('--skip-supabase');
 const strictFrontend = args.has('--strict-frontend');
 const runSupabaseSql = args.has('--run-supabase-sql');
+const requireAi = args.has('--require-ai') || process.env.CI === 'true';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -114,6 +115,10 @@ if (!skipBackend) {
       ['-m', 'unittest', 'discover', '-s', 'ai-backend', '-p', 'test_*.py'],
       { env: { ...process.env, AI_ALLOW_INSECURE: 'true' } },
     );
+  } else if (requireAi) {
+    throw new Error(
+      'AI backend smoke tests cannot run: Python deps missing (fastapi, pandas, sklearn). Install with: pip install -r ai-backend/requirements.txt',
+    );
   } else {
     process.stdout.write(
       'Skipping AI backend smoke tests: Python deps missing. Install with: pip install -r ai-backend/requirements.txt\n',
@@ -137,9 +142,9 @@ if (!skipSupabase) {
     }
 
     logStep('Supabase SQL smoke tests');
-    runCommand('Supabase tenant RLS smoke tests', psqlCommand, [dbUrl, '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/tenant_rls_smoke_tests.sql']);
-    runCommand('Supabase phase 1.5 validation', psqlCommand, [dbUrl, '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/phase_1_5_validation_checks.sql']);
-    runCommand('Supabase maintenance system tests', psqlCommand, [dbUrl, '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/maintenance_system_tests.sql']);
+    runCommand('Supabase tenant RLS smoke tests', psqlCommand, [dbUrl, '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/oneoff/tenant_rls_smoke_tests.sql']);
+    runCommand('Supabase phase 1.5 validation', psqlCommand, [dbUrl, '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/oneoff/phase_1_5_validation_checks.sql']);
+    runCommand('Supabase maintenance system tests', psqlCommand, [dbUrl, '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/oneoff/maintenance_system_tests.sql']);
   }
 }
 

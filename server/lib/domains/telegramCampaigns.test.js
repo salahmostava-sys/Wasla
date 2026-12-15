@@ -574,3 +574,79 @@ test('campaign_send: a 429 reply stays a confirmed failure', async () => {
     global.fetch = originalFetch;
   }
 });
+
+function createFailingRecipientsClient({ deleteError = null } = {}) {
+  const log = { deleted: [], deleteExecuted: false };
+  const thenable = (result, onRun) => ({
+    then(resolve, reject) {
+      onRun?.();
+      return Promise.resolve(result).then(resolve, reject);
+    },
+  });
+  const client = {
+    from(table) {
+      if (table === 'admin_action_log') {
+        return { insert: () => Promise.resolve({ data: null, error: null }) };
+      }
+      if (table === 'telegram_data_campaigns') {
+        return {
+          insert: () => ({ select: () => ({ single: () => Promise.resolve({ data: { id: 'camp-new' }, error: null }) }) }),
+          delete: () => ({
+            eq: (_column, value) => thenable({ error: deleteError }, () => {
+              log.deleteExecuted = true;
+              log.deleted.push(value);
+            }),
+          }),
+        };
+      }
+      if (table === 'telegram_campaign_recipients') {
+        return { insert: () => Promise.resolve({ data: null, error: { message: 'recipients insert failed' } }) };
+      }
+      if (table === 'employees') {
+        const query = {
+          select: () => query,
+          order: () => query,
+          range: () => query,
+          in: () => query,
+          not: () => query,
+          then: (resolve) => resolve({
+            data: [{ id: 'e1', telegram_chat_id: '111', status: 'active', sponsorship_status: 'not_sponsored', telegram_notifications_enabled: true }],
+            error: null,
+          }),
+        };
+        return query;
+      }
+      throw new Error(`Unexpected table: ${table}`);
+    },
+  };
+  return { client, log };
+}
+
+test('campaign_create actually deletes the new campaign when recipients cannot be inserted', async () => {
+  const { client, log } = createFailingRecipientsClient();
+
+  await assert.rejects(
+    () => executeTelegramCampaignAction(client, {}, {
+      action: 'campaign_create', title: 'Orphan check', requested_fields: ['name'], target_mode: 'all',
+    }, { actorUserId: 'admin-1' }),
+    /recipients insert failed/,
+  );
+
+  assert.equal(log.deleteExecuted, true, 'the delete query must be awaited, not just built');
+  assert.deepEqual(log.deleted, ['camp-new']);
+});
+
+test('campaign_create reports the original error and logs when the cleanup delete also fails', async (t) => {
+  const logged = [];
+  t.mock.method(console, 'error', (line) => { logged.push(String(line)); });
+  const { client } = createFailingRecipientsClient({ deleteError: { message: 'delete failed' } });
+
+  await assert.rejects(
+    () => executeTelegramCampaignAction(client, {}, {
+      action: 'campaign_create', title: 'Orphan check', requested_fields: ['name'], target_mode: 'all',
+    }, { actorUserId: 'admin-1' }),
+    /recipients insert failed/,
+  );
+
+  assert.ok(logged.some((line) => line.includes('Campaign orphan cleanup failed') && line.includes('delete failed')));
+});

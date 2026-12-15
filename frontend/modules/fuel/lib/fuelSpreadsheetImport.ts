@@ -1,4 +1,5 @@
 import { toast } from '@shared/components/ui/sonner';
+import { tl } from '@app/i18n/literals';
 import { getErrorMessage } from '@services/serviceError';
 import { logError } from '@shared/lib/logger';
 import { downloadAoaWorkbook, readExcelMatrix } from '@shared/lib/xlsx';
@@ -119,6 +120,25 @@ export type ParsedFuelImport = {
   errors: string[];
   /** First spreadsheet row a matched/unmatched name appeared on — lets the dialog report "row N is fine" per row, not just per error. */
   nameRows: Map<string, number>;
+}
+
+function reportInvalidSheet(result: Extract<ReturnType<typeof parseFuelMatrix>, { ok: false }>) {
+  if (result.code === 'header_mismatch') {
+    toast.error(tl('هيكل الملف غير صحيح'), {
+      description: tl('عدد الأعمدة المتوقع: {{expected}}، والموجود: {{actual}}. استخدم القالب الصحيح لهذا الشهر', {
+        expected: result.detail?.expected ?? '',
+        actual: result.detail?.actual ?? '',
+      }),
+    });
+  } else if (result.code === 'no_rows') {
+    toast.error(tl('لا توجد بيانات للاستيراد'), {
+      description: tl('الملف لا يحتوي على أسماء مناديب أو أرقام لوحات في أول عمودين'),
+    });
+  } else {
+    toast.error(tl('ملف فارغ'), {
+      description: tl('يجب أن يحتوي الملف على صف عناوين وصف بيانات واحد على الأقل'),
+    });
+  }
 };
 
 /** Parses an uploaded workbook into per-employee/day cell values, without resolving unmatched names yet. */
@@ -136,22 +156,14 @@ export async function parseFuelImportFile(params: {
   try {
     matrix = await readExcelMatrix(await file.arrayBuffer());
   } catch {
-    toast.error('ملف غير صالح', { description: 'تعذر قراءة ملف Excel' });
+    toast.error(tl('ملف غير صالح'), { description: tl('تعذر قراءة ملف Excel') });
     return null;
   }
 
   const result = parseFuelMatrix({ matrix, dayArr, year, month, employees, assignmentHistory });
 
   if (!result.ok) {
-    if (result.code === 'header_mismatch') {
-      toast.error('هيكل الملف غير صحيح', {
-        description: `عدد الأعمدة المتوقع: ${result.detail?.expected}، والموجود: ${result.detail?.actual}. استخدم القالب الصحيح لهذا الشهر`,
-      });
-    } else if (result.code === 'no_rows') {
-      toast.error('لا توجد بيانات للاستيراد', { description: 'الملف لا يحتوي على أسماء مناديب أو أرقام لوحات في أول عمودين' });
-    } else {
-      toast.error('ملف فارغ', { description: 'يجب أن يحتوي الملف على صف عناوين وصف بيانات واحد على الأقل' });
-    }
+    reportInvalidSheet(result);
     return null;
   }
 
@@ -178,29 +190,29 @@ export async function runFuelImportUpload(params: {
 }): Promise<FuelImportUploadResult> {
   const { rows, bulkUpsertDailyMileage } = params;
   if (rows.length === 0) {
-    const message = 'لا توجد بيانات صالحة للاستيراد';
+    const message = tl('لا توجد بيانات صالحة للاستيراد');
     toast.error(message);
     return { saved: 0, failed: 0, errorMessage: message };
   }
   try {
     const { saved, failed } = await bulkUpsertDailyMileage(rows);
     if (failed.length > 0) {
-      toast.warning('تم الاستيراد مع تحذيرات', {
-        description: `نجح: ${saved} | فشل: ${failed.length}`,
+      toast.warning(tl('تم الاستيراد مع تحذيرات'), {
+        description: tl('نجح: {{saved}} | فشل: {{failed}}', { saved, failed: failed.length }),
         duration: 8000,
       });
       // فشل الكل رغم عدم وقوع استثناء: أول خطأ صف هو أدق ما يمكن عرضه للسبب.
       if (saved === 0) {
-        return { saved, failed: failed.length, errorMessage: failed[0]?.error ?? 'تعذر حفظ أي سطر' };
+        return { saved, failed: failed.length, errorMessage: failed[0]?.error ?? tl('تعذر حفظ أي سطر') };
       }
     } else {
-      toast.success('تم الاستيراد بنجاح', { description: `تم حفظ ${saved} إدخال` });
+      toast.success(tl('تم الاستيراد بنجاح'), { description: tl('تم حفظ {{saved}} إدخال', { saved }) });
     }
     return { saved, failed: failed.length };
   } catch (err) {
     logError('[Fuel] bulk import failed', err);
     const message = getErrorMessage(err);
-    toast.error('فشل الاستيراد', { description: message, duration: 15000 });
+    toast.error(tl('فشل الاستيراد'), { description: message, duration: 15000 });
     return { saved: 0, failed: rows.length, errorMessage: message };
   }
 }

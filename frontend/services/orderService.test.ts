@@ -137,15 +137,6 @@ describe('orderService', () => {
 
 
 
-  describe('getMonthPaged', () => {
-    it('returns paged result', async () => {
-      tableResults.daily_orders = { data: [{ id: '1' }], count: 1 };
-      const res = await orderService.getMonthPaged({ monthYear: '2024-01', page: 1, pageSize: 10, filters: { appIds: ['a1'], branch: 'makkah', search: 'test' } });
-      expect(res.rows).toHaveLength(1);
-      expect(res.total).toBe(1);
-    });
-  });
-
   describe('upsert', () => {
     it('upserts a single record', async () => {
       tableResults.daily_orders = { data: { id: '1' } };
@@ -165,16 +156,6 @@ describe('orderService', () => {
       await expect(orderService.delete('1')).rejects.toThrow('delete blocked');
     });
   });
-
-  describe('getTotalByEmployee', () => {
-    it('returns total', async () => {
-      tableResults.daily_orders = { data: [{ orders_count: 5 }, { orders_count: 3 }] };
-      const res = await orderService.getTotalByEmployee('e1', '2024-01');
-      expect(res).toBe(8);
-    });
-  });
-
-
 
   describe('getMonthLockStatus', () => {
     it('returns true if locked', async () => {
@@ -228,12 +209,6 @@ describe('orderService', () => {
   });
 
   describe('fetch helpers', () => {
-    it('getOrdersByEmployeeMonth', async () => {
-      tableResults['daily_orders'] = { data: [{ id: 1 }], error: null };
-      const res = await orderService.getOrdersByEmployeeMonth('emp1', '2026-03');
-      expect(res).toEqual([{ id: 1 }]);
-    });
-
     it('getActiveApps', async () => {
       tableResults['apps'] = { data: [{ id: 'app1', name: 'App 1', is_active: true }], error: null };
       const res = await orderService.getActiveApps('2026-10');
@@ -291,15 +266,11 @@ describe('orderService', () => {
       expect(builder.order).toHaveBeenNthCalledWith(2, 'id');
     });
 
-    it('orders getMonthlyOrders by date, employee_id and a unique tiebreaker', async () => {
-      // Regression: an employee working several apps the same day ties on
-      // (date, employee_id); id breaks the tie so paging stays deterministic.
+    it('orders getMonthOrdersForOverview by unique id tiebreaker', async () => {
       tableResults['daily_orders'] = { data: [], error: null };
-      await orderService.getMonthlyOrders('2026-03-01', '2026-03-31');
+      await orderService.getMonthOrdersForOverview('2026-03');
       const builder = fromMock.mock.results[fromMock.mock.results.length - 1].value;
-      expect(builder.order).toHaveBeenNthCalledWith(1, 'date');
-      expect(builder.order).toHaveBeenNthCalledWith(2, 'employee_id');
-      expect(builder.order).toHaveBeenNthCalledWith(3, 'id');
+      expect(builder.order).toHaveBeenCalledWith('id');
     });
 
     it('getByMonth', async () => {

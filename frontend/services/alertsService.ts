@@ -83,9 +83,13 @@ export const alertsService = {
     expiryHorizon: string,
     timeoutMs: number
   ): Promise<AlertsFetchResult> => {
-    const fetchAll = supabase.rpc("alerts_page_data_rpc", {
+    const controller = new AbortController();
+    const rpcCall = supabase.rpc("alerts_page_data_rpc", {
       p_expiry_horizon: expiryHorizon,
     });
+    const fetchAll = typeof (rpcCall as { abortSignal?: unknown }).abortSignal === "function"
+      ? (rpcCall as unknown as { abortSignal: (signal: AbortSignal) => typeof rpcCall }).abortSignal(controller.signal)
+      : rpcCall;
 
     const timeoutError = () => new Error(i18n.t("alertsFetchTimeout"));
 
@@ -95,7 +99,10 @@ export const alertsService = {
       response = await Promise.race([
         fetchAll,
         new Promise<never>((_, reject) => {
-          timeoutId = setTimeout(() => reject(timeoutError()), timeoutMs);
+          timeoutId = setTimeout(() => {
+            controller.abort();
+            reject(timeoutError());
+          }, timeoutMs);
         }),
       ]);
     } finally {

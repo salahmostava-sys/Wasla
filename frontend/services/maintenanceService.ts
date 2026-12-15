@@ -1,5 +1,7 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError, ServiceError, toServiceError } from '@services/serviceError';
+import { isMissingRpcError } from '@services/missingRpc';
+import { tl } from '@app/i18n/literals';
 import { todayISO } from '@shared/lib/formatters';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
@@ -339,90 +341,71 @@ async function getMaintenanceLogById(id: string): Promise<MaintenanceLogWithDeta
   return mapLog(data);
 }
 
-async function upsertMaintenanceParts(logId: string, parts: MaintenancePartInput[]) {
-  if (parts.length === 0) return;
-  const merged = new Map<string, { maintenance_log_id: string; part_id: string; quantity_used: number; cost_at_time: number }>();
-  for (const p of parts) {
-    const existing = merged.get(p.part_id);
-    if (existing) {
-      existing.quantity_used += p.quantity_used;
-    } else {
-      merged.set(p.part_id, {
-        maintenance_log_id: logId,
-        part_id: p.part_id,
-        quantity_used: p.quantity_used,
-        cost_at_time: p.cost_at_time,
-      });
-    }
+async function saveMaintenanceLog(
+  id: string | null,
+  log: Record<string, unknown>,
+  parts?: MaintenancePartInput[],
+): Promise<MaintenanceLogWithDetails> {
+  const { data, error }: { data: unknown; error: unknown } = await supabase.rpc('save_maintenance_log_with_parts' as never, {
+    p_log_id: id,
+    p_log: log,
+    p_replace_parts: parts !== undefined,
+    p_parts: parts ?? [],
+  } as never);
+  if (isMissingRpcError(error)) {
+    throw new ServiceError(tl('حفظ الصيانة غير متاح حتى يتم تحديث قاعدة البيانات.'), error);
   }
-  const rows = [...merged.values()];
-  const { error: pErr } = await supabase.from('maintenance_parts').insert(rows);
-  if (pErr) throwMaintenanceSchemaError(pErr, 'maintenanceService.upsertMaintenanceParts');
+  if (error) throwMaintenanceSchemaError(error, 'maintenanceService.saveMaintenanceLog');
+  return getMaintenanceLogById(requireSavedLogId(data));
 }
 
-export async function createMaintenanceLog(
+function requireSavedLogId(data: unknown): string {
+  if (typeof data !== 'string' || !data.trim()) {
+    throw new ServiceError(tl('تعذّر تأكيد الحفظ. حدّث الصفحة للتحقق قبل إعادة المحاولة.'));
+  }
+  return data;
+}
+
+export function createMaintenanceLog(
   data: CreateMaintenanceLogInput,
   parts: MaintenancePartInput[]
 ): Promise<MaintenanceLogWithDetails> {
-  const { data: userData } = await supabase.auth.getUser();
-  const uid = userData.user?.id ?? null;
-
   const totalCost = parts.reduce((sum, p) => sum + p.quantity_used * p.cost_at_time, 0);
+  const logPayload = {
+    vehicle_id: data.vehicle_id,
+    maintenance_date: data.maintenance_date ?? todayISO(),
+    type: data.type,
+    notes: data.notes ?? null,
+    total_cost: data.total_cost ?? totalCost,
+    odometer_reading: data.odometer_reading ?? null,
+  };
 
-  const { data: inserted, error } = await supabase
-    .from('maintenance_logs')
-    .insert({
-      vehicle_id: data.vehicle_id,
-      maintenance_date: data.maintenance_date ?? todayISO(),
-      type: data.type,
-      notes: data.notes ?? null,
-      total_cost: data.total_cost ?? totalCost,
-      odometer_reading: data.odometer_reading ?? null,
-      created_by: uid,
-    })
-    .select('id')
-    .single();
-
-  if (error) throwMaintenanceSchemaError(error, 'maintenanceService.createMaintenanceLog.insert');
-  const logId = inserted.id;
-
-  await upsertMaintenanceParts(logId, parts);
-
-  return getMaintenanceLogById(logId);
+  return saveMaintenanceLog(null, logPayload, parts);
 }
 
-export async function updateMaintenanceLog(
+const MAINTENANCE_LOG_PATCH_KEYS: ReadonlyArray<keyof CreateMaintenanceLogInput> = [
+  'vehicle_id',
+  'maintenance_date',
+  'type',
+  'notes',
+  'total_cost',
+  'odometer_reading',
+];
+
+function buildMaintenanceLogPatch(data: Partial<CreateMaintenanceLogInput>): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  for (const key of MAINTENANCE_LOG_PATCH_KEYS) {
+    if (key in data) patch[key] = data[key];
+  }
+  return patch;
+}
+
+export function updateMaintenanceLog(
   id: string,
   data: Partial<CreateMaintenanceLogInput>,
   parts?: MaintenancePartInput[]
 ): Promise<MaintenanceLogWithDetails> {
-  // Update log table
-  if (Object.keys(data).length > 0) {
-    const { error: logErr } = await supabase
-      .from('maintenance_logs')
-      .update({
-        vehicle_id: data.vehicle_id,
-        maintenance_date: data.maintenance_date,
-        type: data.type,
-        notes: data.notes,
-        total_cost: data.total_cost,
-        odometer_reading: data.odometer_reading,
-      })
-      .eq('id', id);
-    if (logErr) throwMaintenanceSchemaError(logErr, 'maintenanceService.updateMaintenanceLog');
-  }
-
-  // Handle parts replacement
-  if (parts !== undefined) {
-    // 1. Delete existing parts to restore stock
-    const { error: delErr } = await supabase.from('maintenance_parts').delete().eq('maintenance_log_id', id);
-    if (delErr) throwMaintenanceSchemaError(delErr, 'maintenanceService.updateMaintenanceLog.deleteParts');
-
-    // 2. Insert new parts
-    await upsertMaintenanceParts(id, parts);
-  }
-
-  return getMaintenanceLogById(id);
+  return saveMaintenanceLog(id, buildMaintenanceLogPatch(data), parts);
 }
 
 export async function deleteMaintenanceLog(id: string): Promise<void> {

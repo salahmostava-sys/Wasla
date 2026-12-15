@@ -9,6 +9,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   classify-audit-changes:
     name: Classify audit changes
@@ -100,7 +103,7 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -r ai-backend/requirements.txt
 
       - name: Run AI backend smoke tests
-        run: node scripts/system-audit.mjs --skip-frontend --skip-supabase
+        run: node scripts/system-audit.mjs --skip-frontend --skip-supabase --require-ai
 
   supabase-audit:
     name: Supabase audit files
@@ -116,7 +119,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
 
       - name: Test migration history guard
         run: npm run test:migrations

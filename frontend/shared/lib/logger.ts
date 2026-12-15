@@ -55,29 +55,21 @@ function sendToMonitoring(entry: LogMeta) {
   }
 }
 
-function track(level: LogLevel, message: string, error?: unknown, options?: { meta?: unknown }) {
-  if (isLikelyStaleChunkReason(error) || isLikelyStaleChunkError(message)) {
-    return;
-  }
+function exceptionMessage(sanitizedError: unknown, safeMessage: string) {
+  return typeof sanitizedError === 'object' && sanitizedError !== null && 'message' in sanitizedError
+      ? String((sanitizedError as { message?: unknown }).message ?? safeMessage)
+      : safeMessage;
+}
 
-  const safeMessage = sanitizeForLog(message);
-  const sanitizedError = sanitizeError(error);
-  const payload = options?.meta === undefined 
-    ? sanitizedError 
-    : { error: sanitizedError, meta: sanitizeObjectForLog(options.meta) };
-  
-  if (level === 'error') {
-    Sentry.captureException(error || new Error(safeMessage), {
-      extra: { message: safeMessage, payload, meta: options?.meta }
-    });
-  } else if (level === 'warn') {
-    Sentry.captureMessage(safeMessage, {
-      level: 'warning',
-      extra: { payload, meta: options?.meta }
-    });
-  }
+function sanitizedException(error: unknown, message: string) {
+  if (error instanceof Error && error.message === message) return error;
+  const exception = new Error(message);
+  if (error instanceof Error && error.name) exception.name = error.name;
+  return exception;
+}
 
-  sendToMonitoring({
+function monitoringEntry(level: LogLevel, safeMessage: string, payload: unknown): LogMeta {
+  return {
     level,
     message: safeMessage,
     payload: sanitizeObjectForLog(payload),
@@ -85,8 +77,52 @@ function track(level: LogLevel, message: string, error?: unknown, options?: { me
     href: typeof globalThis.location?.href === 'string' ? globalThis.location.href : '',
     mode: import.meta.env.MODE,
     ...(APP_RELEASE ? { release: APP_RELEASE } : {}),
+  };
+}
+
+function captureToSentry(
+  level: LogLevel,
+  safeMessage: string,
+  error: unknown,
+  sanitizedError: unknown,
+  payload: unknown,
+  sanitizedMeta: unknown,
+) {
+  const metaExtra = sanitizedMeta === undefined ? {} : { meta: sanitizedMeta };
+  if (level === 'warn') {
+    Sentry.captureMessage(safeMessage, {
+      level: 'warning',
+      extra: { payload, ...metaExtra },
+    });
+    return;
+  }
+
+  const safeException = sanitizedException(error, exceptionMessage(sanitizedError, safeMessage));
+  Sentry.captureException(safeException, {
+    extra: { message: safeMessage, payload, ...metaExtra },
   });
-  
+}
+
+function sanitizeLogMeta(meta: unknown) {
+  return meta === undefined ? undefined : sanitizeObjectForLog(meta);
+}
+
+function track(level: LogLevel, message: string, error?: unknown, options?: { meta?: unknown }) {
+  if (isLikelyStaleChunkReason(error) || isLikelyStaleChunkError(message)) {
+    return;
+  }
+
+  const safeMessage = sanitizeForLog(message);
+  const sanitizedError = sanitizeError(error);
+  const sanitizedMeta = sanitizeLogMeta(options?.meta);
+  const payload = sanitizedMeta === undefined
+    ? sanitizedError
+    : { error: sanitizedError, meta: sanitizedMeta };
+
+  captureToSentry(level, safeMessage, error, sanitizedError, payload, sanitizedMeta);
+
+  sendToMonitoring(monitoringEntry(level, safeMessage, payload));
+
   if (!import.meta.env.PROD) {
     emitLog(level, safeMessage, payload);
   }

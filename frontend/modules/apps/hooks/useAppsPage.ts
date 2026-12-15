@@ -11,8 +11,8 @@ import { logger } from '@shared/lib/logger';
 import type { WorkType } from '@shared/types/shifts';
 import { isHoursTrackedApp } from '@shared/lib/workType';
 import { appsPageService } from '@modules/apps/lib/appsPageService';
-import { appsRootQueryKey, appsOverviewQueryKey, appEmployeesQueryKey } from '@modules/apps/lib/queryKeys';
-import { normalizeCustomColumns, toAppUpsertPayload } from '@modules/apps/lib/appsModel';
+import { appsRootQueryKey, appsOverviewQueryKey, appTargetQueryKey } from '@modules/apps/lib/queryKeys';
+import { buildAppEmployees, getMonthBounds, normalizeCustomColumns, toAppUpsertPayload } from '@modules/apps/lib/appsModel';
 import type { AppData, AppFormValues } from '@modules/apps/types';
 import { useTranslation } from 'react-i18next';
 
@@ -28,13 +28,8 @@ export const useAppsPage = () => {
   const [modalApp, setModalApp] = useState<AppData | null | undefined>(undefined);
   const [deleteApp, setDeleteApp] = useState<AppData | null>(null);
   const dependencyRequest = useRef(0);
-  const [appDependencies, setAppDependencies] = useState<{
-    employeeAppsCount: number;
-    dailyOrdersCount: number;
-    appTargetsCount: number;
-    pricingRulesCount: number;
-    hasAnyDependencies: boolean;
-  } | null>(null);
+  const [appDependencies, setAppDependencies] = useState<Awaited<ReturnType<typeof appService.getAppDependencies>> | null>(null);
+  const [appDependenciesFailed, setAppDependenciesFailed] = useState(false);
 
   const appsQuery = useQuery({
     queryKey: appsOverviewQueryKey(uid, monthYear),
@@ -43,21 +38,34 @@ export const useAppsPage = () => {
     queryFn: () => appsPageService.getAppsOverview(monthYear),
   });
 
-  const apps = appsQuery.data;
+  const apps = appsQuery.data?.overview;
   const selectedApp = useMemo(
     () => apps?.find((app) => app.id === selectedAppId) ?? null,
     [apps, selectedAppId],
   );
 
-  const employeesQuery = useQuery({
-    queryKey: appEmployeesQueryKey(uid, monthYear, selectedAppId ?? '__none__'),
+  const targetQuery = useQuery({
+    queryKey: appTargetQueryKey(uid, monthYear, selectedAppId ?? '__none__'),
     enabled: enabled && !!selectedAppId,
     staleTime: 5 * 60_000,
-    queryFn: () => selectedAppId ? appsPageService.getAppEmployees(selectedAppId, monthYear) : Promise.resolve([]),
+    queryFn: () => selectedAppId ? appService.getAppTargetForMonth(selectedAppId, monthYear) : null,
   });
 
+  const appEmployees = useMemo(() => {
+    const snapshot = appsQuery.data;
+    if (!snapshot || !selectedAppId || !targetQuery.data) return [];
+    const { daysInMonth, daysPassed } = getMonthBounds(monthYear);
+    return buildAppEmployees({
+      assignments: snapshot.assignments.filter(row => row.app_id === selectedAppId),
+      orderRows: snapshot.orderRows.filter(row => row.app_id === selectedAppId),
+      employeeTargetOrders: targetQuery.data.employeeTargetOrders,
+      daysInMonth,
+      daysPassed,
+    });
+  }, [appsQuery.data, monthYear, selectedAppId, targetQuery.data]);
+
   useQueryErrorToast(appsQuery.isError, appsQuery.error, t('platformsLoadError'), appsQuery.refetch);
-  useQueryErrorToast(employeesQuery.isError, employeesQuery.error, t('platformsLoadError'), employeesQuery.refetch);
+  useQueryErrorToast(targetQuery.isError, targetQuery.error, t('platformsLoadError'), targetQuery.refetch);
 
   const invalidateApps = async () => {
     await Promise.all([
@@ -123,6 +131,7 @@ export const useAppsPage = () => {
       }
       setDeleteApp(null);
       setAppDependencies(null);
+      setAppDependenciesFailed(false);
       toast.success(t('operationCompleted'));
     },
     onError: (error: unknown) => {
@@ -139,12 +148,16 @@ export const useAppsPage = () => {
     const request = ++dependencyRequest.current;
     setDeleteApp(app);
     setAppDependencies(null);
+    setAppDependenciesFailed(false);
     try {
       const deps = await appService.getAppDependencies(app.id);
       if (request === dependencyRequest.current) setAppDependencies(deps);
     } catch (error) {
       logger.error('Failed to fetch dependencies', error);
-      if (request === dependencyRequest.current) setAppDependencies(null);
+      if (request === dependencyRequest.current) {
+        setAppDependencies(null);
+        setAppDependenciesFailed(true);
+      }
     }
   };
 
@@ -185,12 +198,13 @@ export const useAppsPage = () => {
     appsError: appsQuery.error,
     refetchApps: appsQuery.refetch,
     selectedApp,
-    appEmployees: employeesQuery.data ?? [],
-    loadingEmployees: employeesQuery.isLoading || employeesQuery.isFetching,
+    appEmployees,
+    loadingEmployees: targetQuery.isFetching,
     modalApp,
     deleteApp,
     deleteMode: deleteMutation.variables?.mode,
     appDependencies,
+    appDependenciesFailed,
     deleting: deleteMutation.isPending,
     savingApp: saveMutation.isPending,
     openingCreateModal: () => setModalApp(null),
@@ -200,6 +214,7 @@ export const useAppsPage = () => {
       dependencyRequest.current++;
       setDeleteApp(null);
       setAppDependencies(null);
+      setAppDependenciesFailed(false);
     },
     setDeleteApp: handleDeleteClick,
     toggleSelectApp,
@@ -219,6 +234,8 @@ export const useAppsPage = () => {
     },
     confirmDelete: async (mode: 'soft' | 'hard') => {
       if (!deleteApp) return;
+      // Never hard-delete before the user could see what goes with the platform.
+      if (mode === 'hard' && !appDependencies) return;
       try {
         await deleteMutation.mutateAsync({ app: deleteApp, mode });
       } catch {

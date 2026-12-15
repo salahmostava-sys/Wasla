@@ -15,29 +15,39 @@ const {
 
 // ─── Admin Update User ────────────────────────────────────────────────────────
 
+async function initializeUserProfile(supabaseAdmin, createdUserId, normalizedEmail, normalizedName, role) {
+  const { error: profileError } = await supabaseAdmin.from('profiles')
+    .update({ email: normalizedEmail, name: normalizedName, is_active: true })
+    .eq('id', createdUserId);
+  if (profileError) throw profileError;
+
+  const { error: deleteRoleError } = await supabaseAdmin.from('user_roles').delete().eq('user_id', createdUserId);
+  if (deleteRoleError) throw deleteRoleError;
+  const { error: insertRoleError } = await supabaseAdmin.from('user_roles')
+    .insert({ user_id: createdUserId, role });
+  if (insertRoleError) throw insertRoleError;
+}
+
+async function createAuthUser(supabaseAdmin, normalizedEmail, normalizedName, password) {
+  const { data: createdUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
+    email: normalizedEmail, password, email_confirm: true,
+    user_metadata: { name: normalizedName },
+  });
+  if (createError) throw createError;
+  const createdUserId = createdUser.user?.id ?? null;
+  if (!createdUserId) throw new Error('User creation returned no user id');
+  return createdUserId;
+}
+
 async function handleCreateUser(supabaseAdmin, { email, password, name, role }) {
   const normalizedEmail = String(email ?? '').trim().toLowerCase();
   const normalizedName = String(name ?? '').trim();
 
   let createdUserId = null;
   try {
-    const { data: createdUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
-      email: normalizedEmail, password, email_confirm: true,
-      user_metadata: { name: normalizedName },
-    });
-    if (createError) throw createError;
-    createdUserId = createdUser.user?.id ?? null;
-    if (!createdUserId) throw new Error('User creation returned no user id');
+    createdUserId = await createAuthUser(supabaseAdmin, normalizedEmail, normalizedName, password);
 
-    const { error: profileError } = await supabaseAdmin.from('profiles')
-      .update({ email: normalizedEmail, name: normalizedName, is_active: true })
-      .eq('id', createdUserId);
-    if (profileError) throw profileError;
-
-    await supabaseAdmin.from('user_roles').delete().eq('user_id', createdUserId);
-    const { error: insertRoleError } = await supabaseAdmin.from('user_roles')
-      .insert({ user_id: createdUserId, role });
-    if (insertRoleError) throw insertRoleError;
+    await initializeUserProfile(supabaseAdmin, createdUserId, normalizedEmail, normalizedName, role);
   } catch (err) {
     if (createdUserId) {
       await supabaseAdmin.auth.admin.deleteUser(createdUserId)

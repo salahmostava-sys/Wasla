@@ -549,6 +549,19 @@ insert into expected_column_acl values
   ('public', 'trade_registers', 'address', 'authenticated', 'SELECT'),
   ('public', 'trade_registers', 'tax_number', 'authenticated', 'SELECT');
 
+-- 20261213180000 revokes direct client INSERT on audit_log and admin_action_log
+-- in favor of the allowlisted public.log_client_audit_event RPC.
+delete from expected_table_acl
+where schema_name = 'public'
+  and relation_name in ('audit_log', 'admin_action_log')
+  and role_name = 'authenticated'
+  and privilege_type = 'INSERT'
+  and exists (
+    select 1
+    from supabase_migrations.schema_migrations
+    where version = '20261213180000'
+  );
+
 select is((select count(*)::integer from expected_relation), 89, 'the reviewed catalog contains all 89 Wasla relations');
 
 with actual as (
@@ -828,7 +841,14 @@ select is(
         select 1
         from supabase_migrations.schema_migrations
         where version = '20261210214500'
-      ) then 3 else 0 end,
+      ) then 3 else 0 end
+    -- 20261213180000 drops direct INSERT policies on audit_log/admin_action_log (-2)
+    -- and merges the 3 duplicate employee_apps policies into unified_* (-3).
+    - case when exists (
+        select 1
+        from supabase_migrations.schema_migrations
+        where version = '20261213180000'
+      ) then 5 else 0 end,
   'the corrective migration preserves all 238 RLS policies, plus later split and employee-apps policies when present'
 );
 

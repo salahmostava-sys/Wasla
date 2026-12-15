@@ -6,15 +6,13 @@
  *
  * Also handles: salary record CRUD, salary schemes, pricing rules, app targets.
  */
-import { formatCurrency, monthEndISO } from '@shared/lib/formatters';
+import { formatCurrency } from '@shared/lib/formatters';
 
 import { supabase } from '@services/supabase/client';
 import { callServerFunction } from '@services/serverFunction';
 import { isEmployeeIdUuid, isValidSalaryMonthYear } from '@shared/lib/salaryValidation';
 import { handleSupabaseError, toServiceError } from '@services/serviceError';
 import { fetchAllPages } from '@shared/lib/supabaseUtils';
-import { sanitizeLikeQuery } from '@shared/lib/security';
-import { createPagedResult } from '@shared/types/pagination';
 import { logError } from '@shared/lib/logger';
 import type { WorkType } from '@shared/types/shifts';
 import type { Json } from '@services/supabase/types';
@@ -296,21 +294,8 @@ export const salaryService = {
     return Math.round((monthlyAmount / 30) * attendanceDays);
   },
 
-  getPricingRules: async (appId: string) => {
-    const { data, error } = await supabase
-      .from('pricing_rules' as never)
-      .select('id, app_id, min_orders, max_orders, rule_type, rate_per_order, fixed_salary, is_active, priority')
-      .eq('app_id', appId)
-      .eq('is_active', true)
-      .order('priority', { ascending: false })
-      .order('min_orders', { ascending: true });
-    if (error) handleSupabaseError(error, 'salaryService.getPricingRules');
-    return (data || []) as PricingRule[];
-  },
-
   /**
    * Bulk fetch pricing rules for multiple apps in a single query.
-   * Use this instead of calling getPricingRules() N times in a loop.
    *
    * Returns: { [appId]: PricingRule[] }
    */
@@ -340,22 +325,6 @@ export const salaryService = {
     return result;
   },
 
-  getOrderCount: async (employeeId: string, appId: string, monthYear: string) => {
-    const from = `${monthYear}-01`;
-    const to = monthEndISO(monthYear);
-
-    const { data, error } = await supabase
-      .from('daily_orders')
-      .select('orders_count')
-      .eq('employee_id', employeeId)
-      .eq('app_id', appId)
-      .gte('date', from)
-      .lte('date', to);
-
-    if (error) handleSupabaseError(error, 'salaryService.getOrderCount');
-    return (data || []).reduce((sum, row) => sum + (row.orders_count ?? 0), 0);
-  },
-
   applyPricingRules: (rules: PricingRule[], orders: number): SalaryCalculationResult => {
     const matched = rules.find(
       (rule) => orders >= rule.min_orders && (rule.max_orders === null || orders <= rule.max_orders)
@@ -377,14 +346,6 @@ export const salaryService = {
       matchedRule: matched,
       salary: Number(matched.fixed_salary || 0) + orders * Number(matched.rate_per_order || 0),
     };
-  },
-
-  calculateSalaryByRules: async (employeeId: string, appId: string, monthYear: string) => {
-    const [rules, total] = await Promise.all([
-      salaryService.getPricingRules(appId),
-      salaryService.getOrderCount(employeeId, appId, monthYear),
-    ]);
-    return salaryService.applyPricingRules(rules, total);
   },
 
   calculateSalaryForEmployeeMonth: async (
@@ -434,82 +395,17 @@ export const salaryService = {
   },
 
   getByMonth: async (monthYear: string) => {
-    const { data, error } = await supabase
-      .from('salary_records')
-      .select('*, employees(name, national_id, salary_type)')
-      .eq('month_year', monthYear)
-      .order('created_at', { ascending: false });
-    if (error) handleSupabaseError(error, 'salaryService.getByMonth');
-    return data ?? [];
-  },
-
-  /** Server-side salary_records list for large volumes (pagination + filters). */
-  getPagedByMonth: async (params: {
-    monthYear: string;
-    page: number; // 1-based
-    pageSize: number;
-    filters?: {
-      branch?: 'makkah' | 'jeddah';
-      search?: string; // employee name/national id
-      approved?: 'all' | 'approved' | 'pending';
-    };
-  }) => {
-    const { monthYear, page, pageSize } = params;
-    const filters = params.filters ?? {};
-    const fromIdx = (page - 1) * pageSize;
-    const toIdx = fromIdx + pageSize - 1;
-
-    let query = supabase
-      .from('salary_records')
-      .select(
-        'id, employee_id, month_year, net_salary, base_salary, advance_deduction, external_deduction, manual_deduction, attendance_deduction, is_approved, created_at, employees(id, name, national_id, city)',
-        { count: 'exact' }
-      )
-      .eq('month_year', monthYear)
-      .order('created_at', { ascending: false })
-      .range(fromIdx, toIdx);
-
-    if (filters.branch) query = query.eq('employees.city', filters.branch);
-    if (filters.approved === 'approved') query = query.eq('is_approved', true);
-    if (filters.approved === 'pending') query = query.eq('is_approved', false);
-    if (filters.search?.trim()) {
-      const sq = sanitizeLikeQuery(filters.search.trim());
-      query = query.or(`employees.name.ilike.%${sq}%,employees.national_id.ilike.%${sq}%`);
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('salary_records')
+        .select('*, employees(name, national_id, salary_type)')
+        .eq('month_year', monthYear)
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      return handleSupabaseError(error, 'salaryService.getByMonth');
     }
-
-    const { data, error, count } = await query;
-    if (error) handleSupabaseError(error, 'salaryService.getPagedByMonth');
-    return createPagedResult({
-      rows: data,
-      total: count,
-      page,
-      pageSize,
-    });
-  },
-
-  /** Export helper for large salary_records datasets (chunked). */
-  exportMonth: async (params: {
-    monthYear: string;
-    filters?: {
-      branch?: 'makkah' | 'jeddah';
-      search?: string;
-      approved?: 'all' | 'approved' | 'pending';
-    };
-    chunkSize?: number;
-    maxRows?: number;
-  }) => {
-    const { monthYear } = params;
-    const filters = params.filters ?? {};
-    const chunkSize = params.chunkSize ?? 1000;
-    const maxRows = params.maxRows ?? 5_000;
-
-    const all: unknown[] = [];
-    for (let page = 1; page <= Math.ceil(maxRows / chunkSize); page++) {
-      const res = await salaryService.getPagedByMonth({ monthYear, page, pageSize: chunkSize, filters });
-      all.push(...res.rows);
-      if (res.rows.length < chunkSize) break;
-    }
-    return all;
   },
 
   getMonthRecordsForSalaryContext: async (monthYear: string) => {
@@ -672,33 +568,17 @@ export const salaryService = {
     return result;
   },
 
-  getMonthTotal: async (monthYear: string) => {
-    const { data, error } = await supabase
-      .from('salary_records')
-      .select('net_salary')
-      .eq('month_year', monthYear)
-      .eq('is_approved', true);
-    if (error) handleSupabaseError(error, 'salaryService.getMonthTotal');
-    return data?.reduce((sum, r) => sum + (r.net_salary ?? 0), 0) ?? 0;
-  },
-
-  getActiveAdvanceDeductionsByMonth: async (monthYear: string) => {
-    const { data, error } = await supabase
-      .from('advance_installments')
-      .select('advance_id, amount, advances(employee_id)')
-      .eq('month_year', monthYear)
-      .eq('status', 'pending');
-    if (error) handleSupabaseError(error, 'salaryService.getActiveAdvanceDeductionsByMonth');
-    return data ?? [];
-  },
-
   getEmployees: async () => {
-    const { data, error } = await supabase
-      .from('employees')
-      .select('id, name, salary_type, status, sponsorship_status')
-      .eq('status', 'active')
-      .order('name');
-    if (error) handleSupabaseError(error, 'salaryService.getEmployees');
-    return data ?? [];
+    try {
+      return await fetchAllPages(async (offset, limit) => await supabase
+        .from('employees')
+        .select('id, name, salary_type, status, sponsorship_status')
+        .eq('status', 'active')
+        .order('name')
+        .order('id')
+        .range(offset, offset + limit - 1));
+    } catch (error) {
+      return handleSupabaseError(error, 'salaryService.getEmployees');
+    }
   },
 };

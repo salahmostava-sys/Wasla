@@ -373,3 +373,44 @@ describe('authService', () => {
     });
   });
 });
+
+describe('authService.signIn login audit', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetMockTableResults(tableResults);
+    fromMock.mockImplementation((table: string) => createQueryBuilder(tableResults[table] ?? { data: null, error: null }));
+    signInWithPasswordMock.mockResolvedValue({ data: { session: { id: 's1' }, user: { id: 'u1' } }, error: null });
+  });
+
+  it('records the login through the audit RPC and does not touch audit_log directly', async () => {
+    rpcMock.mockResolvedValueOnce({ data: null, error: null });
+
+    await authService.signIn('a@b.co', 'pw');
+
+    expect(rpcMock).toHaveBeenCalledWith('log_client_audit_event', expect.objectContaining({ p_action: 'auth.login' }));
+    expect(fromMock).not.toHaveBeenCalledWith('audit_log');
+  });
+
+  it('falls back to a direct audit_log insert only while the RPC is missing', async () => {
+    rpcMock.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } });
+
+    const result = await authService.signIn('a@b.co', 'pw');
+
+    expect(fromMock).toHaveBeenCalledWith('audit_log');
+    expect(result.user).toEqual({ id: 'u1' });
+  });
+
+  it('still signs the user in when the fallback insert fails', async () => {
+    rpcMock.mockResolvedValueOnce({ data: null, error: { code: '42883', message: 'missing' } });
+    tableResults.audit_log = { data: null, error: { message: 'rls denied' } };
+
+    await expect(authService.signIn('a@b.co', 'pw')).resolves.toMatchObject({ user: { id: 'u1' } });
+  });
+
+  it('does not use the fallback for a non-missing RPC error and still signs in', async () => {
+    rpcMock.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'Unauthorized client audit event' } });
+
+    await expect(authService.signIn('a@b.co', 'pw')).resolves.toMatchObject({ user: { id: 'u1' } });
+    expect(fromMock).not.toHaveBeenCalledWith('audit_log');
+  });
+});

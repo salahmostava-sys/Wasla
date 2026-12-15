@@ -108,8 +108,8 @@ function RequestDetailsCell({ req, onPreview }: Readonly<{ req: TelegramRiderReq
     <div className="space-y-1">
       <p className="font-semibold text-foreground">{req.description}</p>
       {req.new_iban && (
-        <div className="text-xs font-mono bg-muted p-1.5 rounded text-success font-semibold dir-ltr text-right">
-          {req.new_iban}
+        <div className="text-xs font-mono bg-muted p-1.5 rounded text-success font-semibold text-start">
+          <span dir="ltr" className="inline-block">{req.new_iban}</span>
         </div>
       )}
       {req.proposed_name && (
@@ -118,8 +118,8 @@ function RequestDetailsCell({ req, onPreview }: Readonly<{ req: TelegramRiderReq
         </div>
       )}
       {req.proposed_phone && (
-        <div className="text-xs font-mono bg-muted p-1.5 rounded text-primary font-semibold dir-ltr text-right">
-          {req.proposed_phone}
+        <div className="text-xs font-mono bg-muted p-1.5 rounded text-primary font-semibold text-start">
+          <span dir="ltr" className="inline-block">{req.proposed_phone}</span>
         </div>
       )}
       {req.proposed_language && (
@@ -217,6 +217,53 @@ interface RequestsTableBodyProps {
   onPreview: (requestId: string) => void;
 }
 
+type RequestRowProps = Pick<RequestsTableBodyProps, 'canEdit' | 'resolvingId' | 'onResolve' | 'onPreview'> & {
+  req: TelegramRiderRequestItem;
+};
+
+function RequestEmployee({ req }: Readonly<Pick<RequestRowProps, 'req'>>) {
+  const tl = useTl();
+  return (
+    <div className="flex items-center gap-2">
+      <div className="p-2 bg-muted rounded-full text-foreground">
+        <User className="h-4 w-4" />
+      </div>
+      <div>
+        <div className="font-bold">{req.employees?.name || tl('مندوب غير مسمّى')}</div>
+        <div className="text-xs text-muted-foreground text-start">
+          <span dir="ltr" className="inline-block">
+            {req.employees?.phone_number || (req.employees?.telegram_username ? `@${req.employees.telegram_username}` : tl('تليجرام'))}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RequestRow({ req, canEdit, resolvingId, onResolve, onPreview }: Readonly<RequestRowProps>) {
+  return (
+    <tr className="hover:bg-muted/50 transition-colors">
+      <td className="py-3.5 px-1.5 font-medium">
+        <RequestEmployee req={req} />
+      </td>
+      <td className="py-3.5 px-1.5">{renderRequestBadge(req.request_type)}</td>
+      <td className="py-3.5 px-1.5 max-w-xs">
+        <RequestDetailsCell req={req} onPreview={onPreview} />
+      </td>
+      <td className="py-3.5 px-1.5 text-xs text-muted-foreground whitespace-nowrap">
+        {new Date(req.created_at).toLocaleString(
+          document.documentElement.lang === 'en' ? 'en-US' : ARABIC_LOCALE,
+          { dateStyle: 'short', timeStyle: 'short' },
+        )}
+      </td>
+      <td className="py-3.5 px-1.5">{renderStatusBadge(req.status)}</td>
+      <td className="py-3.5 px-1.5 text-center whitespace-nowrap">
+        <RequestActionsCell req={req} canEdit={canEdit} resolvingId={resolvingId} onResolve={onResolve} />
+      </td>
+    </tr>
+  );
+}
+
 /** The card body's four mutually-exclusive states: loading, error, empty, or the table itself. */
 function RequestsTableBody({
   loading, loadError, filteredRequests, canEdit, resolvingId, onRetry, onResolve, onPreview,
@@ -263,32 +310,8 @@ function RequestsTableBody({
         </thead>
         <tbody className="divide-y">
           {filteredRequests.map((req) => (
-            <tr key={req.id} className="hover:bg-muted/50 transition-colors">
-              <td className="py-3.5 px-1.5 font-medium">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 bg-muted rounded-full text-foreground">
-                    <User className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <div className="font-bold">{req.employees?.name || tl('مندوب غير مسمّى')}</div>
-                    <div className="text-xs text-muted-foreground dir-ltr text-right">
-                      {req.employees?.phone_number || (req.employees?.telegram_username ? `@${req.employees.telegram_username}` : tl('تليجرام'))}
-                    </div>
-                  </div>
-                </div>
-              </td>
-              <td className="py-3.5 px-1.5">{renderRequestBadge(req.request_type)}</td>
-              <td className="py-3.5 px-1.5 max-w-xs dir-rtl">
-                <RequestDetailsCell req={req} onPreview={onPreview} />
-              </td>
-              <td className="py-3.5 px-1.5 text-xs text-muted-foreground whitespace-nowrap">
-                {new Date(req.created_at).toLocaleString(ARABIC_LOCALE, { dateStyle: 'short', timeStyle: 'short' })}
-              </td>
-              <td className="py-3.5 px-1.5">{renderStatusBadge(req.status)}</td>
-              <td className="py-3.5 px-1.5 text-center whitespace-nowrap">
-                <RequestActionsCell req={req} canEdit={canEdit} resolvingId={resolvingId} onResolve={onResolve} />
-              </td>
-            </tr>
+            <RequestRow key={req.id} req={req} canEdit={canEdit} resolvingId={resolvingId}
+              onResolve={onResolve} onPreview={onPreview} />
           ))}
         </tbody>
       </table>

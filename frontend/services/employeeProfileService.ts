@@ -5,6 +5,7 @@ const PROFILE_ADVANCES_LIMIT = 200;
 const PROFILE_SALARIES_LIMIT = 60;
 const PROFILE_APPS_LIMIT = 100;
 const PROFILE_ORDERS_LIMIT = 2000;
+const PROFILE_ORDERS_PAGE_SIZE = 1000;
 
 export interface EmployeeProfileInstallment {
   id: string;
@@ -85,6 +86,30 @@ type QueryError = { code?: string; message?: string };
 const isPermissionDenied = (error: QueryError) =>
   error.code === '42501' || error.code === 'PGRST301' || /permission denied/i.test(error.message ?? '');
 
+/**
+ * Newest PROFILE_ORDERS_LIMIT daily_orders rows for one employee. Pages through
+ * the API row cap and stops at the limit; older rows are intentionally dropped
+ * rather than failing the whole profile load.
+ */
+async function fetchLatestDailyOrders(employeeId: string): Promise<EmployeeProfileDailyOrder[]> {
+  const rows: EmployeeProfileDailyOrder[] = [];
+  while (rows.length < PROFILE_ORDERS_LIMIT) {
+    const pageSize = Math.min(PROFILE_ORDERS_PAGE_SIZE, PROFILE_ORDERS_LIMIT - rows.length);
+    const { data, error } = await supabase
+      .from('daily_orders')
+      .select('id, date, orders_count, app_id, apps(name, brand_color)')
+      .eq('employee_id', employeeId)
+      .order('date', { ascending: false })
+      .order('id', { ascending: false })
+      .range(rows.length, rows.length + pageSize - 1);
+    if (error) throw error;
+    const page = (data ?? []) as EmployeeProfileDailyOrder[];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
+}
+
 export const employeeProfileService = {
   getVehicleAssignments: async (employeeId: string): Promise<ProfileVehicleAssignment[]> => {
     const { data, error } = await supabase
@@ -131,12 +156,10 @@ export const employeeProfileService = {
         .select('id, app_id, status, username, apps(name)')
         .eq('employee_id', employeeId)
         .limit(PROFILE_APPS_LIMIT),
-      supabase
-        .from('daily_orders')
-        .select('id, date, orders_count, app_id, apps(name, brand_color)')
-        .eq('employee_id', employeeId)
-        .order('date', { ascending: false })
-        .limit(PROFILE_ORDERS_LIMIT),
+      fetchLatestDailyOrders(employeeId).then(
+        (data) => ({ data, error: null as unknown }),
+        (error: unknown) => ({ data: null as EmployeeProfileDailyOrder[] | null, error }),
+      ),
     ]);
 
     if (advancesRes.error) handleSupabaseError(advancesRes.error, 'employeeProfileService.getRelatedData.advances');
@@ -144,11 +167,13 @@ export const employeeProfileService = {
     if (appsRes.error) handleSupabaseError(appsRes.error, 'employeeProfileService.getRelatedData.employeeApps');
     if (ordersRes.error) handleSupabaseError(ordersRes.error, 'employeeProfileService.getRelatedData.dailyOrders');
 
+    const dailyOrders = ordersRes.data ?? [];
+
     return {
       advances: (advancesRes.data ?? []),
       salaries: (salariesRes.data ?? []),
       employeeApps: (appsRes.data ?? []),
-      dailyOrders: (ordersRes.data ?? []),
+      dailyOrders,
     };
   },
 };

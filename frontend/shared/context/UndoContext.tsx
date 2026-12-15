@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { toast } from '@shared/components/ui/sonner';
 import { tl as tlNow } from '@app/i18n/literals';
+import { logError } from '@shared/lib/logger';
 
 export type UndoAction = {
   id: string;
@@ -17,6 +18,10 @@ interface UndoContextType {
 
 const UndoContext = createContext<UndoContextType | null>(null);
 
+function isTextEditingTarget(target: EventTarget | null) {
+  return target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+}
+
 export function UndoProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   const [actionStack, setActionStack] = useState<UndoAction[]>([]);
   const [isUndoing, setIsUndoing] = useState(false);
@@ -31,7 +36,6 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
     if (action.showToast) {
       toast.message(action.description, {
         duration: 6000,
-        position: 'bottom-left',
         action: {
           label: tlNow('تراجع (Ctrl+Z)'),
           onClick: () => {
@@ -67,7 +71,7 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
       await actionToUndo.undoCommand();
       toast.success(tlNow('تم التراجع: {{description}}', { description: actionToUndo.description }), { id: toastId });
     } catch (error) {
-      console.error('Undo failed:', error);
+      logError('[Undo] Undo command failed', error);
       toast.error(tlNow('فشل التراجع عن العملية'), { id: toastId });
       // Put it back in stack if it failed? Let's just leave it out to avoid infinite loops
     } finally {
@@ -85,29 +89,23 @@ export function UndoProvider({ children }: Readonly<{ children: React.ReactNode 
     }
   }, []);
 
+  const hasActions = actionStack.length > 0;
+
   useEffect(() => {
+    if (!hasActions) return undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
       // Check for Ctrl+Z or Cmd+Z
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        // Prevent default only if we are not in an input/textarea
-        const target = e.target as HTMLElement;
-        const isInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
-        
-        // If we're in an input, let the browser handle native text undo.
-        if (isInput) return;
-
-        if (actionStack.length > 0) {
-          e.preventDefault();
-          undoLastAction();
-        }
+        if (isTextEditingTarget(e.target)) return;
+        e.preventDefault();
+        undoLastAction().catch(error => logError('[Undo] Shortcut failed', error));
       }
     };
 
     globalThis.addEventListener('keydown', handleKeyDown);
     return () => globalThis.removeEventListener('keydown', handleKeyDown);
-  }, [actionStack, undoLastAction]);
+  }, [hasActions, undoLastAction]);
 
-  const hasActions = actionStack.length > 0;
   const contextValue = useMemo(
     () => ({ registerAction, undoLastAction, hasActions }),
     [registerAction, undoLastAction, hasActions],

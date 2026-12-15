@@ -250,7 +250,7 @@ export async function hasEffectiveWaslaPermission(adminClient, userId, { key, fi
   return explicit.data?.[field] === true;
 }
 
-export async function resolveTelegramActor(adminClient, telegramUserId, { role, capability } = {}) {
+async function readActorMapping(adminClient, telegramUserId, role) {
   const { data: mapping, error: mappingError } = await adminClient
     .from('telegram_actor_mappings')
     .select('id, user_id, telegram_user_id, operations_enabled, executive_enabled, executive_domains, is_active, verified_at')
@@ -259,30 +259,21 @@ export async function resolveTelegramActor(adminClient, telegramUserId, { role, 
     .maybeSingle();
   if (mappingError) throw new Error(mappingError.message);
   if (!mapping?.verified_at) return null;
-  if (role === 'operations' && !mapping.operations_enabled) return null;
-  if (role === 'executive' && !mapping.executive_enabled) return null;
+  if (!mappingAllowsRole(mapping, role)) return null;
+  return mapping;
+}
 
-  const { data: profile, error: profileError } = await adminClient
-    .from('profiles')
-    .select('id, name, is_active')
-    .eq('id', mapping.user_id)
-    .maybeSingle();
-  if (profileError) throw new Error(profileError.message);
-  if (!profile) return null;
+async function hasPayrollRole(adminClient, mapping) {
+  const roleResult = await adminClient
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', mapping.user_id);
+  if (roleResult.error) throw new Error(roleResult.error.message);
+  const roles = new Set((roleResult.data ?? []).map((row) => row.role));
+  return roles.has('admin') || roles.has('finance');
+}
 
-  const permissionSpec = permissionForTelegramCapability(capability);
-  let permitted = false;
-  if (permissionSpec) {
-    const permissionResult = await adminClient
-      .from('user_permissions')
-      .select('can_view, can_edit')
-      .eq('user_id', mapping.user_id)
-      .eq('permission_key', permissionSpec.key)
-      .maybeSingle();
-    if (permissionResult.error) throw new Error(permissionResult.error.message);
-    permitted = permissionResult.data?.[permissionSpec.field] === true;
-  }
-
+function actorDetails(mapping, profile, capability, permitted) {
   return {
     userId: mapping.user_id,
     name: profile.name ?? null,
@@ -292,4 +283,46 @@ export async function resolveTelegramActor(adminClient, telegramUserId, { role, 
     allowedDomains: mapping.executive_domains ?? [],
     telegramUserId: String(mapping.telegram_user_id),
   };
+}
+
+function mappingAllowsRole(mapping, role) {
+  if (role === 'operations') return Boolean(mapping.operations_enabled);
+  if (role === 'executive') return Boolean(mapping.executive_enabled);
+  return true;
+}
+
+async function actorPermission(adminClient, mapping, profile, capability) {
+  const permissionSpec = permissionForTelegramCapability(capability);
+  if (!permissionSpec) return false;
+  if (profile.is_super_admin === true) return true;
+  const permissionResult = await adminClient
+    .from('user_permissions')
+    .select('can_view, can_edit')
+    .eq('user_id', mapping.user_id)
+    .eq('permission_key', permissionSpec.key)
+    .maybeSingle();
+  if (permissionResult.error) throw new Error(permissionResult.error.message);
+  if (permissionResult.data?.[permissionSpec.field] !== true) return false;
+  return payrollAccess(adminClient, mapping, capability);
+}
+
+function payrollAccess(adminClient, mapping, capability) {
+  return capability !== 'executive.finance.payroll' || hasPayrollRole(adminClient, mapping);
+}
+
+export async function resolveTelegramActor(adminClient, telegramUserId, { role, capability } = {}) {
+  const mapping = await readActorMapping(adminClient, telegramUserId, role);
+  if (!mapping) return null;
+
+  const { data: profile, error: profileError } = await adminClient
+    .from('profiles')
+    .select('id, name, is_active, is_super_admin')
+    .eq('id', mapping.user_id)
+    .maybeSingle();
+  if (profileError) throw new Error(profileError.message);
+  if (!profile) return null;
+
+  const permitted = await actorPermission(adminClient, mapping, profile, capability);
+
+  return actorDetails(mapping, profile, capability, permitted);
 }

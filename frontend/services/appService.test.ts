@@ -1,18 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryBuilder, type MockQueryResult } from '@shared/test/mocks/supabaseClientMock';
 
-const { tableResults, fromMock } = vi.hoisted(() => {
+const { tableResults, fromMock, rpcMock } = vi.hoisted(() => {
   const tableResultsLocal: Record<string, MockQueryResult> = {};
   return {
     tableResults: tableResultsLocal,
     fromMock: vi.fn((table: string) =>
       createQueryBuilder(tableResultsLocal[table] ?? { data: null, error: null }),
     ),
+    rpcMock: vi.fn().mockResolvedValue({ data: null, error: null }),
   };
 });
 
 vi.mock('@services/supabase/client', () => ({
-  supabase: { from: fromMock },
+  supabase: { from: fromMock, rpc: rpcMock },
 }));
 
 
@@ -21,6 +22,7 @@ import { appService } from './appService';
 describe('appService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    rpcMock.mockResolvedValue({ data: null, error: null });
     for (const k of Object.keys(tableResults)) delete tableResults[k];
   });
 
@@ -100,11 +102,29 @@ describe('appService', () => {
   });
 
   describe('permanentDelete', () => {
-    it('deletes from all dependent tables and apps', async () => {
+    it('deletes atomically via permanent_delete_app RPC', async () => {
       await appService.permanentDelete('a1');
-      expect(fromMock).toHaveBeenCalledWith('employee_apps');
-      expect(fromMock).toHaveBeenCalledWith('daily_orders');
-      expect(fromMock).toHaveBeenCalledWith('apps');
+      expect(rpcMock).toHaveBeenCalledWith('permanent_delete_app', { p_app_id: 'a1' });
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+
+    it('reports a real RPC failure (not a missing function) without touching any table', async () => {
+      rpcMock.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'Apps delete and salary scheme delete permissions are required' } });
+      await expect(appService.permanentDelete('a1')).rejects.toThrow();
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+
+    it('refuses a non-atomic fallback when the RPC is missing and deletes nothing', async () => {
+      rpcMock.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } });
+      await expect(appService.permanentDelete('a1')).rejects.toThrow();
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getActiveAssignmentsWithEmployees', () => {
+    it('throws when a page of assignments fails to load', async () => {
+      tableResults.employee_apps = { data: null, error: { message: 'page failed' } };
+      await expect(appService.getActiveAssignmentsWithEmployees()).rejects.toThrow();
     });
   });
 
@@ -117,6 +137,21 @@ describe('appService', () => {
       const res = await appService.getAppDependencies('a1');
       expect(res.hasAnyDependencies).toBe(true);
       expect(res.employeeAppsCount).toBe(1);
+    });
+
+    it('counts the activation and salary-tier rows that permanent delete also removes', async () => {
+      tableResults.employee_apps = { count: 0 };
+      tableResults.daily_orders = { count: 0 };
+      tableResults.app_targets = { count: 0 };
+      tableResults.pricing_rules = { count: 0 };
+      tableResults.daily_shifts = { count: 0 };
+      tableResults.app_hybrid_rules = { count: 0 };
+      tableResults.app_monthly_activations = { count: 3 };
+      tableResults.salary_tiers = { count: 2 };
+      const res = await appService.getAppDependencies('a1');
+      expect(res.monthlyActivationsCount).toBe(3);
+      expect(res.salaryTiersCount).toBe(2);
+      expect(res.hasAnyDependencies).toBe(true);
     });
   });
 

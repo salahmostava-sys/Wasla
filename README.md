@@ -79,8 +79,9 @@ Wasla/                             ← npm workspaces (frontend + server)
 │   │   ├── auth/              ← تسجيل الدخول والملف الشخصي
 │   │   ├── dashboard/         ← لوحة التحكم
 │   │   ├── employees/         ← الموظفين وفئاتهم (tiers)
-│   │   ├── finance/           ← الإدارة المالية والخزينة
 │   │   ├── fuel/              ← استهلاك الوقود
+│   │   ├── leaves/            ← الإجازات والسفر ومتابعة العودة
+│   │   ├── letters/           ← نماذج الخطابات واعتماد الختم
 │   │   ├── maintenance/       ← الصيانة وقطع الغيار
 │   │   ├── orders/            ← الطلبات اليومية والورديات
 │   │   ├── salaries/          ← الرواتب
@@ -203,17 +204,21 @@ Page → Hook → Service → Supabase
 
 ### نقاط الـ API الخلفية
 
-خمس نقاط، كلها `POST /api/<name>` ومنطقها في `server/lib/handlers.js`:
+نقاط الإنتاج في `api/*.js` (منطقها في `server/lib/domains/` عبر `server/lib/handlers.js`):
 
 | النقطة | الغرض | التخويل |
 |---|---|---|
-| `salary-engine` | حساب الرواتب (employee / month / month_preview) | `admin` أو `finance` |
-| `admin-update-user` | إنشاء/تعديل/حذف مستخدم · إبطال جلسة | `admin` أو صلاحية `settings.can_edit` مُفوَّضة |
-| `groq-chat` | وسيط Groq LLM | `admin` أو `operations` |
-| `ai-chat` | مساعد ذكي مع ١٢ أداة قراءة فقط | مستخدم مصادَق |
-| `ai-analytics` | وسيط إلى FastAPI | `has_permission('ai_analytics','view')` |
+| `POST /api/salary-engine` | حساب الرواتب (`employee` / `month` / `month_preview`) | `admin` أو `finance` + صلاحية `salaries` |
+| `POST /api/admin-update-user` | إنشاء/تعديل/حذف مستخدم · إبطال جلسة | `admin` أو صلاحية `settings.can_edit` مُفوَّضة |
+| `POST /api/groq-chat` | وسيط Groq LLM | `admin` أو `operations` |
+| `POST /api/ai-chat` | مساعد ذكي بأدوات قراءة فقط مقيدة بالصلاحيات | مستخدم مصادَق + فحص صلاحيات كل أداة |
+| `POST /api/ai-analytics` | وسيط إلى FastAPI | `has_permission('ai_analytics','view')` |
+| `ALL /api/data` | بوابة البيانات المحمية (PostgREST proxy) | مستخدم مصادَق + `RLS` + `reserve_api_ingress_permits` |
+| `POST /api/telegram` | إدارة بوت تيليجرام والحملات وقسائم الرواتب | صلاحيات الوحدة المطلوبة (`settings` / `salaries` / إلخ) |
+| `POST /api/telegram-webhook` | استقبال تحديثات Telegram Bot Webhook | توقيع `X-Telegram-Bot-Api-Secret-Token` |
+| `GET /api/telegram-operations-alerts` · `/api/telegram-rider-alerts` | تنبيهات تيليجرام اليومية المجدولة | `CRON_SECRET` |
 
-كلها تمرّ بـ `requireAuth` (تحقّق JWT + فحص أن الحساب نشط) ثم `enforce_rate_limit` في قاعدة البيانات.
+نقاط المستخدمين تمرّ بـ `requireAuth` (تحقّق JWT + فحص أن الحساب نشط) ثم `enforce_rate_limit` في قاعدة البيانات.
 
 ### Security
 - **RLS** مُفعّل على كل الجداول — السياسات تستخدم `has_permission()` على الجداول المُ hardened. راجع [docs/PERMISSIONS.md](docs/PERMISSIONS.md) و[docs/CURRENT_SYSTEM_STATUS.md](docs/CURRENT_SYSTEM_STATUS.md)
@@ -246,7 +251,8 @@ Page → Hook → Service → Supabase
 | `npm run typecheck` | فحص الأنواع |
 | `npm run lint` | فحص ESLint |
 | `npm run lint:fix` | إصلاح ESLint تلقائي |
-| `npm run verify` | lint + test + build |
+| `npm run verify` | typecheck + lint + test + build |
+| `npm run ci:local` | تشغيل بوابات CI محليًا بالترتيب (من الجذر) |
 | `npm run gen:types` | توليد Types من Supabase |
 
 ---

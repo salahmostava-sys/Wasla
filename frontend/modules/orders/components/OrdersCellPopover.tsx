@@ -118,7 +118,7 @@ export const OrdersCellPopover = ({ state, apps, data, appColorsList, canEdit, o
       open
       aria-modal="false"
       ref={popRef}
-      className="fixed z-50 bg-popover border border-border rounded-xl shadow-xl p-3 min-w-[140px] max-w-none m-0 text-inherit"
+      className="fixed z-50 bg-popover border border-border rounded-xl shadow-float p-3 min-w-[140px] max-w-none m-0 text-inherit"
       // right/bottom must stay auto: the UA stylesheet gives dialog `inset-inline-start/end: 0`,
       // which under dir="rtl" makes the box over-constrained so CSS drops `left` and pins it right.
       style={{ top: pos.top, left: pos.left, right: 'auto', bottom: 'auto' }}

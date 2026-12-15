@@ -2,6 +2,8 @@ import { supabase } from "./supabase/client";
 import { callServerFunction } from "@services/serverFunction";
 import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 import { ServiceError, throwIfError } from "./serviceError";
+import { isMissingRpcError } from "@services/missingRpc";
+import { logError } from "@shared/lib/logger";
 import { tl } from "@app/i18n/literals";
 import type { AppRole } from "@shared/constants/permissionDefaults";
 
@@ -96,13 +98,25 @@ export const authService = {
     });
     throwIfError(error, "authService.signIn");
     if (data.user) {
-      const { error: logError } = await supabase.from('audit_log').insert({
-        user_id: data.user.id,
-        action: 'auth.login',
-        table_name: 'auth.users',
-        new_value: { meta: { email: normalizedEmail } },
-      });
-      if (logError) console.warn('[authService] Failed to log login action:', logError);
+      const rpcRes = await supabase.rpc('log_client_audit_event' as never, {
+        p_action: 'auth.login',
+        p_table_name: 'auth.users',
+        p_record_id: data.user.id,
+        p_meta: { email: normalizedEmail },
+      } as never);
+      if (rpcRes?.error) {
+        if (isMissingRpcError(rpcRes.error)) {
+          const { error: auditErr } = await supabase.from('audit_log').insert({
+            user_id: data.user.id,
+            action: 'auth.login',
+            table_name: 'auth.users',
+            new_value: { meta: { email: normalizedEmail } },
+          });
+          if (auditErr) logError('[authService] Failed to log login action', auditErr, { level: 'warn' });
+        } else {
+          logError('[authService] Failed to log login action', rpcRes.error, { level: 'warn' });
+        }
+      }
     }
     return { session: data.session, user: data.user };
   },

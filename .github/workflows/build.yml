@@ -65,7 +65,7 @@ jobs:
             [[ -z "$file" ]] && continue
 
             case "$file" in
-              frontend/*|server/*|api/*|package.json|package-lock.json|scripts/*|sonar-project.properties|vercel.json|.github/workflows/build.yml)
+              frontend/*|server/*|api/*|shared/*|package.json|package-lock.json|scripts/*|sonar-project.properties|vercel.json|.github/workflows/build.yml)
                 run_build=true
                 ;;
             esac
@@ -135,6 +135,21 @@ jobs:
       - name: Database script tests
         run: npm run test:db-scripts
 
+      - name: UI audit tests
+        run: npm run test:ui-audit
+
+      - name: Pre-push gate tests
+        run: npm run test:prepush-gate
+
+      - name: Deploy guard tests
+        run: npm run test:deploy-guard
+
+      - name: Production deploy script tests
+        run: npm run test:deploy-production
+
+      - name: Drift baseline tests
+        run: npm run test:drift-baseline
+
       - name: Fix coverage paths for SonarCloud
         run: sed -i 's/SF:/SF:frontend\//g' frontend/coverage/lcov.info
 
@@ -182,6 +197,8 @@ jobs:
       - name: Run authenticated E2E tests
         if: (needs.classify-changes.outputs.run_e2e == 'true' || contains(github.event.head_commit.message, '[e2e]') || github.event_name == 'workflow_dispatch') && env.E2E_DASHBOARD_EMAIL != '' && env.E2E_DASHBOARD_PASSWORD != ''
         working-directory: frontend
+        env:
+          E2E_ASSERT_AUTHENTICATED_DASHBOARD: '1'
         run: npx playwright test --project=chromium
 
   sonarcloud:

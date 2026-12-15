@@ -484,4 +484,22 @@ describe('useLetterEditor', () => {
     expect(result.current.state.locked).toBe(false);
     expect(result.current.state.saved?.stamp_rejection_reason).toBe('يرجى تعديل السبب');
   });
+
+  it('unlocks a draft and resets status when the preparer cancels a pending stamp request', async () => {
+    svc.get.mockResolvedValueOnce(row({ stamp_status: 'pending', printed_at: null }));
+    svc.cancelStampRequest.mockResolvedValueOnce(row({
+      stamp_status: 'none',
+      stamp_requested_to: null,
+      stamp_requested_to_name: null,
+      stamp_request_note: null,
+      printed_at: null,
+    }));
+    const { result } = renderHook(() => useLetterEditor({ letterId: 'l1' }), { wrapper });
+    await waitFor(() => expect(result.current.state.locked).toBe(true));
+
+    expect(await act(() => result.current.cancelStampRequest())).toBe(true);
+    expect(svc.cancelStampRequest).toHaveBeenCalledWith('l1');
+    expect(result.current.state.locked).toBe(false);
+    expect(result.current.state.saved?.stamp_status).toBe('none');
+  });
 });

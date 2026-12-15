@@ -3,12 +3,23 @@ import assert from 'node:assert/strict';
 
 import {
   assertSalarySlipPayrollPermission,
+  assertTelegramPermission,
   callerCanViewSalarySlipDetails,
 } from './telegram.js';
 
-function permissionClient({ salaries = {}, settings = {}, roles = [] }) {
+function permissionClient({ salaries = {}, settings = {}, roles = [], isSuperAdmin = false }) {
   return {
     from(table) {
+      if (table === 'profiles') {
+        const builder = {
+          select() { return builder; },
+          eq() { return builder; },
+          maybeSingle() {
+            return Promise.resolve({ data: { is_super_admin: isSuperAdmin }, error: null });
+          },
+        };
+        return builder;
+      }
       if (table === 'user_permissions') {
         const filters = {};
         const builder = {
@@ -83,4 +94,10 @@ test('generic Telegram history reveals salary-slip identity only with Payroll pe
     roles: ['finance'],
   });
   assert.equal(await callerCanViewSalarySlipDetails(authorizedFinance, 'u1'), true);
+});
+
+test('Super Admin passes standard assertTelegramPermission without explicit user_permissions row', async () => {
+  const superAdmin = permissionClient({ settings: {}, roles: [], isSuperAdmin: true });
+  await assert.doesNotReject(() => assertTelegramPermission(superAdmin, 'sa-1', 'get_settings'));
+  await assert.doesNotReject(() => assertTelegramPermission(superAdmin, 'sa-1', 'broadcast'));
 });

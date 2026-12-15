@@ -16,7 +16,7 @@ const {
   refreshedRows,
 } = vi.hoisted(() => ({
   toastMock: vi.fn(),
-  refetchMock: vi.fn().mockResolvedValue(undefined),
+  refetchMock: vi.fn().mockImplementation(() => Promise.resolve()),
   invalidateQueriesMock: vi.fn().mockResolvedValue(undefined),
   authServiceMock: {
     createManagedUser: vi.fn(),
@@ -28,6 +28,7 @@ const {
     upsertRole: vi.fn().mockResolvedValue(undefined),
     deletePermission: vi.fn().mockResolvedValue(undefined),
     upsertPermission: vi.fn().mockResolvedValue(undefined),
+    upsertPermissionsBulk: vi.fn(() => Promise.resolve()),
   },
   auditServiceMock: { logAdminAction: vi.fn().mockResolvedValue(undefined) },
   queryRowsMock: [
@@ -248,12 +249,12 @@ describe('UsersAndPermissions', () => {
     fireEvent.click(applyButton);
 
     // Confirm dialog opens; nothing written before confirming.
-    expect(userPermissionServiceMock.upsertPermission).not.toHaveBeenCalled();
+    expect(userPermissionServiceMock.upsertPermissionsBulk).not.toHaveBeenCalled();
 
     const confirmButton = await screen.findByRole('button', { name: 'استعادة صلاحيات الدور الافتراضية' });
     fireEvent.click(confirmButton);
 
-    await waitFor(() => expect(userPermissionServiceMock.upsertPermission).toHaveBeenCalled());
+    await waitFor(() => expect(userPermissionServiceMock.upsertPermissionsBulk).toHaveBeenCalled());
     await waitFor(() =>
       expect(auditServiceMock.logAdminAction).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'permissions.reset_to_role_defaults' }),

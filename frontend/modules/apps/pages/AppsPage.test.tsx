@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useSearchParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@app/i18n';
@@ -7,11 +7,14 @@ import { LanguageProvider } from '@app/providers/LanguageContext';
 import { Toaster } from '@shared/components/ui/sonner';
 import type { AppData } from '@modules/apps/types';
 import AppsPage from './AppsPage';
+import { useAppsPage } from '../hooks/useAppsPage';
+import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
 
 const remote = vi.hoisted(() => ({
   getMonthlyApps: vi.fn(),
+  getAppTargetForMonth: vi.fn().mockResolvedValue({ employeeTargetOrders: 80 }),
   getActiveAssignmentsWithEmployees: vi.fn().mockResolvedValue([]),
-  getMonthOrders: vi.fn().mockResolvedValue([]),
+  getMonthOrdersForOverview: vi.fn().mockResolvedValue([]),
   getAppDependencies: vi.fn().mockResolvedValue({ hasAnyDependencies: false }),
   delete: vi.fn(),
   permanentDelete: vi.fn(),
@@ -20,7 +23,7 @@ const remote = vi.hoisted(() => ({
 }));
 
 vi.mock('@services/appService', () => ({ appService: remote }));
-vi.mock('@services/dashboardService', () => ({ dashboardService: remote }));
+vi.mock('@services/orderService', () => ({ orderService: remote }));
 vi.mock('@shared/hooks/usePermissions', () => ({
   usePermissions: () => ({ permissions: { can_edit: true } }),
 }));
@@ -68,6 +71,28 @@ describe('platform removal', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('reuses assignments and order totals when switching platforms', async () => {
+    const second = { ...app, id: 'app-2', name: 'Other' };
+    remote.getMonthlyApps.mockResolvedValueOnce([app, second]);
+    remote.getActiveAssignmentsWithEmployees.mockResolvedValueOnce([app, second].map(a => ({
+      app_id: a.id, employee_id: 'e1', employees: { id: 'e1', name: 'Rider', status: 'active', sponsorship_status: null },
+    })));
+    remote.getMonthOrdersForOverview.mockResolvedValueOnce([
+      { app_id: app.id, employee_id: 'e1', orders_count: 3 },
+      { app_id: second.id, employee_id: 'e1', orders_count: 15 },
+      { app_id: app.id, employee_id: 'e1', orders_count: 4 },
+    ]);
+    const { result } = renderHook(useAppsPage, { wrapper: createQueryClientWrapper() });
+    await waitFor(() => expect(result.current.apps).toHaveLength(2));
+    for (const [item, total] of [[app, 7], [second, 15], [app, 7]] as const) {
+      act(() => result.current.toggleSelectApp(item));
+      await waitFor(() => expect(result.current.appEmployees[0]).toMatchObject({ monthOrders: total, targetShare: 80 }));
+    }
+    expect(remote.getAppTargetForMonth).toHaveBeenCalledTimes(2);
+    expect(remote.getMonthOrdersForOverview).toHaveBeenCalledTimes(1);
+    expect(remote.getActiveAssignmentsWithEmployees).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['deletePermanently', 'permanentDelete', 'delete', 'deleting'],
     ['archive', 'delete', 'permanentDelete', 'archiving'],
@@ -99,8 +124,45 @@ describe('platform removal', () => {
     fireEvent.click(screen.getByTitle(i18n.t('archivePermanently')));
     await screen.findByRole('dialog');
     await waitFor(() => expect(remote.getAppDependencies).toHaveBeenCalledTimes(2));
-    await act(async () => { resolveFirst({ hasAnyDependencies: true, employeeAppsCount: 3 }); });
+    await act(() => { resolveFirst({ hasAnyDependencies: true, employeeAppsCount: 3 }); });
     expect(screen.getByRole('dialog')).not.toHaveTextContent(i18n.t('relatedData'));
+  });
+
+  it('lists every table the permanent delete removes, including shifts, hybrid rules, activations and tiers', async () => {
+    remote.getAppDependencies.mockResolvedValueOnce({
+      hasAnyDependencies: true,
+      employeeAppsCount: 0, dailyOrdersCount: 0, appTargetsCount: 0, pricingRulesCount: 0,
+      dailyShiftsCount: 12, hybridRulesCount: 1, monthlyActivationsCount: 6, salaryTiersCount: 4,
+    });
+    await openRemovalDialog();
+
+    const dialog = screen.getByRole('dialog');
+    await waitFor(() => expect(dialog).toHaveTextContent(i18n.t('relatedShiftRecordsCount', { count: 12 })));
+    expect(dialog).toHaveTextContent(i18n.t('relatedHybridRulesCount', { count: 1 }));
+    expect(dialog).toHaveTextContent(i18n.t('relatedMonthlyActivationsCount', { count: 6 }));
+    expect(dialog).toHaveTextContent(i18n.t('relatedSalaryTiersCount', { count: 4 }));
+  });
+
+  it('keeps permanent delete disabled and explains why when related data fails to load', async () => {
+    remote.getAppDependencies.mockRejectedValueOnce(new Error('network'));
+    await openRemovalDialog();
+
+    await screen.findByText(i18n.t('relatedDataLoadFailed'));
+    const hard = screen.getByRole('button', { name: i18n.t('deletePermanently') });
+    expect(hard).toBeDisabled();
+    fireEvent.click(hard);
+    expect(remote.permanentDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: i18n.t('archive') })).toBeEnabled();
+  });
+
+  it('keeps permanent delete disabled while related data is still loading', async () => {
+    let resolveDeps!: (value: unknown) => void;
+    remote.getAppDependencies.mockImplementationOnce(() => new Promise((resolve) => { resolveDeps = resolve; }));
+    await openRemovalDialog();
+
+    expect(screen.getByRole('button', { name: i18n.t('deletePermanently') })).toBeDisabled();
+    await act(() => { resolveDeps({ hasAnyDependencies: false }); });
+    expect(screen.getByRole('button', { name: i18n.t('deletePermanently') })).toBeEnabled();
   });
 
   it('keeps a failed permanent deletion open, explains the error and allows retry', async () => {

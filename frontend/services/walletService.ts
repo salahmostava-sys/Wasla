@@ -1,5 +1,6 @@
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 
 export interface WalletBalance {
   employee_id: string;
@@ -24,13 +25,17 @@ const walletService = {
    * Absconding is a sponsorship status, not an employee_status value.
    */
   async getWalletBalances(): Promise<WalletBalance[]> {
-    const { data, error } = await supabase
-      .from('employee_wallet_balances')
-      .select('*')
-      .eq('employee_status', 'active');
-
-    if (error) handleSupabaseError(error, 'walletService.getWalletBalances');
-    return data as WalletBalance[];
+    try {
+      const data = await fetchAllPages(async (offset, limit) => await supabase
+        .from('employee_wallet_balances')
+        .select('*')
+        .eq('employee_status', 'active')
+        .order('employee_id')
+        .range(offset, offset + limit - 1));
+      return data as unknown as WalletBalance[];
+    } catch (error) {
+      return handleSupabaseError(error, 'walletService.getWalletBalances');
+    }
   },
 
   /**
@@ -51,14 +56,18 @@ const walletService = {
    * Fetch the history of transactions for a specific employee
    */
   async getEmployeeHistory(employeeId: string): Promise<WalletTransaction[]> {
-    const { data, error } = await supabase
-      .from('employee_wallet_transactions')
-      .select('*')
-      .eq('employee_id', employeeId)
-      .order('created_at', { ascending: false });
-
-    if (error) handleSupabaseError(error, 'walletService.getEmployeeHistory');
-    return data as WalletTransaction[];
+    try {
+      const data = await fetchAllPages(async (offset, limit) => await supabase
+        .from('employee_wallet_transactions')
+        .select('*')
+        .eq('employee_id', employeeId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + limit - 1));
+      return data as unknown as WalletTransaction[];
+    } catch (error) {
+      return handleSupabaseError(error, 'walletService.getEmployeeHistory');
+    }
   },
   /**
    * Delete a specific wallet transaction

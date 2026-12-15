@@ -38,35 +38,52 @@ function classifyAiUpstreamError(error) {
 
 // ─── Groq Chat ────────────────────────────────────────────────────────────────
 
+async function authorizeAiRequest(req, res, requestId, action) {
+  const auth = await requireAuth(req, res);
+  if (!auth) return { ok: false, response: undefined };
+  const { user: callerUser, callerClient } = auth;
+
+  if (!GROQ_API_KEY) {
+    logError('GROQ_API_KEY not configured', { request_id: requestId });
+    return { ok: false, response: res.status(500).json({ error: 'AI service is not configured on the server' }) };
+  }
+
+  if (!await canUseAiAnalytics(callerClient)) {
+    return { ok: false, response: res.status(403).json({ error: 'AI analytics permission required' }) };
+  }
+
+  const adminClient = getAdminClient();
+  const rl = await checkRateLimit(adminClient, {
+    subject: callerUser.id, action, limit: 15, windowSeconds: 60,
+  });
+  if (!rl.allowed) {
+    return { ok: false, response: res.status(429).json({ error: 'Too many requests. Please wait before trying again.' }) };
+  }
+  return { ok: true, callerUser, callerClient };
+}
+
+async function completeGroqChat(messages, model, temperature, max_tokens, requestId) {
+  const responseMessage = await callGroqChat(
+    GROQ_API_KEY,
+    GROQ_BASE_URL,
+    messages,
+    null,
+    typeof model === 'string' ? model : DEFAULT_GROQ_MODEL,
+    {
+      temperature: typeof temperature === 'number' ? temperature : 0.7,
+      maxTokens: typeof max_tokens === 'number' ? max_tokens : 1024,
+      requestId,
+    },
+  );
+  return responseMessage;
+}
+
 export async function groqChatHandler(req, res) {
   const requestId = beginRequest(res);
   try {
-    const auth = await requireAuth(req, res);
-    if (!auth) return;
-    const { user: callerUser, callerClient } = auth;
-
-    if (!GROQ_API_KEY) {
-      logError('GROQ_API_KEY not configured', { request_id: requestId });
-      return res.status(500).json({ error: 'AI service is not configured on the server' });
-    }
-
-    const { data: roleRows, error: roleError } = await callerClient
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', callerUser.id);
-    if (roleError) throw new Error(roleError.message);
-    const roles = new Set((roleRows ?? []).map(r => r.role));
-    if (!roles.has('admin') && !roles.has('operations')) {
-      return res.status(403).json({ error: 'Only admin/operations can access groq-chat directly' });
-    }
-
-    const adminClient = getAdminClient();
-    const rl = await checkRateLimit(adminClient, {
-      subject: callerUser.id, action: 'groq_chat', limit: 15, windowSeconds: 60,
-    });
-    if (!rl.allowed) {
-      return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
-    }
+    const access = await authorizeAiRequest(req, res, requestId, 'groq_chat');
+    if (!access.ok) return access.response;
+    const { callerUser } = access;
 
     const validation = validateGroqRequest(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
@@ -74,18 +91,7 @@ export async function groqChatHandler(req, res) {
 
     logInfo('groq-chat request accepted', { request_id: requestId, user_id: callerUser.id, message_count: messages.length });
 
-    const responseMessage = await callGroqChat(
-      GROQ_API_KEY,
-      GROQ_BASE_URL,
-      messages,
-      null,
-      typeof model === 'string' ? model : DEFAULT_GROQ_MODEL,
-      {
-        temperature: typeof temperature === 'number' ? temperature : 0.7,
-        maxTokens: typeof max_tokens === 'number' ? max_tokens : 1024,
-        requestId,
-      },
-    );
+    const responseMessage = await completeGroqChat(messages, model, temperature, max_tokens, requestId);
     return res.json({
       message: requireString(responseMessage.content, 'Groq chat completion'),
     });
@@ -99,6 +105,8 @@ export async function groqChatHandler(req, res) {
 
 // ─── AI Chat ──────────────────────────────────────────────────────────────────
 
+const MAX_AI_TOOL_CALLS_PER_TURN = 5;
+
 async function handleAiToolCalls(
   responseMessage,
   conversation,
@@ -110,9 +118,10 @@ async function handleAiToolCalls(
     return requireString(responseMessage.content, 'Groq chat completion');
   }
 
-  conversation.push(responseMessage);
+  const boundedToolCalls = responseMessage.tool_calls.slice(0, MAX_AI_TOOL_CALLS_PER_TURN);
+  conversation.push({ ...responseMessage, tool_calls: boundedToolCalls });
 
-  for (const toolCall of responseMessage.tool_calls) {
+  for (const toolCall of boundedToolCalls) {
     let fnArgs = {};
     try { fnArgs = JSON.parse(toolCall.function.arguments || '{}'); } catch { fnArgs = {}; }
 
@@ -120,7 +129,11 @@ async function handleAiToolCalls(
     try {
       result = await executeAiTool(callerClient, userRole, toolCall.function.name, fnArgs);
     } catch (e) {
-      console.error('[ai-chat] tool execution failed', { tool: toolCall.function.name, error: e?.message });
+      logError('[ai-chat] tool execution failed', {
+        request_id: requestId,
+        tool: toolCall.function.name,
+        error: getErrorMessage(e),
+      });
       result = { error: 'tool execution failed' };
     }
 
@@ -138,33 +151,30 @@ async function handleAiToolCalls(
   return requireString(finalResponse.content, 'Groq final tool completion');
 }
 
+async function readAiRole(callerClient, requestId) {
+  // Fail-closed: default to most restrictive role so sensitive tools stay gated.
+  let userRole = 'viewer';
+  try {
+    const { data: role, error: roleError } = await callerClient.rpc('get_my_role');
+    if (roleError) {
+      logError('[ai-chat] get_my_role returned error; defaulting to viewer', { request_id: requestId, error: roleError.message });
+    } else if (typeof role === 'string' && role.length > 0) {
+      userRole = role;
+    }
+  } catch (e) {
+    logError('[ai-chat] get_my_role failed; defaulting to viewer', { request_id: requestId, error: getErrorMessage(e) });
+  }
+  return userRole;
+}
+
 export async function aiChatHandler(req, res) {
   const requestId = beginRequest(res);
   try {
-    const auth = await requireAuth(req, res);
-    if (!auth) return;
-    const { user: callerUser, callerClient } = auth;
+    const access = await authorizeAiRequest(req, res, requestId, 'ai_chat');
+    if (!access.ok) return access.response;
+    const { callerClient } = access;
 
-    if (!GROQ_API_KEY) {
-      return res.status(500).json({ error: 'GROQ_API_KEY not configured' });
-    }
-
-    const adminClient = getAdminClient();
-    const rl = await checkRateLimit(adminClient, {
-      subject: callerUser.id, action: 'ai_chat', limit: 15, windowSeconds: 60,
-    });
-    if (!rl.allowed) {
-      return res.status(429).json({ error: 'Too many requests. Please wait before trying again.' });
-    }
-
-    // Fail-closed: default to most restrictive role so sensitive tools stay gated.
-    let userRole = 'viewer';
-    try {
-      const { data: role } = await callerClient.rpc('get_my_role');
-      if (typeof role === 'string' && role.length > 0) userRole = role;
-    } catch (e) {
-      logError('[ai-chat] get_my_role failed; defaulting to viewer', { request_id: requestId, error: e?.message });
-    }
+    const userRole = await readAiRole(callerClient, requestId);
 
     const validation = validateAiChatRequest(req.body);
     if (!validation.ok) return res.status(400).json({ error: validation.error });
@@ -254,7 +264,7 @@ export async function aiAnalyticsHandler(req, res) {
   const requestId = beginRequest(res);
   try {
     const auth = await requireAuth(req, res);
-    if (!auth) return;
+    if (!auth) return undefined;
     const { user, callerClient } = auth;
     if (!await canUseAiAnalytics(callerClient)) {
       return res.status(403).json({ error: 'AI analytics permission required' });
@@ -272,7 +282,7 @@ export async function aiAnalyticsHandler(req, res) {
     if (!validation.ok) return res.status(400).json({ error: validation.error });
     const analyticsRequest = validation.value;
 
-    return sendAiAnalyticsResponse(
+    return await sendAiAnalyticsResponse(
       res,
       requestId,
       analyticsRequest.path,

@@ -163,7 +163,7 @@ export function EmployeeActionsBar({
       </TableToolbar>
 
       {(isUploading || uploadReport) && (
-        <div className="fixed bottom-4 start-4 z-50 w-[min(92vw,420px)] border border-border/70 bg-card shadow-2xl p-3 space-y-2 rounded-2xl" role="status" aria-live="polite">
+        <div className="fixed bottom-4 start-4 z-50 w-[min(92vw,420px)] border border-border/70 bg-card shadow-float p-3 space-y-2 rounded-2xl" role="status" aria-live="polite">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-foreground">{t('templateUploadStatus')}</p>
             {uploadReport && (
