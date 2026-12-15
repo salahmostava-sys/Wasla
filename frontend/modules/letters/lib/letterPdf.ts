@@ -142,13 +142,18 @@ function isEdgeFillerChar(ch: string): boolean {
   return ch === '.' || ch === '-' || WHITESPACE_CHAR.test(ch);
 }
 
-/** Linear-time replacement for /^[.\s-]+|[.\s-]+$/g (avoids regex backtracking). */
-function trimEdgeFiller(value: string, trimStart: boolean): string {
+/** Linear-time replacement for /^[.\s-]+/ (avoids regex backtracking). */
+function trimLeadingFiller(value: string): string {
   let start = 0;
+  while (start < value.length && isEdgeFillerChar(value[start])) start += 1;
+  return value.slice(start);
+}
+
+/** Linear-time replacement for /[.\s-]+$/ (avoids regex backtracking). */
+function trimTrailingFiller(value: string): string {
   let end = value.length;
-  while (trimStart && start < end && isEdgeFillerChar(value[start])) start += 1;
-  while (end > start && isEdgeFillerChar(value[end - 1])) end -= 1;
-  return value.slice(start, end);
+  while (end > 0 && isEdgeFillerChar(value[end - 1])) end -= 1;
+  return value.slice(0, end);
 }
 
 function stripControlChars(input: string): string {
@@ -162,12 +167,13 @@ function stripControlChars(input: string): string {
 
 function sanitizeFileSegment(value: string | null | undefined): string {
   if (!value) return '';
-  return trimEdgeFiller(
-    stripControlChars(value)
-      .replaceAll(/[/\\]+/g, '-')
-      .replaceAll(/[:*?"<>|]+/g, ' ')
-      .replaceAll(/\s+/g, ' '),
-    true,
+  return trimTrailingFiller(
+    trimLeadingFiller(
+      stripControlChars(value)
+        .replaceAll(/[/\\]+/g, '-')
+        .replaceAll(/[:*?"<>|]+/g, ' ')
+        .replaceAll(/\s+/g, ' '),
+    ),
   );
 }
 
@@ -176,13 +182,12 @@ function sanitizeFileSegment(value: string | null | undefined): string {
  * `سند لأمر - عبدالرحمن أحمد - 2026-12-11 - 2026-0007`.
  */
 export function letterFileStem(parts: LetterFileNameParts): string {
-  const joined = trimEdgeFiller(
+  const joined = trimTrailingFiller(
     [parts.title, parts.personName, parts.date, parts.letterNumber]
       .map(sanitizeFileSegment)
       .filter(Boolean)
       .join(' - ')
       .slice(0, MAX_FILE_STEM_LENGTH),
-    false,
   );
   if (!joined || RESERVED_WINDOWS_NAME.test(joined)) return 'letter';
   return joined;
