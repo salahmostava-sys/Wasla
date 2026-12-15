@@ -10,7 +10,7 @@ const FORWARD_HEADERS = ['accept', 'content-type', 'prefer', 'range', 'range-uni
 const RESPONSE_HEADERS = ['content-type', 'content-range', 'range-unit', 'preference-applied', 'retry-after'];
 
 function dataTarget(req) {
-  const path = new URL(req.url, 'http://gateway.local').searchParams.get('path');
+  const path = new URL(req.url, 'https://gateway.local').searchParams.get('path');
   if (!path || path.length > 64 * 1024) return null;
   const resource = path.split('?')[0];
   if (!/^\/rest\/v1\/(?:rpc\/)?[a-zA-Z_][a-zA-Z0-9_]*$/.test(resource)) return null;

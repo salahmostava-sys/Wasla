@@ -87,7 +87,7 @@ function faultAction(message, text, command, menuAction) {
 function attendanceCorrectionAction(text, command, menuAction) {
   if (menuAction !== 'attendance_fix') return null;
   if (command !== '/attendance_fix') return { kind: 'attendance_fix_help' };
-  const match = /^\/attendance_fix(?:@\w+)?\s+(\d{4}-\d{2}-\d{2})\s+(.+)$/iu.exec(text);
+  const match = /^\/attendance_fix(?:@\w+)?\s+(\d{4}-\d{2}-\d{2})\s+(\S.*)$/iu.exec(text);
   if (!match || !isRealIsoDate(match[1]) || match[2].trim().length < 3) return { kind: 'attendance_fix_help' };
   return {
     kind: 'attendance_fix_submit',
