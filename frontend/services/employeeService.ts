@@ -215,7 +215,7 @@ function employeeSearchFilter(search?: string) {
   if (!search?.trim()) return null;
   const sq = sanitizePostgrestOrValue(search.trim());
   if (!sq) return null;
-  return ['name', 'national_id', 'phone'].map(field => field + '.ilike.%' + sq + '%').join(',');
+  return ['name', 'national_id', 'phone'].map(field => `${field}.ilike.%${sq}%`).join(',');
 }
 
 async function removeEmployeeFile(filePath: string | null | undefined) {

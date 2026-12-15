@@ -163,7 +163,7 @@ const executiveReaders = new Map([
 async function readExecutiveData(adminClient, intent, locale = 'ar') {
   const read = executiveReaders.get(intent.action);
   if (!read) throw new Error('Unsupported executive action');
-  return read(adminClient, locale);
+  return await read(adminClient, locale);
 }
 
 async function deliverExecutiveMessage({ adminClient, bot, update, text, intent, locale }) {

@@ -350,7 +350,7 @@ const Salaries = () => {
             projectName={projectName}
             template={salarySlipTemplate}
             initialEmployeeId={telegramSlipEmployeeId}
-            onDeliveryChange={() => { void refetchTelegramSlipStatuses(); }}
+            onDeliveryChange={() => { refetchTelegramSlipStatuses(); }}
           />
         </Suspense>
       )}
@@ -385,33 +385,31 @@ const Salaries = () => {
   );
 
   const renderPayslip = () => (
-    <>
-      {payslipRow && (
-        <Suspense fallback={<InlineLoader />}>
-          <PayslipModal
-            row={payslipRow}
-            selectedMonth={selectedMonth}
-            companyName={projectName}
-            canApprove={permissions.can_approve === true}
-            approvalPending={actions.pendingRowOperations[payslipRow.id] !== undefined || actions.approveAllPending}
-            template={salarySlipTemplate}
-            canSendTelegram={permissions.can_edit && !loadingData && !isShowingPlaceholder}
-            telegramDeliveryStatus={visibleTelegramDeliveryStatusByEmployee[payslipRow.employeeId]}
-            onClose={() => setPayslipRow(null)}
-            onApprove={() => { void actions.approveRow(payslipRow.id); }}
-            onSendTelegram={() => {
-              setTelegramSlipEmployeeId(payslipRow.employeeId);
-              setPayslipRow(null);
-              setTelegramSlipSendOpen(true);
-            }}
-            onViewTelegramDelivery={() => {
-              setTelegramDeliveryDetail({ employeeId: payslipRow.employeeId, employeeName: payslipRow.employeeName });
-              setPayslipRow(null);
-            }}
-          />
-        </Suspense>
-      )}
-    </>
+    payslipRow && (
+      <Suspense fallback={<InlineLoader />}>
+        <PayslipModal
+          row={payslipRow}
+          selectedMonth={selectedMonth}
+          companyName={projectName}
+          canApprove={permissions.can_approve === true}
+          approvalPending={actions.pendingRowOperations[payslipRow.id] !== undefined || actions.approveAllPending}
+          template={salarySlipTemplate}
+          canSendTelegram={permissions.can_edit && !loadingData && !isShowingPlaceholder}
+          telegramDeliveryStatus={visibleTelegramDeliveryStatusByEmployee[payslipRow.employeeId]}
+          onClose={() => setPayslipRow(null)}
+          onApprove={() => { actions.approveRow(payslipRow.id); }}
+          onSendTelegram={() => {
+            setTelegramSlipEmployeeId(payslipRow.employeeId);
+            setPayslipRow(null);
+            setTelegramSlipSendOpen(true);
+          }}
+          onViewTelegramDelivery={() => {
+            setTelegramDeliveryDetail({ employeeId: payslipRow.employeeId, employeeName: payslipRow.employeeName });
+            setPayslipRow(null);
+          }}
+        />
+      </Suspense>
+    )
   );
 
   const renderSalaryWorkspace = () => (

@@ -269,21 +269,21 @@ export const letterService = {
         .order('start_date', { ascending: false })
         .limit(1),
     ]);
-    const e = requireAutofillEmployee(employeeResult);
+    const employee = requireAutofillEmployee(employeeResult);
     logAutofillErrors(employeeId, assignmentResult, leaveResult);
     const assignments = (assignmentResult.data ?? []) as unknown as Array<{ vehicles: { plate_number: string | null } | null }>;
     const leaves = (leaveResult.data ?? []) as Array<{ start_date: string; end_date: string }>;
     return {
       employee: {
-        name: e.name,
+        name: employee.name,
         ...compact({
-          nameEn: e.name_en,
-          idNumber: e.national_id,
-          nationality: e.nationality,
-          jobTitle: e.job_title,
-          phone: e.phone,
-          email: e.email,
-          joinDate: e.join_date,
+          nameEn: employee.name_en,
+          idNumber: employee.national_id,
+          nationality: employee.nationality,
+          jobTitle: employee.job_title,
+          phone: employee.phone,
+          email: employee.email,
+          joinDate: employee.join_date,
         }),
       },
       plate: assignments[0]?.vehicles?.plate_number?.trim() || null,

@@ -113,10 +113,10 @@ export async function assertTelegramPermission(callerClient, userId, action, adm
   // Authorized by the runner itself (resolve_rider_request).
   if (permission.selfAuthorizing) return {};
   if (permission.requestScoped) {
-    return requestTypeAccess(adminClient, userId, permission);
+    return await requestTypeAccess(adminClient, userId, permission);
   }
 
-  return moduleAccess(callerClient, userId, permission);
+  return await moduleAccess(callerClient, userId, permission);
 }
 
 export async function assertSalarySlipPayrollPermission(callerClient, userId, action) {

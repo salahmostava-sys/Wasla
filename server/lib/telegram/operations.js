@@ -225,7 +225,7 @@ export async function handleOperationsUpdate({
 
   const linkCode = telegramLinkCodeFromText(updateCommandText(update));
   if (linkCode) {
-    return linkOperationsActor(adminClient, bot, update, isApprovedGroup, linkCode, deliver);
+    return await linkOperationsActor(adminClient, bot, update, isApprovedGroup, linkCode, deliver);
   }
-  return dispatchOperationsIntent(bot, settings, update, groupMode, resolveActor, readData, deliver);
+  return await dispatchOperationsIntent(bot, settings, update, groupMode, resolveActor, readData, deliver);
 }

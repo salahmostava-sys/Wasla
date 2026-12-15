@@ -40,7 +40,7 @@ describe('buildCompanyHeaderHtml logo allow-list', () => {
   });
 
   it.each(['javascript', 'JaVaScRiPt', 'vbscript'])('rejects the %s scheme as a logo', scheme => {
-    const url = scheme + ':alert(1)';
+    const url = `${scheme}:alert(1)`;
     expect(buildCompanyHeaderHtml(branding(url))).not.toContain('<img');
   });
 

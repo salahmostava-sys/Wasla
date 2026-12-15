@@ -189,9 +189,9 @@ async function readFileStream(response, maxBytes, signal) {
 export async function readBoundedResponseBytes(response, maxBytes = TELEGRAM_MAX_FILE_BYTES, { signal } = {}) {
   checkDeclaredSize(response, maxBytes);
   if (!response.body || typeof response.body.getReader !== 'function') {
-    return readBufferedFile(response, maxBytes);
+    return await readBufferedFile(response, maxBytes);
   }
-  return readFileStream(response, maxBytes, signal);
+  return await readFileStream(response, maxBytes, signal);
 }
 
 /** Validates file magic bytes and returns canonical MIME type (or null if unsupported). */

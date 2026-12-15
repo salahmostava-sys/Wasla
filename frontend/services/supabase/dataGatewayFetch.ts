@@ -34,7 +34,7 @@ function takeResponse(read: PendingRead) {
 
 type FetchInput = Parameters<typeof fetch>[0];
 
-function canShareRead(input: FetchInput, init: RequestInit = {}, url: URL) {
+function canShareRead(input: FetchInput, url: URL, init: RequestInit = {}) {
   if (input instanceof Request || init?.signal || init?.body) return false;
   if (url.pathname.startsWith('/rest/v1/rpc/')) return false;
   return Object.keys(init).every(key => ['method', 'headers', 'signal', 'body'].includes(key));
@@ -78,7 +78,7 @@ async function sendDataRequest(
   url: URL, proxyPath: string | null,
 ) {
   const read = ['GET', 'HEAD'].includes(method);
-  if (read && canShareRead(input, init, url)) {
+  if (read && canShareRead(input, url, init)) {
     return sharedRead(pending, method, url, input, proxyPath, init);
   }
   if (!read) pending.clear();
@@ -99,7 +99,8 @@ export function createDataGatewayFetch(supabaseUrl: string, local?: LocalDataApi
   return async (input, init) => {
     const url = dataRequestUrl(input, origin);
     if (!url) return fetch(input, init);
-    const proxyPath = direct ? null : '/api/data?path=' + encodeURIComponent(url.pathname + url.search);
-    return sendDataRequest(pending, requestMethod(input, init), input, init, url, proxyPath);
+    const path = `${url.pathname}${url.search}`;
+    const proxyPath = direct ? null : `/api/data?path=${encodeURIComponent(path)}`;
+    return await sendDataRequest(pending, requestMethod(input, init), input, init, url, proxyPath);
   };
 }

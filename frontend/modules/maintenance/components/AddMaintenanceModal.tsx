@@ -125,21 +125,21 @@ export function AddMaintenanceModal({ open, onOpenChange, vehicles, spareParts, 
     : partsTotalCost;
 
   const validatedParts = () => {
-    if (!vehicleId) { toast({ title: tl('اختر المركبة'), variant: 'destructive' }); return; }
-    if (!maintenanceDate) { toast({ title: tl('اختر التاريخ'), variant: 'destructive' }); return; }
+    if (!vehicleId) { toast({ title: tl('اختر المركبة'), variant: 'destructive' }); return null; }
+    if (!maintenanceDate) { toast({ title: tl('اختر التاريخ'), variant: 'destructive' }); return null; }
 
     const validParts = rows.filter(r => r.part_id && Number.parseFloat(r.quantity_used) > 0);
     const hasInvalidPart = validParts.some(r => Number.parseFloat(r.cost_at_time) <= 0);
     if (hasInvalidPart) {
       toast({ title: tl('أدخل سعر الشراء لكل قطعة'), variant: 'destructive' });
-      return;
+      return null;
     }
 
     const partIds = validParts.map(r => r.part_id);
     const uniquePartIds = new Set(partIds);
     if (partIds.length !== uniquePartIds.size) {
       toast({ title: tl('لا يمكن إضافة نفس القطعة أكثر من مرة'), variant: 'destructive' });
-      return;
+      return null;
     }
     return validParts;
   };

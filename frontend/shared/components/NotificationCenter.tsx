@@ -175,7 +175,7 @@ function NotificationStatusBlock({
 }
 
 function dismissalKey(userId?: string) {
-  return userId ? 'nc_dismissed_' + userId : 'nc_dismissed';
+  return userId ? `nc_dismissed_${userId}` : 'nc_dismissed';
 }
 
 export default function NotificationCenter() {
@@ -257,131 +257,131 @@ export default function NotificationCenter() {
   /* ── Badge color ─────────────────────────────────────────── */
   const badgeBg = getBadgeBgClass(hasUrgent, hasWarning);
 
-  const renderDropdown = () => (
-    <>
-      {open && (
-        <div
-          role="dialog"
-          aria-label={isRTL ? 'التنبيهات' : 'Alerts'}
-          className={cn(
-            'absolute top-11 z-50 w-80 rounded-xl border border-border bg-card shadow-float overflow-hidden',
-            'end-0',
-          )}
-        >
-          {/* Header */}
-          {renderHeader()}
-
-          {/* List */}
-          {renderList()}
-
-          {/* Footer */}
-          <div className="border-t border-border px-4 py-2.5 bg-muted/30">
-            <Link
-              to="/alerts"
-              onClick={() => setOpen(false)}
-              className="text-xs text-primary hover:underline"
-            >
-              {isRTL ? 'عرض كل التنبيهات ←' : 'View all alerts →'}
-            </Link>
-          </div>
-        </div>
-      )}
-    </>
+  const dismissLabel = isRTL ? 'إخفاء' : 'Dismiss';
+  const severityClass = (severity: string) => cn(
+    severity === 'urgent' && 'text-destructive',
+    severity === 'warning' && 'text-warning',
+    severity === 'info' && 'text-info',
   );
-
   const renderList = () => (
-    <>
-      <div className="max-h-[340px] overflow-y-auto divide-y divide-border/40">
-        <NotificationStatusBlock
-          loading={loading}
-          isError={isError}
-          isEmpty={active.length === 0}
-          isRTL={isRTL}
-          onRetry={() => refetch()}
-        />
+    <div className="max-h-[340px] overflow-y-auto divide-y divide-border/40">
+      <NotificationStatusBlock
+        loading={loading}
+        isError={isError}
+        isEmpty={active.length === 0}
+        isRTL={isRTL}
+        onRetry={() => refetch()}
+      />
 
-        {!loading && !isError && active.map(a => {
-          const cfg = TYPE_CONFIG[a.type] || {
-            icon: <Bell size={14} />,
-            colorClass: 'text-muted-foreground bg-muted',
-            labelAr: a.type,
-            labelEn: a.type,
-          };
-          return (
-            <div
-              key={a.id}
-              className="flex items-start gap-3 px-4 py-3 hover:bg-accent/30 transition-colors"
-            >
-              {/* Severity dot */}
-              <div className="mt-1 flex-shrink-0">
-                <span className={cn('block h-2 w-2 rounded-full', SEVERITY_DOT[a.severity])} />
-              </div>
-
-              {/* Icon */}
-              <div className={cn('mt-0.5 flex-shrink-0 h-7 w-7 rounded-full flex items-center justify-center', cfg.colorClass)}>
-                {cfg.icon}
-              </div>
-
-              {/* Content */}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-foreground truncate">{a.entityName}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {isRTL ? cfg.labelAr : cfg.labelEn}
-                </p>
-                <p
-                  className={cn(
-                    'text-xs font-medium mt-0.5',
-                  severityClass(a.severity),
-                  )}
-                >
-                  {daysLabel(a.daysLeft, isRTL)}
-                </p>
-              </div>
-
-              {/* Dismiss */}
-              <Button type="button" variant="ghost" size="icon"
-                onClick={(e) => dismiss(a.id, e)}
-                className="flex-shrink-0 h-8 w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                title={dismissLabel}
-                aria-label={dismissLabel}
-              >
-                <X size={12} />
-              </Button>
+      {!loading && !isError && active.map(a => {
+        const cfg = TYPE_CONFIG[a.type] || {
+          icon: <Bell size={14} />,
+          colorClass: 'text-muted-foreground bg-muted',
+          labelAr: a.type,
+          labelEn: a.type,
+        };
+        return (
+          <div
+            key={a.id}
+            className="flex items-start gap-3 px-4 py-3 hover:bg-accent/30 transition-colors"
+          >
+            {/* Severity dot */}
+            <div className="mt-1 flex-shrink-0">
+              <span className={cn('block h-2 w-2 rounded-full', SEVERITY_DOT[a.severity])} />
             </div>
-          );
-        })}
-      </div>
-    </>
+
+            {/* Icon */}
+            <div className={cn('mt-0.5 flex-shrink-0 h-7 w-7 rounded-full flex items-center justify-center', cfg.colorClass)}>
+              {cfg.icon}
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground truncate">{a.entityName}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {isRTL ? cfg.labelAr : cfg.labelEn}
+              </p>
+              <p
+                className={cn(
+                  'text-xs font-medium mt-0.5',
+                severityClass(a.severity),
+                )}
+              >
+                {daysLabel(a.daysLeft, isRTL)}
+              </p>
+            </div>
+
+            {/* Dismiss */}
+            <Button type="button" variant="ghost" size="icon"
+              onClick={(e) => dismiss(a.id, e)}
+              className="flex-shrink-0 h-8 w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-full flex items-center justify-center hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+              title={dismissLabel}
+              aria-label={dismissLabel}
+            >
+              <X size={12} />
+            </Button>
+          </div>
+        );
+      })}
+    </div>
   );
 
   const renderHeader = () => (
-    <>
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-        <div className="flex items-center gap-2">
-          <Bell size={14} className="text-primary" />
-          <span className="text-sm font-semibold text-foreground">
-            {isRTL ? 'التنبيهات' : 'Alerts'}
-          </span>
-          {unread > 0 && (
-            <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded-full', badgeBg)}>
-              {unread}
-            </span>
-          )}
-        </div>
+    <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+      <div className="flex items-center gap-2">
+        <Bell size={14} className="text-primary" />
+        <span className="text-sm font-semibold text-foreground">
+          {isRTL ? 'التنبيهات' : 'Alerts'}
+        </span>
         {unread > 0 && (
-          <Button type="button" variant="link" size="sm"
-            onClick={dismissAll}
-            className="flex items-center gap-1 text-xs text-primary hover:underline"
-          >
-            <CheckCheck size={11} />
-            {isRTL ? 'قراءة الكل' : 'Clear all'}
-          </Button>
+          <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded-full', badgeBg)}>
+            {unread}
+          </span>
         )}
       </div>
-    </>
+      {unread > 0 && (
+        <Button type="button" variant="link" size="sm"
+          onClick={dismissAll}
+          className="flex items-center gap-1 text-xs text-primary hover:underline"
+        >
+          <CheckCheck size={11} />
+          {isRTL ? 'قراءة الكل' : 'Clear all'}
+        </Button>
+      )}
+    </div>
   );
 
   const bellLabel = isRTL ? 'الإشعارات' : 'Notifications';
+  const renderDropdown = () => (
+    open && (
+      <div
+        role="dialog"
+        aria-label={isRTL ? 'التنبيهات' : 'Alerts'}
+        className={cn(
+          'absolute top-11 z-50 w-80 rounded-xl border border-border bg-card shadow-float overflow-hidden',
+          'end-0',
+        )}
+      >
+        {/* Header */}
+        {renderHeader()}
+
+        {/* List */}
+        {renderList()}
+
+        {/* Footer */}
+        <div className="border-t border-border px-4 py-2.5 bg-muted/30">
+          <Link
+            to="/alerts"
+            onClick={() => setOpen(false)}
+            className="text-xs text-primary hover:underline"
+          >
+            {isRTL ? 'عرض كل التنبيهات ←' : 'View all alerts →'}
+          </Link>
+        </div>
+      </div>
+    )
+  );
+
   const renderBell = () => (
     <>
       {/* ── Bell button ─────────────────────────────────────── */}
@@ -414,12 +414,6 @@ export default function NotificationCenter() {
     </>
   );
 
-  const dismissLabel = isRTL ? 'إخفاء' : 'Dismiss';
-  const severityClass = (severity: string) => cn(
-    severity === 'urgent' && 'text-destructive',
-    severity === 'warning' && 'text-warning',
-    severity === 'info' && 'text-info',
-  );
   return (
     <div className="relative inline-flex items-center" ref={dropdownRef}>
 

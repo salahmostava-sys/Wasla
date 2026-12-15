@@ -56,7 +56,7 @@ export function useAuthedQuery<TData, TQueryKey extends QueryKey = QueryKey>({
     queryKey: buildQueryKey(uid),
     queryFn,
     ...queryTiming({ staleTime, gcTime, refetchOnWindowFocus, refetchOnReconnect }),
-    enabled: canRunQuery(session, authReady, requireUser, !!user?.id, enabled),
+    enabled: canRunQuery(session, authReady, requireUser, Boolean(user?.id), enabled),
     structuralSharing: false,
   });
 

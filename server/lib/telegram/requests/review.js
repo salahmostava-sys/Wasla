@@ -107,7 +107,7 @@ async function promoteIfAllowed(adminClient, request, decision, safeAllowedTypes
   if (!canPromoteRequest(request, decision, safeAllowedTypes)) return null;
   if (!botToken) throw new Error('Cannot approve a document update without a configured bot token');
   const callBot = callBotOverride ?? callTelegramBotEnvelope;
-  return promoteRiderDocument(adminClient, request, { botToken, callBot, fetchImpl });
+  return await promoteRiderDocument(adminClient, request, { botToken, callBot, fetchImpl });
 }
 
 async function handleResolutionFailure(error, outcome, cleanupPromotedDocument) {
