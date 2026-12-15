@@ -123,7 +123,9 @@ test('early readiness and restart cannot start restore SQL before stable startup
 
   assert.deepEqual(result.restoredRelations, [{ relation: 'public.items', rowCount: 1 }]);
   assert.equal(containerStartArgs[containerStartArgs.indexOf('--network') + 1], 'none');
-  assert.match(containerStartArgs.find((arg) => arg.startsWith('POSTGRES_PASSWORD=')), /^POSTGRES_PASSWORD=[0-9a-f]{48}$/u);
+  const passwordEnvPrefix = 'POSTGRES_PASSWORD=';
+  const passwordEnvArg = containerStartArgs.find((arg) => arg.startsWith(passwordEnvPrefix));
+  assert.match(passwordEnvArg.slice(passwordEnvPrefix.length), /^[0-9a-f]{48}$/u);
   assert.ok(restoreSqlArgs.includes('ON_ERROR_STOP=1'));
   assert.ok(events.indexOf('restore-sql') > events.indexOf('pg_isready:3'));
   assert.equal(events.at(-1), 'cleanup');

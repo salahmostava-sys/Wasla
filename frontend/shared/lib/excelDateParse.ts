@@ -42,7 +42,7 @@ export function parseExcelDate(val: unknown): string | null {
       return toIsoDate(d);
     }
 
-    if (YYYY_MM_DD.exec(s)) return s;
+    if (YYYY_MM_DD.test(s)) return s;
     return toIsoDate(new Date(s));
   }
 
