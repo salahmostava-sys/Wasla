@@ -1,22 +1,28 @@
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/** Starts with a single '/', and contains no backslash. */
+const SAFE_LOCAL_PATH = /^\/(?!\/)[^\\]*$/;
+
+const hasControlOrSpace = (value: string): boolean =>
+  Array.from(value).some(character => character.charCodeAt(0) <= 32);
+
 /** Restore only a local route saved by ProtectedRoute. */
-function readFrom(state: unknown): object | null {
-  if (!state || typeof state !== 'object' || !('from' in state)) return null;
+function readFrom(state: unknown): Record<string, unknown> | null {
+  if (!isRecord(state)) return null;
   const from = state.from;
-  if (!from || typeof from !== 'object') return null;
-  return from;
+  return isRecord(from) ? from : null;
 }
 
-function readSafePathname(from: object): string | null {
-  if (!('pathname' in from)) return null;
+function readSafePathname(from: Record<string, unknown>): string | null {
   const pathname = from.pathname;
-  if (typeof pathname !== 'string' || !pathname.startsWith('/') || pathname.startsWith('//') || pathname.includes('\\')) return null;
-  if (Array.from(pathname).some(character => character.charCodeAt(0) <= 32)) return null;
-  return pathname;
+  const safe = typeof pathname === 'string' && SAFE_LOCAL_PATH.test(pathname) && !hasControlOrSpace(pathname);
+  return safe ? pathname : null;
 }
 
-function readPrefixed(from: object, key: 'search' | 'hash', prefix: string): string {
-  const value = (from as Record<string, unknown>)[key];
-  return key in from && typeof value === 'string' && value.startsWith(prefix) ? value : '';
+function readPrefixed(from: Record<string, unknown>, key: 'search' | 'hash', prefix: string): string {
+  const value = from[key];
+  return typeof value === 'string' && value.startsWith(prefix) ? value : '';
 }
 
 function stripTrailingSlashes(path: string): string {
