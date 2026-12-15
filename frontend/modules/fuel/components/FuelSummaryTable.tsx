@@ -28,6 +28,13 @@ const DATA_CELL = 'ta-td text-center font-sans font-bold tabular-nums tracking-t
 const ROW_TOTAL_CELL = `${DATA_CELL} border-e border-border/20 bg-primary/5 text-primary`;
 const GRAND_TOTAL_CELL = `${DATA_CELL} border-e border-primary/30 bg-primary/20 text-primary`;
 
+/** A footer metric: the value when positive, otherwise a muted dot. */
+function MetricValue({ value, className, children }: Readonly<{ value: number; className: string; children: React.ReactNode }>) {
+  return value > 0
+    ? <span className={className}>{children}</span>
+    : <span className="text-muted-foreground/60">·</span>;
+}
+
 /** The three-metric monthly grid: fuel, orders and km per rider per day, with row and column totals. */
 export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: Props) {
   const { t } = useTranslation();
@@ -162,13 +169,13 @@ export function FuelSummaryTable({ monthly, daily, dailyOrderRows, monthYear }: 
               return (
                 <React.Fragment key={`tot-${d}`}>
                   <td className={`${DATA_CELL} border-e border-primary/20 ${bgClass}`}>
-                    {totals.fuel > 0 ? <span className="font-bold text-warning ">{formatFuelNumber(totals.fuel)}</span> : <span className="text-muted-foreground/60">·</span>}
+                    <MetricValue value={totals.fuel} className="font-bold text-warning ">{formatFuelNumber(totals.fuel)}</MetricValue>
                   </td>
                   <td className={`${DATA_CELL} border-e border-primary/20 ${bgClass}`}>
-                    {totals.orders > 0 ? <span className="font-bold text-info">{totals.orders.toLocaleString('en-US')}</span> : <span className="text-muted-foreground/60">·</span>}
+                    <MetricValue value={totals.orders} className="font-bold text-info">{totals.orders.toLocaleString('en-US')}</MetricValue>
                   </td>
                   <td className={`${DATA_CELL} border-e-2 border-primary/40 ${bgClass}`}>
-                    {totals.km > 0 ? <span className="font-bold text-foreground">{formatFuelNumber(totals.km)}</span> : <span className="text-muted-foreground/60">·</span>}
+                    <MetricValue value={totals.km} className="font-bold text-foreground">{formatFuelNumber(totals.km)}</MetricValue>
                   </td>
                 </React.Fragment>
               );

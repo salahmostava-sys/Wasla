@@ -41,6 +41,7 @@ const optionalQiwaMoney = optionalQiwaContractValue;
 const parseQiwaMoney = (v: string | undefined): number | null =>
   v === undefined || v === '' ? null : Number(v);
 
+
 export const employeeFormSchema = z
   .object({
     name: z.string().trim().min(2, tlKey('الاسم مطلوب')),
@@ -80,13 +81,16 @@ export const employeeFormSchema = z
   .superRefine((v, ctx) => {
     // When all four Qiwa components are present, the stored contract total must
     // agree with their sum (decimal-safe, 2dp). Do not export inconsistent data.
-    const basic = parseQiwaMoney(v.qiwa_basic_salary);
-    const housing = parseQiwaMoney(v.qiwa_housing_allowance);
-    const transport = parseQiwaMoney(v.qiwa_transport_allowance);
-    const other = parseQiwaMoney(v.qiwa_other_cash_allowances);
+    const components = [
+      parseQiwaMoney(v.qiwa_basic_salary),
+      parseQiwaMoney(v.qiwa_housing_allowance),
+      parseQiwaMoney(v.qiwa_transport_allowance),
+      parseQiwaMoney(v.qiwa_other_cash_allowances),
+    ];
+    const present = components.filter((part): part is number => part !== null);
     const total = parseQiwaMoney(v.qiwa_contract_value);
-    if (basic === null || housing === null || transport === null || other === null || total === null) return;
-    const sum = Math.round((basic + housing + transport + other) * 100) / 100;
+    if (total === null || present.length !== components.length) return;
+    const sum = Math.round(present.reduce((acc, part) => acc + part, 0) * 100) / 100;
     const storedTotal = Math.round(total * 100) / 100;
     if (Math.abs(sum - storedTotal) > 0.005) {
       ctx.addIssue({

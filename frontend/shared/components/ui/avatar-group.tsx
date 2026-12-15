@@ -60,6 +60,24 @@ const sizeClasses = {
   xl: "h-14 w-14 text-lg",
 };
 
+type AvatarContentProps = Pick<AvatarProps, "src" | "alt" | "name" | "fallback" | "children"> & {
+  showImage: boolean;
+  initials: string;
+  onImageError: () => void;
+};
+
+function AvatarContent({ src, alt, name, fallback, children, showImage, initials, onImageError }: Readonly<AvatarContentProps>) {
+  if (!showImage) return <>{fallback || children || <span>{initials}</span>}</>;
+  return (
+    <img
+      src={src ?? undefined}
+      alt={alt || name || "Avatar"}
+      onError={onImageError}
+      className="h-full w-full object-cover rounded-full"
+    />
+  );
+}
+
 export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
   (
     {
@@ -99,16 +117,17 @@ export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
         )}
         {...props}
       >
-        {showImage ? (
-          <img
-            src={src ?? undefined}
-            alt={alt || name || "Avatar"}
-            onError={() => setImageError(true)}
-            className="h-full w-full object-cover rounded-full"
-          />
-        ) : (
-          fallback || children || <span>{initials}</span>
-        )}
+        <AvatarContent
+          src={src}
+          alt={alt}
+          name={name}
+          fallback={fallback}
+          showImage={showImage}
+          initials={initials}
+          onImageError={() => setImageError(true)}
+        >
+          {children}
+        </AvatarContent>
       </div>
     );
   }

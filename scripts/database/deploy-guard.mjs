@@ -469,12 +469,20 @@ export function checkImmutableCutoffFreshness({ policyImmutableThrough, remoteLa
   return { stale: false, reason: null };
 }
 
+function isScannableByExtension(extension, relativePath) {
+  if (JAVASCRIPT_EXTENSIONS.has(extension) || COMMAND_TEXT_EXTENSIONS.has(extension)) return true;
+  return extension === '.sql' && relativePath.startsWith('supabase/oneoff/');
+}
+
+function isExtensionlessScript(filePath, relativePath) {
+  return relativePath.startsWith('.husky/') || readFileSync(filePath, 'utf8').startsWith('#!');
+}
+
 function shouldScanExecutableFile(filePath, relativePath) {
   if (path.basename(filePath).toLowerCase() === 'package.json') return true;
   const extension = path.extname(filePath).toLowerCase();
-  if (JAVASCRIPT_EXTENSIONS.has(extension) || COMMAND_TEXT_EXTENSIONS.has(extension)) return true;
-  if (extension === '.sql' && relativePath.startsWith('supabase/oneoff/')) return true;
-  return extension === '' && (relativePath.startsWith('.husky/') || readFileSync(filePath, 'utf8').startsWith('#!'));
+  if (isScannableByExtension(extension, relativePath)) return true;
+  return extension === '' && isExtensionlessScript(filePath, relativePath);
 }
 
 function walkExecutableFiles(repoRoot, dir = repoRoot) {

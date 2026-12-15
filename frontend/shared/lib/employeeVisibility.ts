@@ -285,6 +285,10 @@ export function isAttendanceRosterVisibleInMonth(
   // date was never filled in — otherwise the days they were marked present for
   // disappear from the sheet that recorded them.
   if (hasRecordedMonthActivity(employee, activeEmployeeIdsInMonth)) return true;
+  return isActiveAndNotExcludedSponsorship(employee);
+}
+
+function isActiveAndNotExcludedSponsorship(employee: EmployeeLike): boolean {
   if (employee.status === 'inactive' || employee.status === 'ended') return false;
   return !isExcludedSponsorshipStatus(employee.sponsorship_status ?? null);
 }

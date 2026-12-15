@@ -19,19 +19,32 @@ function matchesRangeCondition<T extends Record<string, unknown>>(
 ): boolean {
   const resolvedField = Array.isArray(field) ? field[0] : field;
   const rawValue = item[resolvedField];
-  const itemVal = String(rawValue ?? '');
   const [from, to] = values;
 
   if (key === 'date_range' || key.endsWith('_date_range')) {
-    return !(from && itemVal < from) && !(to && itemVal > to);
+    return isWithinDateRange(String(rawValue ?? ''), from, to);
   }
+  return isWithinNumericRange(Number(rawValue), from, to);
+}
 
-  const numericValue = Number(rawValue);
-  const min = from === '' || from === undefined ? null : Number(from);
-  const max = to === '' || to === undefined ? null : Number(to);
-  if (!Number.isFinite(numericValue)) return false;
-  if (min !== null && (!Number.isFinite(min) || numericValue < min)) return false;
-  return !(max !== null && (!Number.isFinite(max) || numericValue > max));
+function isWithinDateRange(value: string, from?: string, to?: string): boolean {
+  if (from && value < from) return false;
+  return !(to && value > to);
+}
+
+function parseNumericBound(raw?: string): number | null {
+  return raw === '' || raw === undefined ? null : Number(raw);
+}
+
+function satisfiesBound(bound: number | null, isSatisfied: (bound: number) => boolean): boolean {
+  if (bound === null) return true;
+  return Number.isFinite(bound) && isSatisfied(bound);
+}
+
+function isWithinNumericRange(value: number, from?: string, to?: string): boolean {
+  if (!Number.isFinite(value)) return false;
+  return satisfiesBound(parseNumericBound(from), (min) => value >= min)
+    && satisfiesBound(parseNumericBound(to), (max) => value <= max);
 }
 
 export function applyFilters<T extends Record<string, unknown>>(

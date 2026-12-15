@@ -59,13 +59,20 @@ function focusCell(cell: HTMLTableCellElement) {
 }
 
 function shouldIgnoreKeyNavigation(event: KeyboardEvent, activeEl: HTMLElement, table: HTMLTableElement): boolean {
-  if (event.defaultPrevented) return true;
-  if (table.hasAttribute('data-custom-keyboard-nav')) return true;
-  if (activeEl.getAttribute('aria-expanded') === 'true' || activeEl.getAttribute('role') === 'combobox') return true;
+  if (event.defaultPrevented || table.hasAttribute('data-custom-keyboard-nav')) return true;
+  if (isExpandedOrCombobox(activeEl)) return true;
+  return isKeyReservedByField(event.key, activeEl);
+}
 
-  const isInput = activeEl instanceof HTMLInputElement || activeEl instanceof HTMLTextAreaElement;
-  if (isInput && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return true;
-  return activeEl instanceof HTMLTextAreaElement && (event.key === 'ArrowUp' || event.key === 'ArrowDown');
+function isExpandedOrCombobox(el: HTMLElement): boolean {
+  return el.getAttribute('aria-expanded') === 'true' || el.getAttribute('role') === 'combobox';
+}
+
+/** Text fields keep the arrows they use for caret movement (all four for a textarea). */
+function isKeyReservedByField(key: string, el: HTMLElement): boolean {
+  const isHorizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+  if (el instanceof HTMLTextAreaElement) return isHorizontal || key === 'ArrowUp' || key === 'ArrowDown';
+  return el instanceof HTMLInputElement && isHorizontal;
 }
 
 function computeTargetCoordinates({

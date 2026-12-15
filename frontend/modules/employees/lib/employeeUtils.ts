@@ -43,12 +43,13 @@ const matchesExact = (source: string | null | undefined, filterValue: string): b
 const matchesDate = (source: string | null | undefined, filterValue: string): boolean => {
   const dateStr = (source || '').slice(0, 10);
   if (!dateStr) return false;
-  if (filterValue.includes('..')) {
-    const [from, to] = filterValue.split('..');
-    return !(from && dateStr < from) && !(to && dateStr > to);
-  }
-  return dateStr === filterValue;
+  if (!filterValue.includes('..')) return dateStr === filterValue;
+  const [from, to] = filterValue.split('..');
+  return isOnOrAfter(dateStr, from) && isOnOrBefore(dateStr, to);
 };
+
+const isOnOrAfter = (dateStr: string, from: string | undefined): boolean => !from || dateStr >= from;
+const isOnOrBefore = (dateStr: string, to: string | undefined): boolean => !to || dateStr <= to;
 
 function matchesResidencyFilter(employee: Employee, filterValue: string): boolean {
   const res = calcResidency(employee.residency_expiry);

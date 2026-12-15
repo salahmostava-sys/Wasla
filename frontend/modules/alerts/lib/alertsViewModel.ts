@@ -246,9 +246,8 @@ const isIsoDate = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value);
  * — يستخدم للإجابة على أسئلة مثل "ما الإقامات التي قد تنتهي خلال هذه الفترة؟".
  */
 const matchesDueDateRangeFilter = (alert: Alert, fromRaw: string, toRaw: string): boolean => {
-  const from = isIsoDate(fromRaw) ? fromRaw : null;
-  const to = isIsoDate(toRaw) ? toRaw : null;
-  return (from === null || alert.dueDate >= from) && (to === null || alert.dueDate <= to);
+  if (isIsoDate(fromRaw) && alert.dueDate < fromRaw) return false;
+  return !(isIsoDate(toRaw) && alert.dueDate > toRaw);
 };
 
 /**
