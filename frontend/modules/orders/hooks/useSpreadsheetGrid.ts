@@ -353,7 +353,7 @@ export function useSpreadsheetGrid() {
       employees: filteredEmployees,
       empDayTotal,
       empMonthTotal,
-    });
+    }).catch(() => undefined);
   };
 
   // The grid only mounts the riders near the viewport; printing clones the live

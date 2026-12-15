@@ -54,7 +54,7 @@ describe('employeeUtils', () => {
 
     it('returns undefined if invalid or all', () => {
       expect(parseBranchFilter('all')).toBeUndefined();
-      expect(parseBranchFilter('other' as any)).toBeUndefined();
+      expect(parseBranchFilter('other' as never)).toBeUndefined();
     });
   });
 

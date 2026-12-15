@@ -54,7 +54,7 @@ describe('useMotorcycleFileActions', () => {
     const { result } = renderHook(() => useMotorcycleFileActions({ rows: [], refetch }));
     const file = { arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(0)) } as unknown as File;
 
-    await act(async () => result.current.importFile(file));
+    await act(() => result.current.importFile(file));
 
     expect(result.current.hint).toEqual(expect.objectContaining({ kind: 'ok' }));
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'تم استيراد 1 مركبة بنجاح' }));

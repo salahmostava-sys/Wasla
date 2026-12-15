@@ -862,7 +862,7 @@ describe('salaryDomain mappings', () => {
         net_salary: 1000,
       }
     ];
-    const map = buildSavedMap(records as any);
+    const map = buildSavedMap(records as never);
     expect(map['emp-1'].is_approved).toBe(true);
     expect(map['emp-1'].net_salary).toBe(1000);
   });
@@ -877,7 +877,7 @@ describe('salaryDomain mappings', () => {
         ]
       }
     ];
-    const map = buildPreviewMap(previewData as any);
+    const map = buildPreviewMap(previewData as never);
     expect(map['emp-1'].base_salary).toBe(1500);
     expect(map['emp-1'].platform_breakdown['Keeta'].ordersCount).toBe(5);
   });
@@ -1109,21 +1109,21 @@ describe('buildKilometersMap', () => {
 describe('buildSavedMap — FIX #5: ?? preserves explicit 0', () => {
   it('preserves net_salary of 0 (should NOT be treated as falsy)', () => {
     const map = buildSavedMap([
-      { employee_id: 'emp-1', is_approved: true, net_salary: 0 } as any,
+      { employee_id: 'emp-1', is_approved: true, net_salary: 0 } as never,
     ]);
     expect(map['emp-1'].net_salary).toBe(0);
   });
 
   it('preserves advance_deduction of 0', () => {
     const map = buildSavedMap([
-      { employee_id: 'emp-2', is_approved: false, advance_deduction: 0 } as any,
+      { employee_id: 'emp-2', is_approved: false, advance_deduction: 0 } as never,
     ]);
     expect(map['emp-2'].advance_deduction).toBe(0);
   });
 
   it('converts null fields to 0', () => {
     const map = buildSavedMap([
-      { employee_id: 'emp-3', is_approved: false, net_salary: null } as any,
+      { employee_id: 'emp-3', is_approved: false, net_salary: null } as never,
     ]);
     expect(map['emp-3'].net_salary).toBe(0);
   });

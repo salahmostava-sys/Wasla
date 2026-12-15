@@ -38,13 +38,13 @@ describe('hasPlatformActivity', () => {
   it('returns false for null or empty metric', () => {
     expect(hasPlatformActivity(null)).toBe(false);
     expect(hasPlatformActivity()).toBe(false);
-    expect(hasPlatformActivity({ ordersCount: 0, shiftDays: 0, salary: 0 } as any)).toBe(false);
+    expect(hasPlatformActivity({ ordersCount: 0, shiftDays: 0, salary: 0 } as never)).toBe(false);
   });
 
   it('returns true if any activity exists', () => {
-    expect(hasPlatformActivity({ ordersCount: 1, shiftDays: 0, salary: 0 } as any)).toBe(true);
-    expect(hasPlatformActivity({ ordersCount: 0, shiftDays: 1, salary: 0 } as any)).toBe(true);
-    expect(hasPlatformActivity({ ordersCount: 0, shiftDays: 0, salary: 100 } as any)).toBe(true);
+    expect(hasPlatformActivity({ ordersCount: 1, shiftDays: 0, salary: 0 } as never)).toBe(true);
+    expect(hasPlatformActivity({ ordersCount: 0, shiftDays: 1, salary: 0 } as never)).toBe(true);
+    expect(hasPlatformActivity({ ordersCount: 0, shiftDays: 0, salary: 100 } as never)).toBe(true);
   });
 });
 
@@ -112,19 +112,19 @@ describe('getPrimaryPlatformActivityCount', () => {
   });
 
   it('returns shiftDays for shift workType', () => {
-    expect(getPrimaryPlatformActivityCount({ workType: 'shift', shiftDays: 5, ordersCount: 10 } as any)).toBe(5);
+    expect(getPrimaryPlatformActivityCount({ workType: 'shift', shiftDays: 5, ordersCount: 10 } as never)).toBe(5);
   });
 
   it('returns shiftDays for hybrid if ordersCount is 0', () => {
-    expect(getPrimaryPlatformActivityCount({ workType: 'hybrid', shiftDays: 5, ordersCount: 0 } as any)).toBe(5);
+    expect(getPrimaryPlatformActivityCount({ workType: 'hybrid', shiftDays: 5, ordersCount: 0 } as never)).toBe(5);
   });
 
   it('returns ordersCount for hybrid if > 0', () => {
-    expect(getPrimaryPlatformActivityCount({ workType: 'hybrid', shiftDays: 5, ordersCount: 10 } as any)).toBe(10);
+    expect(getPrimaryPlatformActivityCount({ workType: 'hybrid', shiftDays: 5, ordersCount: 10 } as never)).toBe(10);
   });
 
   it('returns ordersCount for orders workType', () => {
-    expect(getPrimaryPlatformActivityCount({ workType: 'orders', shiftDays: 5, ordersCount: 10 } as any)).toBe(10);
+    expect(getPrimaryPlatformActivityCount({ workType: 'orders', shiftDays: 5, ordersCount: 10 } as never)).toBe(10);
   });
 });
 
@@ -134,19 +134,19 @@ describe('getPlatformActivitySummary', () => {
   });
 
   it('formats shift workType correctly', () => {
-    expect(getPlatformActivitySummary({ workType: 'shift', shiftDays: 5 } as any)).toBe('5 دوام');
-    expect(getPlatformActivitySummary({ workType: 'shift', shiftDays: 0 } as any)).toBe('—');
+    expect(getPlatformActivitySummary({ workType: 'shift', shiftDays: 5 } as never)).toBe('5 دوام');
+    expect(getPlatformActivitySummary({ workType: 'shift', shiftDays: 0 } as never)).toBe('—');
   });
 
   it('formats hybrid workType correctly', () => {
-    expect(getPlatformActivitySummary({ workType: 'hybrid', shiftDays: 5, ordersCount: 10 } as any)).toBe('5 دوام + 10 طلب');
-    expect(getPlatformActivitySummary({ workType: 'hybrid', shiftDays: 5, ordersCount: 0 } as any)).toBe('5 دوام');
-    expect(getPlatformActivitySummary({ workType: 'hybrid', shiftDays: 0, ordersCount: 0 } as any)).toBe('—');
+    expect(getPlatformActivitySummary({ workType: 'hybrid', shiftDays: 5, ordersCount: 10 } as never)).toBe('5 دوام + 10 طلب');
+    expect(getPlatformActivitySummary({ workType: 'hybrid', shiftDays: 5, ordersCount: 0 } as never)).toBe('5 دوام');
+    expect(getPlatformActivitySummary({ workType: 'hybrid', shiftDays: 0, ordersCount: 0 } as never)).toBe('—');
   });
 
   it('formats orders workType correctly', () => {
-    expect(getPlatformActivitySummary({ workType: 'orders', ordersCount: 10 } as any)).toBe('10 طلب');
-    expect(getPlatformActivitySummary({ workType: 'orders', ordersCount: 0 } as any)).toBe('—');
+    expect(getPlatformActivitySummary({ workType: 'orders', ordersCount: 10 } as never)).toBe('10 طلب');
+    expect(getPlatformActivitySummary({ workType: 'orders', ordersCount: 0 } as never)).toBe('—');
   });
 });
 
@@ -191,20 +191,20 @@ describe('getPlatformActivityCompactSummary', () => {
   });
 
   it('formats shift workType correctly', () => {
-    expect(getPlatformActivityCompactSummary({ workType: 'shift', shiftDays: 5 } as any)).toBe('5 د');
-    expect(getPlatformActivityCompactSummary({ workType: 'shift', shiftDays: 0 } as any)).toBe('—');
+    expect(getPlatformActivityCompactSummary({ workType: 'shift', shiftDays: 5 } as never)).toBe('5 د');
+    expect(getPlatformActivityCompactSummary({ workType: 'shift', shiftDays: 0 } as never)).toBe('—');
   });
 
   it('formats hybrid workType correctly', () => {
-    expect(getPlatformActivityCompactSummary({ workType: 'hybrid', shiftDays: 5, ordersCount: 10 } as any)).toBe('5 د + 10 ط');
-    expect(getPlatformActivityCompactSummary({ workType: 'hybrid', shiftDays: 5, ordersCount: 0 } as any)).toBe('5 د');
-    expect(getPlatformActivityCompactSummary({ workType: 'hybrid', shiftDays: 0, ordersCount: 0, salary: 1 } as any)).toBe('مختلط');
-    expect(getPlatformActivityCompactSummary({ workType: 'hybrid', shiftDays: 0, ordersCount: 0, salary: 0 } as any)).toBe('—');
+    expect(getPlatformActivityCompactSummary({ workType: 'hybrid', shiftDays: 5, ordersCount: 10 } as never)).toBe('5 د + 10 ط');
+    expect(getPlatformActivityCompactSummary({ workType: 'hybrid', shiftDays: 5, ordersCount: 0 } as never)).toBe('5 د');
+    expect(getPlatformActivityCompactSummary({ workType: 'hybrid', shiftDays: 0, ordersCount: 0, salary: 1 } as never)).toBe('مختلط');
+    expect(getPlatformActivityCompactSummary({ workType: 'hybrid', shiftDays: 0, ordersCount: 0, salary: 0 } as never)).toBe('—');
   });
 
   it('formats orders workType correctly', () => {
-    expect(getPlatformActivityCompactSummary({ workType: 'orders', ordersCount: 10 } as any)).toBe('10 ط');
-    expect(getPlatformActivityCompactSummary({ workType: 'orders', ordersCount: 0 } as any)).toBe('—');
+    expect(getPlatformActivityCompactSummary({ workType: 'orders', ordersCount: 10 } as never)).toBe('10 ط');
+    expect(getPlatformActivityCompactSummary({ workType: 'orders', ordersCount: 0 } as never)).toBe('—');
   });
 });
 
@@ -212,8 +212,8 @@ describe('getSalaryRowActivitySummary', () => {
   it('formats summary for hybrid correctly', () => {
     expect(getSalaryRowActivitySummary({
       platformMetrics: {
-        A: { shiftDays: 5, ordersCount: 0 } as any,
-        B: { shiftDays: 0, ordersCount: 10 } as any,
+        A: { shiftDays: 5, ordersCount: 0 } as never,
+        B: { shiftDays: 0, ordersCount: 10 } as never,
       }
     })).toBe('10 طلب + 5 دوام');
   });
@@ -221,7 +221,7 @@ describe('getSalaryRowActivitySummary', () => {
   it('formats summary for shift correctly', () => {
     expect(getSalaryRowActivitySummary({
       platformMetrics: {
-        A: { shiftDays: 5, ordersCount: 0 } as any,
+        A: { shiftDays: 5, ordersCount: 0 } as never,
       }
     })).toBe('5 دوام');
   });
@@ -229,7 +229,7 @@ describe('getSalaryRowActivitySummary', () => {
   it('formats summary for orders correctly', () => {
     expect(getSalaryRowActivitySummary({
       platformMetrics: {
-        A: { shiftDays: 0, ordersCount: 10 } as any,
+        A: { shiftDays: 0, ordersCount: 10 } as never,
       }
     })).toBe('10 طلب');
   });
@@ -237,7 +237,7 @@ describe('getSalaryRowActivitySummary', () => {
   it('returns dash for no activity', () => {
     expect(getSalaryRowActivitySummary({
       platformMetrics: {
-        A: { shiftDays: 0, ordersCount: 0 } as any,
+        A: { shiftDays: 0, ordersCount: 0 } as never,
       }
     })).toBe('—');
   });

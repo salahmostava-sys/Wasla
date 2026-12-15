@@ -55,7 +55,7 @@ describe('appsModel', () => {
         is_active: false,
         custom_columns: [{ key: 'test', label: 'Test' }]
       };
-      const values = toAppFormValues(app as any);
+      const values = toAppFormValues(app as never);
       expect(values).toEqual(app);
     });
   });
@@ -96,13 +96,13 @@ describe('appsModel', () => {
       const orders = [
         { app_id: '1', orders_count: 5 },
         { app_id: '1', orders_count: 10 },
-      ] as any;
+      ] as never;
 
       const assignments = [
         { app_id: '1', employee_id: 'emp1', employees: { status: 'active', sponsorship_status: 'transfer' } }, // visible
         { app_id: '1', employee_id: 'emp2', employees: { status: 'inactive' } }, // invisible
         { app_id: '1', employee_id: 'emp3', employees: { status: 'active', sponsorship_status: 'absconded' } }, // invisible
-      ] as any;
+      ] as never;
 
       const overview = buildAppsOverview(apps, orders, assignments);
       expect(overview).toHaveLength(1);
@@ -111,11 +111,11 @@ describe('appsModel', () => {
     });
 
     it('counts an absconded rider only when they have orders in the displayed month', () => {
-      const apps = [{ id: '1', name: 'App', name_en: null, brand_color: '#000', text_color: '#fff', is_active: true }] as any;
+      const apps = [{ id: '1', name: 'App', name_en: null, brand_color: '#000', text_color: '#fff', is_active: true }] as never;
       const assignments = [
         { app_id: '1', employee_id: 'escaped-with-orders', employees: { id: 'escaped-with-orders', status: 'active', sponsorship_status: 'absconded' } },
         { app_id: '1', employee_id: 'escaped-without-orders', employees: { id: 'escaped-without-orders', status: 'active', sponsorship_status: 'absconded' } },
-      ] as any;
+      ] as never;
 
       const overview = buildAppsOverview(
         apps,
@@ -162,7 +162,7 @@ describe('appsModel', () => {
   describe('buildAppEmployees', () => {
     it('keeps a terminated rider in the month when they have orders', () => {
       const result = buildAppEmployees({
-        assignments: [{ employees: { id: 'former', name: 'Former', status: 'ended', sponsorship_status: 'terminated' } }] as any,
+        assignments: [{ employees: { id: 'former', name: 'Former', status: 'ended', sponsorship_status: 'terminated' } }] as never,
         orderRows: [{ employee_id: 'former', orders_count: 8 }],
         employeeTargetOrders: 100,
         daysInMonth: 30,
@@ -174,11 +174,11 @@ describe('appsModel', () => {
     it('builds app employees with targets and projection', () => {
       const assignments = [
         { employees: { id: '1', name: 'Emp 1', status: 'active', sponsorship_status: 'transfer' } }
-      ] as any;
+      ] as never;
 
       const orders = [
         { employee_id: '1', orders_count: 10 }
-      ] as any;
+      ] as never;
 
       const result = buildAppEmployees({
         assignments,
@@ -202,7 +202,7 @@ describe('appsModel', () => {
     it('handles no target gracefully', () => {
       const assignments = [
         { employees: { id: '1', name: 'Emp 1', status: 'active', sponsorship_status: 'transfer' } }
-      ] as any;
+      ] as never;
 
       const result = buildAppEmployees({
         assignments,

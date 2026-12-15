@@ -448,7 +448,7 @@ describe('useLetterEditor', () => {
       result.current.setShowManagerSignature(true);
       result.current.setShowPreparedBy(true);
     });
-    expect(await act(async () => result.current.requestStampApproval('m1', 'عاجل'))).toBe(true);
+    expect(await act(() => result.current.requestStampApproval('m1', 'عاجل'))).toBe(true);
     expect(result.current.state.locked).toBe(true);
     expect(result.current.html).toContain('أُعدّ بواسطة: أحمد المحرر');
     expect(result.current.html).not.toContain('class="letter-stamp"');
@@ -460,7 +460,7 @@ describe('useLetterEditor', () => {
       printed_at: null,
       fields: { email: 'a@b.test', employee: { name: 'سالم' }, showManagerSignature: true, showPreparedBy: true },
     }));
-    expect(await act(async () => result.current.approveStamp())).toBe(true);
+    expect(await act(() => result.current.approveStamp())).toBe(true);
     expect(result.current.html).toContain('class="letter-stamp"');
 
     // A stamp-approved unprinted letter can still be printed and marked printed once.
@@ -480,7 +480,7 @@ describe('useLetterEditor', () => {
     const { result } = renderHook(() => useLetterEditor({ letterId: 'l1' }), { wrapper });
     await waitFor(() => expect(result.current.state.locked).toBe(true));
 
-    expect(await act(async () => result.current.rejectStamp('يرجى تعديل السبب'))).toBe(true);
+    expect(await act(() => result.current.rejectStamp('يرجى تعديل السبب'))).toBe(true);
     expect(result.current.state.locked).toBe(false);
     expect(result.current.state.saved?.stamp_rejection_reason).toBe('يرجى تعديل السبب');
   });

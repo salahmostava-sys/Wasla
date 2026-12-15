@@ -112,7 +112,7 @@ describe('useAbscondedTierMonitor', () => {
     }));
 
     await waitFor(() => expect(result.current.alerts[0]?.vehiclePlate).toBe('أ ب ج 1234'));
-    await act(async () => result.current.confirm());
+    await act(() => result.current.confirm());
 
     expect(mocks.updateTiers).toHaveBeenCalledOnce();
     expect(mocks.updateTiers).toHaveBeenCalledWith(['tier-1', 'tier-2'], { delivery_status: 'not_delivered' });

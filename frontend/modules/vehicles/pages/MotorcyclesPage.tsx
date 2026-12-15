@@ -46,7 +46,7 @@ const LazyVehicleFormModal = lazy(() =>
 );
 
 const prefetchVehicleFormModal = () => {
-  loadVehicleFormModal();
+  loadVehicleFormModal().catch(() => undefined);
 };
 
 const loadVehicleDetailsModal = () => import('@modules/vehicles/components/VehicleDetailsModal');

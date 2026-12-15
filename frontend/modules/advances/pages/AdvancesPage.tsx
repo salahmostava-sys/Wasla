@@ -48,10 +48,10 @@ const DeleteAllEmployeeAdvancesDialog = lazy(() =>
 );
 
 const prefetchAdvanceDialogs = () => {
-  loadTransactionsModal();
-  loadManagementDialogs();
-  loadWriteOffDialogs();
-  loadEditAdvanceDialog();
+  loadTransactionsModal().catch(() => undefined);
+  loadManagementDialogs().catch(() => undefined);
+  loadWriteOffDialogs().catch(() => undefined);
+  loadEditAdvanceDialog().catch(() => undefined);
 };
 type TransactionsEmployee = {
   id: string;

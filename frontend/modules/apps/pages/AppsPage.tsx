@@ -221,7 +221,7 @@ const AppsPage = () => {
                         navigate(`/apps/settings?app=${encodeURIComponent(item.id)}`);
                         return;
                       }
-                      void handleWorkTypeChange(item, choice);
+                      handleWorkTypeChange(item, choice).catch(() => undefined);
                     }}
                   />
                   {isAppSelected && (
