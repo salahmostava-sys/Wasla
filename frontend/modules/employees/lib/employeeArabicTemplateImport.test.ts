@@ -92,7 +92,7 @@ describe('employeeArabicTemplateImport', () => {
     });
 
     it('updates existing employees based on national_id', async () => {
-      vi.mocked(employeeService.findByNationalId).mockResolvedValue({ id: 'emp1' } as any);
+      vi.mocked(employeeService.findByNationalId).mockResolvedValue({ id: 'emp1' } as never);
       vi.mocked(employeeService.updateEmployee).mockResolvedValue();
 
       const result = await upsertEmployeeArabicRows([

@@ -69,7 +69,7 @@ describe('useViolationTable deletes (confirmation lives in the dialogs)', () => 
   it('bulk delete runs once without a native confirm prompt', async () => {
     const { result } = renderHook(() => useViolationTable());
 
-    await act(async () => result.current.handleDeleteViolations(['v-1', 'v-2']));
+    await act(() => result.current.handleDeleteViolations(['v-1', 'v-2']));
 
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(mocks.deleteViolations).toHaveBeenCalledTimes(1);
@@ -90,7 +90,7 @@ describe('useViolationTable deletes (confirmation lives in the dialogs)', () => 
     };
     const { result } = renderHook(() => useViolationTable());
 
-    await act(async () => result.current.handleDeleteSearchResultRow(row));
+    await act(() => result.current.handleDeleteSearchResultRow(row));
 
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(mocks.deleteViolation).toHaveBeenCalledTimes(1);
@@ -112,7 +112,7 @@ describe('useViolationTable search and advance conversion failures', () => {
       violation_date_only: '2026-05-01', amount: '100',
     })));
 
-    await act(async () => result.current.handleSearch());
+    await act(() => result.current.handleSearch());
 
     expect(result.current.searching).toBe(false);
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
@@ -131,7 +131,7 @@ describe('useViolationTable search and advance conversion failures', () => {
     mocks.deleteAdvanceById.mockResolvedValue(undefined);
     const { result } = renderHook(() => useViolationTable());
 
-    await act(async () => result.current.handleConvertToAdvance(violation as never));
+    await act(() => result.current.handleConvertToAdvance(violation as never));
 
     expect(mocks.deleteAdvanceById).toHaveBeenCalledWith('adv-1');
     expect(result.current.convertingId).toBeNull();
@@ -141,7 +141,7 @@ describe('useViolationTable search and advance conversion failures', () => {
     mocks.findMatchingAdvanceForFine.mockRejectedValue(new Error('timeout'));
     const { result } = renderHook(() => useViolationTable());
 
-    await act(async () => result.current.handleConvertToAdvance(violation as never));
+    await act(() => result.current.handleConvertToAdvance(violation as never));
 
     expect(mocks.createAdvanceFromFine).not.toHaveBeenCalled();
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));

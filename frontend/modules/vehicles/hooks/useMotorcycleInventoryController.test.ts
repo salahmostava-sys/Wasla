@@ -41,7 +41,7 @@ describe('useMotorcycleInventoryController', () => {
       prefetchForm: vi.fn(),
     }));
 
-    await act(async () => result.current.updateVehicle(
+    await act(() => result.current.updateVehicle(
       vehicle,
       { status: 'maintenance' },
       'تم تغيير الحالة',
@@ -64,7 +64,7 @@ describe('useMotorcycleInventoryController', () => {
       prefetchForm: vi.fn(),
     }));
 
-    await act(async () => result.current.updateVehicle(
+    await act(() => result.current.updateVehicle(
       vehicle,
       { has_fuel_chip: true },
       'تم تحديث الشريحة',
@@ -87,7 +87,7 @@ describe('useMotorcycleInventoryController', () => {
     }));
 
     act(() => result.current.setDeleteVehicle(vehicle));
-    await act(async () => result.current.confirmDeleteVehicle());
+    await act(() => result.current.confirmDeleteVehicle());
 
     expect(result.current.deleteVehicle).toBeNull();
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'خطأ في الحذف' }));

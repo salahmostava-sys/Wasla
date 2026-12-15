@@ -68,7 +68,7 @@ describe('useTierRowEditor', () => {
       refetch: vi.fn(),
     }));
 
-    await act(async () => result.current.saveRow(tier));
+    await act(() => result.current.saveRow(tier));
 
     expect(mocks.updateTier).not.toHaveBeenCalled();
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'صلاحية غير كافية' }));
@@ -85,7 +85,7 @@ describe('useTierRowEditor', () => {
 
     act(() => result.current.patchRow(tier.id, { package_type: '20GB', notes: 'محدثة' }));
     expect(result.current.isDirty(tier)).toBe(true);
-    await act(async () => result.current.saveRow(tier));
+    await act(() => result.current.saveRow(tier));
 
     expect(mocks.updateTier).toHaveBeenCalledWith(tier.id, expect.objectContaining({ package_type: '20GB', notes: 'محدثة' }));
     expect(result.current.isDirty(tier)).toBe(false);
@@ -125,7 +125,7 @@ describe('useTierRowEditor', () => {
       refetch,
     }));
 
-    await act(async () => result.current.deleteRow(tier));
+    await act(() => result.current.deleteRow(tier));
 
     expect(mocks.deleteTier).toHaveBeenCalledWith(tier.id);
     expect(refetch).toHaveBeenCalledOnce();
@@ -143,7 +143,7 @@ describe('useTierRowEditor', () => {
     }));
 
     act(() => result.current.setSelectedIds(new Set(['tier-1', 'tier-2'])));
-    await act(async () => result.current.bulkDelete());
+    await act(() => result.current.bulkDelete());
 
     expect(confirmDelete).toHaveBeenCalledWith('هل أنت متأكد من مسح 2 شريحة؟');
     expect(mocks.deleteTiers).toHaveBeenCalledWith(expect.arrayContaining(['tier-1', 'tier-2']));
@@ -169,7 +169,7 @@ describe('useTierRowEditor', () => {
     expect(mocks.deleteTiers).not.toHaveBeenCalled();
 
     act(() => result.current.requestBulkDelete());
-    await act(async () => result.current.bulkDelete());
+    await act(() => result.current.bulkDelete());
 
     expect(mocks.deleteTiers).toHaveBeenCalledTimes(1);
     expect(mocks.deleteTiers).toHaveBeenCalledWith(expect.arrayContaining(['tier-1', 'tier-2']));
