@@ -216,7 +216,7 @@ export function useEmployeeActions(params: {
   const setColFilter = useCallback((key: string, value: string) => {
     setColFilters(prev => {
       const next = { ...prev };
-      if (!value || value === 'all') delete next[key];
+      if (!value || value === 'all') Reflect.deleteProperty(next, key);
       else next[key] = value;
       return next;
     });

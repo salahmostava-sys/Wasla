@@ -47,11 +47,11 @@ export function buildRiderUnpaidMessage(employeeName: string, items: ViolationRe
 
   const lines = [
     // ui-audit-ignore-next-line emoji -- Telegram message body sent to the rider, not dashboard UI
-    `⚠️ *تنبيه مخالفات مرورية غير مسددة*`,
+    '⚠️ *تنبيه مخالفات مرورية غير مسددة*',
     `المندوب: ${employeeName}`,
     `إجمالي المبلغ: ${totalAmount.toLocaleString('en-US')} ر.س (${items.length} مخالفة)`,
-    ``,
-    `*تفاصيل المخالفات:*`,
+    '',
+    '*تفاصيل المخالفات:*',
   ];
 
   items.forEach((item, idx) => {
@@ -65,7 +65,7 @@ export function buildRiderUnpaidMessage(employeeName: string, items: ViolationRe
     );
   });
 
-  lines.push(``, `يرجى المتابعة وسداد المبالغ المستحقة.`);
+  lines.push('', 'يرجى المتابعة وسداد المبالغ المستحقة.');
 
   return lines.join('\n');
 }
@@ -103,10 +103,9 @@ export function SendUnpaidViolationsDialog({ open, onOpenChange, violations }: P
       .forEach((v) => {
         const empId = v.employee_id || 'unknown';
         const empName = v.employee_name || 'مندوب غير محدد';
-        if (!map.has(empId)) {
-          map.set(empId, { employeeName: empName, violations: [] });
-        }
-        map.get(empId)!.violations.push(v);
+        const entry = map.get(empId) ?? { employeeName: empName, violations: [] };
+        map.set(empId, entry);
+        entry.violations.push(v);
       });
 
     return Array.from(map.entries()).map(([empId, data]) => ({

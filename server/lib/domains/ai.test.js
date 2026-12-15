@@ -19,7 +19,7 @@ function createResponse() {
 }
 
 function applyEnvironmentValue(key, value) {
-  if (value === undefined) delete process.env[key];
+  if (value === undefined) Reflect.deleteProperty(process.env, key);
   else process.env[key] = value;
 }
 

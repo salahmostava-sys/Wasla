@@ -35,7 +35,7 @@ export const EditableCell = ({
   if (editing) {
     return (
       <Input
-        autoFocus
+        autoFocus // skipcq: JS-0757
         type="number"
         value={local}
         onChange={e => setLocal(e.target.value)}
@@ -245,7 +245,7 @@ export const PlatformOrderCell = ({
     >
       {isEditing && isEditable ? (
         <Input
-          autoFocus
+          autoFocus // skipcq: JS-0757
           type="number"
           aria-label={tl('طلبات المنصة {{name}}', { name: platformName })}
           defaultValue={ordersForScheme}

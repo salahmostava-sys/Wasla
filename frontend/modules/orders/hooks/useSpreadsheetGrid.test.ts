@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useSpreadsheetGrid } from './useSpreadsheetGrid';
 
@@ -77,5 +77,19 @@ describe('useSpreadsheetGrid reference stability', () => {
     } finally {
       urlState.platform = undefined;
     }
+  });
+});
+
+describe('useSpreadsheetGrid handlePopoverApply', () => {
+  it('writes positive counts and removes the cell when a count drops to zero', () => {
+    const { result } = renderHook(() => useSpreadsheetGrid());
+
+    act(() => result.current.handlePopoverApply('e1', 3, { 'app-1': 4, 'app-2': 2 }));
+    expect(result.current.data['e1::app-1::3']).toBe(4);
+    expect(result.current.data['e1::app-2::3']).toBe(2);
+
+    act(() => result.current.handlePopoverApply('e1', 3, { 'app-1': 0 }));
+    expect(result.current.data['e1::app-1::3']).toBeUndefined();
+    expect(result.current.data['e1::app-2::3']).toBe(2);
   });
 });

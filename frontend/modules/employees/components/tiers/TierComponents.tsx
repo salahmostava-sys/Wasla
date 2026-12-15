@@ -74,7 +74,9 @@ export const EmployeeSelect = ({
       {open && (
         <div className="absolute z-50 top-full mt-1 w-56 bg-popover border border-border shadow-card overflow-hidden rounded-2xl">
           <div className="p-1.5 border-b border-border">
-            <Input aria-label={t('communicationsSearchRiders')} value={q} onChange={e => setQ(e.target.value)} placeholder={t('search')} className="h-8 text-xs" autoFocus />
+            <Input aria-label={t('communicationsSearchRiders')} value={q} onChange={e => setQ(e.target.value)} placeholder={t('search')} className="h-8 text-xs"
+              autoFocus // skipcq: JS-0757
+              />
           </div>
           <div className="max-h-48 overflow-y-auto">
             <Button variant="ghost" type="button" onClick={() => { onChange(''); setOpen(false); setQ(''); }}

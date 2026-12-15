@@ -77,7 +77,8 @@ const WalletTransactionModal = ({ open, onOpenChange, employee, type, onSuccess 
               disabled={mutation.isPending}
               onChange={(e) => setAmount(e.target.value)}
               placeholder={t('walletAmountPlaceholder')}
-              autoFocus />
+              autoFocus // skipcq: JS-0757
+              />
 
           <DateField
             label={t('walletDateLabel')}

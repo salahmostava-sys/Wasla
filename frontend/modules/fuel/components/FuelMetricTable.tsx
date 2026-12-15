@@ -58,7 +58,7 @@ function EditableCell({
 
   return (
     <Input
-      autoFocus
+      autoFocus // skipcq: JS-0757
       type="number"
       min={0}
       step="0.01"

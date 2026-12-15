@@ -201,19 +201,20 @@ export function VehicleReportsTab() {
     const groups = new Map<string, VehicleGroup>();
     for (const log of filteredLogsByDate) {
       if (!log.vehicles) continue;
-      const vId = log.vehicle_id;
-      if (!groups.has(vId)) {
-        groups.set(vId, {
-          vehicle_id: vId,
+      const vehicleId = log.vehicle_id;
+      let group = groups.get(vehicleId);
+      if (!group) {
+        group = {
+          vehicle_id: vehicleId,
           plate_number: log.vehicles.plate_number,
           type: log.vehicles.type,
           logs: [],
           total_cost: 0,
-        });
+        };
+        groups.set(vehicleId, group);
       }
-      const g = groups.get(vId)!;
-      g.logs.push(log);
-      g.total_cost += Number(log.total_cost) || 0;
+      group.logs.push(log);
+      group.total_cost += Number(log.total_cost) || 0;
     }
     return Array.from(groups.values()).sort((a, b) => b.total_cost - a.total_cost);
   }, [filteredLogsByDate]);

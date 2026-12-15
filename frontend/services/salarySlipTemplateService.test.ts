@@ -43,7 +43,7 @@ describe('salarySlipTemplateService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetMockTableResults(tableResults);
-    for (const key of Object.keys(tableQueues)) delete tableQueues[key];
+    for (const key of Object.keys(tableQueues)) Reflect.deleteProperty(tableQueues, key);
   });
 
   describe('getDefault', () => {

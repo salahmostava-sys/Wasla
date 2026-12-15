@@ -171,7 +171,7 @@ class AiBackendSmokeTests(unittest.TestCase):
 
     def test_api_handlers_accept_pydantic_requests(self) -> None:
         class MockRequest:
-            headers = {}
+            headers: dict[str, str] = {}
         orders_result = api_predict_orders(
             cast(Request, MockRequest()), PredictOrdersRequest(history=self.history, forecast_days=2)
         )

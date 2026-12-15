@@ -43,7 +43,7 @@ function createQuery(table, resolver, tracker) {
   return query;
 }
 
-function createClient(resolvers, rpcResolver = () => ({ data: [], error: null })) {
+function createClient(resolvers, rpcResolver = (_name, _args) => ({ data: [], error: null })) {
   const tracker = { writes: [], rpcCalls: [] };
   return {
     tracker,

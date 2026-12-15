@@ -20,7 +20,7 @@ import { ordersSpreadsheetService } from './ordersSpreadsheetService';
 describe('ordersSpreadsheetService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const key of Object.keys(tableResults)) delete tableResults[key];
+    for (const key of Object.keys(tableResults)) Reflect.deleteProperty(tableResults, key);
     fromMock.mockImplementation((table: string) =>
       createQueryBuilder(tableResults[table] ?? { data: null, error: null }),
     );

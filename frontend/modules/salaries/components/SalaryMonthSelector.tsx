@@ -90,7 +90,7 @@ export function SalarySummaryCards(props: Readonly<SalarySummaryCardsProps>) {
   // Totals are tinted summary tiles; a platform has no semantic tone, so its card stays
   // white (DESIGN.md §4) and carries the platform colour as a dot beside its name.
   return (
-    <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(180px, 1fr))` }}>
+    <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
       <SummaryMetricCard label={t('pageUiTotalSalaries')} value={totalNet.toLocaleString('en-US')} description={riyal} tone="primary" loading={loading} />
 
       {platforms.map(p => {

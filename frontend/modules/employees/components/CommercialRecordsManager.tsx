@@ -350,7 +350,9 @@ export function CommercialRecordsManager({
                           <td className="px-1.5 py-2 font-semibold text-foreground">
                             {isEditing ? (
                               <div>
-                                <Input value={editingForm.name ?? ''} onChange={(event) => setEditField('name', event.target.value)} disabled={rowBusy} autoFocus className="h-9" />
+                                <Input value={editingForm.name ?? ''} onChange={(event) => setEditField('name', event.target.value)} disabled={rowBusy}
+                                  autoFocus // skipcq: JS-0757
+                                  className="h-9" />
                                 {editErrors.name?.message && <p className="mt-1 text-xs text-destructive">{tl(editErrors.name.message)}</p>}
                               </div>
                             ) : record.name}

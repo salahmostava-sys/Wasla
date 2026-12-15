@@ -296,7 +296,7 @@ async def limit_predict_orders_body(request: Request, call_next):
                 return JSONResponse(status_code=413, content={"detail": "Payload too large"})
             chunks.append(chunk)
         # Starlette replays the cached body to FastAPI's JSON parser.
-        request._body = b"".join(chunks)
+        request._body = b"".join(chunks)  # skipcq: PYL-W0212
     return await call_next(request)
 
 

@@ -47,7 +47,7 @@ import { useMonthlyActiveEmployeeIds } from './useMonthlyActiveEmployeeIds';
 describe('useMonthlyActiveEmployeeIds', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const k of Object.keys(tableResults)) delete tableResults[k];
+    for (const k of Object.keys(tableResults)) Reflect.deleteProperty(tableResults, k);
     mockAuth.session = { access_token: 'tok' };
     mockAuth.user = { id: 'u1' };
     fromMock.mockImplementation((table: string) =>

@@ -91,7 +91,7 @@ app.get('/health', (req, res) => res.json({ status: 'ok' }));
 // ── Authentication Middleware ────────────────────────────────────────────────
 app.use('/api/*splat', (req, res, next) => {
   if (req.path === '/api/telegram-webhook' || req.path === '/api/telegram-rider-alerts' || req.path === '/api/telegram-operations-alerts') return next();
-  const authHeader = req.headers['authorization'] || req.headers['Authorization'];
+  const authHeader = req.headers.authorization;
   if (!authHeader) {
     return res.status(401).json({ error: 'No authorization header provided' });
   }

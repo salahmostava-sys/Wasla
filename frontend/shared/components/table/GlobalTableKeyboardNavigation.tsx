@@ -35,9 +35,7 @@ function findCellAtColumn(row: HTMLTableRowElement, targetCol: number): HTMLTabl
  */
 function getVisibleRows(table: HTMLTableElement): HTMLTableRowElement[] {
   return Array.from(table.rows).filter((r) => {
-    if (r.hidden || r.style.display === 'none') return false;
-    if (r.classList.contains('hidden')) return false;
-    return true;
+    return !(r.hidden || r.style.display === 'none') && !r.classList.contains('hidden');
   });
 }
 
@@ -61,15 +59,22 @@ function focusCell(cell: HTMLTableCellElement) {
 }
 
 function shouldIgnoreKeyNavigation(event: KeyboardEvent, activeEl: HTMLElement, table: HTMLTableElement): boolean {
-  if (event.defaultPrevented) return true;
-  if (table.hasAttribute('data-custom-keyboard-nav')) return true;
-  if (activeEl.getAttribute('aria-expanded') === 'true' || activeEl.getAttribute('role') === 'combobox') return true;
+  if (event.defaultPrevented || table.hasAttribute('data-custom-keyboard-nav')) return true;
+  if (isExpandedOrCombobox(activeEl)) return true;
+  return isKeyReservedByField(event.key, activeEl);
+}
 
-  const isInput = activeEl instanceof HTMLInputElement || activeEl instanceof HTMLTextAreaElement;
-  if (isInput && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return true;
-  if (activeEl instanceof HTMLTextAreaElement && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) return true;
+function isExpandedOrCombobox(el: HTMLElement): boolean {
+  return el.getAttribute('aria-expanded') === 'true' || el.getAttribute('role') === 'combobox';
+}
 
-  return false;
+/** Text fields keep the arrows they use for caret movement (all four for a textarea). */
+const HORIZONTAL_ARROWS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight']);
+const VERTICAL_ARROWS: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown']);
+
+function isKeyReservedByField(key: string, el: HTMLElement): boolean {
+  if (el instanceof HTMLTextAreaElement) return HORIZONTAL_ARROWS.has(key) || VERTICAL_ARROWS.has(key);
+  return el instanceof HTMLInputElement && HORIZONTAL_ARROWS.has(key);
 }
 
 function computeTargetCoordinates({

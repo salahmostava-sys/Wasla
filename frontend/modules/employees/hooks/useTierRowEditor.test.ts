@@ -74,6 +74,30 @@ describe('useTierRowEditor', () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 
+  it('clears a row validation error as soon as the row is patched', async () => {
+    const { result } = renderHook(() => useTierRowEditor({ canEdit: true, canDelete: true, refetch: vi.fn() }));
+
+    act(() => result.current.patchRow(tier.id, { package_type: '' }));
+    await act(() => result.current.saveRow(tier));
+    expect(result.current.rowErrors[tier.id]).toBeTruthy();
+    expect(mocks.updateTier).not.toHaveBeenCalled();
+
+    act(() => result.current.patchRow(tier.id, { package_type: '10GB' }));
+    expect(result.current.rowErrors[tier.id]).toBeUndefined();
+  });
+
+  it('clears the row error together with the draft when the edit is cancelled', async () => {
+    const { result } = renderHook(() => useTierRowEditor({ canEdit: true, canDelete: true, refetch: vi.fn() }));
+
+    act(() => result.current.patchRow(tier.id, { package_type: '' }));
+    await act(() => result.current.saveRow(tier));
+    expect(result.current.rowErrors[tier.id]).toBeTruthy();
+
+    act(() => result.current.cancelRow(tier.id));
+    expect(result.current.rowErrors[tier.id]).toBeUndefined();
+    expect(result.current.isDirty(tier)).toBe(false);
+  });
+
   it('deletes one row only after the confirmation dialog calls deleteRow', async () => {
     const refetch = vi.fn().mockResolvedValue(undefined);
     mocks.deleteTier.mockResolvedValue(undefined);

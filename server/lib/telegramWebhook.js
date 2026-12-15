@@ -164,7 +164,7 @@ function inspectReport(botInfo, target) {
     `👤 اسم المستخدم: @${botInfo.username || target}`,
     `🆔 معرف البوت (ID): ${botInfo.id}`,
     `📝 الوصف: ${botInfo.description || botInfo.bio || 'لا يوجد وصف عام معلن'}`,
-    `⚡ حالة النشاط: ✅ البوت متصل ومسجل في التليجرام`,
+    '⚡ حالة النشاط: ✅ البوت متصل ومسجل في التليجرام',
   ].join('\n');
 }
 

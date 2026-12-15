@@ -63,17 +63,12 @@ function normalizeHeader(raw: unknown): string {
     .trim();
 }
 
+const APPROVED_TOKENS: ReadonlySet<string> = new Set(['1', 'true', 'yes', 'نعم', 'معتمد']);
+
 function parseApproved(val: unknown): boolean {
   if (typeof val === 'boolean') return val;
-  let rawStr = '';
-  if (typeof val === 'string') {
-    rawStr = val;
-  } else if (typeof val === 'number') {
-    rawStr = String(val);
-  }
-  const s = rawStr.trim().toLowerCase();
-  if (s === '1' || s === 'true' || s === 'yes' || s === 'نعم' || s === 'معتمد') return true;
-  return false;
+  const rawStr = typeof val === 'string' || typeof val === 'number' ? String(val) : '';
+  return APPROVED_TOKENS.has(rawStr.trim().toLowerCase());
 }
 
 function parseMappedCell(

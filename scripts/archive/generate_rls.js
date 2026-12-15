@@ -39,12 +39,12 @@ try {
             dropStmts += `DROP POLICY IF EXISTS "${p.policyname}" ON "${schemaname}"."${tablename}";\n`;
 
             if (p.qual) combinedQuals.push(`(${p.qual})`);
-            else if (cmd !== 'INSERT') combinedQuals.push(`true`);
+            else if (cmd !== 'INSERT') combinedQuals.push('true');
 
             if (p.with_check) combinedWithChecks.push(`(${p.with_check})`);
             else if (cmd === 'INSERT' || cmd === 'UPDATE' || cmd === 'ALL') {
                  if (p.qual) combinedWithChecks.push(`(${p.qual})`);
-                 else combinedWithChecks.push(`true`);
+                 else combinedWithChecks.push('true');
             }
         }
 

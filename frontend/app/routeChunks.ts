@@ -2,7 +2,7 @@ import { lazy, type ComponentType } from 'react';
 import { trackChunkLoad } from '@shared/lib/pendingChunkLoads';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mirrors React.lazy's own constraint
-type AnyComponent = ComponentType<any>;
+type AnyComponent = ComponentType<any>; // skipcq: JS-0323
 
 type RouteChunk<T extends AnyComponent> = {
   load: () => Promise<{ default: T }>;

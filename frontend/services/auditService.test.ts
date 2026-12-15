@@ -28,7 +28,7 @@ describe('auditService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     rpcMock.mockResolvedValue({ data: null, error: null });
-    for (const k of Object.keys(tableResults)) delete tableResults[k];
+    for (const k of Object.keys(tableResults)) Reflect.deleteProperty(tableResults, k);
     getCurrentUser.mockResolvedValue({ id: 'user-1' });
   });
 

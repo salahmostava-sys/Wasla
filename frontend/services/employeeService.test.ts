@@ -38,8 +38,8 @@ import { employeeService } from './employeeService';
 describe('employeeService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const k of Object.keys(tableResults)) delete tableResults[k];
-    for (const k of Object.keys(rpcResults)) delete rpcResults[k];
+    for (const k of Object.keys(tableResults)) Reflect.deleteProperty(tableResults, k);
+    for (const k of Object.keys(rpcResults)) Reflect.deleteProperty(rpcResults, k);
   });
 
   describe('getAll', () => {

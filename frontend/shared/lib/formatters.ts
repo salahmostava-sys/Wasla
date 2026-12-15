@@ -29,7 +29,7 @@ export function formatDate(date: Date | null | undefined): string {
  * @param currencySymbol - The symbol of the currency (default is 'ر.س').
  * @returns Formatted currency string.
  */
-export function formatCurrency(amount: number | null | undefined, currencySymbol: string = 'ر.س'): string {
+export function formatCurrency(amount: number | null | undefined, currencySymbol = 'ر.س'): string {
     if (amount === null || amount === undefined || Number.isNaN(amount)) {
         return `0.00 ${currencySymbol}`;
     }

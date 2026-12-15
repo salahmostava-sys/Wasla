@@ -222,14 +222,16 @@ function parseQiwaMoneyCell(key: QiwaMoneyKey, row: EmployeeArabicRow): number |
 
 /** Contract-total vs component consistency (throws on mismatch when all present). */
 function assertQiwaConsistency(values: Partial<Record<QiwaMoneyKey, number>>): void {
-  const basic = values.qiwa_basic_salary;
-  const housing = values.qiwa_housing_allowance;
-  const transport = values.qiwa_transport_allowance;
-  const other = values.qiwa_other_cash_allowances;
+  const components = [
+    values.qiwa_basic_salary,
+    values.qiwa_housing_allowance,
+    values.qiwa_transport_allowance,
+    values.qiwa_other_cash_allowances,
+  ];
+  const present = components.filter((part): part is number => part !== undefined);
   const total = values.qiwa_contract_value;
-  const allPresent = [basic, housing, transport, other].every((n) => n !== undefined);
-  if (!allPresent || total === undefined) return;
-  const sum = Math.round((basic! + housing! + transport! + other!) * 100) / 100;
+  if (total === undefined || present.length !== components.length) return;
+  const sum = Math.round(present.reduce((acc, part) => acc + part, 0) * 100) / 100;
   const storedTotal = Math.round(total * 100) / 100;
   if (Math.abs(sum - storedTotal) > 0.005) {
     throw new Error(

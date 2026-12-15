@@ -269,9 +269,6 @@ describe('salaryDataService', () => {
       await salaryDataService.calculateSalaryForEmployeeMonth(
         'emp-1',
         '2026-03',
-        undefined,
-        undefined,
-        undefined,
       );
 
       expect(salaryServiceMock.calculateSalaryForEmployeeMonth).toHaveBeenCalledWith(

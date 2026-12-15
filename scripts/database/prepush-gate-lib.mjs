@@ -3,6 +3,12 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
+/** Same order as the default sort() (UTF-16 code units), made explicit. */
+const compareCodeUnits = (a, b) => {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+};
+
 const MIGRATION_NAME = /^(\d{14})_([a-z0-9][a-z0-9_-]*)\.sql$/u;
 
 export function listLocalMigrations(migrationsDirectory) {
@@ -44,7 +50,8 @@ export function parseMigrationListOutput(output) {
   }
   const rows = [];
   const migrationVersion = (cell) => {
-    const normalized = cell.replace(/\x1b\[[0-9;]*m/gu, '').trim().replace(/^`|`$/gu, '').trim();
+    // Strips ANSI colour escapes (ESC [ ... m) from CLI output; the control char is intentional.
+    const normalized = cell.replace(/\x1b\[[0-9;]*m/gu, '').trim().replace(/^`|`$/gu, '').trim(); // skipcq: JS-0004, JS-W1035
     return /^\d{14}$/u.test(normalized) ? normalized : null;
   };
   for (const line of output.split(/\r?\n/u)) {
@@ -219,7 +226,7 @@ export function resolvePendingMigrations({
     }
   }
 
-  const pending = [...new Set([...localPendingFilenames, ...dryRunPending])].sort();
+  const pending = [...new Set([...localPendingFilenames, ...dryRunPending])].sort(compareCodeUnits);
   return {
     pending: pending.map((filename) => path.join(migrationsDirectory, filename)),
     pendingFilenames: pending,
@@ -275,5 +282,5 @@ export function selectSqlTestsForPending(pendingFilenames) {
       for (const testFile of rule.tests) selected.add(testFile);
     }
   }
-  return [...selected].sort();
+  return [...selected].sort(compareCodeUnits);
 }

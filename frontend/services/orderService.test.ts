@@ -59,7 +59,7 @@ import { orderService, type DailyOrderUpsertRow } from './orderService';
 describe('orderService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const k of Object.keys(tableResults)) delete tableResults[k];
+    for (const k of Object.keys(tableResults)) Reflect.deleteProperty(tableResults, k);
     rpcMock.mockResolvedValue({ data: null, error: null });
     // Provide an authenticated user by default so lockMonth tests work
     getUserMock.mockResolvedValue({ data: { user: { id: 'user1' } }, error: null });

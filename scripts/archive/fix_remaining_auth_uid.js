@@ -3,7 +3,7 @@ const fs = require('node:fs');
 
 console.log("Fetching policies for the 3 tables...");
 
-const query = `SELECT tablename, cmd, policyname, qual, with_check FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('edge_rate_limits', 'salary_slip_templates', 'finance_transactions')`;
+const query = "SELECT tablename, cmd, policyname, qual, with_check FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('edge_rate_limits', 'salary_slip_templates', 'finance_transactions')";
 
 try {
     const rawOut = execSync(`npx supabase db query --linked "${query}" --output-format json`, { encoding: 'utf8' });
@@ -36,7 +36,7 @@ try {
     }
 
     fs.writeFileSync('supabase/migrations/20260606000010_fix_remaining_auth_rls.sql', sql);
-    console.log(`Generated migration 20260606000010_fix_remaining_auth_rls.sql!`);
+    console.log('Generated migration 20260606000010_fix_remaining_auth_rls.sql!');
 
 } catch (err) {
     console.error(err);

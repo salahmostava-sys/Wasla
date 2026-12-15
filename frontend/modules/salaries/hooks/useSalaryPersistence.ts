@@ -158,7 +158,7 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
         setPendingRowOperations((current) => {
           if (current[rowId] !== operationName) return current;
           const next = { ...current };
-          delete next[rowId];
+          Reflect.deleteProperty(next, rowId);
           return next;
         });
       }
@@ -386,8 +386,9 @@ export function useSalaryPersistence(params: UseSalaryPersistenceParams) {
           });
           return;
         }
+        const salaryDbId = row.dbId;
         const payment = await run(
-          () => salaryDataService.markSalaryPaid(row.dbId!),
+          () => salaryDataService.markSalaryPaid(salaryDbId),
           { errorTitle: paymentErrorTitle },
         );
         if (!payment) return;

@@ -79,7 +79,7 @@ async function requireAuth(req, res) {
     res.status(503).json({ error: 'Service misconfigured: missing Supabase public credentials' });
     return null;
   }
-  const authHeader = req.headers['authorization'];
+  const authHeader = req.headers.authorization;
   if (!authHeader) {
     res.status(401).json({ error: 'No authorization header' });
     return null;

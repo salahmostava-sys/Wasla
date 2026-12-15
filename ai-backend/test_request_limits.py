@@ -4,7 +4,8 @@ from main import app, parse_allowed_origins
 
 
 class PredictOrdersBodyLimitTests(unittest.IsolatedAsyncioTestCase):
-    async def _request(self, declared_length, chunks=None):
+    @staticmethod
+    async def _request(declared_length, chunks=None):
         received = 0
         sent = []
 

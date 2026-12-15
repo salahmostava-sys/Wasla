@@ -216,7 +216,7 @@ def _detect_driver_alerts(
     driver_drop: float,
 ) -> list[dict]:
     """Generate per-driver performance alerts."""
-    alerts = []
+    alerts: list[dict] = []
     if df_drivers.empty or len(daily) < 7:
         return alerts
 

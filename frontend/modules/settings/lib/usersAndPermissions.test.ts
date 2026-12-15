@@ -176,7 +176,7 @@ describe('validateUserForm', () => {
   });
 
   it('skips the password check entirely when no password is passed (edit-without-reset)', () => {
-    expect(validateUserForm(t, 'Ahmed', 'a@b.com', undefined)).toBeNull();
+    expect(validateUserForm(t, 'Ahmed', 'a@b.com')).toBeNull();
   });
 
   it('rejects an empty-string password the same as a too-short one', () => {

@@ -46,7 +46,7 @@ export function DashboardRiderProfileModal({
   const { data: employee, isLoading } = useQuery({
     // Account-scoped like the other employee caches, so a re-login never shows the previous user's copy.
     queryKey: ['employee', uid, riderId],
-    queryFn: () => employeeService.getById(riderId!),
+    queryFn: () => (riderId ? employeeService.getById(riderId) : Promise.reject(new Error('riderId is required'))),
     enabled: enabled && !!riderId,
     staleTime: 5 * 60 * 1000,
   });

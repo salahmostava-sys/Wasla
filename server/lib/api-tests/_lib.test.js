@@ -66,12 +66,12 @@ function loadSetCors({
   process.env.SUPABASE_ANON_KEY ??= 'anon';
 
   // Drop the cached instance so the module re-reads process.env on this load.
-  delete require.cache[LIB_PATH];
+  Reflect.deleteProperty(require.cache, LIB_PATH);
   const mod = require(LIB_PATH);
 
   // Restore so cases stay independent.
   for (const [k, v] of Object.entries(prev)) {
-    if (v === undefined) delete process.env[k];
+    if (v === undefined) Reflect.deleteProperty(process.env, k);
     else process.env[k] = v;
   }
   return mod.setCors;
@@ -189,7 +189,7 @@ test('getAdminClient reuses one client across calls (connection-limit guard)', (
   process.env.SUPABASE_URL ??= 'https://example.supabase.co';
   process.env.SUPABASE_ANON_KEY ??= 'anon';
 
-  delete require.cache[LIB_PATH];
+  Reflect.deleteProperty(require.cache, LIB_PATH);
   const { getAdminClient } = require(LIB_PATH);
 
   const first = getAdminClient();
@@ -204,7 +204,7 @@ test('getAdminClient still refuses to build a client without the service-role ke
   const prev = process.env.SUPABASE_SERVICE_ROLE_KEY;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  delete require.cache[LIB_PATH];
+  Reflect.deleteProperty(require.cache, LIB_PATH);
   const { getAdminClient } = require(LIB_PATH);
 
   assert.throws(() => getAdminClient(), /SUPABASE_SERVICE_ROLE_KEY is not set/);

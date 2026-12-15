@@ -120,7 +120,7 @@ export function InlineSelectEditor({
               key={option.value}
               type="button"
               disabled={saving}
-              onClick={() => { handleSelect(option.value); }}
+              onClick={() => { handleSelect(option.value).catch(() => undefined); }}
               aria-pressed={isSelected}
               className="flex min-h-11 w-full items-center justify-between rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
             >
@@ -206,10 +206,10 @@ export function InlineInputEditor({
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
-                handleSave();
+                handleSave().catch(() => undefined);
               }
             }}
-            autoFocus
+            autoFocus // skipcq: JS-0757
           />
           {error && <p id={errorId} role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
         </div>
@@ -244,7 +244,7 @@ export function InlineInputEditor({
               type="button"
               size="sm"
               className="h-11 px-3 sm:h-8"
-              onClick={() => { handleSave(); }}
+              onClick={() => { handleSave().catch(() => undefined); }}
               disabled={saving}
             >
               {saving ? <Loader2 size={13} className="animate-spin" /> : t('save')}
@@ -380,7 +380,7 @@ export function InlineMultiSelectEditor({
             type="button"
             size="sm"
             className="h-11 px-3 text-xs gap-1 sm:h-7"
-            onClick={() => { handleSave(); }}
+            onClick={() => { handleSave().catch(() => undefined); }}
             disabled={saving}
           >
             {saving ? <Loader2 size={12} className="animate-spin" /> : t('save')}

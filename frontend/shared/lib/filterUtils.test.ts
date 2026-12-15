@@ -209,4 +209,28 @@ describe('applyFilters', () => {
     );
     expect(result.map((row) => row.id)).toEqual(['2']);
   });
+
+  describe('numeric _range filters', () => {
+    const fieldMap = { salary_range: 'salary' } as const;
+
+    it('keeps rows inside the inclusive [from, to] bounds', () => {
+      const result = applyFilters(SAMPLE_DATA, { salary_range: ['2500', '4600'] }, fieldMap);
+      expect(sortIds(result.map((r) => r.id))).toEqual(['1', '2']);
+    });
+
+    it('treats a blank bound as open', () => {
+      expect(applyFilters(SAMPLE_DATA, { salary_range: ['4500', ''] }, fieldMap)).toHaveLength(2);
+      expect(applyFilters(SAMPLE_DATA, { salary_range: ['', '3000'] }, fieldMap)).toHaveLength(2);
+    });
+
+    it('rejects every row when a bound is not a number', () => {
+      expect(applyFilters(SAMPLE_DATA, { salary_range: ['abc', ''] }, fieldMap)).toHaveLength(0);
+      expect(applyFilters(SAMPLE_DATA, { salary_range: ['', 'abc'] }, fieldMap)).toHaveLength(0);
+    });
+
+    it('rejects rows whose value is not numeric', () => {
+      const result = applyFilters(SAMPLE_DATA, { name_range: ['1', '2'] }, { name_range: 'name' });
+      expect(result).toHaveLength(0);
+    });
+  });
 });

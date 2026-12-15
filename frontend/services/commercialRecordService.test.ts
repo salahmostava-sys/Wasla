@@ -21,7 +21,7 @@ import { commercialRecordService, COMMERCIAL_RECORDS_MIGRATION_REQUIRED_MESSAGE 
 describe('commercialRecordService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    for (const k of Object.keys(tableResults)) delete tableResults[k];
+    for (const k of Object.keys(tableResults)) Reflect.deleteProperty(tableResults, k);
   });
 
   describe('listCatalog', () => {

@@ -151,3 +151,22 @@ describe('useEmployeeActions destructive-operation guard', () => {
     expect(onStatusChanged).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('useEmployeeActions column filters', () => {
+  const applySetColFilter = (key: string, value: string, previous: Record<string, string>) => {
+    const params = buildParams();
+    const { result } = renderHook(() => useEmployeeActions(params as never));
+    act(() => result.current.setColFilter(key, value));
+    const updater = params.setColFilters.mock.calls[0][0] as (prev: Record<string, string>) => Record<string, string>;
+    return updater(previous);
+  };
+
+  it('stores a non-empty filter value', () => {
+    expect(applySetColFilter('city', 'jeddah', { name: 'x' })).toEqual({ name: 'x', city: 'jeddah' });
+  });
+
+  it('removes the key when the value is empty or "all"', () => {
+    expect(applySetColFilter('city', '', { city: 'jeddah', name: 'x' })).toEqual({ name: 'x' });
+    expect(applySetColFilter('city', 'all', { city: 'jeddah' })).toEqual({});
+  });
+});

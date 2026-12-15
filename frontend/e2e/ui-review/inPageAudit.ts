@@ -48,7 +48,9 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     const hit = colorCache.get(css);
     if (hit) return hit;
     ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = '#000';
+    // Intentional reset: an unparsable colour is ignored by the setter, so without
+    // the black baseline a stale previous value would be read back.
+    ctx.fillStyle = '#000'; // skipcq: JS-W1032
     ctx.fillStyle = css;
     ctx.fillRect(0, 0, 1, 1);
     const d = ctx.getImageData(0, 0, 1, 1).data;
@@ -70,16 +72,21 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     return (l1 + 0.05) / (l2 + 0.05);
   };
 
+  const isStyleHidden = (cs: CSSStyleDeclaration) =>
+    cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0;
+
+  const isClippedAway = (cs: CSSStyleDeclaration) =>
+    cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)';
+
+  // A box under 1px, or the 1px sr-only box, is not visible.
+  const isTooSmall = (r: DOMRect) => r.width < 1 || r.height < 1 || (r.width <= 1 && r.height <= 1);
+
   const isVisible = (el: Element) => {
     const r = el.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) return false;
+    if (isTooSmall(r)) return false;
     const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) return false;
-    if (el.closest('[aria-hidden="true"], [hidden], [inert]')) return false;
-    // sr-only pattern: 1px box clipped away.
-    if (r.width <= 1 && r.height <= 1) return false;
-    if (cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)') return false;
-    return true;
+    if (isStyleHidden(cs) || el.closest('[aria-hidden="true"], [hidden], [inert]')) return false;
+    return !isClippedAway(cs);
   };
 
   const selectorOf = (el: Element) => {
@@ -88,7 +95,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     for (let depth = 0; node && depth < 3 && node !== document.body; depth += 1) {
       let part = node.tagName.toLowerCase();
       const testId = node.getAttribute('data-testid') || node.getAttribute('data-slot');
-      if (node.id && !/^[:\d]|react-aria/i.test(node.id)) { parts.unshift(`${part}#${node.id}`); break; }
+      if (node.id && !/(?:^[:\d])|(?:react-aria)/i.test(node.id)) { parts.unshift(`${part}#${node.id}`); break; }
       if (testId) part += `[data-${node.hasAttribute('data-testid') ? 'testid' : 'slot'}="${testId}"]`;
       else {
         const cls = [...node.classList].filter((c) => /^[a-z][\w-]*$/i.test(c) && c.length < 24).slice(0, 2);
@@ -174,7 +181,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
   const allowedFamilies = /^(alexandria|inter tight|ui-monospace|sfmono-regular|menlo|consolas|monospace|sans-serif|ui-sans-serif|system-ui|-apple-system|segoe ui)$/;
   for (const el of textElements) {
     const cs = getComputedStyle(el);
-    const size = parseFloat(cs.fontSize);
+    const size = Number.parseFloat(cs.fontSize);
     if (size < 11.95) report('font-size-floor', 'error', el, `font-size ${size}px < 12px`);
     const families = cs.fontFamily.split(',').map((f) => f.trim().replace(/^["']|["']$/g, '').toLowerCase());
     const foreign = families.find((f) => !allowedFamilies.test(f));
@@ -216,7 +223,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     for (let i = layers.length - 1; i >= 0; i -= 1) surface = blend(layers[i], surface);
     const text = blend(fg, surface);
     const ratio = contrast(text, surface);
-    const size = parseFloat(cs.fontSize);
+    const size = Number.parseFloat(cs.fontSize);
     const bold = Number(cs.fontWeight) >= 700;
     const needed = size >= 24 || (size >= 18.66 && bold) ? 3 : 4.5;
     if (ratio < needed - 0.05) {
@@ -236,7 +243,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
   for (const el of all) {
     const cs = getComputedStyle(el);
     if (cs.transitionProperty.split(',').some((p) => p.trim() === 'all')
-      && cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0) && isVisible(el)) {
+      && cs.transitionDuration.split(',').some((d) => Number.parseFloat(d) > 0) && isVisible(el)) {
       report('transition-all', 'warning', el, `transition: all ${cs.transitionDuration}`);
     }
   }

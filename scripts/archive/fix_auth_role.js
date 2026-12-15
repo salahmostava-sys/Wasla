@@ -3,7 +3,7 @@ const fs = require('node:fs');
 
 console.log("Fetching policies for auth.role() replacement...");
 
-const query = `SELECT tablename, cmd, policyname, qual, with_check FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('edge_rate_limits', 'salary_slip_templates', 'finance_transactions')`;
+const query = "SELECT tablename, cmd, policyname, qual, with_check FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('edge_rate_limits', 'salary_slip_templates', 'finance_transactions')";
 
 try {
     const rawOut = execSync(`npx supabase db query --linked "${query}" --output-format json`, { encoding: 'utf8' });
@@ -32,7 +32,7 @@ try {
 
     if (changed) {
         fs.writeFileSync('supabase/migrations/20260606000011_fix_auth_role_warnings.sql', sql);
-        console.log(`Generated migration 20260606000011_fix_auth_role_warnings.sql!`);
+        console.log('Generated migration 20260606000011_fix_auth_role_warnings.sql!');
     } else {
         console.log('No changes needed.');
     }
