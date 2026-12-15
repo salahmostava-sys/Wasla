@@ -73,9 +73,9 @@ type ProfileActiveRow = {
 const _inFlight: Record<string, Promise<unknown>> = {};
 function dedupe<T>(key: string, fn: () => Promise<T>): Promise<T> {
   if (Object.hasOwn(_inFlight, key)) return _inFlight[key] as Promise<T>;
-  const p = fn().finally(() => { Reflect.deleteProperty(_inFlight, key); });
-  _inFlight[key] = p;
-  return p;
+  const pendingRequest = fn().finally(() => { Reflect.deleteProperty(_inFlight, key); });
+  _inFlight[key] = pendingRequest;
+  return pendingRequest;
 }
 
 function isMissingSessionError(error: unknown): boolean {
