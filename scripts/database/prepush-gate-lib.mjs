@@ -3,6 +3,12 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
+/** Same order as the default sort() (UTF-16 code units), made explicit. */
+const compareCodeUnits = (a, b) => {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+};
+
 const MIGRATION_NAME = /^(\d{14})_([a-z0-9][a-z0-9_-]*)\.sql$/u;
 
 export function listLocalMigrations(migrationsDirectory) {
@@ -220,7 +226,7 @@ export function resolvePendingMigrations({
     }
   }
 
-  const pending = [...new Set([...localPendingFilenames, ...dryRunPending])].sort();
+  const pending = [...new Set([...localPendingFilenames, ...dryRunPending])].sort(compareCodeUnits);
   return {
     pending: pending.map((filename) => path.join(migrationsDirectory, filename)),
     pendingFilenames: pending,
@@ -276,5 +282,5 @@ export function selectSqlTestsForPending(pendingFilenames) {
       for (const testFile of rule.tests) selected.add(testFile);
     }
   }
-  return [...selected].sort();
+  return [...selected].sort(compareCodeUnits);
 }

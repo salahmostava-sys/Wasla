@@ -72,15 +72,19 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     return (l1 + 0.05) / (l2 + 0.05);
   };
 
+  const isStyleHidden = (cs: CSSStyleDeclaration) =>
+    cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0;
+
+  const isClippedAway = (cs: CSSStyleDeclaration) =>
+    cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)';
+
   const isVisible = (el: Element) => {
     const r = el.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) return false;
+    // r.width <= 1 && r.height <= 1 is the sr-only 1px box.
+    if (r.width < 1 || r.height < 1 || (r.width <= 1 && r.height <= 1)) return false;
     const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) return false;
-    if (el.closest('[aria-hidden="true"], [hidden], [inert]')) return false;
-    // sr-only pattern: 1px box clipped away.
-    if (r.width <= 1 && r.height <= 1) return false;
-    return cs.clip !== 'rect(0px, 0px, 0px, 0px)' && cs.clipPath !== 'inset(50%)';
+    if (isStyleHidden(cs) || el.closest('[aria-hidden="true"], [hidden], [inert]')) return false;
+    return !isClippedAway(cs);
   };
 
   const selectorOf = (el: Element) => {
@@ -89,7 +93,7 @@ export function inPageAudit(opts: AuditOptions): { findings: UiFinding[]; counts
     for (let depth = 0; node && depth < 3 && node !== document.body; depth += 1) {
       let part = node.tagName.toLowerCase();
       const testId = node.getAttribute('data-testid') || node.getAttribute('data-slot');
-      if (node.id && !/^[:\d]|react-aria/i.test(node.id)) { parts.unshift(`${part}#${node.id}`); break; }
+      if (node.id && !/(?:^[:\d])|(?:react-aria)/i.test(node.id)) { parts.unshift(`${part}#${node.id}`); break; }
       if (testId) part += `[data-${node.hasAttribute('data-testid') ? 'testid' : 'slot'}="${testId}"]`;
       else {
         const cls = [...node.classList].filter((c) => /^[a-z][\w-]*$/i.test(c) && c.length < 24).slice(0, 2);
