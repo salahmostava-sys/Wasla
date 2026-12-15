@@ -382,8 +382,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
     };
 
-    const onFocus = () => { onWake(); };
-    const onOnline = () => { onWake(); };
+    const onFocus = () => { onWake().catch(() => undefined); };
+    const onOnline = () => { onWake().catch(() => undefined); };
 
     document.addEventListener('visibilitychange', onWake);
     globalThis.addEventListener('focus', onFocus);

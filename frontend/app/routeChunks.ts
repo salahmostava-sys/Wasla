@@ -78,7 +78,10 @@ const ignoreFailure = () => {
 
 const toRoutePath = (path: string): string => {
   const pathname = path.split(/[?#]/, 1)[0] || '/';
-  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const floor = pathname.length > 1 ? 0 : 1;
+  let end = pathname.length;
+  while (end > floor && pathname.codePointAt(end - 1) === 47) end -= 1;
+  return pathname.slice(0, end);
 };
 
 /** Starts downloading the page chunk for `path` (a pathname or link target); no-op for unknown paths. */

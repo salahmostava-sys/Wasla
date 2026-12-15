@@ -184,6 +184,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
                       role="option"
                       aria-selected={isSelected}
                       aria-disabled={opt.disabled}
+                      tabIndex={-1}
                       onClick={() => !opt.disabled && handleSelectOption(opt)}
                       onMouseEnter={() => setActiveIndex(index)}
                       className={cn(
