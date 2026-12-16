@@ -543,7 +543,7 @@ export const OrdersGridTable = React.memo(({
             <tr className="border-t-2 border-border font-semibold">
               <td className="ta-td sticky start-0 z-20 px-0.5 border-e border-border text-muted-foreground bg-muted"
                 style={{ minWidth: seqColMin, width: seqColMin }}>
-                <span aria-hidden="true">—</span>
+                —
               </td>
               <th scope="row" className="ta-td sticky z-10 px-1.5 font-bold border-e-2 border-border text-foreground bg-muted shadow-[4px_0_12px_-2px_rgba(15,23,42,0.08)] dark:shadow-[4px_0_12px_-2px_rgba(2,6,23,0.45)]"
                 style={{ insetInlineStart: seqColMin, minWidth: repColMin }}>

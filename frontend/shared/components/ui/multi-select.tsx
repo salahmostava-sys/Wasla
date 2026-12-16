@@ -405,12 +405,12 @@ export function MultiSelect({
   };
 
   // Editing text and activating sibling buttons must keep their native keys.
+  const targetsOwnControl = (target: EventTarget | null) =>
+    target !== null && [searchInputRef.current, triggerRef.current, listboxRef.current].some(control => control === target);
+
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (disabled || e.isComposing) return;
-    if (closeOnEscape(e)) return;
-    const controls: EventTarget[] = [searchInputRef.current, triggerRef.current, listboxRef.current].filter(control => control !== null);
-    if (!e.target || !controls.includes(e.target)) return;
-    handleControlKey(e);
+    if (disabled || e.isComposing || closeOnEscape(e)) return;
+    if (targetsOwnControl(e.target)) handleControlKey(e);
   };
 
   React.useEffect(() => {
