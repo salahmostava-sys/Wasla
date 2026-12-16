@@ -17,6 +17,6 @@ export function systemTool(name) {
     ? windowsTools[name]
     : ['/usr/bin', '/usr/local/bin', '/opt/homebrew/bin', '/snap/bin'].map(dir => join(dir, name));
   const executable = locations.find(file => existsSync(file));
-  if (!executable) throw new Error('Missing system installation of ' + name);
+  if (!executable) throw new Error(`Missing system installation of ${name}`);
   return executable;
 }

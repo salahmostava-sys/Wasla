@@ -197,7 +197,7 @@ function normalizeText(text) {
     .normalize('NFKC')
     .trim()
     .toLowerCase()
-    .replaceAll(/[\u200B-\u200F\u202A-\u202E\uFEFF\u00A0]/g, '') // Direction marks, zero-width and non-breaking spaces
+    .replaceAll(/[\u200B-\u200F\u202A-\u202E\uFEFF\u00A0]/gu, '') // Direction marks, zero-width and non-breaking spaces
     .replaceAll(/\s+/g, ' ') // collapse whitespace
     .replaceAll(/[\u064B-\u065F\u0670]/g, '') // diacritics
     .replaceAll(/[أإآآٱ]/g, 'ا')
@@ -403,9 +403,9 @@ export function parseFuelMatrix({ matrix, dayArr, year, month, employees, assign
       const dayMatch = cleanH.match(/^(?:اليوم|يوم|day|d)?\s*(\d{1,2})$/ui) ||
         cleanH.match(/(?:^|[\/\-\s])(\d{1,2})(?:[\/\-\s]|$)/ui);
       if (dayMatch) {
-        const d = Number.parseInt(dayMatch[1], 10);
-        if (validDaysThisMonth.has(d) && !currentDayColMap.some((item) => item.day === d)) {
-          currentDayColMap.push({ colIdx: idx, day: d });
+        const dayNumber = Number.parseInt(dayMatch[1], 10);
+        if (validDaysThisMonth.has(dayNumber) && !currentDayColMap.some((item) => item.day === dayNumber)) {
+          currentDayColMap.push({ colIdx: idx, day: dayNumber });
         }
       }
     });

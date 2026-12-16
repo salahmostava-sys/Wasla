@@ -170,49 +170,46 @@ function functionIdentity(statement) {
   return `function:${normalizeIdentifier(match[1])}(${normalizeSql(args)})`;
 }
 
+function relationIdentity(statement) {
+  const relation = statement.match(
+    /^CREATE\s+(?:OR\s+REPLACE\s+)?(MATERIALIZED\s+VIEW|VIEW|TABLE)\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))?)/iu,
+  );
+  return relation ? `${normalizeSql(relation[1])}:${normalizeIdentifier(relation[2])}` : null;
+}
+
+function policyIdentity(statement) {
+  const policy = statement.match(
+    /^CREATE\s+POLICY\s+("(?:[^"]|"")+"|[A-Za-z_][\w$]*)\s+ON\s+((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))?)/iu,
+  );
+  return policy ? `policy:${normalizeIdentifier(policy[2])}:${normalizeIdentifier(policy[1])}` : null;
+}
+
+function triggerIdentity(statement) {
+  const trigger = statement.match(
+    /^CREATE\s+(?:OR\s+REPLACE\s+)?TRIGGER\s+("(?:[^"]|"")+"|[A-Za-z_][\w$]*)/iu,
+  );
+  const triggerTable = trigger && statement.slice(trigger[0].length).match(
+    /\sON\s+((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))?)/iu,
+  );
+  return triggerTable ? `trigger:${normalizeIdentifier(triggerTable[1])}:${normalizeIdentifier(trigger[1])}` : null;
+}
+
+function indexIdentity(statement) {
+  const index = statement.match(
+    /^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))?)/iu,
+  );
+  return index ? `index:${normalizeIdentifier(index[1])}` : null;
+}
+
+// The first matcher that recognises a statement owns it, mirroring CREATE statement precedence.
+const DEFINITION_MATCHERS = [functionIdentity, relationIdentity, policyIdentity, triggerIdentity, indexIdentity];
+
 export function extractDefinedObjects(sql) {
   const definitions = [];
   for (const rawStatement of splitSqlStatements(sql)) {
     const statement = stripLeadingComments(rawStatement);
-    if (!statement) continue;
-
-    const functionKey = functionIdentity(statement);
-    if (functionKey) {
-      definitions.push(functionKey);
-      continue;
-    }
-
-    const relation = statement.match(
-      /^CREATE\s+(?:OR\s+REPLACE\s+)?(MATERIALIZED\s+VIEW|VIEW|TABLE)\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))?)/iu,
-    );
-    if (relation) {
-      definitions.push(`${normalizeSql(relation[1])}:${normalizeIdentifier(relation[2])}`);
-      continue;
-    }
-
-    const policy = statement.match(
-      /^CREATE\s+POLICY\s+("(?:[^"]|"")+"|[A-Za-z_][\w$]*)\s+ON\s+((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))?)/iu,
-    );
-    if (policy) {
-      definitions.push(`policy:${normalizeIdentifier(policy[2])}:${normalizeIdentifier(policy[1])}`);
-      continue;
-    }
-
-    const trigger = statement.match(
-      /^CREATE\s+(?:OR\s+REPLACE\s+)?TRIGGER\s+("(?:[^"]|"")+"|[A-Za-z_][\w$]*)/iu,
-    );
-    const triggerTable = trigger && statement.slice(trigger[0].length).match(
-      /\sON\s+((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))?)/iu,
-    );
-    if (trigger && triggerTable) {
-      definitions.push(`trigger:${normalizeIdentifier(triggerTable[1])}:${normalizeIdentifier(trigger[1])}`);
-      continue;
-    }
-
-    const index = statement.match(
-      /^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?((?:"[^"]+"|[A-Za-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w$]*))?)/iu,
-    );
-    if (index) definitions.push(`index:${normalizeIdentifier(index[1])}`);
+    const key = statement ? DEFINITION_MATCHERS.map(match => match(statement)).find(Boolean) : null;
+    if (key) definitions.push(key);
   }
   return definitions;
 }

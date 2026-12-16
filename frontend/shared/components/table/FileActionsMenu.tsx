@@ -73,6 +73,20 @@ export function FileActionsMenu({
     ...customLabels,
   };
 
+  const run = async (fn?: () => void | Promise<void>) => {
+    if (busy || !fn) return;
+    try {
+      await fn();
+    } catch (err) {
+      logError(`${logPrefix} action failed`, err);
+      toast({
+        title: t('fileActionsExecutionError'),
+        description: t('fileActionsExecutionErrorHint'),
+        variant: 'destructive',
+      });
+    }
+  };
+
   const handleImportPick = () => {
     if (busy || !onImportFile) return;
     if (onImportFile.length === 0) {
@@ -116,19 +130,6 @@ export function FileActionsMenu({
     }
   };
 
-  const run = async (fn?: () => void | Promise<void>) => {
-    if (busy || !fn) return;
-    try {
-      await fn();
-    } catch (err) {
-      logError(`${logPrefix} action failed`, err);
-      toast({
-        title: t('fileActionsExecutionError'),
-        description: t('fileActionsExecutionErrorHint'),
-        variant: 'destructive',
-      });
-    }
-  };
 
   const showImportItem = !hideImport && Boolean(onImportFile);
 

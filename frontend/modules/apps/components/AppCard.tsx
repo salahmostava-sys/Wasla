@@ -120,9 +120,8 @@ export const AppCard = ({
         <h3 className="truncate text-sm font-bold" style={{ color: ink }}>
           {app.name}
         </h3>
-        <div className="mt-1 flex justify-center">
-          {canEdit && onWorkTypeChange ? (
-            <div className="pointer-events-auto">
+        {canEdit && onWorkTypeChange ? (
+          <div className="mt-1 flex justify-center pointer-events-auto">
             <Select
               value={workTypeChoice}
               onValueChange={(v) => onWorkTypeChange(app, v as WorkTypeChoice)}
@@ -137,16 +136,17 @@ export const AppCard = ({
                 <SelectItem value="hybrid" className="flex flex-row items-center gap-2 text-start justify-start"><RefreshCw size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeHybrid')}</span></SelectItem>
               </SelectContent>
             </Select>
-            </div>
-          ) : (
+          </div>
+        ) : (
+          <div className="mt-1 flex justify-center">
             <span
               className="rounded-full px-2 py-0.5 text-xs font-semibold"
               style={{ backgroundColor: 'rgba(255,255,255,0.18)', color: ink }}
             >
               {workTypeLabel}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="mt-3 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
