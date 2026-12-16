@@ -1,3 +1,4 @@
+import { EMPLOYEE_STATUSES } from '@shared/constants/employeeStatus';
 import React from "react";
 import { differenceInDays, parseISO } from "date-fns";
 import { Eye, Edit, Trash2, MoreVertical } from "lucide-react";
@@ -174,6 +175,24 @@ function renderSponsorshipCell(ctx: CellContext): React.ReactNode {
               return;
             }
             await saveField(emp.id, { field: 'sponsorship_status', value: status });
+          }}
+          renderDisplay={renderDisplay}
+        />
+      ) : <div className="flex min-h-[22px] items-center justify-center">{renderDisplay()}</div>}
+    </td>
+  );
+}
+
+function renderEmployeeStatusCell({ emp, permissions, saveField, t }: CellContext) {
+  const renderDisplay = () => <StatusBadge status={emp.status} />;
+  return (
+    <td key="status" className="ta-td !px-1">
+      {permissions.can_edit ? (
+        <InlineSelectEditor
+          value={emp.status}
+          options={EMPLOYEE_STATUSES.map(value => ({ value, label: t(value) }))}
+          onSave={async value => {
+            if (value !== emp.status) await saveField(emp.id, { field: 'status', value });
           }}
           renderDisplay={renderDisplay}
         />
@@ -407,7 +426,7 @@ const EMPLOYEE_CELL_RENDERERS: Record<ColumnDef['key'], (ctx: CellContext) => Re
   commercial_record: renderCommercialRecordCell,
   residency_combined: renderResidencyCell,
   sponsorship_status: renderSponsorshipCell,
-  status: ({ emp }) => <td key="status" className="ta-td !px-1"><div className="flex min-h-[22px] items-center justify-center"><StatusBadge status={emp.status} /></div></td>,
+  status: renderEmployeeStatusCell,
   license_status: ({ emp }) => <td key="license_status" className="ta-td !px-1"><div className="flex min-h-[22px] items-center justify-center"><LicenseBadge status={emp.license_status} /></div></td>,
   join_date: ctx => renderDateCell(ctx, 'join_date'),
   birth_date: ctx => renderDateCell(ctx, 'birth_date'),

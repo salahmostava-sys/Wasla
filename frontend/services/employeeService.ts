@@ -9,6 +9,7 @@
  *
  * All queries go through Supabase client with RLS enforced.
  */
+import { isEmployeeStatus } from '@shared/constants/employeeStatus';
 import { supabase } from '@services/supabase/client';
 import { ServiceError, toServiceError } from '@services/serviceError';
 import { createPagedResult } from '@shared/types/pagination';
@@ -39,6 +40,7 @@ const INLINE_EDITABLE_EMPLOYEE_FIELDS = [
   'city',
   'nationality',
   'sponsorship_status',
+  'status',
 ] as const;
 
 type InlineEditableEmployeeField = typeof INLINE_EDITABLE_EMPLOYEE_FIELDS[number];
@@ -121,6 +123,9 @@ function buildInlineEmployeePatch(
         rejectInlineEmployeeUpdate(employeeId, candidate.field, 'cities must be a string array or null');
       }
       return { city: value, cities: candidate.cities };
+    case 'status':
+      if (!isEmployeeStatus(value)) rejectInlineEmployeeUpdate(employeeId, 'status', 'invalid employee status');
+      return { status: value };
     case 'sponsorship_status':
       assertInlineSponsorshipStatus(employeeId, value);
       return { sponsorship_status: value };

@@ -136,7 +136,7 @@ describe('Employee table inline editing allowlist', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each(['name_en', 'city', 'nationality', 'platform_apps', 'sponsorship_status'] as const)(
+  it.each(['name_en', 'city', 'nationality', 'platform_apps', 'sponsorship_status', 'status'] as const)(
     'keeps %s inline editable for users with edit permission',
     (key) => {
       const cell = renderColumn(key, true);
@@ -144,7 +144,7 @@ describe('Employee table inline editing allowlist', () => {
     },
   );
 
-  it.each(['name_en', 'city', 'nationality', 'platform_apps', 'sponsorship_status'] as const)(
+  it.each(['name_en', 'city', 'nationality', 'platform_apps', 'sponsorship_status', 'status'] as const)(
     'does not expose the %s inline editor without edit permission',
     (key) => {
       const cell = renderColumn(key, false);
@@ -154,7 +154,6 @@ describe('Employee table inline editing allowlist', () => {
 
   it.each([
     'job_title',
-    'status',
     'phone',
     'residency_combined',
     'join_date',
@@ -202,6 +201,14 @@ describe('Employee table inline editing allowlist', () => {
       field: 'platform_apps',
       value: [],
     }));
+  });
+
+  it.each(['inactive', 'ended'])('saves employee status %s independently of sponsorship', async value => {
+    const saveField = vi.fn(() => Promise.resolve());
+    const cell = renderColumn('status', true, { saveField });
+    fireEvent.click(cell.getByTitle(i18n.t('clickToEdit')));
+    fireEvent.click(await screen.findByRole('button', { name: i18n.t(value) }));
+    await waitFor(() => expect(saveField).toHaveBeenCalledWith(employee.id, { field: 'status', value }));
   });
 
   it('saves an ordinary sponsorship change directly', async () => {

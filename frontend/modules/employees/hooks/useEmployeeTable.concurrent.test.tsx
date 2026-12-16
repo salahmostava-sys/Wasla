@@ -110,6 +110,18 @@ describe('useEmployeeActions destructive-operation guard', () => {
     expect(deleteById).toHaveBeenCalledTimes(2);
   });
 
+  it('refreshes payroll on status save and undo without changing sponsorship', async () => {
+    updateInlineEmployeeField.mockResolvedValue(undefined);
+    const onPayrollInputChanged = vi.fn(() => Promise.resolve());
+    const params = { ...buildParams(), data: [{ ...employee, status: 'active' as const }], onPayrollInputChanged };
+    const { result } = renderHook(() => useEmployeeActions(params));
+    await act(async () => { await result.current.saveField(employee.id, { field: 'status', value: 'inactive' }); });
+    expect(updateInlineEmployeeField).toHaveBeenCalledWith(employee.id, { field: 'status', value: 'inactive' });
+    await act(async () => { await registerAction.mock.calls[0][0].undoCommand(); });
+    expect(updateInlineEmployeeField).toHaveBeenLastCalledWith(employee.id, { field: 'status', value: 'active' });
+    expect(onPayrollInputChanged).toHaveBeenCalledTimes(2);
+  });
+
   it('refreshes dependent data after saving and undoing platform assignments', async () => {
     updateInlineEmployeeField.mockImplementation(() => Promise.resolve());
     const refreshDependentQueries = vi.fn(() => Promise.resolve());

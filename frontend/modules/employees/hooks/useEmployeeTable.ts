@@ -40,9 +40,9 @@ const inlineUpdatePatch = (update: InlineEmployeeFieldUpdate): Record<string, un
   return { [update.field]: update.value };
 };
 
-/** City and platform links both feed the salary calculation. */
+/** Status, city and platform links feed the salary calculation. */
 const affectsPayroll = (update: InlineEmployeeFieldUpdate): boolean =>
-  update.field === 'city' || update.field === 'platform_apps';
+  update.field === 'status' || update.field === 'city' || update.field === 'platform_apps';
 
 const normalizeInlineUpdate = (update: InlineEmployeeFieldUpdate): InlineEmployeeFieldUpdate => {
   if (update.field === 'platform_apps') return update;

@@ -1,3 +1,4 @@
+import { EMPLOYEE_STATUSES } from '@shared/constants/employeeStatus';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import {
@@ -73,7 +74,7 @@ export const employeeFormSchema = z
     probation_days: z.string().optional().or(z.literal('')),
     license_status: z.enum(['has_license', 'no_license', 'applied']),
     sponsorship_status: z.enum(['sponsored', 'not_sponsored', 'absconded', 'terminated']),
-    status: z.enum(['active', 'inactive', 'ended']).default('active'),
+    status: z.enum(EMPLOYEE_STATUSES).default('active'),
     preferred_language: z.enum(['ar', 'en']).default('ar'),
     telegram_chat_id: z.string().trim().optional().or(z.literal('')),
     telegram_username: z.string().trim().optional().or(z.literal('')),

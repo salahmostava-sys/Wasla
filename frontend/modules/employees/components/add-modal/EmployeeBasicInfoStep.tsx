@@ -1,3 +1,4 @@
+import { EMPLOYEE_STATUSES, isEmployeeStatus } from '@shared/constants/employeeStatus';
 import { useCallback, useState } from 'react';
 import { ChevronDown, CircleCheck, CircleX, Info, Languages, X } from 'lucide-react';
 import { useFormContext, useWatch, type FieldPath, type FieldPathValue } from 'react-hook-form';
@@ -84,6 +85,7 @@ export function EmployeeBasicInfoStep() {
         <TelegramIdField />
         <NationalityField />
         <CommercialRecordField />
+        <EmployeeStatusField />
 
       </section>
       <section className="ds-section !shadow-none grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5" aria-labelledby="employee-contract-heading">
@@ -505,6 +507,25 @@ function EmployeeDateField({ id, field, labelKey }: Readonly<{ id: string; field
         onChange={(event) => setField(field, normalizeArabicDigits(event.target.value))}
         className={FIELD_CLASS}
       />
+    </F>
+  );
+}
+
+function EmployeeStatusField() {
+  const { t } = useTranslation();
+  const { form, setField } = useEmployeeFormField();
+  return (
+    <F label={t('employeeStatus')}>
+      <Select value={form.status ?? 'active'} onValueChange={value => {
+        if (isEmployeeStatus(value)) setField('status', value);
+      }}>
+        <SelectTrigger aria-label={t('employeeStatus')} className="h-10 rounded-xl border-border/80">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {EMPLOYEE_STATUSES.map(value => <SelectItem key={value} value={value}>{t(value)}</SelectItem>)}
+        </SelectContent>
+      </Select>
     </F>
   );
 }

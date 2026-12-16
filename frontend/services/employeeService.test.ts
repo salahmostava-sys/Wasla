@@ -188,6 +188,18 @@ describe('employeeService', () => {
   });
 
   describe('updateInlineEmployeeField', () => {
+    it.each(['active', 'inactive', 'ended'])('updates only employee status to %s', async value => {
+      const update = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
+      fromMock.mockImplementationOnce(() => ({ update }) as never);
+      await employeeService.updateInlineEmployeeField('e1', { field: 'status', value });
+      expect(update).toHaveBeenCalledWith({ status: value });
+    });
+
+    it.each(['terminated', '', null])('rejects invalid employee status %s', async value => {
+      await expect(employeeService.updateInlineEmployeeField('e1', { field: 'status', value })).rejects.toThrow('invalid employee status');
+      expect(fromMock).not.toHaveBeenCalled();
+    });
+
     it('persists sponsorship changes through the allowlisted update', async () => {
       const update = vi.fn();
       const builder = { update, eq: vi.fn().mockResolvedValue({ error: null }) };
