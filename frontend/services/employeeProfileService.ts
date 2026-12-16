@@ -1,3 +1,4 @@
+import { fetchAllPages } from '@shared/lib/supabaseUtils';
 import { supabase } from '@services/supabase/client';
 import { handleSupabaseError } from '@services/serviceError';
 
@@ -110,7 +111,45 @@ async function fetchLatestDailyOrders(employeeId: string): Promise<EmployeeProfi
   return rows;
 }
 
+type WorkDate = { date: string };
+export type WorkSource = 'profileWorkAttendance' | 'profileWorkShifts' | 'profileWorkOrders';
+export type WorkDay = { date: string; sources: WorkSource[] };
+
+async function getWorkHistory(employeeId: string, today: string) {
+  // The profile order preview is capped. Read just dates for the complete history.
+  const queries = {
+    profileWorkAttendance: () => supabase.from('attendance').select('date').in('status', ['present', 'late']),
+    profileWorkShifts: () => supabase.from('daily_shifts').select('date').gt('hours_worked', 0),
+    profileWorkOrders: () => supabase.from('daily_orders').select('date').gt('orders_count', 0),
+  };
+  const sources = Object.keys(queries) as WorkSource[];
+  const results = await Promise.allSettled(sources.map(source =>
+    fetchAllPages<WorkDate>(async (offset, limit) => await queries[source]()
+      .eq('employee_id', employeeId).lte('date', today)
+      .order('date', { ascending: false }).order('id').range(offset, offset + limit - 1)),
+  ));
+  const byDate = new Map<string, Set<WorkSource>>();
+  const missing: WorkSource[] = [];
+  results.forEach((result, index) => {
+    const source = sources[index];
+    if (result.status === 'rejected') {
+      missing.push(source);
+      return;
+    }
+    for (const { date } of result.value) {
+      const seen = byDate.get(date) ?? new Set<WorkSource>();
+      seen.add(source);
+      byDate.set(date, seen);
+    }
+  });
+  if (missing.length === sources.length) throw new Error('Employee work history unavailable');
+  const days: WorkDay[] = Array.from(byDate, ([date, seen]) => ({ date, sources: [...seen] }));
+  days.sort((a, b) => b.date.localeCompare(a.date));
+  return { days, missing };
+}
+
 export const employeeProfileService = {
+  getWorkHistory,
   getVehicleAssignments: async (employeeId: string): Promise<ProfileVehicleAssignment[]> => {
     const { data, error } = await supabase
       .from('vehicle_assignments')

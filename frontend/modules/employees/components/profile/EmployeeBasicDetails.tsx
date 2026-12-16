@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -25,6 +26,7 @@ const languageLabels: Record<string, string> = { ar: 'العربية', en: 'Engl
 
 export function EmployeeBasicDetails({ employee }: Readonly<{ employee: Employee }>) {
   const tl = useTl();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [editingNationality, setEditingNationality] = useState(false);
@@ -108,7 +110,7 @@ export function EmployeeBasicDetails({ employee }: Readonly<{ employee: Employee
         {(employee.city || employee.cities?.length) && <ProfileInfoField label={tl('المدن')} value={employeeCitySummary(employee)} />}
         {employee.job_title && <ProfileInfoField label={tl('المسمى الوظيفي')} value={employee.job_title} />}
         {employee.join_date && <ProfileInfoField label={tl('تاريخ الانضمام')} value={employee.join_date} dir="ltr" />}
-        {employee.probation_end_date && <ProfileInfoField label={tl('انتهاء فترة التجربة')} value={employee.probation_end_date} dir="ltr" />}
+        {employee.probation_end_date && <ProfileInfoField label={employee.sponsorship_status === 'absconded' ? t('profileReportDate') : tl('انتهاء فترة التجربة')} value={employee.probation_end_date} dir="ltr" />}
         {employee.commercial_record && <ProfileInfoField label={tl('السجل التجاري')} value={employee.commercial_record} dir="ltr" />}
         {employee.sponsorship_status && <ProfileInfoField label={tl('حالة الكفالة')} value={sponsorshipLabels[employee.sponsorship_status] || employee.sponsorship_status} />}
         {employee.preferred_language && <ProfileInfoField label={tl('لغة كشف الراتب')} value={languageLabels[employee.preferred_language] || employee.preferred_language} />}

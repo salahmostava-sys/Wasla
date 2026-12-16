@@ -7,6 +7,7 @@ import { EmployeePerformanceTab } from '@modules/employees/components/EmployeePe
 import { printAccountStatement } from '@modules/employees/lib/accountStatement';
 
 import type { EmployeeProfileProps as Props } from './profile/employeeProfile.types';
+import { EmployeeWorkHistory } from './profile/EmployeeWorkHistory';
 import { EmployeeProfileHeader } from './profile/EmployeeProfileHeader';
 import { EmployeeProfileOverview } from './profile/EmployeeProfileOverview';
 import { EmployeeProfileTabNav } from './profile/EmployeeProfileTabNav';
@@ -75,6 +76,8 @@ const EmployeeProfile = ({ employee, onBack, onEdit }: Readonly<Props>) => {
         onTestTelegram={employee.telegram_chat_id ? testTelegram : undefined}
         testingTelegram={testingTelegram}
       />
+
+      <EmployeeWorkHistory key={employee.id} employee={employee} />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <EmployeeProfileTabNav tabs={profileTabs} activeTab={activeTab} onTabChange={setActiveTab} />
