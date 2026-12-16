@@ -65,7 +65,7 @@ jobs:
             [[ -z "$file" ]] && continue
 
             case "$file" in
-              frontend/*|server/*|api/*|shared/*|package.json|package-lock.json|scripts/*|sonar-project.properties|vercel.json|.github/workflows/build.yml)
+              frontend/*|server/*|api/*|shared/*|package.json|package-lock.json|scripts/*|sonar-project.properties|vercel.json|.github/workflows/build.yml|.github/workflows/system-audit.yml|ai-backend/requirements-ci.lock)
                 run_build=true
                 ;;
             esac
