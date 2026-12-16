@@ -25,6 +25,32 @@ interface AppCardProps {
   onWorkTypeChange?: (app: AppData, workType: WorkTypeChoice) => void;
 }
 
+const WORK_TYPE_ITEM_CLASS = 'flex flex-row items-center gap-2 text-start justify-start';
+
+interface WorkTypeSelectProps {
+  value: WorkTypeChoice;
+  hoursLabel: string;
+  onChange: (workType: WorkTypeChoice) => void;
+}
+
+/** Inline work-type picker; its trigger opts back into pointer events inside the card's pointer-events-none layer. */
+const WorkTypeSelect = ({ value, hoursLabel, onChange }: Readonly<WorkTypeSelectProps>) => {
+  const { t } = useTranslation();
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as WorkTypeChoice)}>
+      <SelectTrigger aria-label={t('workType')} className="pointer-events-auto h-7 w-auto min-w-[96px] border border-border bg-card text-foreground text-xs font-semibold px-2.5 py-0.5 gap-1.5 rounded-full hover:bg-muted focus:ring-0 focus:ring-offset-0 whitespace-nowrap">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="orders" className={WORK_TYPE_ITEM_CLASS}><Package size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeOrders')}</span></SelectItem>
+        <SelectItem value="shift" className={WORK_TYPE_ITEM_CLASS}><Clock size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeShift')}</span></SelectItem>
+        <SelectItem value="shift_hours" className={WORK_TYPE_ITEM_CLASS}><Timer size={14} className="shrink-0" aria-hidden /> <span>{hoursLabel}</span></SelectItem>
+        <SelectItem value="hybrid" className={WORK_TYPE_ITEM_CLASS}><RefreshCw size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeHybrid')}</span></SelectItem>
+      </SelectContent>
+    </Select>
+  );
+};
+
 export const AppCard = ({
   app,
   selected,
@@ -120,33 +146,24 @@ export const AppCard = ({
         <h3 className="truncate text-sm font-bold" style={{ color: ink }}>
           {app.name}
         </h3>
-        <div className="mt-1 flex justify-center">
-          {canEdit && onWorkTypeChange ? (
-            <div className="pointer-events-auto">
-            <Select
+        {canEdit && onWorkTypeChange ? (
+          <div className="mt-1 flex justify-center">
+            <WorkTypeSelect
               value={workTypeChoice}
-              onValueChange={(v) => onWorkTypeChange(app, v as WorkTypeChoice)}
-            >
-              <SelectTrigger aria-label={t('workType')} className="h-7 w-auto min-w-[96px] border border-border bg-card text-foreground text-xs font-semibold px-2.5 py-0.5 gap-1.5 rounded-full hover:bg-muted focus:ring-0 focus:ring-offset-0 whitespace-nowrap">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="orders" className="flex flex-row items-center gap-2 text-start justify-start"><Package size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeOrders')}</span></SelectItem>
-                <SelectItem value="shift" className="flex flex-row items-center gap-2 text-start justify-start"><Clock size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeShift')}</span></SelectItem>
-                <SelectItem value="shift_hours" className="flex flex-row items-center gap-2 text-start justify-start"><Timer size={14} className="shrink-0" aria-hidden /> <span>{hoursLabel}</span></SelectItem>
-                <SelectItem value="hybrid" className="flex flex-row items-center gap-2 text-start justify-start"><RefreshCw size={14} className="shrink-0" aria-hidden /> <span>{t('workTypeHybrid')}</span></SelectItem>
-              </SelectContent>
-            </Select>
-            </div>
-          ) : (
+              hoursLabel={hoursLabel}
+              onChange={(workType) => onWorkTypeChange(app, workType)}
+            />
+          </div>
+        ) : (
+          <div className="mt-1 flex justify-center">
             <span
               className="rounded-full px-2 py-0.5 text-xs font-semibold"
               style={{ backgroundColor: 'rgba(255,255,255,0.18)', color: ink }}
             >
               {workTypeLabel}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="mt-3 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
