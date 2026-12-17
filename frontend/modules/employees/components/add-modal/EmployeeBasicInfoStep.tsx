@@ -229,11 +229,12 @@ function PhoneField() {
 
 function EmailField() {
   const { t } = useTranslation();
-  const { form, setField } = useEmployeeFormField();
+  const { form, errors, setField } = useEmployeeFormField();
+  const error = errors.email?.message;
   return (
-    <F label={t('email')} htmlFor="employee-email">
+    <F label={t('email')} htmlFor="employee-email" error={error}>
       <Input
-        {...employeeFieldAccessibility('employee-email', t('email'))}
+        {...employeeFieldAccessibility('employee-email', t('email'), error)}
         id="employee-email"
         type="email"
         autoComplete="email"

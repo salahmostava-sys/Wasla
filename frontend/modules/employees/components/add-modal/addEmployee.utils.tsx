@@ -1,3 +1,4 @@
+import { normalizeJobTitle, normalizeNationality } from '@modules/employees/lib/employeeLabels';
  
 import { differenceInDays, parseISO } from 'date-fns';
 import { employeeService } from '@services/employeeService';
@@ -7,10 +8,9 @@ import { logError } from '@shared/lib/logger';
 import { normalizeEmployeeBankAccount, normalizeEmployeeEmail } from '@shared/lib/employeeContactFormatting';
 import { useToast } from '@shared/hooks/use-toast';
 import { normalizeEmployeeCities } from '@modules/employees/lib/employeeCity';
-import { EmployeeData, ResidencyStatus, STEPS, EMPLOYEE_DOCUMENT_ALLOWED_TYPES, EmployeeDocUploadState } from './addEmployee.types';
+import { EmployeeData, ResidencyStatus, EMPLOYEE_DOCUMENT_ALLOWED_TYPES, EmployeeDocUploadState } from './addEmployee.types';
 import { EmployeeFormValues } from './addEmployee.schema';
-import React, { Dispatch, SetStateAction } from 'react';
-import { Check } from 'lucide-react';
+import { Dispatch, SetStateAction } from 'react';
 import { tl } from '@app/i18n/literals';
 
 export function getResidencyStatus(expiry: string, onParseError: (error: unknown) => void): ResidencyStatus | null {
@@ -42,11 +42,11 @@ const existingSalary = (employee?: EmployeeData | null) => ({
 export const buildEmployeePayload = (v: EmployeeFormValues, editEmployee?: EmployeeData | null) => ({
   name: v.name,
   name_en: nullableText(v.name_en),
-  job_title: nullableText(v.job_title),
+  job_title: normalizeJobTitle(v.job_title),
   phone: nullableText(v.phone),
   email: nullableText(normalizeEmployeeEmail(v.email ?? '')),
   national_id: nullableText(v.national_id),
-  nationality: nullableText(v.nationality),
+  nationality: normalizeNationality(v.nationality),
   commercial_record: nullableText(v.commercial_record),
   bank_account_number: nullableText(normalizeEmployeeBankAccount(v.bank_account_number ?? '')),
   city: nullableText(v.cities[0]),
@@ -247,12 +247,3 @@ export function buildEmployeeDefaultValues(editEmployee?: EmployeeData | null): 
   };
 }
 
-export function getFooterActionContent(step: number, saving: boolean, isEdit: boolean): React.ReactNode {
-  if (saving) return tl('جاري الحفظ…');
-  const isLastStep = step === STEPS.length - 1;
-  if (isLastStep) {
-    const submitLabel = isEdit ? tl('حفظ التعديلات') : tl('حفظ المندوب');
-    return <><Check size={15} /> {submitLabel}</>;
-  }
-  return tl('التالي');
-}

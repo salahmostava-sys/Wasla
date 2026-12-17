@@ -1,3 +1,4 @@
+import { normalizeJobTitle, normalizeNationality } from '@modules/employees/lib/employeeLabels';
 import { parseExcelDate } from '@shared/lib/excelDateParse';
 import { toCellText } from '@shared/lib/text';
 import { readExcelMatrix } from '@shared/lib/xlsx';
@@ -268,6 +269,9 @@ function buildPayload(row: EmployeeArabicRow): Record<string, unknown> {
     const v = row[k];
     if (v !== undefined && v !== null && v !== '') out[k] = v;
   }
+
+  if (typeof out.nationality === 'string') out.nationality = normalizeNationality(out.nationality);
+  if (typeof out.job_title === 'string') out.job_title = normalizeJobTitle(out.job_title);
 
   const cities = extractCities(row);
   out.cities = cities;

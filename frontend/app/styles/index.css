@@ -574,3 +574,21 @@ table th:focus-visible {
   position: relative;
   z-index: 2;
 }
+
+/* Keep arrow-key focus inside the employee cell, clear of the row separators. */
+.employees-table :is(td, th):focus {
+  outline-color: transparent !important;
+  /* Anchor the ::after ring to the cell: th:focus (not -visible) is not covered above. */
+  position: relative;
+  z-index: 2;
+}
+.employees-table :is(td, th):focus::after {
+  content: '';
+  position: absolute;
+  inset: 4px 3px;
+  border-radius: 8px;
+  background-color: hsl(var(--primary) / 0.06);
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.35);
+  border-inline-start: 3px solid hsl(var(--primary));
+  pointer-events: none;
+}

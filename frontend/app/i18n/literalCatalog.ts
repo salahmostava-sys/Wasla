@@ -170,7 +170,6 @@ export const LITERAL_EN: Readonly<Record<string, string>> = {
   "جاري الحفظ…": "Saving…",
   "حفظ التعديلات": "Save changes",
   "حفظ المندوب": "Save rider",
-  "التالي": "Next",
   "لا توجد سلف مسجلة": "No advances recorded",
   "السلف التي تُسجَّل لهذا الموظف من صفحة السلف تظهر هنا مع أقساطها.": "Advances recorded for this employee on the Advances page appear here with their installments.",
   "قسط شهري: {{monthly_amount}} · تاريخ الصرف: {{disbursement_date}}": "Monthly installment: {{monthly_amount}} · Disbursed: {{disbursement_date}}",

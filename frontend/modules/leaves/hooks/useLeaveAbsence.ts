@@ -17,7 +17,6 @@ import {
 } from '@shared/lib/leaveAbsence';
 
 const ABSENCE_STALE_MS = 60_000;
-const ACTIVE_RIDERS_STALE_MS = 300_000;
 
 /** The approved-absence rows; shared by the leaves page and EmployeeLeaveStatus (one cache entry). */
 export function useAbsenceRequestsQuery(enabledOverride = true) {
@@ -79,14 +78,6 @@ export function useLeaveAbsence(showAbsence = true) {
     staleTime: ABSENCE_STALE_MS,
   });
 
-  const activeRidersQuery = useQuery({
-    queryKey: leaveQueryKeys.activeRiders(uid),
-    enabled: enabled && showAbsence,
-    queryFn: () => attendanceService.getActiveEmployeesCount(),
-    retry: defaultQueryRetry,
-    staleTime: ACTIVE_RIDERS_STALE_MS,
-  });
-
   const hintsByRequest = useMemo(() => {
     const marks = hintsQuery.data ?? [];
     const hints = new Map<string, string>();
@@ -105,7 +96,6 @@ export function useLeaveAbsence(showAbsence = true) {
     summary,
     followUps,
     hintsByRequest,
-    activeRiders: activeRidersQuery.data ?? null,
     today,
     loading: isLoading,
     error,

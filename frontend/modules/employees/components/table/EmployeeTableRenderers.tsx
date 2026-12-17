@@ -1,7 +1,7 @@
 import { EMPLOYEE_STATUSES } from '@shared/constants/employeeStatus';
 import React from "react";
 import { differenceInDays, parseISO } from "date-fns";
-import { Eye, Edit, Trash2, MoreVertical } from "lucide-react";
+import { ChevronRight, Eye, Edit, Trash2, MoreVertical } from "lucide-react";
 import { Button } from "@shared/components/ui/button";
 import {
   DropdownMenu,
@@ -15,7 +15,6 @@ import {
   LicenseBadge,
   SponsorBadge,
   StatusBadge,
-  EmployeeAvatar,
 } from "@modules/employees/components/EmployeesViewParts";
 import { getEmployeeCities } from "@modules/employees/lib/employeeUtils";
 import {
@@ -38,7 +37,6 @@ import { ColorBadge } from '@shared/components/ui/ColorBadge';
 import { readablePlatformText } from '@shared/lib/colorContrast';
 
 export type CellContext = {
-  avatarUrl?: string;
   col: ColumnDef;
   colIdx: number;
   emp: Employee;
@@ -85,11 +83,11 @@ function renderNameCell(ctx: CellContext): React.ReactNode {
     <td key="name" className="ta-td !px-1 align-middle text-start">
       <Button variant="ghost" type="button"
         onClick={() => setSelectedEmployee(emp.id)}
-        className="flex h-auto min-h-9 items-center justify-start gap-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:text-primary text-start px-2 py-1 w-full"
+        title={emp.name}
+        className="group/name flex h-9 w-full justify-start gap-1 rounded-lg px-2 text-start text-xs font-semibold text-foreground hover:bg-primary/5 hover:text-primary focus-visible:text-primary sm:text-sm"
       >
-        <span className="shrink-0"><EmployeeAvatar signedUrl={ctx.avatarUrl} name={emp.name} /></span>
-        {/* Full name, never truncated: a name longer than the column wraps to a second line. */}
-        <span dir="auto" className="min-w-0 whitespace-normal break-words leading-snug">{emp.name}</span>
+        <span dir="auto" className="min-w-0 truncate">{emp.name}</span>
+        <ChevronRight aria-hidden="true" size={14} className="ms-auto shrink-0 text-primary opacity-0 transition-opacity group-hover/name:opacity-100 group-focus-visible/name:opacity-100 rtl:rotate-180" />
       </Button>
     </td>
   );

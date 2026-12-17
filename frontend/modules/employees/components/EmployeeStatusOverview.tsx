@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Employee } from '@modules/employees/types/employee.types';
-import { buildEmployeeKpiStats } from '@modules/employees/lib/employeeKpiViewModel';
+import { isMatch } from 'date-fns';
+import { isAdministrativeJobTitle, isExcludedSponsorshipStatus, isRiderJobTitle } from '@shared/lib/employeeVisibility';
+import { todayISO } from '@shared/lib/formatters';
 import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
 import { FilterChips } from '@shared/components/ui/filter-chips';
 
@@ -15,20 +17,38 @@ type EmployeeStatusOverviewProps = Readonly<{
   onStatusChange: (status: string) => void;
 }>;
 
-/**
- * The summary strip above the employees table: four tinted tiles (active, suspended,
- * residency expiring within 30 days, residency expired) and a row of counted status
- * chips that drive the table's existing `status` filter.
- */
+function countEmployees(rows: Employee[], today: string) {
+  const counts = { riders: 0, admins: 0, expired: 0, valid: 0, inactive: 0, ended: 0 };
+  for (const employee of rows) {
+    // The status chips still include departed staff so their records remain reachable.
+    if (employee.status === 'inactive') counts.inactive++;
+    if (employee.status === 'ended') counts.ended++;
+    if (employee.status === 'ended' || isExcludedSponsorshipStatus(employee.sponsorship_status)) continue;
+
+    if (isRiderJobTitle(employee.job_title)) counts.riders++;
+    else if (isAdministrativeJobTitle(employee.job_title)) counts.admins++;
+
+    const expiry = employee.residency_expiry;
+    // Zero-padded ISO only: the string comparison below misorders «2026-6-5».
+    if (!expiry || !ISO_DATE.test(expiry) || !isMatch(expiry, 'yyyy-MM-dd')) continue;
+    if (expiry < today) counts.expired++;
+    else counts.valid++;
+  }
+  return counts;
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+
 export function EmployeeStatusOverview({ employees, allEmployees, statusFilter, onStatusChange }: EmployeeStatusOverviewProps) {
   const { t } = useTranslation();
-  const stats = useMemo(() => buildEmployeeKpiStats(employees), [employees]);
-  const allStats = useMemo(() => buildEmployeeKpiStats(allEmployees), [allEmployees]);
+  const today = todayISO();
+  const activeCount = useMemo(() => employees.filter(employee => employee.status === 'active').length, [employees]);
+  const allStats = useMemo(() => countEmployees(allEmployees, today), [allEmployees, today]);
 
   const chips = [
     // Not every employee: departed staff and anyone hidden by the monthly rule sit under their own chips.
     { value: 'all', label: t('employeesVisibleThisMonth'), count: employees.length },
-    { value: 'active', label: t('active'), count: stats.active },
+    { value: 'active', label: t('active'), count: activeCount },
     { value: 'inactive', label: t('inactive'), count: allStats.inactive },
     { value: 'ended', label: t('ended'), count: allStats.ended },
   ];
@@ -36,10 +56,10 @@ export function EmployeeStatusOverview({ employees, allEmployees, statusFilter, 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SummaryMetricCard label={t('active')} value={stats.active} tone="success" />
-        <SummaryMetricCard label={t('inactive')} value={allStats.inactive} tone="neutral" />
-        <SummaryMetricCard label={t('residencyExpiresIn30')} value={stats.residencyExpiring30} tone="warning" />
-        <SummaryMetricCard label={t('expiredResidency')} value={stats.residencyExpired} tone="destructive" />
+        <SummaryMetricCard label={t('employeeSummaryRiders')} value={allStats.riders} tone="primary" />
+        <SummaryMetricCard label={t('employeeSummaryAdmins')} value={allStats.admins} tone="neutral" />
+        <SummaryMetricCard label={t('employeeSummaryExpired')} value={allStats.expired} tone="destructive" />
+        <SummaryMetricCard label={t('employeeSummaryValid')} value={allStats.valid} tone="success" />
       </div>
       <FilterChips items={chips} value={statusFilter} onChange={onStatusChange} label={t('filterByStatus')} />
     </div>

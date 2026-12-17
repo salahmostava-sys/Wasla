@@ -1,7 +1,6 @@
 const YEARS_EN = '{{count}} years';
 const MONTHS_EN = '{{count}} months';
 const DAYS_EN = '{{count}} days';
-const OF_RIDERS_EN = 'of {{count}} riders';
 const DAYS_LATE_EN = '{{count}} days late';
 const BACK_IN_EN = 'Back in {{count}} days';
 const STARTS_IN_EN = 'Leave starts in {{count}} days';
@@ -22,8 +21,14 @@ export const LEAVE_TRANSLATIONS: readonly (readonly [string, string, string])[] 
   ["leaveExportSuccess","تم تصدير ملف Excel بنجاح","Excel file exported successfully"],
   ["leaveExportFailed","حدث خطأ أثناء تصدير ملف Excel","Unable to export the Excel file"],
   ["leaveAccessDenied","ليس لديك صلاحية الوصول لصفحة الإجازات","You do not have permission to access the leave page"],
-  ["leaveHome","الرئيسية","Home"],
-  ["leaveTitle","الإجازات والسفر","Leave & travel"],
+  ["leaveMonthHeading","الإجازات — {{month}}","Leave — {{month}}"],
+  ["leaveMonthRequests","طلبات إجازة {{month}}","{{month}} leave requests"],
+  ["leaveSubmittedHint","حسب تاريخ تقديم الطلب","By submission date"],
+  ["leaveTodayCount","في إجازة الآن","On leave now"],
+  ["leaveTodaySource","من سجل حضور اليوم (ج)","From today’s attendance (L)"],
+  ["leaveLowCount","أرصدة قاربت على النفاد","Low balances"],
+  ["leaveLowHint","متبقي أقل من 3 أيام لكل منهم","Less than 3 days remaining each"],
+  ["leaveShortAbsence","الغياب","Absence"],
   ["leavePolicyDefault","رصيد الإجازة السنوية وفق نظام العمل السعودي","Annual leave balance under Saudi Labor Law"],
   ["leaveSearchLabel","البحث باسم المندوب","Search by representative name"],
   ["leaveSearchPlaceholder","بحث باسم المندوب…","Search by representative name…"],
@@ -31,12 +36,7 @@ export const LEAVE_TRANSLATIONS: readonly (readonly [string, string, string])[] 
   ["leaveRequest","طلب إجازة","Request leave"],
   ["leaveOpeningBalances","الأرصدة الافتتاحية","Opening balances"],
   ["leaveExportBalances","تصدير الأرصدة (Excel)","Export balances (Excel)"],
-  ["leaveSettledTotal","إجمالي الرصيد المستقر","Total settled balance"],
-  ["leaveSettledHint","بعد كل الحركات المقيَّدة","After all posted entries"],
-  ["leavePendingTotal","محجوز بطلبات معلّقة","Reserved for pending requests"],
-  ["leavePendingHint","لم تُعتمد بعد","Not yet approved"],
   ["leaveAvailableRequest","المتاح للطلب","Available to request"],
-  ["leaveAvailableHint","المستقر ناقص المحجوز","Settled minus reserved"],
   ["leaveBalancesTab","الأرصدة","Balances"],
   ["leaveRequestsTab","الطلبات","Requests"],
   ["leaveTerminated","منتهي الخدمة (بانتظار التصفية)","Employment ended (awaiting settlement)"],
@@ -211,18 +211,6 @@ export const LEAVE_TRANSLATIONS: readonly (readonly [string, string, string])[] 
   ["leaveImportNoNames","لا توجد صفوف تحتوي على أسماء موظفين","No rows contain employee names"],
 
   // ── الإجازات والسفر: من غائب عن التشغيل ──
-  ["leaveTravelSubtitle","الإجازات، الخروج والعودة، ومن سيغيب عن التشغيل.","Leave, exit/re-entry, and who will be away from operations."],
-  ["leaveAbsenceTab","الغياب والسفر","Absence & travel"],
-  ["leaveAwayNow","غائبون الآن","Away now"],
-  ["leaveLateReturn","متأخرون عن العودة","Late returning"],
-  ["leaveReturningSoon","راجعون خلال أسبوع","Returning this week"],
-  ["leaveTravellingAbroad","مسافرون خارج المملكة","Travelling abroad"],
-  ["leaveAbsenceOfRiders","من {{count}} مندوب",OF_RIDERS_EN],
-  ["leaveAbsenceOfRiders_one","من مندوب واحد","of {{count}} rider"],
-  ["leaveAbsenceOfRiders_two","من مندوبَين",OF_RIDERS_EN],
-  ["leaveAbsenceOfRiders_few","من {{count}} مناديب",OF_RIDERS_EN],
-  ["leaveAbsenceOfRiders_many","من {{count}} مندوباً",OF_RIDERS_EN],
-  ["leaveAbsenceOfRiders_other","من {{count}} مندوب",OF_RIDERS_EN],
   ["leaveFollowUpTitle","يحتاج متابعتك","Needs your follow-up"],
   ["leaveFollowUpEmpty","لا أحد يعود أو يغادر خلال أسبوع.","Nobody returns or leaves within a week."],
   ["leaveLateBy","متأخر {{count}} يوم",DAYS_LATE_EN],

@@ -1,11 +1,12 @@
-import { PageHeader } from '@shared/components/layout/PageScaffold';
+import { useTemporalContext } from '@app/providers/TemporalContext';
+import attendanceService from '@services/attendanceService';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUrlTab } from '@shared/hooks/useUrlTab';
-import { CalendarCheck, CalendarDays, CalendarPlus, Hourglass, Search, UploadCloud, Wallet } from 'lucide-react';
-import { SkeletonPage } from '@shared/components/ui/skeleton';
+import { CalendarPlus, Search } from 'lucide-react';
+import { Skeleton, SkeletonPage } from '@shared/components/ui/skeleton';
 import { Card, CardContent } from '@shared/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { Input } from '@shared/components/ui/input';
@@ -14,7 +15,6 @@ import { toast } from '@shared/components/ui/sonner';
 import { logError } from '@shared/lib/logger';
 import { defaultQueryRetry } from '@shared/lib/query';
 import { expectedReturnDate, type AbsenceRequest } from '@shared/lib/leaveAbsence';
-import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
 import { getErrorMessage } from '@services/serviceError';
 import { leaveService } from '@services/leaveService';
 import { downloadAoaWorkbook } from '@shared/lib/xlsx';
@@ -22,6 +22,8 @@ import { FileActionsMenu } from '@shared/components/table/FileActionsMenu';
 import { PageAccessDeniedState } from '@shared/components/PageAccessState';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { useLanguage } from '@app/providers/LanguageContext';
+import { usePermissions } from '@shared/hooks/usePermissions';
+import { uiLocale } from '@shared/lib/formatters';
 import { useLeaveBalances } from '@modules/leaves/hooks/useLeaveBalances';
 import { useInvalidateAbsence, useLeaveAbsence } from '@modules/leaves/hooks/useLeaveAbsence';
 import { leaveQueryKeys } from '@modules/leaves/lib/queryKeys';
@@ -78,9 +80,9 @@ export default function LeavesPage() {
   const { authLoading, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
   const queryClient = useQueryClient();
-  const { tab, onTabChange } = useUrlTab(isLeaveTab, 'absence', { replace: false });
-  const { balances, totals, policy, loading, error, search, setSearch, permissions, refetch } =
-    useLeaveBalances(tab === 'balances');
+  const { tab, onTabChange } = useUrlTab(isLeaveTab, 'balances', { replace: false });
+  const { balances, lowBalanceCount, policy, loading, error, search, setSearch, permissions, refetch } =
+    useLeaveBalances();
   const [ledgerFor, setLedgerFor] = useState<LeaveBalance | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
@@ -144,10 +146,8 @@ export default function LeavesPage() {
     return (
       <TabsContent value="absence" className="flex flex-col gap-4">
         <AbsenceOverview
-          summary={absence.summary}
           followUps={visibleFollowUps}
           hintsByRequest={absence.hintsByRequest}
-          activeRiders={absence.activeRiders}
           loading={absence.loading}
           canRecord={permissions.can_edit}
           onRecordReturn={setRecordFor}
@@ -175,30 +175,7 @@ export default function LeavesPage() {
 
   function renderBalancesTab() {
     return (
-      <TabsContent value="balances" className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <SummaryMetricCard
-            icon={Wallet}
-            label={t('leaveSettledTotal')}
-            value={formatDays(totals.settled)}
-            description={t('leaveSettledHint')}
-            tone="primary"
-          />
-          <SummaryMetricCard
-            icon={Hourglass}
-            label={t('leavePendingTotal')}
-            value={formatDays(totals.pending)}
-            description={t('leavePendingHint')}
-            tone="warning"
-          />
-          <SummaryMetricCard
-            icon={CalendarCheck}
-            label={t('leaveAvailableRequest')}
-            value={formatDays(totals.available)}
-            description={t('leaveAvailableHint')}
-            tone="success"
-          />
-        </div>
+      <TabsContent value="balances">
         <Card className="border-border/60 shadow-sm overflow-hidden">
           <CardContent className="p-0">
             <LeaveBalanceTable
@@ -241,24 +218,30 @@ export default function LeavesPage() {
 
   return (
     <div className="ds-page-stack w-full" dir={isRTL ? 'rtl' : 'ltr'}>
-      <LeavePageHeader
-        policy={policy}
-        search={search}
-        setSearch={setSearch}
-        permissions={permissions}
-        loading={loading}
-        error={error}
-        setRequestOpen={setRequestOpen}
-        setImportOpen={setImportOpen}
-        handleExport={handleExport}
+      <LeaveOverview
+        uid={uid}
+        today={absence.today}
+        lowCount={loading || error ? undefined : lowBalanceCount}
+        lowLoading={loading}
+        onImport={permissions.can_edit ? () => setImportOpen(true) : undefined}
+        onExport={handleExport}
       />
-
       <Tabs value={tab} onValueChange={onTabChange}>
-        <TabsList>
-          <TabsTrigger value="absence">{t('leaveAbsenceTab')}</TabsTrigger>
+        <TabsList className="w-full sm:w-fit rounded-2xl border border-border bg-muted/40 p-1 [&_button]:flex-1 [&_button]:min-h-10 [&_button]:rounded-xl [&_button]:px-4">
           <TabsTrigger value="requests">{t('leaveRequestsTab')}</TabsTrigger>
           <TabsTrigger value="balances">{t('leaveBalancesTab')}</TabsTrigger>
+          <TabsTrigger value="absence">{t('leaveShortAbsence')}</TabsTrigger>
         </TabsList>
+        <LeavePageActions
+          showSearch={tab !== 'requests'}
+          policy={policy}
+          search={search}
+          setSearch={setSearch}
+          permissions={permissions}
+          loading={loading}
+          error={error}
+          setRequestOpen={setRequestOpen}
+        />
 
         {renderAbsenceTab()}
 
@@ -339,7 +322,8 @@ function formatDays(days: number) {
   return days.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
-function LeavePageHeader({
+function LeavePageActions({
+  showSearch,
   policy,
   search,
   setSearch,
@@ -347,23 +331,19 @@ function LeavePageHeader({
   loading,
   error,
   setRequestOpen,
-  setImportOpen,
-  handleExport,
 }: Readonly<
   Pick<
     ReturnType<typeof useLeaveBalances>,
     'policy' | 'search' | 'setSearch' | 'permissions' | 'loading' | 'error'
   > & {
+    showSearch: boolean;
     setRequestOpen: (value: boolean) => void;
-    setImportOpen: (value: boolean) => void;
-    handleExport: () => Promise<void>;
   }
 >) {
   const { t } = useTranslation();
-  function renderLeavePageActions() {
     return (
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="relative w-full min-w-0 sm:w-[260px]">
+      <div className="mt-4 flex items-center gap-2 flex-wrap">
+        {showSearch ? <div className="relative w-full min-w-0 sm:w-[260px]">
           <Search
             size={14}
             className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
@@ -386,10 +366,9 @@ function LeavePageHeader({
               {t('leaveClear')}
             </Button>
           ) : null}
-        </div>
+        </div> : null}
 
         {permissions.can_edit && (
-          <>
             <Button
               type="button"
               onClick={() => setRequestOpen(true)}
@@ -400,41 +379,16 @@ function LeavePageHeader({
               <CalendarPlus size={16} />
               {t('leaveRequest')}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setImportOpen(true)}
-              className="gap-2 h-9"
-              size="sm"
-            >
-              <UploadCloud size={16} />
-              {t('leaveOpeningBalances')}
-            </Button>
-          </>
         )}
-
-        <FileActionsMenu onExport={handleExport} labels={{ export: t('leaveExportBalances') }} />
-      </div>
-    );
-  }
-
-
-  return (
-    <PageHeader
-      breadcrumbs={[t('leaveHome'), t('leaveTitle')]}
-      breadcrumbLabel={t('currentPagePath')}
-      title={<><CalendarDays aria-hidden />{t('leaveTitle')}</>}
-      description={t('leaveTravelSubtitle')}
-      detail={policy
+        <span className="text-xs text-muted-foreground">{policy
         ? t('leavePolicySummary', {
           before: formatDays(policy.days_before_threshold),
           after: formatDays(policy.days_after_threshold),
           years: policy.seniority_threshold_years,
         })
-        : t('leavePolicyDefault')}
-      actions={renderLeavePageActions()}
-    />
-  );
+        : t('leavePolicyDefault')}</span>
+      </div>
+    );
 }
 
 function LeavePageLedger({
@@ -450,5 +404,84 @@ function LeavePageLedger({
       employeeName={ledgerFor?.employee_name ?? ''}
       onClose={() => setLedgerFor(null)}
     />
+  );
+}
+
+const requestMonth = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit',
+});
+
+/** Created in the selected Riyadh month; an unparsable timestamp never counts (and never throws). */
+function createdInMonth(createdAt: string | null | undefined, month: string): boolean {
+  const created = createdAt ? new Date(createdAt) : null;
+  return created !== null && !Number.isNaN(created.getTime()) && requestMonth.format(created) === month;
+}
+
+function LeaveOverview({ uid, today, lowCount, lowLoading, onExport, onImport }: Readonly<{
+  uid: string;
+  today: string;
+  lowCount?: number;
+  lowLoading: boolean;
+  onExport: () => Promise<void>;
+  onImport?: () => void;
+}>) {
+  const { t, i18n } = useTranslation();
+  const { enabled } = useAuthQueryGate();
+  const { permissions: attendancePermissions } = usePermissions('attendance');
+  const { selectedMonth } = useTemporalContext();
+  const date = new Date(selectedMonth + '-01T12:00:00Z');
+  const locale = uiLocale(i18n.language);
+  const month = date.toLocaleDateString(locale, { month: 'long' });
+  const requests = useQuery({
+    queryKey: leaveQueryKeys.requests(uid),
+    queryFn: () => leaveService.getRequests(),
+    enabled,
+    select: rows => rows.filter(row => createdInMonth(row.created_at, selectedMonth)).length,
+    staleTime: 5 * 60_000,
+    retry: defaultQueryRetry,
+  });
+  const attendance = useQuery({
+    queryKey: ['attendance', uid, 'leave-count', today],
+    queryFn: () => attendanceService.getAttendanceStatusRange(today, today),
+    // RLS hides attendance from users without attendance.view: an empty result would read as a false «0».
+    enabled: enabled && attendancePermissions.can_view,
+    select: rows => rows.filter(row => row.status === 'leave').length,
+    staleTime: 5 * 60_000,
+    retry: defaultQueryRetry,
+  });
+  const metrics = [
+    { label: t('leaveMonthRequests', { month }), value: requests.data, loading: requests.isLoading, hint: t('leaveSubmittedHint') },
+    {
+      label: t('leaveTodayCount'),
+      value: attendancePermissions.can_view ? attendance.data : undefined,
+      loading: attendancePermissions.can_view && attendance.isLoading,
+      hint: t('leaveTodaySource'),
+    },
+    { label: t('leaveLowCount'), value: lowCount, loading: lowCount === undefined && lowLoading, hint: t('leaveLowHint') },
+  ];
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-sm font-bold">{t('leaveMonthHeading', {
+          month: date.toLocaleDateString(locale, { month: 'long', year: 'numeric' }),
+        })}</h1>
+        <FileActionsMenu
+          onExport={onExport}
+          onImportFile={onImport}
+          labels={{ export: t('leaveExportBalances'), import: t('leaveOpeningBalances') }}
+        />
+      </div>
+      <dl className="grid gap-3 md:grid-cols-3 lg:gap-5">
+        {metrics.map(({ label, value, loading, hint }) => (
+          <div key={label} className="grid grid-cols-[1fr_auto] items-center gap-1 rounded-2xl border border-border bg-card p-4 shadow-sm md:block lg:p-5">
+            <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
+            <dd className="row-span-2 text-3xl font-extrabold tabular-nums text-foreground md:my-1">
+              {loading ? <Skeleton className="h-9 w-12" /> : (value ?? '—')}
+            </dd>
+            <dd className="text-xs leading-5 text-muted-foreground">{hint}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }

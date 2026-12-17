@@ -1,6 +1,6 @@
-import { useState, useCallback, useEffect, type MouseEvent } from 'react';
+import { useState, useRef, useEffect, type MouseEvent } from 'react';
 import { useBlocker } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Button } from '@shared/components/ui/button';
 import {
   Dialog,
@@ -34,13 +34,11 @@ import {
   employeeFormSchema,
   EmployeeFormInput,
   EmployeeFormValues,
-  validateEmployeeStep,
 } from './add-modal/addEmployee.schema';
 import {
   buildEmployeeDefaultValues,
   buildEmployeePayload,
   clearRemovedDocumentsOnEdit,
-  getFooterActionContent,
   rollbackNewEmployeeAfterSaveFailure,
   uploadNewEmployeeDocuments,
   upsertEmployeeAndAudit,
@@ -99,22 +97,20 @@ function useDiscardGuard(hasUnsavedChanges: boolean, onClose: () => void) {
 type SaveOptions = Readonly<{
   editEmployee?: EmployeeData | null;
   documentUploads: DocumentUploads;
-  getValues: () => EmployeeFormInput;
   onDone: () => void;
 }>;
 
 /** What a failed save must undo: the row it created and the files it uploaded. */
 type SaveRollback = { createdEmployeeId: string | null; uploadedDocumentPaths: string[] };
 
-function useEmployeeSave({ editEmployee, documentUploads, getValues, onDone }: SaveOptions) {
+function useEmployeeSave({ editEmployee, documentUploads, onDone }: SaveOptions) {
   const tl = useTl();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const isEdit = Boolean(editEmployee);
 
-  const persistEmployee = async (values: EmployeeFormInput, rollback: SaveRollback) => {
-    // Validated by `validateStep` before submit, so this is the schema's output shape.
-    const payload = buildEmployeePayload(values as EmployeeFormValues, editEmployee);
+  const persistEmployee = async (values: EmployeeFormValues, rollback: SaveRollback) => {
+    const payload = buildEmployeePayload(values, editEmployee);
     const empId = await upsertEmployeeAndAudit(payload, isEdit, editEmployee?.id);
     if (!isEdit) rollback.createdEmployeeId = empId;
     rollback.uploadedDocumentPaths = await uploadNewEmployeeDocuments(
@@ -132,11 +128,11 @@ function useEmployeeSave({ editEmployee, documentUploads, getValues, onDone }: S
     toast({ title: tl('خطأ في الحفظ'), description: getErrorMessage(err), variant: 'destructive' });
   };
 
-  const save = async () => {
+  // Receives the resolver's parsed output, so schema transforms (trimming, normalising) apply.
+  const save = async (values: EmployeeFormValues) => {
     setSaving(true);
     const rollback: SaveRollback = { createdEmployeeId: null, uploadedDocumentPaths: [] };
     try {
-      const values = getValues();
       await persistEmployee(values, rollback);
       toast({
         title: isEdit ? tl('تم تحديث بيانات المندوب') : tl('تم إضافة المندوب بنجاح'),
@@ -164,12 +160,11 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
     defaultValues: buildEmployeeDefaultValues(editEmployee),
     mode: 'onBlur',
   });
-  const { trigger, getValues } = formApi;
 
   const documentUploads = useEmployeeDocumentUploads(editEmployee);
   const hasUnsavedChanges = formApi.formState.isDirty || hasPendingDocumentChanges(documentUploads);
   const discardGuard = useDiscardGuard(hasUnsavedChanges, onClose);
-  const { saving, save } = useEmployeeSave({ editEmployee, documentUploads, getValues, onDone: onSuccess ?? onClose });
+  const { saving, save } = useEmployeeSave({ editEmployee, documentUploads, onDone: onSuccess ?? onClose });
 
   const requestClose = () => {
     if (saving) return;
@@ -177,36 +172,67 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
     else onClose();
   };
 
-  const validateStep = useCallback((s: number) => validateEmployeeStep(s, trigger), [trigger]);
+  const panel = useRef<HTMLDivElement>(null);
+  // Mark the section at once: when the panel cannot scroll that far (short content, tall
+  // screen) no scroll event follows to sync the indicator.
+  const jumpTo = (index: number) => {
+    const container = panel.current;
+    const section = container?.children[index];
+    if (!container || !section) return;
+    setStep(index);
+    container.scrollTop += section.getBoundingClientRect().top - container.getBoundingClientRect().top - 16;
+  };
 
-  const next = async () => {
-    const ok = await validateStep(step);
-    if (!ok) return;
-    setStep((s) => Math.min(s + 1, LAST_STEP));
+  const syncStep = () => {
+    const container = panel.current;
+    if (!container) return;
+    const { scrollTop, scrollHeight, clientHeight } = container;
+    if (scrollTop + clientHeight >= scrollHeight - 1) {
+      setStep(LAST_STEP);
+      return;
+    }
+    const threshold = container.getBoundingClientRect().top + 32;
+    let active = 0;
+    for (const [index, section] of Array.from(container.children).entries()) {
+      if (section.getBoundingClientRect().top <= threshold) active = index;
+    }
+    setStep(active);
   };
-  const back = () => setStep(s => Math.max(s - 1, 0));
-  const submit = async () => {
-    const ok = await validateStep(step);
-    if (ok) await save();
-  };
+
+  const submit = formApi.handleSubmit(save, () => {
+    requestAnimationFrame(() => {
+      const field = panel.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+      field?.focus();
+    });
+  });
 
   return (
     <FormProvider {...formApi}>
       <Dialog open onOpenChange={(isOpen) => !isOpen && requestClose()}>
       <DialogContent className="w-[calc(100%-1rem)] max-w-3xl max-h-[92dvh] overflow-hidden p-0 flex flex-col border border-border/80 rounded-3xl shadow-float bg-card" dir={dir}>
         <EmployeeModalHeader isEdit={isEdit} />
-        <StepIndicator step={step} />
-        <EmployeeStepContent step={step} editEmployee={editEmployee} documentUploads={documentUploads} />
-        <EmployeeModalFooter
-          step={step}
-          saving={saving}
-          isEdit={isEdit}
-          isRTL={isRTL}
-          onCancel={requestClose}
-          onBack={back}
-          onNext={next}
-          onSave={submit}
-        />
+        <StepIndicator step={step} onJump={jumpTo} />
+        <div
+          ref={panel}
+          onScroll={syncStep}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 bg-[var(--ds-canvas)] px-3 py-4 sm:px-5"
+        >
+          <div><EmployeeBasicInfoStep /></div>
+          <div><EmployeeResidencyStep /></div>
+          <div>
+            <EmployeeDocumentsStep
+              employee={editEmployee}
+              files={documentUploads.files}
+              uploadState={documentUploads.uploadState}
+              uploadedFilesCount={documentUploads.uploadedFilesCount}
+              totalUploadSlots={documentUploads.totalUploadSlots}
+              uploadProgressPercentage={documentUploads.uploadProgressPercentage}
+              onSelectFile={documentUploads.selectFile}
+              onRemoveFile={documentUploads.removeFile}
+            />
+          </div>
+        </div>
+        <EmployeeModalFooter saving={saving} isEdit={isEdit} onCancel={requestClose} onSave={submit} />
       </DialogContent>
       </Dialog>
       <DiscardChangesDialog
@@ -234,96 +260,40 @@ function EmployeeModalHeader({ isEdit }: Readonly<{ isEdit: boolean }>) {
   );
 }
 
-function EmployeeStepContent({ step, editEmployee, documentUploads }: Readonly<{
-  step: number;
-  editEmployee?: EmployeeData | null;
-  documentUploads: DocumentUploads;
-}>) {
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--ds-canvas)] px-3 py-4 sm:px-5">
-      {step === 0 && <EmployeeBasicInfoStep />}
-      {step === 1 && <EmployeeResidencyStep />}
-      {step === 2 && (
-        <EmployeeDocumentsStep
-          employee={editEmployee}
-          files={documentUploads.files}
-          uploadState={documentUploads.uploadState}
-          uploadedFilesCount={documentUploads.uploadedFilesCount}
-          totalUploadSlots={documentUploads.totalUploadSlots}
-          uploadProgressPercentage={documentUploads.uploadProgressPercentage}
-          onSelectFile={documentUploads.selectFile}
-          onRemoveFile={documentUploads.removeFile}
-        />
-      )}
-    </div>
-  );
-}
-
 type FooterProps = Readonly<{
-  step: number;
   saving: boolean;
   isEdit: boolean;
-  isRTL: boolean;
   onCancel: () => void;
-  onBack: () => void;
-  onNext: () => void;
   onSave: () => void;
 }>;
 
-function EmployeeModalFooter({ step, saving, isEdit, isRTL, onCancel, onBack, onNext, onSave }: FooterProps) {
+/** One scrolling form: save stays reachable from any section; the step indicator navigates. */
+function EmployeeModalFooter({ saving, isEdit, onCancel, onSave }: FooterProps) {
+  const { t } = useTranslation();
+  const tl = useTl();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-border shrink-0 bg-card sm:px-6">
-      <BackButton step={step} saving={saving} isRTL={isRTL} onCancel={onCancel} onBack={onBack} />
-      <NextButton step={step} saving={saving} isEdit={isEdit} isRTL={isRTL} onNext={onNext} onSave={onSave} />
+      <Button
+        variant="outline"
+        onClick={onCancel}
+        disabled={saving}
+        className="min-h-11 px-4 rounded-lg text-sm font-medium border-border/80 sm:min-h-9"
+      >
+        {t('cancel')}
+      </Button>
+      <Button
+        onClick={onSave}
+        disabled={saving}
+        className="min-h-11 gap-2 px-5 rounded-lg text-sm font-semibold shadow-xs sm:min-h-9"
+      >
+        {saving ? tl('جاري الحفظ…') : (
+          <>
+            <Check size={15} />
+            {isEdit ? tl('حفظ التعديلات') : tl('حفظ المندوب')}
+          </>
+        )}
+      </Button>
     </div>
-  );
-}
-
-function BackButton({ step, saving, isRTL, onCancel, onBack }: Readonly<{
-  step: number;
-  saving: boolean;
-  isRTL: boolean;
-  onCancel: () => void;
-  onBack: () => void;
-}>) {
-  const { t } = useTranslation();
-  const isFirst = step === 0;
-  return (
-    <Button
-      variant="outline"
-      onClick={isFirst ? onCancel : onBack}
-      disabled={saving}
-      className="min-h-11 gap-1.5 px-4 rounded-lg text-sm font-medium border-border/80 sm:min-h-9"
-    >
-      {isFirst ? t('cancel') : (
-        <>
-          {isRTL ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
-          <span>{t('previous')}</span>
-        </>
-      )}
-    </Button>
-  );
-}
-
-function NextButton({ step, saving, isEdit, isRTL, onNext, onSave }: Readonly<{
-  step: number;
-  saving: boolean;
-  isEdit: boolean;
-  isRTL: boolean;
-  onNext: () => void;
-  onSave: () => void;
-}>) {
-  const isLast = step === LAST_STEP;
-  const showNextStepIcon = !saving && !isLast;
-  return (
-    <Button
-      onClick={isLast ? onSave : onNext}
-      disabled={saving}
-      className="min-h-11 gap-2 px-5 rounded-lg text-sm font-semibold shadow-xs sm:min-h-9"
-    >
-      {getFooterActionContent(step, saving, isEdit)}
-      {showNextStepIcon && (isRTL ? <ChevronLeft size={15} /> : <ChevronRight size={15} />)}
-    </Button>
   );
 }
 

@@ -1,6 +1,5 @@
 import type React from 'react';
 import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
-import { getInitials } from '@shared/components/ui/avatar-group';
 import { getEmployeeCities } from '@modules/employees/lib/employeeUtils';
 import { cityLabel } from '@modules/employees/lib/employeeCity';
 import { useTranslation } from 'react-i18next';
@@ -62,28 +61,6 @@ export const StatusBadge = ({ status }: { status?: string | null }) => {
   if (status === 'ended')
     return <span className="bg-muted text-muted-foreground text-xs font-medium px-2.5 py-0.5 rounded-full">{t('ended')}</span>;
   return <span className="text-muted-foreground/60">{status || '•'}</span>;
-};
-
-export const EmployeeAvatar = ({ signedUrl, name }: { signedUrl?: string; name: string }) => {
-  const fallback = (
-    <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0 text-xs font-semibold text-muted-foreground select-none" aria-hidden="true">
-      {getInitials(name)}
-    </div>
-  );
-  if (!signedUrl) {
-    return fallback;
-  }
-  return (
-    <img
-      src={signedUrl}
-      className="w-8 h-8 rounded-full object-cover flex-shrink-0"
-      alt=""
-      width={32}
-      height={32}
-      loading="lazy"
-      decoding="async"
-    />
-  );
 };
 
 export const SortIcon = ({
