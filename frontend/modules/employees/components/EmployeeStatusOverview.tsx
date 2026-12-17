@@ -41,18 +41,25 @@ function roleOf(jobTitle: string | null | undefined): 'riders' | 'admins' | null
   return isAdministrativeJobTitle(jobTitle) ? 'admins' : null;
 }
 
+function statusKey(status: string | null | undefined): 'inactive' | 'ended' | null {
+  if (status === 'inactive' || status === 'ended') return status;
+  return null;
+}
+
+/** Ended staff and excluded sponsorships stay in the status chips but not in the staff tiles. */
+function countsAsStaff(employee: Employee): boolean {
+  return employee.status !== 'ended' && !isExcludedSponsorshipStatus(employee.sponsorship_status);
+}
+
 function countEmployees(rows: Employee[], today: string) {
   const counts: EmployeeCounts = { riders: 0, admins: 0, expired: 0, valid: 0, inactive: 0, ended: 0 };
+  const tally = (key: keyof EmployeeCounts | null) => { if (key) counts[key]++; };
   for (const employee of rows) {
     // The status chips still include departed staff so their records remain reachable.
-    if (employee.status === 'inactive') counts.inactive++;
-    if (employee.status === 'ended') counts.ended++;
-    if (employee.status === 'ended' || isExcludedSponsorshipStatus(employee.sponsorship_status)) continue;
-
-    const role = roleOf(employee.job_title);
-    if (role) counts[role]++;
-    const residency = residencyState(employee.residency_expiry, today);
-    if (residency) counts[residency]++;
+    tally(statusKey(employee.status));
+    if (!countsAsStaff(employee)) continue;
+    tally(roleOf(employee.job_title));
+    tally(residencyState(employee.residency_expiry, today));
   }
   return counts;
 }
