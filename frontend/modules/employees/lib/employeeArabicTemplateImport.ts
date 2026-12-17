@@ -275,22 +275,30 @@ function copyTextColumns(row: EmployeeArabicRow, out: Record<string, unknown>) {
   if (typeof out.job_title === 'string') out.job_title = normalizeJobTitle(out.job_title);
 }
 
-function copyPayFields(row: EmployeeArabicRow, out: Record<string, unknown>) {
-  const st = row.salary_type;
-  out.salary_type = st === 'orders' || st === 'shift' ? st : 'shift';
+function salaryTypeOf(value: unknown): 'orders' | 'shift' {
+  return value === 'orders' ? 'orders' : 'shift';
+}
 
-  const baseSalary = Number(row.base_salary ?? 0);
-  out.base_salary = Number.isFinite(baseSalary) ? baseSalary : 0;
+function baseSalaryOf(value: unknown): number {
+  const amount = Number(value ?? 0);
+  return Number.isFinite(amount) ? amount : 0;
+}
 
-  const qiwaValues: Partial<Record<QiwaMoneyKey, number>> = {};
+/** Qiwa contract amounts that parsed, checked against each other before they are saved. */
+function qiwaMoneyOf(row: EmployeeArabicRow): Partial<Record<QiwaMoneyKey, number>> {
+  const values: Partial<Record<QiwaMoneyKey, number>> = {};
   for (const key of QIWA_MONEY_KEYS) {
     const parsed = parseQiwaMoneyCell(key, row);
-    if (parsed !== undefined) {
-      out[key] = parsed;
-      qiwaValues[key] = parsed;
-    }
+    if (parsed !== undefined) values[key] = parsed;
   }
-  assertQiwaConsistency(qiwaValues);
+  assertQiwaConsistency(values);
+  return values;
+}
+
+function copyPayFields(row: EmployeeArabicRow, out: Record<string, unknown>) {
+  out.salary_type = salaryTypeOf(row.salary_type);
+  out.base_salary = baseSalaryOf(row.base_salary);
+  Object.assign(out, qiwaMoneyOf(row));
 }
 
 function buildPayload(row: EmployeeArabicRow): Record<string, unknown> {

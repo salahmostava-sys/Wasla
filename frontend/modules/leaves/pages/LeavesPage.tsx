@@ -132,6 +132,7 @@ export default function LeavesPage() {
     setSuggestedReturn(expectedReturnDate(row.end_date));
     setRecordFor(absenceFromRequest(row));
   };
+  const openImport = () => setImportOpen(true);
   const refreshAbsence = () => {
     invalidateAbsence().catch((error) => logError('[Leaves] absence refresh failed', error));
   };
@@ -149,13 +150,8 @@ export default function LeavesPage() {
     }
   };
 
-  if (authLoading) {
-    return <SkeletonPage label={t('loading')} />;
-  }
-
-  if (!permissions.can_view) {
-    return <PageAccessDeniedState message={t('leaveAccessDenied')} />;
-  }
+  const blocked = renderAccessGate(authLoading, permissions.can_view, t);
+  if (blocked) return blocked;
 
   function renderAbsenceTab() {
     return (
@@ -236,9 +232,9 @@ export default function LeavesPage() {
       <LeaveOverview
         uid={uid}
         today={absence.today}
-        lowCount={loading || error ? undefined : lowBalanceCount}
+        lowCount={settledValue(loading, error, lowBalanceCount)}
         lowLoading={loading}
-        onImport={permissions.can_edit ? () => setImportOpen(true) : undefined}
+        onImport={permissions.can_edit ? openImport : undefined}
         onExport={handleExport}
       />
       <Tabs value={tab} onValueChange={onTabChange}>
@@ -269,7 +265,7 @@ export default function LeavesPage() {
 
       <RecordReturnDialog
         request={recordFor}
-        hintDate={recordFor ? absence.hintsByRequest.get(recordFor.id) ?? null : null}
+        hintDate={hintFor(recordFor, absence.hintsByRequest)}
         suggestedDate={suggestedReturn}
         onClose={() => {
           setRecordFor(null);
@@ -316,6 +312,21 @@ export default function LeavesPage() {
       />
     </div>
   );
+}
+
+/** Loading and access-denied states; null once the page can render. */
+function renderAccessGate(authLoading: boolean, canView: boolean, t: TFunction) {
+  if (authLoading) return <SkeletonPage label={t('loading')} />;
+  return canView ? null : <PageAccessDeniedState message={t('leaveAccessDenied')} />;
+}
+
+function hintFor(request: AbsenceRequest | null, hints: Map<string, string>): string | null {
+  return request ? hints.get(request.id) ?? null : null;
+}
+
+/** A count is shown only once its source loaded without error. */
+function settledValue(loading: boolean, error: unknown, value: number): number | undefined {
+  return loading || error ? undefined : value;
 }
 
 function absenceFromRequest(row: LeaveRequestRow): AbsenceRequest {
