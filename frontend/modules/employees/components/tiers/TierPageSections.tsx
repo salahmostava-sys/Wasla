@@ -1,20 +1,6 @@
-import { PageHeader } from '@shared/components/layout/PageScaffold';
-import { differenceInDays, parseISO } from 'date-fns';
-import {
-  AlertTriangle,
-  Calendar,
-  Car,
-  CheckCircle2,
-  Hash,
-  Layers,
-  Loader2,
-  Plus,
-  Search,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, Car, Hash, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@shared/components/ui/button';
-import { Input } from '@shared/components/ui/input';
 import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 import {
   AlertDialog,
@@ -26,20 +12,29 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@shared/components/ui/alert-dialog';
-import { TableActions, type TableActionsProps } from '@shared/components/table/TableActions';
 import {
-  TableToolbar,
-  TableToolbarGroup,
-  TableToolbarPrimary,
-  TableToolbarSummary,
-} from '@shared/components/table/TableToolbar';
-import { countUnassignedOrUnusedTierNumbers } from '@modules/employees/lib/tierInventory';
+  countUnassignedOrUnusedTierNumbers,
+  findAbscondedDeliveredTierIds,
+  findNextRenewalSummary,
+} from '@modules/employees/lib/tierInventory';
+import { todayISO, uiLocale } from '@shared/lib/formatters';
 import {
   STATUS_DELIVERED,
-  STATUS_NOT_DELIVERED,
   type AbscondedTierAlert,
+  type Employee,
   type TierRow,
 } from '@modules/employees/types/tier.types';
+
+export function formatRenewalDateLabel(isoDate: string, language: string): string {
+  const parsed = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString(uiLocale(language), {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
 
 export function TierEmptyState({
   hasActiveFilters,
@@ -54,7 +49,7 @@ export function TierEmptyState({
         description={t('communicationsNoMatchesHint')}
         actionLabel={t('communicationsClearFilters')}
         onAction={onResetFilters}
-        className="min-h-[min(48vh,26rem)]"
+        className="min-h-[min(42vh,22rem)]"
       />
     );
   }
@@ -64,184 +59,193 @@ export function TierEmptyState({
       status="empty"
       title={t('communicationsEmpty')}
       description={t('communicationsEmptyHint')}
-      className="min-h-[min(48vh,26rem)]"
+      className="min-h-[min(42vh,22rem)]"
     />
   );
 }
 
-export function TierPageHeader({
-  addingRow,
-  canEdit,
-  onAdd,
-  fileActionsLoading,
-  loading,
-  onDownloadTemplate,
-  onImportFile,
-  onExport,
-  onPrint,
-}: Readonly<{
-  addingRow: boolean;
-  canEdit: boolean;
-  onAdd: () => void;
-  fileActionsLoading: boolean;
-  loading: boolean;
-} & Pick<TableActionsProps, 'onDownloadTemplate' | 'onImportFile' | 'onExport' | 'onPrint'>>) {
-  const { t } = useTranslation();
-  return (
-    <PageHeader
-      title={<><Layers aria-hidden />{t('communications')}</>}
-      description={t('communicationsSubtitle')}
-      actions={(
-        <div role="group" aria-label={t('communicationsPageActions')} className="flex flex-wrap items-center gap-2">
-          <TableActions
-            onDownloadTemplate={onDownloadTemplate}
-            onImportFile={onImportFile}
-            onExport={onExport}
-            onPrint={onPrint}
-            loading={fileActionsLoading}
-            disabled={loading}
-            hideImport={!canEdit}
-            triggerText={t('communicationsFiles')}
-            ariaLabel={t('communicationsFileActions')}
-            labels={{
-              template: t('downloadTemplate'),
-              import: t('importExcel'),
-              export: t('exportExcel'),
-              print: t('print'),
-            }}
-          />
-          <Button className="gap-2" onClick={onAdd} disabled={addingRow || !canEdit}>
-            <Plus size={15} aria-hidden /> {t('communicationsAddSim')}
-          </Button>
-        </div>
-      )}
-    />
-  );
+interface TierStatsProps {
+  tiers: TierRow[];
+  employees?: Employee[];
+  visibleCount?: number;
+  hasActiveFilters?: boolean;
+  statusFilter?: string;
+  onStatusFilterChange?: (status: string) => void;
+  referenceDate?: Date;
 }
 
-export function TierStats({ tiers, referenceDate = new Date() }: Readonly<{ tiers: TierRow[]; referenceDate?: Date }>) {
-  const { t } = useTranslation();
-  const stats = [
-    { label: t('communicationsTotal'), value: tiers.length, icon: Layers, iconClass: 'text-primary', surface: 'bg-primary/10', valueClass: 'text-foreground' },
-    { label: t('communicationsDelivered'), value: tiers.filter((tier) => tier.delivery_status === STATUS_DELIVERED).length, icon: CheckCircle2, iconClass: 'text-success', surface: 'bg-success/10', valueClass: 'text-success' },
-    { label: t('communicationsNotDelivered'), value: tiers.filter((tier) => tier.delivery_status === STATUS_NOT_DELIVERED).length, icon: AlertTriangle, iconClass: 'text-muted-foreground', surface: 'bg-muted', valueClass: 'text-muted-foreground' },
-    { label: t('communicationsUnassigned'), value: countUnassignedOrUnusedTierNumbers(tiers), icon: AlertTriangle, iconClass: 'text-warning', surface: 'bg-warning/10', valueClass: 'text-warning' },
+export function TierStats({
+  tiers,
+  employees = [],
+  visibleCount,
+  hasActiveFilters = false,
+  statusFilter = 'all',
+  onStatusFilterChange,
+  referenceDate,
+}: Readonly<TierStatsProps>) {
+  const { t, i18n } = useTranslation();
+  const today = referenceDate ? referenceDate.toISOString().slice(0, 10) : todayISO();
+  const deliveredCount = tiers.filter((tier) => tier.delivery_status === STATUS_DELIVERED).length;
+  const unassignedCount = countUnassignedOrUnusedTierNumbers(tiers);
+  const abscondedCount = findAbscondedDeliveredTierIds(tiers, employees).size;
+  const nextRenewal = findNextRenewalSummary(tiers, today);
+  const nextRenewalLabel = nextRenewal ? formatRenewalDateLabel(nextRenewal.date, i18n.language) : '—';
+
+  const totalSubtitle = hasActiveFilters && visibleCount !== undefined
+    ? t('communicationsVisibleCount', {
+      visible: visibleCount.toLocaleString('en-US'),
+      total: tiers.length.toLocaleString('en-US'),
+    })
+    : t('communicationsUnassignedCount', { count: unassignedCount });
+
+  const toggleFilter = (target: string) => {
+    if (!onStatusFilterChange) return;
+    if (target === 'all') onStatusFilterChange('all');
+    else onStatusFilterChange(statusFilter === target ? 'all' : target);
+  };
+
+  const cards = [
     {
-      label: t('communicationsRenewalSoon'),
-      value: tiers.filter((tier) => {
-        const days = differenceInDays(parseISO(tier.renewal_date), referenceDate);
-        return days >= 0 && days <= 30;
-      }).length,
-      icon: Calendar,
-      iconClass: 'text-warning',
-      surface: 'bg-warning/10',
-      valueClass: 'text-warning',
+      key: 'all',
+      label: t('communicationsTotal'),
+      value: tiers.length.toLocaleString('en-US'),
+      subtitle: totalSubtitle,
+      valueClass: 'text-foreground',
+      activeRing: 'border-primary/50 ring-2 ring-primary/20',
+      interactive: Boolean(onStatusFilterChange),
+      active: statusFilter === 'all' && hasActiveFilters === false,
+    },
+    {
+      key: STATUS_DELIVERED,
+      label: t('communicationsDelivered'),
+      value: deliveredCount.toLocaleString('en-US'),
+      subtitle: t('communicationsDeliveredHint'),
+      valueClass: 'text-foreground',
+      activeRing: 'border-primary/50 ring-2 ring-primary/20',
+      interactive: Boolean(onStatusFilterChange),
+      active: statusFilter === STATUS_DELIVERED,
+    },
+    {
+      key: 'absconded',
+      label: t('communicationsForAbsconded'),
+      value: abscondedCount.toLocaleString('en-US'),
+      subtitle: abscondedCount > 0
+        ? t('communicationsAbscondedImmediateHint')
+        : t('communicationsAbscondedNoneHint'),
+      valueClass: abscondedCount > 0 ? 'text-destructive' : 'text-foreground',
+      activeRing: 'border-destructive/50 ring-2 ring-destructive/20',
+      interactive: Boolean(onStatusFilterChange) && (abscondedCount > 0 || statusFilter === 'absconded'),
+      active: statusFilter === 'absconded',
+    },
+    {
+      key: 'renewal',
+      label: t('communicationsNextRenewal'),
+      value: nextRenewalLabel,
+      subtitle: nextRenewal
+        ? t('communicationsNextRenewalHint', { count: nextRenewal.count })
+        : t('communicationsNoRenewalHint'),
+      valueClass: 'text-foreground',
+      activeRing: '',
+      interactive: false,
+      active: false,
     },
   ];
 
   return (
-    <dl className="grid grid-cols-1 gap-1 md:grid-cols-3 md:gap-3 xl:grid-cols-5" aria-label={t('communicationsStatsLabel')}>
-      {stats.map(({ label, value, icon: Icon, iconClass, surface, valueClass }) => (
-        <div key={label} className="flex items-center justify-between rounded-xl border border-border/50 bg-card p-2 md:p-4">
-          <div>
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className={`mt-0.5 kpi-value text-lg md:text-2xl ${valueClass}`}>{value}</dd>
+    <section
+      className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4"
+      aria-label={t('communicationsStatsLabel')}
+    >
+      {cards.map((card) => {
+        const baseClasses = `rounded-2xl border border-border bg-card p-4 text-start shadow-sm transition-colors sm:p-5 ${
+          card.active && card.key !== 'all' ? card.activeRing : ''
+        }`;
+        const inner = (
+          <>
+            <span className="block text-xs font-medium text-muted-foreground sm:text-sm">{card.label}</span>
+            <span className={`kpi-value mt-1.5 block text-2xl font-extrabold leading-tight sm:text-[26px] ${card.valueClass}`}>
+              {card.value}
+            </span>
+            <span className="mt-1 block text-xs leading-5 text-muted-foreground">{card.subtitle}</span>
+          </>
+        );
+
+        if (card.interactive) {
+          return (
+            <Button
+              key={card.key}
+              type="button"
+              variant="ghost"
+              aria-pressed={card.key === 'all' ? statusFilter === 'all' : card.active}
+              onClick={() => toggleFilter(card.key)}
+              className={`${baseClasses} flex h-auto w-full min-w-0 flex-col items-start justify-start gap-0 whitespace-normal font-normal leading-normal hover:border-border-strong hover:bg-card hover:text-foreground`}
+            >
+              {inner}
+            </Button>
+          );
+        }
+
+        return (
+          <div key={card.key} className={`${baseClasses} min-w-0`}>
+            {inner}
           </div>
-          <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${surface}`} aria-hidden>
-            <Icon size={17} className={iconClass} />
-          </div>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-interface TierToolbarProps {
-  search: string;
-  onSearchChange: (value: string) => void;
-  statusFilter: string;
-  onStatusFilterChange: (value: string) => void;
-  loading: boolean;
-  hasActiveFilters: boolean;
-  onResetFilters: () => void;
-  visibleCount: number;
-  totalCount: number;
-}
-
-export function TierToolbar(props: Readonly<TierToolbarProps>) {
-  const { t } = useTranslation();
-  const statusOptions = [
-    { value: 'all', label: t('all') },
-    { value: STATUS_DELIVERED, label: t('communicationsDelivered') },
-    { value: STATUS_NOT_DELIVERED, label: t('communicationsNotDelivered') },
-  ];
-
-  return (
-    <TableToolbar ariaLabel={t('communicationsToolbar')}>
-      <TableToolbarPrimary className="relative isolate w-full sm:w-72 sm:flex-none">
-        <Search size={14} className="pointer-events-none absolute start-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input
-          type="search"
-          aria-label={t('communicationsSearchLabel')}
-          placeholder={t('communicationsSearchPlaceholder')}
-          className="h-[38px] w-full ps-9 pe-3"
-          inputClassName="text-start"
-          value={props.search}
-          onChange={(event) => props.onSearchChange(event.target.value)}
-        />
-      </TableToolbarPrimary>
-      <TableToolbarGroup className="gap-1">
-        {statusOptions.map((status) => (
-          <Button
-            variant="ghost"
-            type="button"
-            key={status.value}
-            onClick={() => props.onStatusFilterChange(status.value)}
-            aria-pressed={props.statusFilter === status.value}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors border ${
-              props.statusFilter === status.value
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-field-bg border-field text-muted-foreground hover:bg-accent'
-            }`}
-          >
-            {status.label}
-          </Button>
-        ))}
-      </TableToolbarGroup>
-      {props.hasActiveFilters && (
-        <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={props.onResetFilters}>
-          <X size={14} aria-hidden /> {t('communicationsClearFilters')}
-        </Button>
-      )}
-      <TableToolbarSummary>
-        {t('communicationsVisibleCount', {
-          visible: props.visibleCount.toLocaleString('en-US'),
-          total: props.totalCount.toLocaleString('en-US'),
-        })}
-      </TableToolbarSummary>
-    </TableToolbar>
+        );
+      })}
+    </section>
   );
 }
 
 export function AbscondedTierBanner({
   count,
+  nextRenewalDate,
   onReview,
   onDismiss,
-}: Readonly<{ count: number; onReview: () => void; onDismiss: () => void }>) {
-  const { t } = useTranslation();
+}: Readonly<{
+  count: number;
+  nextRenewalDate?: string | null;
+  onReview?: () => void;
+  onDismiss?: () => void;
+}>) {
+  const { t, i18n } = useTranslation();
+  const formattedRenewal = nextRenewalDate ? formatRenewalDateLabel(nextRenewalDate, i18n.language) : null;
+  const message = formattedRenewal
+    ? t('communicationsAbscondedRenewalWarning', { count, date: formattedRenewal })
+    : t('communicationsAbscondedImmediateWarning', { count });
+
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-warning/35 bg-warning/10 px-4 py-2.5 text-warning"
     >
-      <AlertTriangle size={18} className="shrink-0 text-destructive" aria-hidden />
-      <p className="min-w-0 flex-1 text-sm font-medium text-foreground">
-        {t('communicationsAbscondedBanner', { count })}
+      <p className="min-w-0 flex-1 text-xs font-medium leading-5 sm:text-sm">
+        {message}
       </p>
-      <div className="flex items-center gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={onDismiss}>{t('communicationsLater')}</Button>
-        <Button type="button" size="sm" variant="destructive" onClick={onReview}>{t('communicationsReview')}</Button>
-      </div>
+      {(onReview || onDismiss) && (
+        <div className="flex shrink-0 items-center gap-1.5">
+          {onReview && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onReview}
+              className="h-7 border-warning/40 bg-card/80 px-2.5 text-xs font-semibold text-foreground hover:bg-card"
+            >
+              {t('communicationsReview')}
+            </Button>
+          )}
+          {onDismiss && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={onDismiss}
+              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+            >
+              {t('communicationsLater')}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -278,8 +282,12 @@ export function AbscondedTierReviewDialog({
                 {alerts.map((alert) => (
                   <li key={alert.employeeId} className="space-y-1 rounded-lg bg-muted p-3 text-foreground">
                     <p className="font-semibold">{alert.name}</p>
-                    <p className="flex items-center gap-1.5"><Hash size={13} aria-hidden /> {t('communicationsSimNumber')}: <span className="font-mono font-semibold">{alert.simNumber}</span></p>
-                    <p className="flex items-center gap-1.5"><Car size={13} aria-hidden /> {t('communicationsLastVehicle')}: <span className="font-semibold">{alert.vehiclePlate}</span></p>
+                    <p className="flex items-center gap-1.5">
+                      <Hash size={13} aria-hidden /> {t('communicationsSimNumber')}: <span className="font-mono font-semibold">{alert.simNumber}</span>
+                    </p>
+                    <p className="flex items-center gap-1.5">
+                      <Car size={13} aria-hidden /> {t('communicationsLastVehicle')}: <span className="font-semibold">{alert.vehiclePlate}</span>
+                    </p>
                   </li>
                 ))}
               </ul>

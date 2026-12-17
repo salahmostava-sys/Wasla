@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { usePermissions } from '@shared/hooks/usePermissions';
 import { useLanguage } from '@app/providers/LanguageContext';
 import { useEmployeeTierPageData } from '@modules/employees/hooks/useEmployeeTierPageData';
@@ -9,10 +10,13 @@ import { TierEditableTable } from '@modules/employees/components/tiers/TierEdita
 import {
   AbscondedTierBanner,
   AbscondedTierReviewDialog,
-  TierPageHeader,
   TierStats,
-  TierToolbar,
 } from '@modules/employees/components/tiers/TierPageSections';
+import {
+  findAbscondedDeliveredTierIds,
+  findNextRenewalSummary,
+} from '@modules/employees/lib/tierInventory';
+import { todayISO } from '@shared/lib/formatters';
 
 const EmployeeTiers = () => {
   const { isRTL } = useLanguage();
@@ -37,17 +41,13 @@ const EmployeeTiers = () => {
     rows: filtered,
     hasActiveFilters,
     resetFilters,
-  } = useTierTableView(tiers, employees);
+  } = useTierTableView(tiers, monitoredEmployees);
 
   const rowEditor = useTierRowEditor({
     canEdit: perms.can_edit,
     canDelete: perms.can_delete,
     refetch: refetchTiersData,
   });
-  const {
-    addingRow,
-    setAddingRow,
-  } = rowEditor;
 
   const {
     alerts: abscondedAlerts,
@@ -80,57 +80,56 @@ const EmployeeTiers = () => {
     refetch: refetchTiersData,
   });
 
+  const abscondedSimCount = useMemo(
+    () => findAbscondedDeliveredTierIds(tiers, monitoredEmployees).size,
+    [tiers, monitoredEmployees],
+  );
+  const nextRenewal = useMemo(
+    () => findNextRenewalSummary(tiers, todayISO()),
+    [tiers],
+  );
+
   return (
-    // Not `flex-1 min-h-0`: that pattern bounds this page to the leftover viewport
-    // height and gives the table its own internal scrollbar, which — with the stats
-    // row and the absconded banner both present — left too little room for the table
-    // to be usable and the outer page unable to scroll past it. Every other list page
-    // in the app instead grows with its content and lets `#main-content` scroll.
     <div className="ds-page-stack w-full" dir={isRTL ? 'rtl' : 'ltr'}>
-      <TierPageHeader
-        addingRow={addingRow}
-        canEdit={perms.can_edit}
-        onAdd={() => setAddingRow(true)}
-        fileActionsLoading={fileActionsLoading}
-        loading={loading}
-        onDownloadTemplate={downloadTierTemplate}
-        onImportFile={importTiersExcel}
-        onExport={exportTiersExcel}
-        onPrint={printTiersTable}
+      <TierStats
+        tiers={tiers}
+        employees={monitoredEmployees}
+        visibleCount={filtered.length}
+        hasActiveFilters={hasActiveFilters}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
       />
+
       {abscondedVisible ? (
         <AbscondedTierBanner
-          count={abscondedAlerts.length}
+          count={abscondedSimCount || abscondedAlerts.reduce((sum, alert) => sum + alert.tierIds.length, 0)}
+          nextRenewalDate={nextRenewal?.date}
           onReview={openAbscondedReview}
           onDismiss={dismissAbscondedBanner}
         />
       ) : null}
-      <TierStats tiers={tiers} />
-      <TierToolbar
-        search={search}
-        onSearchChange={setSearch}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        loading={loading}
-        hasActiveFilters={hasActiveFilters}
-        onResetFilters={resetFilters}
-        visibleCount={filtered.length}
-        totalCount={tiers.length}
-      />
 
       <TierEditableTable
         loading={loading}
         rows={filtered}
         employees={employees}
+        allEmployees={monitoredEmployees}
         apps={apps}
         sortField={sortField}
         sortDir={sortDir}
         onSort={handleSort}
+        search={search}
+        onSearchChange={setSearch}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         canEdit={perms.can_edit}
         canDelete={perms.can_delete}
         editor={rowEditor}
+        fileActionsLoading={fileActionsLoading}
+        onDownloadTemplate={downloadTierTemplate}
+        onImportFile={importTiersExcel}
+        onExport={exportTiersExcel}
+        onPrint={printTiersTable}
       />
 
       <AbscondedTierReviewDialog

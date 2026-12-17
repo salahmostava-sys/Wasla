@@ -141,9 +141,20 @@ export function tierRowsMatchFilters(
   statusFilter: string,
   empMap: Record<string, Employee>,
 ): boolean {
-  const name = empMap[tier.employee_id]?.name ?? '';
-  const matchSearch = !search || (tier.sim_number ?? '').includes(search) || name.includes(search);
-  const matchStatus = statusFilter === 'all' || tier.delivery_status === statusFilter;
+  const employee = empMap[tier.employee_id];
+  const name = (employee?.name ?? '').toLowerCase();
+  const query = search.trim().toLowerCase();
+  const matchSearch = !query
+    || (tier.sim_number ?? '').toLowerCase().includes(query)
+    || name.includes(query);
+  let matchStatus: boolean;
+  if (statusFilter === 'all') {
+    matchStatus = true;
+  } else if (statusFilter === 'absconded') {
+    matchStatus = tier.delivery_status === 'delivered' && employee?.sponsorship_status === 'absconded';
+  } else {
+    matchStatus = tier.delivery_status === statusFilter;
+  }
   return matchSearch && matchStatus;
 }
 

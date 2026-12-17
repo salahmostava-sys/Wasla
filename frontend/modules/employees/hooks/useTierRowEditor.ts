@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { validateTierRow } from '@modules/employees/lib/tierRowValidation';
 import {
   STATUS_DELIVERED,
+  STATUS_NOT_DELIVERED,
   type TierRow,
 } from '@modules/employees/types/tier.types';
 import { todayISO } from '@shared/lib/formatters';
@@ -188,6 +189,29 @@ export function useTierRowEditor({
     }
   };
 
+  const unassignRow = async (tier: TierRow) => {
+    if (!canEdit) {
+      toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoEditPermission'), variant: 'destructive' });
+      return false;
+    }
+    setSavingId(tier.id);
+    try {
+      await employeeTierService.updateTier(tier.id, {
+        employee_id: null,
+        delivery_status: STATUS_NOT_DELIVERED,
+      });
+      toast({ title: t('communicationsUnassignedSuccess') });
+      cancelRow(tier.id);
+      refreshData();
+      return true;
+    } catch (error: unknown) {
+      toast({ title: t('error'), description: getErrorMessage(error, t('communicationsSaveError')), variant: 'destructive' });
+      return false;
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const deleteRow = async (tier: TierRow) => {
     if (!canDelete) {
       toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoDeletePermission'), variant: 'destructive' });
@@ -264,6 +288,7 @@ export function useTierRowEditor({
     patchRow,
     cancelRow,
     saveRow,
+    unassignRow,
     saveNew,
     deleteRow,
     bulkDelete,

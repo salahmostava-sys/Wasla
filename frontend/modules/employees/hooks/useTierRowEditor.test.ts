@@ -131,6 +131,45 @@ describe('useTierRowEditor', () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 
+  it('unassigns a row by clearing employee_id, marking not_delivered, and clearing pending draft', async () => {
+    const refetch = vi.fn().mockResolvedValue(undefined);
+    mocks.updateTier.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useTierRowEditor({
+      canEdit: true,
+      canDelete: true,
+      refetch,
+    }));
+
+    act(() => result.current.patchRow(tier.id, { notes: 'مؤقت' }));
+    expect(result.current.isDirty(tier)).toBe(true);
+
+    let ok = false;
+    await act(async () => { ok = await result.current.unassignRow(tier); });
+
+    expect(ok).toBe(true);
+    expect(mocks.updateTier).toHaveBeenCalledWith(tier.id, {
+      employee_id: null,
+      delivery_status: 'not_delivered',
+    });
+    expect(result.current.isDirty(tier)).toBe(false);
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it('blocks unassignRow when edit permission is missing', async () => {
+    const { result } = renderHook(() => useTierRowEditor({
+      canEdit: false,
+      canDelete: false,
+      refetch: vi.fn(),
+    }));
+
+    let ok = true;
+    await act(async () => { ok = await result.current.unassignRow(tier); });
+
+    expect(ok).toBe(false);
+    expect(mocks.updateTier).not.toHaveBeenCalled();
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'صلاحية غير كافية' }));
+  });
+
   it('deletes only confirmed selected rows', async () => {
     const refetch = vi.fn().mockResolvedValue(undefined);
     const confirmDelete = vi.fn(() => true);

@@ -1,7 +1,13 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import type { TierRow } from '@modules/employees/types/tier.types';
-import { TierEmptyState, TierPageHeader, TierStats, TierToolbar } from './TierPageSections';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@app/i18n';
+import type { Employee, TierRow } from '@modules/employees/types/tier.types';
+import {
+  AbscondedTierBanner,
+  TierEmptyState,
+  TierStats,
+  formatRenewalDateLabel,
+} from './TierPageSections';
 
 function tier(id: string, overrides: Partial<TierRow> = {}): TierRow {
   return {
@@ -9,7 +15,7 @@ function tier(id: string, overrides: Partial<TierRow> = {}): TierRow {
     sim_number: id,
     employee_id: '',
     package_type: '',
-    renewal_date: '2026-09-30',
+    renewal_date: '2027-03-07',
     delivery_status: 'delivered',
     app_ids: [],
     notes: null,
@@ -18,7 +24,16 @@ function tier(id: string, overrides: Partial<TierRow> = {}): TierRow {
   };
 }
 
+const employees: Employee[] = [
+  { id: 'emp-1', name: 'أحمد علي', sponsorship_status: 'active' },
+  { id: 'emp-abs', name: 'مندوب هارب', sponsorship_status: 'absconded' },
+];
+
 describe('tier page sections', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('ar');
+  });
+
   it('offers filter reset only when filters caused the empty result', () => {
     const onResetFilters = vi.fn();
     const { rerender } = render(
@@ -33,92 +48,83 @@ describe('tier page sections', () => {
     expect(screen.queryByRole('button', { name: 'مسح الفلاتر' })).not.toBeInTheDocument();
   });
 
-  it('summarizes inventory and renewal states with numeric typography', () => {
+  it('summarizes total, delivered, absconded, and next renewal KPIs with numeric typography', () => {
     render(
       <TierStats
         referenceDate={new Date('2026-08-08T12:00:00Z')}
+        employees={employees}
         tiers={[
-          tier('one', { employee_id: 'employee-1', renewal_date: '2026-08-20' }),
-          tier('two', { delivery_status: 'not_delivered', renewal_date: '2026-12-01' }),
+          tier('0520246813', { employee_id: 'emp-1', delivery_status: 'delivered', renewal_date: '2027-03-07' }),
+          tier('0521480878', { employee_id: 'emp-abs', delivery_status: 'delivered', renewal_date: '2027-03-07' }),
+          tier('0521727691', { employee_id: '', delivery_status: 'not_delivered', renewal_date: '2027-05-01' }),
         ]}
       />,
     );
 
-    expect(screen.getByText('إجمالي الشرائح').nextElementSibling).toHaveTextContent('2');
-    expect(screen.getByText('تجديد قريب (≤30 يوماً)').nextElementSibling).toHaveTextContent('1');
-    expect(screen.getAllByText('1').every((value) => value.classList.contains('kpi-value'))).toBe(true);
+    const totalValue = screen.getByText('إجمالي الشرائح').nextElementSibling;
+    const deliveredValue = screen.getByText('مسلّمة').nextElementSibling;
+    const abscondedValue = screen.getByText('لهاربين').nextElementSibling;
+    const renewalValue = screen.getByText('التجديد القادم').nextElementSibling;
+
+    expect(totalValue).toHaveTextContent('3');
+    expect(deliveredValue).toHaveTextContent('2');
+    expect(abscondedValue).toHaveTextContent('1');
+    expect(abscondedValue?.className).toContain('text-destructive');
+    expect(renewalValue).toHaveTextContent(formatRenewalDateLabel('2027-03-07', 'ar'));
+    expect(screen.getByText('2 خطاً — راجع غير المستخدم')).toBeInTheDocument();
+
+    for (const element of [totalValue, deliveredValue, abscondedValue, renewalValue]) {
+      expect(element).toHaveClass('kpi-value');
+    }
   });
 
-  it('exposes pressed filter state and forwards search changes', () => {
-    const onSearchChange = vi.fn();
+  it('toggles status filters interactively when clicking KPI cards', () => {
     const onStatusFilterChange = vi.fn();
     render(
-      <TierToolbar
-        search=""
-        onSearchChange={onSearchChange}
+      <TierStats
+        referenceDate={new Date('2026-08-08T12:00:00Z')}
+        employees={employees}
         statusFilter="delivered"
         onStatusFilterChange={onStatusFilterChange}
-        loading={false}
-        hasActiveFilters
-        onResetFilters={vi.fn()}
-        visibleCount={2}
-        totalCount={3}
+        tiers={[
+          tier('0520246813', { employee_id: 'emp-1', delivery_status: 'delivered' }),
+          tier('0521480878', { employee_id: 'emp-abs', delivery_status: 'delivered' }),
+        ]}
       />,
     );
 
-    fireEvent.change(screen.getByRole('searchbox', { name: 'البحث في الاتصالات' }), {
-      target: { value: '050' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'غير مسلّمة' }));
+    const deliveredButton = screen.getByRole('button', { name: /مسلّمة/ });
+    const abscondedButton = screen.getByRole('button', { name: /لهاربين/ });
+    expect(deliveredButton).toHaveAttribute('aria-pressed', 'true');
+    expect(abscondedButton).toHaveAttribute('aria-pressed', 'false');
 
-    expect(screen.getByRole('button', { name: 'مسلّمة' })).toHaveAttribute('aria-pressed', 'true');
-    expect(onSearchChange).toHaveBeenCalledWith('050');
-    expect(onStatusFilterChange).toHaveBeenCalledWith('not_delivered');
-    expect(screen.getByText('2 من 3 سجل')).toBeInTheDocument();
+    fireEvent.click(abscondedButton);
+    expect(onStatusFilterChange).toHaveBeenCalledWith('absconded');
+
+    fireEvent.click(deliveredButton);
+    expect(onStatusFilterChange).toHaveBeenCalledWith('all');
   });
 
-  it('keeps the search field compact and start-aligned on desktop', () => {
+  it('renders the warm absconded renewal warning banner and wires review/dismiss actions', () => {
+    const onReview = vi.fn();
+    const onDismiss = vi.fn();
+    const formattedDate = formatRenewalDateLabel('2027-03-07', 'ar');
+
     render(
-      <TierToolbar
-        search=""
-        onSearchChange={vi.fn()}
-        statusFilter="all"
-        onStatusFilterChange={vi.fn()}
-        loading={false}
-        hasActiveFilters={false}
-        onResetFilters={vi.fn()}
-        visibleCount={3}
-        totalCount={3}
+      <AbscondedTierBanner
+        count={6}
+        nextRenewalDate="2027-03-07"
+        onReview={onReview}
+        onDismiss={onDismiss}
       />,
     );
 
-    const toolbar = screen.getByRole('region', { name: 'أدوات جدول الاتصالات' });
-    const searchbox = screen.getByRole('searchbox', { name: 'البحث في الاتصالات' });
-    const searchContainer = Array.from(toolbar.children).find((child) => child.contains(searchbox));
+    const banner = screen.getByRole('status');
+    expect(banner).toHaveTextContent(`تنبيه: 6 شرائح مع مناديب هاربين — استرجعها أو أوقفها قبل التجديد في ${formattedDate}.`);
 
-    expect(searchContainer?.className.split(' ')).toEqual(expect.arrayContaining(['sm:w-72', 'sm:flex-none']));
-    expect(searchbox.className.split(' ')).toEqual(expect.arrayContaining(['text-start']));
-  });
-
-  it('groups Files next to Add SIM in the responsive page actions', () => {
-    render(
-      <TierPageHeader
-        addingRow={false}
-        canEdit
-        fileActionsLoading={false}
-        loading={false}
-        onAdd={vi.fn()}
-        onDownloadTemplate={vi.fn()}
-        onImportFile={vi.fn()}
-        onExport={vi.fn()}
-        onPrint={vi.fn()}
-      />,
-    );
-
-    const actions = screen.getByRole('group', { name: 'إجراءات صفحة الاتصالات' });
-    expect(within(actions).getAllByRole('button').map((button) => button.textContent?.trim())).toEqual([
-      'الملفات',
-      'إضافة شريحة',
-    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'مراجعة' }));
+    fireEvent.click(screen.getByRole('button', { name: 'لاحقاً' }));
+    expect(onReview).toHaveBeenCalledOnce();
+    expect(onDismiss).toHaveBeenCalledOnce();
   });
 });
