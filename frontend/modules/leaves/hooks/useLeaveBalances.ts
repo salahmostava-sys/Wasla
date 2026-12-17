@@ -40,24 +40,10 @@ export function useLeaveBalances(showBalances = true) {
     return balances.filter((row) => row.employee_name.toLowerCase().includes(term));
   }, [balances, search]);
 
-  /**
-   * إجماليات على المصفَّى لا على الكل — الرقم المعروض يجب أن يطابق ما تراه العين
-   * في الجدول، وإلا بدا مجموع الأعمدة مخالفاً لمجموع الصفوف الظاهرة.
-   */
-  const totals = useMemo(() => {
-    return filtered.reduce(
-      (acc, row) => ({
-        settled: acc.settled + row.settled_days,
-        pending: acc.pending + row.pending_days,
-        available: acc.available + row.available_days,
-      }),
-      { settled: 0, pending: 0, available: 0 },
-    );
-  }, [filtered]);
-
   return {
+    // Terminated riders stay listed only to be settled; they are not running low on leave.
+    lowBalanceCount: balances.filter(row => !row.is_terminated && row.available_days < 3).length,
     balances: filtered,
-    totals,
     policy,
     loading: isLoading || policyLoading,
     error: error || policyError,

@@ -1,6 +1,5 @@
 import { EMPLOYEE_STATUSES } from '@shared/constants/employeeStatus';
 import { z } from 'zod';
-import { useForm } from 'react-hook-form';
 import {
   isValidEmployeeNationalId,
   isValidEmployeePhone,
@@ -105,12 +104,3 @@ export const employeeFormSchema = z
 export type EmployeeFormValues = z.infer<typeof employeeFormSchema>;
 /** What the form holds before zod applies defaults and transforms. */
 export type EmployeeFormInput = z.input<typeof employeeFormSchema>;
-
-export async function validateEmployeeStep(
-  step: number,
-  trigger: ReturnType<typeof useForm<EmployeeFormInput, unknown, EmployeeFormValues>>['trigger']
-) {
-  if (step === 0) return await trigger(['name', 'phone', 'national_id', 'bank_account_number']);
-  if (step === 1) return await trigger(['residency_expiry']);
-  return true;
-}

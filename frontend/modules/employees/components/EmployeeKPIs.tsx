@@ -103,7 +103,7 @@ export function EmployeeKPIs({ allEmployees, onSelectEmployee }: Readonly<Props>
           <SponsorshipBar
             sponsored={stats.sponsoredRawCount} notSponsored={stats.notSponsoredRawCount}
             absconded={stats.absconded} terminated={stats.terminated}
-            total={stats.total}
+            total={allEmployees.length}
           />
         </div>
       </Section>

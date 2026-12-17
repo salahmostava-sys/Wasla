@@ -23,7 +23,6 @@ const absence = vi.hoisted(() => ({
     summary: { awayNow: 0, late: 0, returningSoon: 0, travellingAbroad: 0 },
     followUps: [] as FollowUpItem[],
     hintsByRequest: new Map<string, string>(),
-    activeRiders: 38 as number | null,
     today: '2026-12-08',
     loading: false,
     error: null,
@@ -42,15 +41,18 @@ vi.mock('@modules/leaves/hooks/useLeaveAbsence', () => ({
   useLeaveAbsence: () => absence.value,
   useInvalidateAbsence: () => page.invalidateAbsence,
 }));
-vi.mock('@services/leaveService', () => ({ leaveService: { getLeaveTypes: () => Promise.resolve([]) } }));
+vi.mock('@app/providers/TemporalContext', () => ({ useTemporalContext: () => ({ selectedMonth: '2026-12' }) }));
+vi.mock('@services/attendanceService', () => ({ default: { getAttendanceStatusRange: () => Promise.resolve([{ status: 'leave' }]) } }));
+vi.mock('@services/leaveService', () => ({ leaveService: { getRequests: () => Promise.resolve([{ created_at: "2026-11-30T22:00:00Z" }]), getLeaveTypes: () => Promise.resolve([]) } }));
 vi.mock('@shared/hooks/useAuthQueryGate', () => ({
   useAuthQueryGate: () => ({ enabled: true, authReady: true, userId: 'u1', authLoading: false }),
   authQueryUserId: (id: string | null | undefined) => id ?? '__none__',
 }));
+vi.mock('@shared/hooks/usePermissions', () => ({ usePermissions: () => ({ permissions: { can_view: true } }) }));
 vi.mock('@app/providers/LanguageContext', () => ({ useLanguage: () => ({ isRTL: true }) }));
 vi.mock('@modules/leaves/hooks/useLeaveBalances', () => ({
   useLeaveBalances: () => ({
-    balances: [], totals: { settled: 12, pending: 3, available: 9 }, policy: null,
+    balances: [], lowBalanceCount: 4, policy: null,
     loading: false, error: null, search: page.search, setSearch: vi.fn(),
     permissions: { can_view: true, can_edit: true, can_approve: true },
     refetch: () => Promise.resolve([]),
@@ -89,15 +91,16 @@ describe('LeavesPage — absence & travel', () => {
     };
   });
 
-  it('opens on the absence tab under the new title', () => {
+  it('opens on the balances tab with the three overview metrics', async () => {
     renderPage();
-    expect(screen.getByRole('heading', { name: 'الإجازات والسفر' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'الغياب والسفر' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('من 38 مندوباً')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'الإجازات — ديسمبر 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'الأرصدة' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findAllByText('1', { selector: 'dd' })).toHaveLength(2);
+    expect(screen.getByText('4', { selector: 'dd' })).toBeInTheDocument();
   });
 
   it('shows the empty follow-up message', () => {
-    renderPage();
+    renderPage('/leaves?tab=absence');
     expect(screen.getByText('لا أحد يعود أو يغادر خلال أسبوع.')).toBeInTheDocument();
   });
 
@@ -109,7 +112,7 @@ describe('LeavesPage — absence & travel', () => {
       followUps: [{ request: late, kind: 'late', days: 3 }],
       hintsByRequest: new Map([['r1', '2026-12-06']]),
     };
-    renderPage();
+    renderPage('/leaves?tab=absence');
 
     const followUps = screen.getByRole('region', { name: 'يحتاج متابعتك' });
     expect(within(followUps).getByText('متأخر 3 أيام')).toBeInTheDocument();
@@ -122,7 +125,7 @@ describe('LeavesPage — absence & travel', () => {
   it('offers to record an early return for a rider coming back soon', () => {
     const onLeave: AbsenceRequest = { ...late, end_date: '2026-12-10' };
     absence.value = { ...absence.value, requests: [onLeave], followUps: [{ request: onLeave, kind: 'returning_soon', days: 3 }] };
-    renderPage();
+    renderPage('/leaves?tab=absence');
     const followUps = screen.getByRole('region', { name: 'يحتاج متابعتك' });
     expect(within(followUps).getByRole('button', { name: 'سجّل المباشرة' })).toBeInTheDocument();
   });
@@ -131,7 +134,7 @@ describe('LeavesPage — absence & travel', () => {
     const other: AbsenceRequest = { ...late, id: 'r2', employee_id: 'e2', employee_name: 'خالد سالم' };
     absence.value = { ...absence.value, requests: [late, other] };
     page.search = 'محمد';
-    renderPage();
+    renderPage('/leaves?tab=absence');
     const register = screen.getByRole('table', { name: 'السجل' });
     expect(within(register).getByText('محمد أحمد')).toBeInTheDocument();
     expect(within(register).queryByText('خالد سالم')).not.toBeInTheDocument();
@@ -163,9 +166,8 @@ describe('LeavesPage — absence & travel', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('keeps the balances tab reachable by URL with its balance cards', () => {
-    renderPage('/leaves?tab=balances');
-    expect(screen.getByRole('tab', { name: 'الأرصدة' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('إجمالي الرصيد المستقر')).toBeInTheDocument();
+  it('hides the rider search on the requests tab, which does not filter by it', () => {
+    renderPage('/leaves?tab=requests');
+    expect(screen.queryByRole('textbox', { name: 'البحث باسم المندوب' })).not.toBeInTheDocument();
   });
 });

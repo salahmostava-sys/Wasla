@@ -1,3 +1,4 @@
+import { normalizeNationality } from '@modules/employees/lib/employeeLabels';
 import { formatStandardDateTime, todayISO } from '@shared/lib/formatters';
 
 import { useCallback, useRef, useEffect } from 'react';
@@ -46,6 +47,7 @@ const affectsPayroll = (update: InlineEmployeeFieldUpdate): boolean =>
 
 const normalizeInlineUpdate = (update: InlineEmployeeFieldUpdate): InlineEmployeeFieldUpdate => {
   if (update.field === 'platform_apps') return update;
+  if (update.field === 'nationality') return { ...update, value: normalizeNationality(update.value) };
   const normalizedValue = update.value === '' ? null : update.value;
   if (update.field === 'city') {
     return { field: update.field, value: normalizedValue, cities: update.cities };

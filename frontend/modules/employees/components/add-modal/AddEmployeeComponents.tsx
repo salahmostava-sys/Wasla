@@ -53,12 +53,12 @@ export function employeeFieldAccessibility(id: string, label: string, error?: st
   };
 }
 
-export function StepIndicator({ step }: Readonly<{ step: number }>) {
+export function StepIndicator({ step, onJump }: Readonly<{ step: number; onJump: (index: number) => void }>) {
   const { t } = useTranslation();
   const stepLabels = [t('basicData'), t('residencyAndDocuments'), t('employeeDocumentsUploadTitle')];
   return (
     <div className="px-3 py-3 sm:px-6 shrink-0 border-b border-border bg-card">
-      <Steps activeStep={step}>
+      <Steps activeStep={step} onStepClick={onJump} allowJumpAhead>
         {STEPS.map((s, i) => (
           <React.Fragment key={s}>
             <StepsItem stepIndex={i} title={stepLabels[i]}>

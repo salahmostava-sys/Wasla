@@ -1,3 +1,4 @@
+import { normalizeJobTitle, normalizeNationality } from '@modules/employees/lib/employeeLabels';
 import { useMemo } from 'react';
 import { format } from 'date-fns';
 import { useEmployees } from '@shared/hooks/useEmployees';
@@ -17,14 +18,18 @@ export function useEmployeesData() {
   const activeEmployeeIdsInMonth = activeIdsData?.orderEmployeeIds;
 
   const {
-    data: employeesData = [],
+    data: employeesData,
     isLoading,
     error,
     refetch,
   } = useEmployees();
 
   const allEmployees = useMemo(
-    () => (employeesData as Employee[]) ?? [],
+    () => ((employeesData as Employee[]) ?? []).map(employee => ({
+      ...employee,
+      job_title: normalizeJobTitle(employee.job_title),
+      nationality: normalizeNationality(employee.nationality),
+    })),
     [employeesData],
   );
 

@@ -7,6 +7,7 @@ import {
   startOfMonth,
 } from 'date-fns';
 import type { Employee } from '@modules/employees/types/employee.types';
+import { isExcludedSponsorshipStatus } from '@shared/lib/employeeVisibility';
 import { getEmployeeCities } from './employeeUtils';
 
 function daysDifference(dateValue: string | null | undefined, referenceDate: Date): number | null {
@@ -18,11 +19,6 @@ function daysDifference(dateValue: string | null | undefined, referenceDate: Dat
   }
 }
 
-function isExcludedFromOperationalStats(employee: Employee) {
-  if (employee.status === 'ended' || employee.status === 'inactive') return true;
-  return employee.sponsorship_status === 'absconded' || employee.sponsorship_status === 'terminated';
-}
-
 function countBy(values: Array<string | null | undefined>) {
   return values.reduce<Record<string, number>>((counts, value) => {
     if (value) counts[value] = (counts[value] ?? 0) + 1;
@@ -31,14 +27,15 @@ function countBy(values: Array<string | null | undefined>) {
 }
 
 export function buildEmployeeKpiStats(allEmployees: Employee[], referenceDate = new Date()) {
-  const activeRaw = allEmployees.filter((employee) => employee.status === 'active');
-  const inactive = allEmployees.filter((employee) => employee.status === 'inactive');
-  const ended = allEmployees.filter((employee) => employee.status === 'ended');
+  const summary = allEmployees.filter(employee => !isExcludedSponsorshipStatus(employee.sponsorship_status));
+  const activeRaw = summary.filter((employee) => employee.status === 'active');
+  const inactive = summary.filter((employee) => employee.status === 'inactive');
+  const ended = summary.filter((employee) => employee.status === 'ended');
   const sponsoredRaw = allEmployees.filter((employee) => employee.sponsorship_status === 'sponsored');
   const notSponsoredRaw = allEmployees.filter((employee) => employee.sponsorship_status === 'not_sponsored');
   const absconded = allEmployees.filter((employee) => employee.sponsorship_status === 'absconded');
   const terminated = allEmployees.filter((employee) => employee.sponsorship_status === 'terminated');
-  const active = allEmployees.filter((employee) => !isExcludedFromOperationalStats(employee));
+  const active = summary.filter(employee => employee.status !== 'inactive' && employee.status !== 'ended');
   const sponsored = active.filter((employee) => employee.sponsorship_status === 'sponsored');
   const notSponsored = active.filter((employee) => employee.sponsorship_status === 'not_sponsored');
   const hasLicense = active.filter((employee) => employee.license_status === 'has_license');
@@ -106,7 +103,7 @@ export function buildEmployeeKpiStats(allEmployees: Employee[], referenceDate = 
 
   return {
     lists: {
-      all: allEmployees,
+      all: summary,
       activeRaw,
       active,
       inactive,
@@ -131,7 +128,7 @@ export function buildEmployeeKpiStats(allEmployees: Employee[], referenceDate = 
       probationExpiring30,
       newThisMonth,
     },
-    total: allEmployees.length,
+    total: summary.length,
     active: activeRaw.length,
     inactive: inactive.length,
     ended: ended.length,

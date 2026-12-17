@@ -3,15 +3,14 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { createQueryClientWrapper } from '@shared/test/authedQuerySetup';
 import type { AbsenceRequest } from '@shared/lib/leaveAbsence';
 
-const { getApprovedAbsenceRequests, getAttendanceForEmployees, getActiveEmployeesCount } = vi.hoisted(() => ({
+const { getApprovedAbsenceRequests, getAttendanceForEmployees } = vi.hoisted(() => ({
   getApprovedAbsenceRequests: vi.fn(),
   getAttendanceForEmployees: vi.fn(),
-  getActiveEmployeesCount: vi.fn(),
 }));
 
 vi.mock('@services/leaveService', () => ({ leaveService: { getApprovedAbsenceRequests } }));
 vi.mock('@services/attendanceService', () => ({
-  default: { getAttendanceForEmployees, getActiveEmployeesCount },
+  default: { getAttendanceForEmployees },
 }));
 vi.mock('@shared/hooks/useAuthQueryGate', () => ({
   authQueryUserId: () => 'user-1',
@@ -40,7 +39,6 @@ const request = (overrides: Partial<AbsenceRequest>): AbsenceRequest => ({
 describe('useLeaveAbsence', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getActiveEmployeesCount.mockResolvedValue(38);
   });
 
   it('derives the summary, follow-ups and attendance hints for late riders', async () => {
@@ -58,7 +56,6 @@ describe('useLeaveAbsence', () => {
     expect(getAttendanceForEmployees).toHaveBeenCalledWith(['e1'], '2026-12-04', '2026-12-08');
     expect(result.current.summary).toEqual({ awayNow: 2, late: 1, returningSoon: 1, travellingAbroad: 0 });
     expect(result.current.followUps.map((f) => f.kind)).toEqual(['late', 'returning_soon']);
-    await waitFor(() => expect(result.current.activeRiders).toBe(38));
   });
 
   it('does not query attendance when nobody is due or late', async () => {

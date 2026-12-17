@@ -26,11 +26,25 @@ describe('EmployeeStatusOverview', () => {
     vi.useRealTimers();
   });
 
-  it('shows four tinted tiles: active, suspended, residency expiring in 30 days, residency expired', () => {
-    const { container } = render(<EmployeeStatusOverview employees={defaultRows} allEmployees={employees} statusFilter="all" onStatusChange={vi.fn()} />);
+  it('counts staff and residency dates independently of monthly activity and status chips', () => {
+    const rows = [
+      { ...rider('a', 'active', '2026-06-15'), job_title: 'مندوب توصيل' },
+      { ...rider('b', 'inactive', '2026-06-14'), job_title: 'Driver' },
+      { ...rider('c', 'active', '2026-06-16'), job_title: 'محاسب' },
+      { ...rider('d', 'active', '2026-01-01'), job_title: 'مندوب', sponsorship_status: 'absconded' },
+      { ...rider('e', 'active', '2027-01-01'), job_title: 'مندوب', sponsorship_status: 'terminated' },
+      { ...rider('f', 'ended', '2026-06-01'), job_title: 'مدير' },
+      { ...rider('g', 'active', 'bad-date'), job_title: '' },
+      { ...rider('i', 'active', '2026-02-31'), job_title: '' },
+      { ...rider('j', 'active', '2026-6-5'), job_title: '' },
+      { ...rider('h', 'active'), job_title: 'مندوب' },
+    ] as Employee[];
+    const { container } = render(<EmployeeStatusOverview employees={rows.filter(row => row.status === 'active')} allEmployees={rows} statusFilter="all" onStatusChange={vi.fn()} />);
     const tiles = [...container.querySelectorAll('[data-summary-tone]')];
-    expect(tiles.map((tile) => tile.getAttribute('data-summary-tone'))).toEqual(['success', 'neutral', 'warning', 'destructive']);
-    expect(tiles.map((tile) => tile.querySelector('.kpi-value')?.textContent)).toEqual(['3', '1', '1', '1']);
+    expect(tiles.map(tile => tile.querySelector('p')?.textContent)).toEqual([
+      'عدد المناديب', 'عدد الإداريين', 'الإقامات المنتهية', 'الإقامات السارية',
+    ]);
+    expect(tiles.map(tile => tile.querySelector('.kpi-value')?.textContent)).toEqual(['3', '1', '1', '2']);
   });
 
   it('filters by status with counted chips', () => {

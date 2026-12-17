@@ -66,6 +66,8 @@ type StatusVisual = {
  * tokens; `sick` and `late` have no semantic token yet and stay on the palette with
  * explicit dark variants (see the deferred design-system note).
  */
+const STATUS_LETTER = "text-base font-bold leading-none";
+
 const STATUS_MAP: Record<AttendanceStatus, StatusVisual> = {
   present: {
     color: 'text-success bg-success/10',
@@ -83,13 +85,13 @@ const STATUS_MAP: Record<AttendanceStatus, StatusVisual> = {
     labelKey: 'leave', arChar: 'ج', enChar: 'L',
   },
   sick: {
-    color: 'text-primary bg-primary/50 ',
-    totalColor: 'text-primary bg-primary/5 ',
+    color: 'text-violet-800 bg-violet-100 dark:text-violet-200 dark:bg-violet-950',
+    totalColor: 'text-violet-800 bg-violet-50 dark:text-violet-200 dark:bg-violet-950',
     labelKey: 'sick', arChar: 'م', enChar: 'S',
   },
   late: {
-    color: 'text-foreground bg-warning/50 ',
-    totalColor: 'text-foreground bg-warning/5 ',
+    color: 'text-sky-800 bg-sky-100 dark:text-sky-200 dark:bg-sky-950',
+    totalColor: 'text-sky-800 bg-sky-50 dark:text-sky-200 dark:bg-sky-950',
     labelKey: 'late', arChar: 'ت', enChar: 'T',
   },
   none: {
@@ -199,7 +201,7 @@ interface MonthlyRecordRowProps {
 const MonthlyRecordRow = memo(function MonthlyRecordRow({ row, daysArray, canEdit, lang, t, onEditCell }: Readonly<MonthlyRecordRowProps>) {
   return (
     <tr className="hover:bg-muted/30 transition-colors">
-      <th scope="row" className="sticky start-0 z-10 bg-card py-3 px-1.5 text-start border-b border-e border-border font-medium text-foreground">
+      <th scope="row" className="sticky start-0 z-10 bg-card py-1 px-1.5 text-start border-b border-e border-border font-medium text-foreground">
         <div className="truncate w-full max-w-[140px]" title={row.name}>{row.name}</div>
       </th>
       {daysArray.map(d => {
@@ -214,18 +216,18 @@ const MonthlyRecordRow = memo(function MonthlyRecordRow({ row, daysArray, canEdi
         const cellLabel = t('dayWithStatus', { name: row.name, day: d, status: t(config.labelKey) });
 
         return (
-          <td key={d} className="p-0 border-b border-e border-border relative align-middle">
+          <td key={d} className="p-0.5! border-b border-e border-border relative align-middle">
             <Button variant="ghost" type="button"
               onClick={() => onEditCell({ empId: row.id, empName: row.name, day: d, record: record || null })}
               disabled={!canEdit}
               className={cn(
-                "w-full h-[40px] flex items-center justify-center transition-colors relative hover:bg-muted/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
+                "w-full h-8 p-0 rounded-lg [&_svg]:size-2.5 disabled:opacity-100 flex items-center justify-center transition-colors relative hover:bg-muted/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
                 config.color
               )}
               title={cellLabel}
               aria-label={hasNote ? `${cellLabel} — ${t('hasNote')}` : cellLabel}
             >
-              <span aria-hidden className={cn("font-bold text-xs", status === 'none' && "text-muted-foreground/30")}>
+              <span aria-hidden className={status === 'none' ? "text-xs text-muted-foreground/40" : STATUS_LETTER}>
                 {lang === 'ar' ? config.arChar : config.enChar}
               </span>
 
@@ -495,14 +497,14 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
 
       <div className="rounded-xl border border-border shadow-sm overflow-hidden bg-card">
         <div className="overflow-x-auto custom-sidebar-scroll pb-2">
-          <table className="dense-grid-table w-full" dir={isRTL ? "rtl" : "ltr"}>
+          <table className="dense-grid-table w-full [--table-row-height-dense:2.25rem]" dir={isRTL ? "rtl" : "ltr"}>
             <thead>
               <tr>
                 <th scope="col" className="sticky start-0 z-20 bg-muted/90 py-3 px-1.5 min-w-[160px] text-start border-b border-e border-border backdrop-blur text-foreground">
                   {t('employeeName')}
                 </th>
                 {daysArray.map(d => (
-                  <th key={d} scope="col" className="py-2 px-1.5 min-w-[36px] text-center border-b border-e border-border bg-muted/40 font-semibold text-muted-foreground">
+                  <th key={d} scope="col" className="py-2 px-1.5 min-w-[32px] text-center border-b border-e border-border bg-muted/40 font-semibold text-muted-foreground">
                     {d}
                   </th>
                 ))}
@@ -516,7 +518,9 @@ const MonthlyRecord = ({ selectedMonth, selectedYear, canEdit, toolbarActions }:
                     title={t('statusDaysTotal', { status: t(STATUS_MAP[status].labelKey) })}
                     aria-label={t('statusDaysTotal', { status: t(STATUS_MAP[status].labelKey) })}
                   >
-                    {lang === 'ar' ? STATUS_MAP[status].arChar : STATUS_MAP[status].enChar}
+                    <span className={STATUS_LETTER}>
+                      {lang === 'ar' ? STATUS_MAP[status].arChar : STATUS_MAP[status].enChar}
+                    </span>
                   </th>
                 ))}
               </tr>

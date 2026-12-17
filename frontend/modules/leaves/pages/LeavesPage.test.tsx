@@ -10,11 +10,13 @@ const mocks = vi.hoisted(() => ({
   onCreated: undefined as undefined | (() => void),
 }));
 
-vi.mock('@services/leaveService', () => ({ leaveService: { getLeaveTypes: () => Promise.resolve([]) } }));
+vi.mock('@app/providers/TemporalContext', () => ({ useTemporalContext: () => ({ selectedMonth: '2026-12' }) }));
+vi.mock('@services/attendanceService', () => ({ default: { getAttendanceStatusRange: () => Promise.resolve([{ status: 'leave' }]) } }));
+vi.mock('@services/leaveService', () => ({ leaveService: { getRequests: () => Promise.resolve([{ created_at: "2026-11-30T22:00:00Z" }]), getLeaveTypes: () => Promise.resolve([]) } }));
 vi.mock('@modules/leaves/hooks/useLeaveAbsence', () => ({
   useLeaveAbsence: () => ({
     requests: [], summary: { awayNow: 0, late: 0, returningSoon: 0, travellingAbroad: 0 },
-    followUps: [], hintsByRequest: new Map(), activeRiders: null, today: '2026-12-08',
+    followUps: [], hintsByRequest: new Map(), today: '2026-12-08',
     loading: false, error: null, refetch: () => Promise.resolve(),
   }),
   useInvalidateAbsence: () => () => Promise.resolve(),
@@ -23,10 +25,11 @@ vi.mock('@shared/hooks/useAuthQueryGate', () => ({
   useAuthQueryGate: () => ({ enabled: true, authReady: true, userId: 'u1', authLoading: false }),
   authQueryUserId: (id: string | null | undefined) => id ?? '__none__',
 }));
+vi.mock('@shared/hooks/usePermissions', () => ({ usePermissions: () => ({ permissions: { can_view: true } }) }));
 vi.mock('@app/providers/LanguageContext', () => ({ useLanguage: () => ({ isRTL: false }) }));
 vi.mock('@modules/leaves/hooks/useLeaveBalances', () => ({
   useLeaveBalances: () => ({
-    balances: [], totals: { settled: 0, pending: 0, available: 0 }, policy: null,
+    balances: [], lowBalanceCount: 4, policy: null,
     loading: false, error: null, search: '', setSearch: vi.fn(),
     permissions: { can_view: true, can_edit: true, can_approve: true },
     refetch: mocks.refetch,
