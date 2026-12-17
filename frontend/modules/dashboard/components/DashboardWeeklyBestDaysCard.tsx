@@ -5,11 +5,12 @@ import {
   Crown,
   TrendingUp,
   TrendingDown,
-  Award,
   ListOrdered,
   ChevronRight,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { withLiteralLanguage } from '@app/i18n/literals';
+import { uiLocale } from '@shared/lib/formatters';
 import {
   computeBestDaysAnalytics,
   computeWeeklyBreakdown,
@@ -24,28 +25,56 @@ import {
 } from '@shared/components/ui/dialog';
 import { Button } from '@shared/components/ui/button';
 import { ProgressFill } from '@shared/components/ui/progress-indicators';
+import { Skeleton } from '@shared/components/ui/skeleton';
+import { TableStatusPanel } from '@shared/components/ui/table-status-panel';
 
 interface Props {
   readonly dailyTrend?: Array<{ date: string; orders: number }>;
+  readonly loading?: boolean;
 }
 
 /** Rank 1 carries the primary accent; the number states the place (no decorative medal palette). */
 function getRankBadgeStyle(idx: number): string {
   if (idx === 0) return 'bg-primary text-primary-foreground font-semibold shadow-sm';
-  if (idx === 1) return 'bg-muted text-foreground border border-border font-bold';
-  if (idx === 2) return 'bg-muted text-foreground border border-border font-bold';
+  if (idx === 1 || idx === 2) return 'bg-muted text-foreground border border-border font-bold';
   return 'bg-muted text-muted-foreground font-semibold';
 }
 
-export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
-  const { t } = useTranslation();
+function formatLocalizedWeekday(isoDate: string, language: string, fallback: string): string {
+  const parsed = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return fallback;
+  return parsed.toLocaleDateString(uiLocale(language), { weekday: 'long', timeZone: 'UTC' });
+}
+
+export function DashboardWeeklyBestDaysCard({ dailyTrend = [], loading = false }: Props) {
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const weeklyData = useMemo(() => computeWeeklyBreakdown(dailyTrend), [dailyTrend]);
+  const weeklyData = useMemo(
+    () => withLiteralLanguage(language, () => computeWeeklyBreakdown(dailyTrend)),
+    [dailyTrend, language],
+  );
   const bestDaysData = useMemo(() => computeBestDaysAnalytics(dailyTrend), [dailyTrend]);
 
-  if (!dailyTrend || dailyTrend.length === 0) {
-    return null;
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Skeleton className="h-80 rounded-xl bg-card shadow-card lg:col-span-7" />
+        <Skeleton className="h-80 rounded-xl bg-card shadow-card lg:col-span-5" />
+      </div>
+    );
+  }
+
+  if (dailyTrend.length === 0) {
+    return (
+      <TableStatusPanel
+        status="empty"
+        icon={<CalendarDays aria-hidden className="size-5" />}
+        title={t('dashNoTimelineData')}
+        description={t('dashNoTimelineDataHint')}
+      />
+    );
   }
 
   const topPeakDay: PeakDayItem | undefined = bestDaysData.allSortedDays[0];
@@ -53,20 +82,19 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
 
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* 1. Weekly Breakdown Card */}
-        <div className="lg:col-span-7 bg-card shadow-card rounded-lg p-5 border border-border/50 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-border/40">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section className="ds-section space-y-4 p-5 lg:col-span-7">
+          <div className="flex items-center justify-between border-b border-border/40 pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                <CalendarDays className="w-5 h-5" />
+              <div className="rounded-xl bg-primary/10 p-2 text-primary">
+                <CalendarDays className="size-5" aria-hidden />
               </div>
               <div>
-                <h3 className="text-base font-bold text-foreground">{t('dashWeeksCompareTitle')}</h3>
+                <h2 className="text-sm font-bold text-foreground">{t('dashWeeksCompareTitle')}</h2>
                 <p className="text-xs text-muted-foreground">{t('dashWeeksCompareSub')}</p>
               </div>
             </div>
-            <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-secondary text-secondary-foreground">
+            <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
               {t('dashWeeksCount', { count: weeklyData.length })}
             </span>
           </div>
@@ -79,58 +107,59 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
               return (
                 <div
                   key={week.weekNumber}
-                  className="p-3.5 rounded-xl bg-muted/30 border border-border/30 hover:bg-muted/50 transition-colors space-y-2"
+                  className="space-y-2 rounded-xl border border-border/40 bg-muted/25 p-3.5 transition-colors hover:bg-muted/45"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
+                      <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                         W{week.weekNumber}
                       </span>
                       <span className="text-sm font-bold text-foreground">{week.label}</span>
-                      <span className="text-xs text-muted-foreground">({week.dayRangeLabel})</span>
+                      <span className="text-xs text-muted-foreground">
+                        ({week.weekNumber === 5 ? t('dashWeek5Range') : week.dayRangeLabel})
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-3">
                       {hasGrowth && (
                         <span
                           title={t('dashWeekPaceChangeHint')}
-                          className={`inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-full ${
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ${
                             isPositive
                               ? 'bg-success/10 text-success'
                               : 'bg-destructive/10 text-destructive'
                           }`}
                         >
                           {isPositive ? (
-                            <TrendingUp className="w-3 h-3 me-1" />
+                            <TrendingUp className="me-1 size-3" aria-hidden />
                           ) : (
-                            <TrendingDown className="w-3 h-3 me-1" />
+                            <TrendingDown className="me-1 size-3" aria-hidden />
                           )}
                           {isPositive ? '+' : ''}
                           {week.growthVsPrevWeekPct}%
                         </span>
                       )}
 
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="font-mono text-sm font-semibold text-foreground">
                         {week.totalOrders.toLocaleString('en-US')}{' '}
-                        <span className="text-xs font-normal text-muted-foreground">{t('dashOrdersUnit')}</span>
+                        <span className="font-sans text-xs font-normal text-muted-foreground">{t('dashOrdersUnit')}</span>
                       </span>
                     </div>
                   </div>
 
-                  {/* Progress bar */}
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground pt-1">
-                    <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
+                  <div className="flex items-center gap-3 pt-1 text-xs text-muted-foreground">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                       <ProgressFill
                         value={Math.min(100, Math.max(5, week.shareOfTotalPct))}
-                        className="bg-primary rounded-full"
+                        className="rounded-full bg-primary"
                       />
                     </div>
-                    <span className="font-semibold text-foreground min-w-[45px] text-end">
+                    <span className="min-w-[45px] text-end font-semibold text-foreground">
                       {t('dashShareOfMonth', { pct: week.shareOfTotalPct })}
                     </span>
                   </div>
 
-                  <div className="text-xs text-muted-foreground flex justify-between pt-0.5">
+                  <div className="flex justify-between pt-0.5 text-xs text-muted-foreground">
                     <span>{t('dashWeekActiveDays', { count: week.activeDaysCount })}</span>
                     <span>{t('dashWeekDailyRate', { value: week.avgDailyOrders.toLocaleString('en-US') })}</span>
                   </div>
@@ -138,108 +167,87 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
               );
             })}
           </div>
-        </div>
+        </section>
 
-        {/* 2. Best Days Analysis Card */}
-        <div className="lg:col-span-5 bg-card shadow-card rounded-lg p-5 border border-border/50 space-y-4 flex flex-col justify-between">
+        <section className="ds-section flex flex-col justify-between space-y-4 p-5 lg:col-span-5">
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-border/40 mb-4">
+            <div className="mb-4 flex items-center justify-between border-b border-border/40 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                  <Crown className="w-5 h-5" />
+                <div className="rounded-xl bg-primary/10 p-2 text-primary">
+                  <Crown className="size-5" aria-hidden />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-foreground">{t('dashBestDaysTitle')}</h3>
+                  <h2 className="text-sm font-bold text-foreground">{t('dashBestDaysTitle')}</h2>
                   <p className="text-xs text-muted-foreground">{t('dashBestDaysSub')}</p>
                 </div>
               </div>
             </div>
 
-            {/* Peak Record Highlight */}
-            {topPeakDay && (
-              <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 text-foreground mb-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Award className="w-5 h-5 text-primary" />
-                    <span className="text-sm font-bold text-primary">
-                      {t('dashPeakDayTitle')}
-                    </span>
-                  </div>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                    {t('dashRecordNumberOne')}
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between pt-1">
-                  <span className="text-base font-semibold text-foreground">
-                    {topPeakDay.dayName} - {topPeakDay.date}
-                  </span>
-                  <span className="text-base font-semibold text-foreground">
-                    {topPeakDay.orders.toLocaleString('en-US')} {t('dashOrdersUnit')}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Top Peak Dates */}
             <div className="space-y-2.5">
-              <h4 className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-                <CalendarCheck className="w-3.5 h-3.5" />
+              <h3 className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                <CalendarCheck className="size-3.5" aria-hidden />
                 {t('dashTop3Days')}
-              </h4>
+              </h3>
 
               {bestDaysData.topPeakDays.map((peak, idx) => (
                 <div
                   key={peak.date}
-                  className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border/30 hover:bg-muted/60 transition-colors"
+                  className={`flex items-center justify-between rounded-xl border p-3.5 transition-colors ${
+                    idx === 0
+                      ? 'border-primary/30 bg-primary/5'
+                      : 'border-border/40 bg-muted/25 hover:bg-muted/45'
+                  }`}
                 >
                   <div className="flex items-center gap-3">
                     <span
-                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${getRankBadgeStyle(idx)}`}
+                      className={`flex size-6 items-center justify-center rounded-full text-xs ${getRankBadgeStyle(idx)}`}
                     >
                       {idx + 1}
                     </span>
                     <div>
                       <p className="text-sm font-bold text-foreground">
-                        {peak.dayName} - {peak.date}
+                        {formatLocalizedWeekday(peak.date, language, peak.dayName)} - {peak.date}
                       </p>
+                      {idx === 0 && (
+                        <span className="mt-0.5 inline-block text-xs font-semibold text-primary">
+                          {t('dashRecordNumberOne')}
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  <span className="text-sm font-semibold text-foreground">
+                  <span className="font-mono text-sm font-semibold text-foreground">
                     {peak.orders.toLocaleString('en-US')}{' '}
-                    <span className="text-xs font-normal text-muted-foreground">{t('dashOrdersUnit')}</span>
+                    <span className="font-sans text-xs font-normal text-muted-foreground">{t('dashOrdersUnit')}</span>
                   </span>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Full Month Modal Trigger Button */}
           {totalActiveDaysCount > 0 && (
-            <div className="pt-3 border-t border-border/40">
+            <div className="border-t border-border/40 pt-3">
               <Button
                 variant="outline"
-                className="w-full flex items-center justify-between gap-2 h-10 border-primary/30 hover:border-primary/60 bg-primary/5 hover:bg-primary/10 text-foreground transition-colors"
+                className="flex h-10 w-full items-center justify-between gap-2 border-primary/30 bg-primary/5 text-foreground transition-colors hover:border-primary/60 hover:bg-primary/10"
                 onClick={() => setIsModalOpen(true)}
               >
                 <div className="flex items-center gap-2 text-sm font-bold">
-                  <ListOrdered className="w-4 h-4 text-primary" />
+                  <ListOrdered className="size-4 text-primary" aria-hidden />
                   <span>{t('dashShowAllDays', { count: totalActiveDaysCount })}</span>
                 </div>
-                {/* Forward chevron: points right in LTR, mirrors to the left in RTL. */}
-                <ChevronRight className="w-4 h-4 text-muted-foreground rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" aria-hidden />
               </Button>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
-      {/* Full Month Ranking Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-6 overflow-hidden">
-          <DialogHeader className="pb-3 border-b border-border/40 text-end">
-            <DialogTitle className="text-lg font-bold flex items-center gap-2">
-              <Crown className="w-5 h-5 text-primary" />
+        <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col overflow-hidden p-6">
+          <DialogHeader className="border-b border-border/40 pb-3 text-start">
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold">
+              <Crown className="size-5 text-primary" aria-hidden />
               {t('dashAllDaysTitle')}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -247,7 +255,7 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 overflow-y-auto space-y-2.5 py-3 pe-1">
+          <div className="flex-1 space-y-2.5 overflow-y-auto py-3 pe-1">
             {bestDaysData.allSortedDays.map((dayItem, idx) => {
               const peakOrders = topPeakDay?.orders ?? 1;
               const pctOfPeak = Math.round((dayItem.orders / peakOrders) * 100);
@@ -255,29 +263,29 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
               return (
                 <div
                   key={dayItem.date}
-                  className={`p-3 rounded-xl border transition-colors space-y-2 ${
+                  className={`space-y-2 rounded-xl border p-3 transition-colors ${
                     idx === 0
-                      ? 'bg-primary/5 border-primary/30'
-                      : 'bg-muted/30 border-border/30 hover:bg-muted/60'
+                      ? 'border-primary/30 bg-primary/5'
+                      : 'border-border/30 bg-muted/30 hover:bg-muted/60'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${getRankBadgeStyle(idx)}`}
+                        className={`flex size-7 items-center justify-center rounded-full text-xs ${getRankBadgeStyle(idx)}`}
                       >
                         #{idx + 1}
                       </span>
                       <div>
                         <span className="text-sm font-bold text-foreground">
-                          {dayItem.dayName}
+                          {formatLocalizedWeekday(dayItem.date, language, dayItem.dayName)}
                         </span>
-                        <span className="text-xs text-muted-foreground mx-1.5">•</span>
-                        <span className="text-xs font-semibold text-muted-foreground me-2">
+                        <span className="mx-1.5 text-xs text-muted-foreground">•</span>
+                        <span className="me-2 text-xs font-semibold text-muted-foreground">
                           {dayItem.date}
                         </span>
                         {idx === 0 && (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary text-primary-foreground me-2">
+                          <span className="me-2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
                             {t('dashRecord')}
                           </span>
                         )}
@@ -285,22 +293,21 @@ export function DashboardWeeklyBestDaysCard({ dailyTrend = [] }: Props) {
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="font-mono text-sm font-semibold text-foreground">
                         {dayItem.orders.toLocaleString('en-US')}
                       </span>
                       <span className="text-xs text-muted-foreground">{t('dashOrdersUnit')}</span>
                     </div>
                   </div>
 
-                  {/* Relative Progress Bar vs Peak */}
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground pt-0.5">
-                    <div className="flex-1 bg-muted/80 rounded-full h-1.5 overflow-hidden">
+                  <div className="flex items-center gap-3 pt-0.5 text-xs text-muted-foreground">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted/80">
                       <ProgressFill
                         value={Math.max(4, pctOfPeak)}
-                        className={`rounded-full duration-300 ${idx === 0 ? 'bg-primary' : 'bg-primary/60'}`}
+                        className={`rounded-full ${idx === 0 ? 'bg-primary' : 'bg-primary/60'}`}
                       />
                     </div>
-                    <span className="font-semibold text-muted-foreground min-w-[65px] text-end">
+                    <span className="min-w-[65px] text-end font-semibold text-muted-foreground">
                       {t('dashShareOfPeak', { pct: pctOfPeak })}
                     </span>
                   </div>

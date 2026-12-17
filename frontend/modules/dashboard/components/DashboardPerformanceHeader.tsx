@@ -4,12 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { DashboardBreadcrumbTitle } from '@modules/dashboard/components/DashboardHeaderShared';
 import { Button } from '@shared/components/ui/button';
 
-export type DashboardPerformanceTabKey = 'overview';
+export type DashboardPerformanceTabKey = 'overview' | 'riders' | 'timeline';
 
 type DashboardPerformanceHeaderProps = {
-  activeTab?: DashboardPerformanceTabKey;
-  onTabChange?: (tab: DashboardPerformanceTabKey) => void;
-  onPrefetchIntent?: () => void;
   onExportReport?: () => void | Promise<void>;
 };
 

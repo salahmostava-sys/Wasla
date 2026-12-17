@@ -1,41 +1,22 @@
-/**
- * DashboardPerformanceOverviewTab — لوحة تحكم موحدة ونقية ذات استجابة فائقة
- */
-
 import { useMemo } from 'react';
 import {
-  Activity,
   AlertTriangle,
-  BarChart3,
   CheckCircle2,
   MapPin,
-  Target,
-  TrendingUp,
-  Trophy,
-  Users,
-  Zap,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
-import type {
-  PerformanceDashboardResponse,
-} from '@services/performanceService';
+import type { PerformanceDashboardResponse } from '@services/performanceService';
 import {
   buildFleetSummary,
-  buildRiderProfiles,
-  type RiderPerformanceProfile,
+  monthPacing,
+  pacingMonthKey,
+  type FleetPerformanceSummary,
 } from '@modules/dashboard/lib/performanceEngine';
 import { EnrichedStatCard } from './EnrichedStatCard';
-import { PerformanceDetailedTable } from './PerformanceDetailedTable';
-import { DashboardWeeklyBestDaysCard } from './DashboardWeeklyBestDaysCard';
-import { DashboardOperationalPulseBar } from './DashboardOperationalPulseBar';
 import { DashboardPerformanceAlertsRadar } from './DashboardPerformanceAlertsRadar';
-import { DashboardLeaderboardShowcase } from './DashboardLeaderboardShowcase';
-import { DashboardTargetPacingCard } from './DashboardTargetPacingCard';
-import { DashboardFleetCommitmentCard } from './DashboardFleetCommitmentCard';
-import { DashboardAIInsightsBanner } from './DashboardAIInsightsBanner';
 import { Skeleton } from '@shared/components/ui/skeleton';
-import { ProgressBar, ProgressFill } from '@shared/components/ui/progress-indicators';
-import { useTranslation } from 'react-i18next';
+import { ProgressFill } from '@shared/components/ui/progress-indicators';
 import { localizedCityLabel } from '@modules/employees/lib/employeeCity';
 import { readablePlatformText } from '@shared/lib/colorContrast';
 
@@ -51,64 +32,26 @@ function scoreTier(score: number): 'good' | 'average' | 'weak' {
   return 'weak';
 }
 
-function AppCard(props: Readonly<{
-  appName: string;
-  orders: number;
-  riders: number;
-  targetOrders: number;
-  targetAchievementPct: number;
-  growthPct: number;
-  brandColor: string;
-  textColor: string;
-}>) {
-  const { appName, orders, riders, targetOrders, targetAchievementPct, growthPct, brandColor, textColor } = props;
-  const { t } = useTranslation();
-  const growthSign = growthPct >= 0 ? '+' : '';
-  const progressVal = Math.min(Math.round(targetAchievementPct), 100);
+function computeTargetPacing(monthYear: string, totalOrders: number, totalTargetOrders: number) {
+  const now = new Date();
+  const { totalDays, elapsedDays } = monthPacing(pacingMonthKey(monthYear, now), now);
+  const remainingDays = elapsedDays > 0 ? totalDays - elapsedDays : 0;
+  const remainingOrders = Math.max(0, totalTargetOrders - totalOrders);
+  const requiredDailyRate = remainingDays > 0 ? remainingOrders / remainingDays : 0;
+  const progressPct = totalTargetOrders > 0
+    ? Math.min(100, Math.round((totalOrders / totalTargetOrders) * 100))
+    : 0;
 
-  return (
-    <div className="bg-card p-4 shadow-card rounded-lg border border-border/40 hover:border-border/80 transition-colors flex flex-col justify-between">
-      <div>
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <span
-            className="text-xs font-bold px-2.5 py-1 rounded-lg"
-            style={{ backgroundColor: brandColor, color: readablePlatformText(brandColor, textColor) }}
-          >
-            {appName}
-          </span>
-          <span className={`text-xs font-bold font-mono ${growthPct >= 0 ? 'text-success' : 'text-destructive'}`}>
-            {growthSign}{growthPct.toFixed(1)}%
-          </span>
-        </div>
-        <p className="text-xl font-semibold text-foreground font-mono">{orders.toLocaleString('en-US')}</p>
-        <p className="text-xs text-muted-foreground mt-1">
-          {t('dashRidersAndTarget', { riders, target: targetOrders.toLocaleString('en-US') })}
-        </p>
-      </div>
-      <div className="mt-3 pt-3 border-t border-border/30">
-        <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-          <span>{t('dashTargetAchievement')}</span>
-          <span className="font-bold text-foreground font-mono">{targetAchievementPct.toFixed(0)}%</span>
-        </div>
-        <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-          {/* Platform identity colour from apps.brand_color (DESIGN.md §2 categorical colour). */}
-          <ProgressFill
-            value={progressVal}
-            className="rounded-full"
-            style={{ backgroundColor: brandColor || 'hsl(var(--primary))' }}
-          />
-        </div>
-      </div>
-    </div>
-  );
+  return {
+    totalDays,
+    elapsedDays,
+    remainingDays,
+    remainingOrders,
+    requiredDailyRate,
+    progressPct,
+  };
 }
 
-/**
- * Month-end projection appended to the target KPI subtitle, with an on-target /
- * at-risk marker. Uses a Lucide glyph in the semantic success/warning shades
- * (DESIGN.md §2) — emoji are banned by §8. `targetHit === null` means no target
- * is configured, so the projection carries no verdict and gets no marker.
- */
 function ProjectedTargetNote(props: Readonly<{
   projectedOrders: number;
   targetHit: boolean | null;
@@ -134,305 +77,271 @@ function ProjectedTargetNote(props: Readonly<{
   );
 }
 
+function TargetPacingStatCard(props: Readonly<{
+  monthYear: string;
+  totalOrders: number;
+  totalTargetOrders: number;
+  targetAchievementPct: number;
+  fleetSummary: FleetPerformanceSummary;
+}>) {
+  const { monthYear, totalOrders, totalTargetOrders, targetAchievementPct, fleetSummary } = props;
+  const { t } = useTranslation();
+  const hasTarget = totalTargetOrders > 0;
+  const pacing = computeTargetPacing(monthYear, totalOrders, totalTargetOrders);
+
+  let pacingStatus: string;
+  if (totalOrders >= totalTargetOrders) {
+    pacingStatus = t('dashPacingTargetMet');
+  } else if (pacing.elapsedDays === 0) {
+    pacingStatus = t('dashPacingNotStarted');
+  } else if (pacing.remainingDays === 0) {
+    pacingStatus = t('dashPacingMonthEnded');
+  } else {
+    pacingStatus = t('dashPacingRequiredCompact', {
+      rate: pacing.requiredDailyRate.toFixed(1),
+      days: pacing.remainingDays,
+    });
+  }
+
+  return (
+    <EnrichedStatCard
+      label={t('dashTargetAttainment')}
+      value={hasTarget ? `${targetAchievementPct.toFixed(0)}%` : '—'}
+      tier={hasTarget ? targetTier(targetAchievementPct) : null}
+      sub={hasTarget ? (
+        <>
+          {t('dashTargetValue', { value: totalTargetOrders.toLocaleString('en-US') })}
+          {fleetSummary.projectedOrders !== null && (
+            <ProjectedTargetNote
+              projectedOrders={fleetSummary.projectedOrders}
+              targetHit={fleetSummary.targetHitProjected}
+            />
+          )}
+        </>
+      ) : t('dashPacingNoTarget')}
+      footer={hasTarget ? (
+        <div className="space-y-1.5">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-background/70">
+            <ProgressFill
+              value={pacing.progressPct}
+              className={`rounded-full ${targetAchievementPct >= 100 ? 'bg-success' : 'bg-primary'}`}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+            <span>{pacingStatus}</span>
+            <span className="font-mono">
+              {t('dashDaysElapsedOf', { elapsed: pacing.elapsedDays, total: pacing.totalDays })}
+            </span>
+          </div>
+        </div>
+      ) : undefined}
+    />
+  );
+}
+
+function PlatformMetricRow(props: Readonly<{
+  appName: string;
+  orders: number;
+  riders: number;
+  targetOrders: number;
+  targetAchievementPct: number;
+  growthPct: number;
+  brandColor: string;
+  textColor: string;
+}>) {
+  const { appName, orders, riders, targetOrders, targetAchievementPct, growthPct, brandColor, textColor } = props;
+  const { t } = useTranslation();
+  const growthSign = growthPct >= 0 ? '+' : '';
+  const progressVal = Math.min(Math.round(targetAchievementPct), 100);
+
+  return (
+    <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-muted/20 p-3.5 transition-colors hover:border-border">
+      <div>
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <span
+            className="rounded-md px-2.5 py-0.5 text-xs font-bold"
+            style={{ backgroundColor: brandColor, color: readablePlatformText(brandColor, textColor) }}
+          >
+            {appName}
+          </span>
+          <span className={`font-mono text-xs font-bold ${growthPct >= 0 ? 'text-success' : 'text-destructive'}`} dir="ltr">
+            {growthSign}{growthPct.toFixed(1)}%
+          </span>
+        </div>
+        <p className="kpi-value text-xl leading-none text-foreground">{orders.toLocaleString('en-US')}</p>
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          {t('dashRidersAndTarget', { riders, target: targetOrders.toLocaleString('en-US') })}
+        </p>
+      </div>
+      <div className="mt-3 border-t border-border/40 pt-2.5">
+        <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+          <span>{t('dashTargetAchievement')}</span>
+          <span className="font-mono font-bold text-foreground">{targetAchievementPct.toFixed(0)}%</span>
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <ProgressFill
+            value={progressVal}
+            className="rounded-full"
+            style={{ backgroundColor: brandColor || 'hsl(var(--primary))' }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CityDistributionCard(props: Readonly<{
+  ordersByCity: PerformanceDashboardResponse['ordersByCity'];
+  totalOrders: number;
+}>) {
+  const { ordersByCity, totalOrders } = props;
+  const { t, i18n } = useTranslation();
+
+  return (
+    <section className="ds-section flex flex-col p-5">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <MapPin className="size-4 text-muted-foreground" aria-hidden />
+          <h2 className="text-sm font-bold text-foreground">{t('dashCityDistribution')}</h2>
+        </div>
+        <span className="text-xs font-semibold text-muted-foreground">
+          {t('dashCitiesCount', { count: ordersByCity.length })}
+        </span>
+      </div>
+      {ordersByCity.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">{t('dashNoCityData')}</p>
+      ) : (
+        <div className="space-y-3.5">
+          {ordersByCity.map((row) => {
+            const sharePct = totalOrders > 0 ? Math.round((row.orders / totalOrders) * 100) : 0;
+            return (
+              <div key={row.city} className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="font-semibold text-foreground">
+                    {localizedCityLabel(row.city, i18n.language, row.city)}
+                  </span>
+                  <div className="flex items-center gap-2 font-mono">
+                    <span className="text-xs text-muted-foreground">({sharePct}%)</span>
+                    <span className="font-bold text-foreground">{row.orders.toLocaleString('en-US')}</span>
+                  </div>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <ProgressFill value={sharePct} className="rounded-full bg-primary" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function OverviewSkeleton() {
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <Skeleton key={`kpi-${index}`} className="h-32 rounded-xl bg-card shadow-card" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <Skeleton className="h-64 rounded-xl bg-card shadow-card" />
+        <Skeleton className="h-64 rounded-xl bg-card shadow-card" />
+      </div>
+    </div>
+  );
+}
+
 export function DashboardPerformanceOverviewTab(props: Readonly<{
   loading: boolean;
   dashboard: PerformanceDashboardResponse | null;
   onRiderClick?: (riderId: string) => void;
 }>) {
   const { loading, dashboard, onRiderClick } = props;
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
-  // Compute Fleet summary & rider profiles
-  const { fleetSummary, allProfiles } = useMemo(() => {
-    if (!dashboard) {
-      return {
-        fleetSummary: null,
-        allProfiles: [] as RiderPerformanceProfile[],
-      };
-    }
-
-    const summary = buildFleetSummary(dashboard);
-
-    const allEntries = [
-      ...dashboard.rankings.topPerformers,
-      ...dashboard.rankings.lowPerformers,
-      ...dashboard.rankings.mostImproved,
-      ...dashboard.rankings.mostDeclined,
-    ];
-    const seen = new Set<string>();
-    const unique = allEntries.filter((e) => {
-      if (seen.has(e.employeeId)) return false;
-      seen.add(e.employeeId);
-      return true;
-    });
-    const profiles = buildRiderProfiles(unique);
-
-    return { fleetSummary: summary, allProfiles: profiles };
-  }, [dashboard]);
+  const fleetSummary = useMemo(
+    () => (dashboard ? buildFleetSummary(dashboard) : null),
+    [dashboard],
+  );
 
   if (loading || !dashboard || !fleetSummary) {
-    return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-3">
-          {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={`pulse-${index}`} className="bg-card h-20 shadow-card rounded-lg" />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-3">
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={`stat-${index}`} className="bg-card h-32 shadow-card rounded-lg" />
-          ))}
-        </div>
-        <Skeleton className="bg-card h-64 shadow-card rounded-lg" />
-      </div>
-    );
+    return <OverviewSkeleton />;
   }
 
-  const { summary, distribution, ordersByApp, ordersByCity, targets, dailyTrend } = dashboard;
+  const { summary, ordersByApp, ordersByCity, targets } = dashboard;
+  const activeSharePct = summary.activeEmployees > 0
+    ? Math.round((summary.activeRiders / summary.activeEmployees) * 100)
+    : 0;
 
   return (
-    <div className="space-y-6">
-      {/* ── 1. Live Operational Pulse Highlights ─────────────────────────── */}
-      <DashboardOperationalPulseBar
-        summary={summary}
-        comparison={dashboard.comparison}
-        onRiderClick={onRiderClick}
-      />
-
-      {/* ── 2. Executive Stat Cards (6 Key Operational Signals) ─────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-3">
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <EnrichedStatCard
           label={t('dashTotalOrders')}
           value={summary.totalOrders.toLocaleString('en-US')}
           delta={fleetSummary.totalOrdersDelta}
-          sub={t('dashCompletedOrders')}
-          icon={Target}
-          // No tier: a raw count is not a grade. It was pinned to "excellent", so the
-          // card stayed green even beside a red month-over-month drop. Grading is the
-          // target-attainment card's job.
+          sub={t('dashDailyRateCompact', { rate: fleetSummary.dailyRunRate.toFixed(1) })}
         />
 
-        <EnrichedStatCard
-          label={t('dashTargetAttainment')}
-          value={`${targets.targetAchievementPct.toFixed(0)}%`}
-          sub={
-            <>
-              {t('dashTargetValue', { value: targets.totalTargetOrders.toLocaleString('en-US') })}
-              {fleetSummary.projectedOrders !== null && (
-                <ProjectedTargetNote
-                  projectedOrders={fleetSummary.projectedOrders}
-                  targetHit={fleetSummary.targetHitProjected}
-                />
-              )}
-            </>
-          }
-          icon={Trophy}
-          tier={targetTier(targets.targetAchievementPct)}
-        />
-
-        <EnrichedStatCard
-          label={t('dashDailyOrderRate')}
-          value={fleetSummary.dailyRunRate.toFixed(1)}
-          delta={fleetSummary.dailyRunRateDelta}
-          sub={t('dashPooledWorkDays', { count: dashboard.comparison.month.currentActiveDays || 0 })}
-          icon={Activity}
+        <TargetPacingStatCard
+          monthYear={dashboard.monthYear}
+          totalOrders={summary.totalOrders}
+          totalTargetOrders={targets.totalTargetOrders}
+          targetAchievementPct={targets.targetAchievementPct}
+          fleetSummary={fleetSummary}
         />
 
         <EnrichedStatCard
           label={t('dashActiveFieldFleet')}
           value={t('dashRidersCount', { count: summary.activeRiders })}
           sub={t('dashShareOfRegistered', {
-            pct: summary.activeEmployees > 0 ? Math.round((summary.activeRiders / summary.activeEmployees) * 100) : 0,
+            pct: activeSharePct,
             count: summary.activeEmployees,
           })}
-          icon={Users}
           tier={summary.activeEmployees > 0 && (summary.activeRiders / summary.activeEmployees) >= 0.7 ? 'good' : 'average'}
         />
 
         <EnrichedStatCard
           label={t('dashRiderProductivity')}
-          value={`${summary.avgOrdersPerRider.toFixed(1)}`}
+          value={summary.avgOrdersPerRider.toFixed(1)}
           delta={fleetSummary.avgOrdersDelta}
-          sub={t('dashOrdersPerActiveRider')}
-          icon={TrendingUp}
-          tier={summary.avgOrdersPerRider >= 100 ? 'excellent' : 'good'}
-        />
-
-        <EnrichedStatCard
-          label={t('dashFleetQualityIndex')}
-          value={`${fleetSummary.avgPerformanceScore}/100`}
-          sub={t('dashQualityBreakdown', { excellent: distribution.excellent, weak: distribution.weak })}
-          icon={Zap}
+          sub={t('dashProductivityWithScore', { score: fleetSummary.avgPerformanceScore })}
           tier={scoreTier(fleetSummary.avgPerformanceScore)}
         />
       </div>
 
-      {/* ── 3. Target Pacing & Remaining Run-Rate ─────────────────────────── */}
-      <DashboardTargetPacingCard
-        monthYear={dashboard.monthYear}
-        totalOrders={summary.totalOrders}
-        totalTargetOrders={targets.totalTargetOrders}
-        dailyRunRate={fleetSummary.dailyRunRate}
-        projectedOrders={fleetSummary.projectedOrders}
-      />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.5fr_1fr]">
+        <section className="ds-section p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-foreground">{t('dashPlatformsTitle')}</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">{t('dashPlatformsSub')}</p>
+            </div>
+            <span className="text-xs font-semibold text-muted-foreground">
+              {t('dashPlatformsCount', { count: ordersByApp.length })}
+            </span>
+          </div>
+          {ordersByApp.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">{t('dashNoPlatformsData')}</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {ordersByApp.map((app) => (
+                <PlatformMetricRow key={app.appId} {...app} />
+              ))}
+            </div>
+          )}
+        </section>
 
-      {/* ── 4. Fleet Commitment & Working Riders Radar ────────────────────── */}
-      <DashboardFleetCommitmentCard
-        monthYear={dashboard.monthYear}
-        riders={allProfiles}
-        totalRegisteredEmployees={summary.activeEmployees}
-        activeRidersCount={summary.activeRiders}
-        onRiderClick={onRiderClick}
-      />
+        <CityDistributionCard ordersByCity={ordersByCity} totalOrders={summary.totalOrders} />
+      </div>
 
-      {/* ── 5. AI Operational Insights & Actionable Recommendations ───────── */}
-      <DashboardAIInsightsBanner
-        riders={allProfiles}
-        fleetSummary={fleetSummary}
-        onRiderClick={onRiderClick}
-      />
-
-      {/* ── 5. Operational Risk Alerts Radar (Declining / Inactive / Below Target) ── */}
       {dashboard.alerts && dashboard.alerts.length > 0 && (
         <DashboardPerformanceAlertsRadar
           alerts={dashboard.alerts}
           onRiderClick={onRiderClick}
         />
-      )}
-
-      {/* ── 6. Leaderboard Showcase (Top 3 Podium & Most Improved Movers) ── */}
-      {(dashboard.rankings.topPerformers.length > 0 || dashboard.rankings.mostImproved.length > 0) && (
-        <DashboardLeaderboardShowcase
-          topPerformers={dashboard.rankings.topPerformers}
-          mostImproved={dashboard.rankings.mostImproved}
-          scoreByEmployeeId={new Map(allProfiles.map((profile) => [profile.employeeId, profile.performanceScore]))}
-          onRiderClick={onRiderClick}
-        />
-      )}
-
-      {/* ── 5. Multi-Month Trajectory (When Historical Data Exists) ──────── */}
-      {dashboard.monthlyTrend && dashboard.monthlyTrend.length > 1 && (
-        <div className="bg-card p-5 shadow-card rounded-lg border border-border/40">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
-                <BarChart3 className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-foreground">{t('dashMonthlyTrajectory')}</h3>
-                <p className="text-xs text-muted-foreground">{t('dashMonthlyTrajectorySub')}</p>
-              </div>
-            </div>
-            <span className="text-xs font-semibold text-muted-foreground font-mono">
-              {t('dashMonthsRecorded', { count: dashboard.monthlyTrend.length })}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-            {dashboard.monthlyTrend.map((m) => (
-              <div key={m.monthYear} className="p-3 rounded-xl bg-muted/20 border border-border/30 text-center">
-                <span className="text-xs font-bold text-muted-foreground block font-mono">{m.monthYear}</span>
-                <span className="text-base font-semibold text-foreground font-mono block mt-1">
-                  {m.totalOrders.toLocaleString('en-US')}
-                </span>
-                <span className="text-xs text-muted-foreground block mt-0.5">
-                  {t('dashMonthRidersOrders', { riders: m.activeRiders, avg: m.avgOrdersPerRider.toFixed(0) })}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── 6. Weekly Breakdown (W1-W5) & Best Days Analysis ─────────────── */}
-      <DashboardWeeklyBestDaysCard dailyTrend={dailyTrend} />
-
-      {/* ── 7. Platforms Grid & City / Distribution Performance ──────────── */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1.4fr,0.8fr] gap-4">
-        <div className="bg-card p-5 shadow-card rounded-lg border border-border/40">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div>
-              <h3 className="text-sm font-bold text-foreground">{t('dashPlatformsTitle')}</h3>
-              <p className="text-xs text-muted-foreground mt-1">{t('dashPlatformsSub')}</p>
-            </div>
-            <span className="text-xs font-semibold text-muted-foreground">{t('dashPlatformsCount', { count: ordersByApp.length })}</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {ordersByApp.map((app) => (
-              <AppCard key={app.appId} {...app} />
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          {/* Team Distribution Card with ProgressBar */}
-          <div className="bg-card p-5 shadow-card rounded-lg border border-border/40">
-            <div>
-              <h3 className="text-sm font-bold text-foreground">{t('dashTeamDistribution')}</h3>
-              <p className="text-xs text-muted-foreground mt-1">{t('dashTeamDistributionSub')}</p>
-            </div>
-            <div className="space-y-4 mt-4">
-              {[
-                { key: 'excellent', label: t('dashTierExcellent'), value: distribution.excellent },
-                { key: 'good', label: t('dashTierGood'), value: distribution.good },
-                { key: 'average', label: t('dashTierAverage'), value: distribution.average },
-                { key: 'weak', label: t('dashTierWeak'), value: distribution.weak },
-              ].map((row) => {
-                const total = distribution.excellent + distribution.good + distribution.average + distribution.weak;
-                const pct = total > 0 ? Math.round((row.value / total) * 100) : 0;
-                return (
-                  <ProgressBar
-                    key={row.key}
-                    value={pct}
-                    max={100}
-                    label={t('dashTierRiderCount', { label: row.label, count: row.value })}
-                    showLabel={true}
-                  />
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Regional Distribution by City */}
-          <div className="bg-card p-5 shadow-card rounded-lg border border-border/40">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-muted-foreground" />
-                <h3 className="text-sm font-bold text-foreground">{t('dashCityDistribution')}</h3>
-              </div>
-              <span className="text-xs font-semibold text-muted-foreground">{t('dashCitiesCount', { count: ordersByCity.length })}</span>
-            </div>
-            {ordersByCity.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">{t('dashNoCityData')}</p>
-            ) : (
-              <div className="space-y-3">
-                {ordersByCity.map((row) => {
-                  const sharePct = summary.totalOrders > 0
-                    ? Math.round((row.orders / summary.totalOrders) * 100)
-                    : 0;
-                  return (
-                    <div key={row.city} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-semibold text-foreground">{localizedCityLabel(row.city, i18n.language, row.city)}</span>
-                        <div className="flex items-center gap-2 font-mono">
-                          <span className="text-muted-foreground text-xs">({sharePct}%)</span>
-                          <span className="font-bold text-foreground">{row.orders.toLocaleString('en-US')}</span>
-                        </div>
-                      </div>
-                      <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-                        <ProgressFill value={sharePct} className="bg-primary rounded-full duration-300" />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* ── 8. Detailed Rider Performance Table ──────────────────────────── */}
-      {allProfiles.length > 0 && (
-        <PerformanceDetailedTable riders={allProfiles} onRiderClick={onRiderClick} />
       )}
     </div>
   );

@@ -5,10 +5,17 @@ import { performanceService } from '@services/performanceService';
 import { useAuth } from '@app/providers/AuthContext';
 import { useTemporalContext } from '@app/providers/TemporalContext';
 import { QueryErrorRetry } from '@shared/components/QueryErrorRetry';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/tabs';
 import { authQueryUserId, useAuthQueryGate } from '@shared/hooks/useAuthQueryGate';
 import { REALTIME_TABLES_DASHBOARD, useRealtimePostgresChanges } from '@shared/hooks/useRealtimePostgresChanges';
-import { DashboardPerformanceHeader } from '@modules/dashboard/components/DashboardPerformanceHeader';
+import { useUrlTab } from '@shared/hooks/useUrlTab';
+import {
+  DashboardPerformanceHeader,
+  type DashboardPerformanceTabKey,
+} from '@modules/dashboard/components/DashboardPerformanceHeader';
 import { DashboardPerformanceOverviewTab } from '@modules/dashboard/components/DashboardPerformanceOverviewTab';
+import { DashboardRidersTab } from '@modules/dashboard/components/DashboardRidersTab';
+import { DashboardWeeklyBestDaysCard } from '@modules/dashboard/components/DashboardWeeklyBestDaysCard';
 import { DashboardRiderProfileModal } from '@modules/dashboard/components/DashboardRiderProfileModal';
 import { exportExecutivePerformanceReport } from '@modules/dashboard/lib/executiveReportExport';
 import { dashboardQueryKeys } from '@modules/dashboard/lib/queryKeys';
@@ -27,6 +34,9 @@ const REALTIME_TABLES_PERFORMANCE_PAGE = [
 const DASHBOARD_CACHE_FRESHNESS_MS = 5 * 60_000;
 const MONTH_SCOPED_REALTIME_TABLES = new Set(['app_targets', 'daily_orders', 'employee_targets']);
 
+const isDashboardTab = (value: string | null): value is DashboardPerformanceTabKey =>
+  value === 'overview' || value === 'riders' || value === 'timeline';
+
 export default function DashboardPerformancePage() {
   const { user } = useAuth();
   const { enabled, userId } = useAuthQueryGate();
@@ -36,6 +46,7 @@ export default function DashboardPerformancePage() {
   const { projectName } = useSystemSettings();
   const { isRTL } = useLanguage();
   const { t } = useTranslation();
+  const { tab, onTabChange } = useUrlTab(isDashboardTab, 'overview', { replace: false });
   const [selectedRiderId, setSelectedRiderId] = useState<string | null>(null);
 
   useRealtimePostgresChanges(
@@ -75,10 +86,12 @@ export default function DashboardPerformancePage() {
     }
   };
 
+  const dashboard = dashboardQuery.data ?? null;
+
   return (
     <div className="ds-page-stack" dir={isRTL ? 'rtl' : 'ltr'}>
       <DashboardPerformanceHeader
-        onExportReport={dashboardQuery.data ? exportExecutiveReport : undefined}
+        onExportReport={dashboard ? exportExecutiveReport : undefined}
       />
 
       {dashboardQuery.isError ? (
@@ -89,17 +102,44 @@ export default function DashboardPerformancePage() {
           title={t('performanceDashboardLoadError')}
           hint={t('performanceDashboardLoadHint')}
         />
-      ) : null}
+      ) : (
+        <Tabs value={tab} onValueChange={onTabChange} className="space-y-4">
+          <TabsList aria-label={t('dashTabsLabel')} className="w-full sm:w-fit">
+            <TabsTrigger value="overview" className="flex-1 sm:flex-initial">
+              {t('dashTabOverview')}
+            </TabsTrigger>
+            <TabsTrigger value="riders" className="flex-1 sm:flex-initial">
+              {t('dashTabRiders')}
+            </TabsTrigger>
+            <TabsTrigger value="timeline" className="flex-1 sm:flex-initial">
+              {t('dashTabTimeline')}
+            </TabsTrigger>
+          </TabsList>
 
-      {!dashboardQuery.isError ? (
-        <div className="space-y-6">
-          <DashboardPerformanceOverviewTab
-            loading={dashboardQuery.isLoading}
-            dashboard={dashboardQuery.data ?? null}
-            onRiderClick={setSelectedRiderId}
-          />
-        </div>
-      ) : null}
+          <TabsContent value="overview" className="mt-0">
+            <DashboardPerformanceOverviewTab
+              loading={dashboardQuery.isLoading}
+              dashboard={dashboard}
+              onRiderClick={setSelectedRiderId}
+            />
+          </TabsContent>
+
+          <TabsContent value="riders" className="mt-0">
+            <DashboardRidersTab
+              loading={dashboardQuery.isLoading}
+              dashboard={dashboard}
+              onRiderClick={setSelectedRiderId}
+            />
+          </TabsContent>
+
+          <TabsContent value="timeline" className="mt-0">
+            <DashboardWeeklyBestDaysCard
+              dailyTrend={dashboard?.dailyTrend ?? []}
+              loading={dashboardQuery.isLoading}
+            />
+          </TabsContent>
+        </Tabs>
+      )}
 
       <DashboardRiderProfileModal riderId={selectedRiderId} onClose={() => setSelectedRiderId(null)} />
     </div>
