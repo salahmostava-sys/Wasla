@@ -42,8 +42,8 @@ vi.mock('@modules/leaves/hooks/useLeaveAbsence', () => ({
   useInvalidateAbsence: () => page.invalidateAbsence,
 }));
 vi.mock('@app/providers/TemporalContext', () => ({ useTemporalContext: () => ({ selectedMonth: '2026-12' }) }));
-vi.mock('@services/attendanceService', () => ({ default: { getAttendanceStatusRange: async () => [{ status: 'leave' }] } }));
-vi.mock('@services/leaveService', () => ({ leaveService: { getRequests: async () => [{ created_at: "2026-11-30T22:00:00Z" }], getLeaveTypes: () => Promise.resolve([]) } }));
+vi.mock('@services/attendanceService', () => ({ default: { getAttendanceStatusRange: () => Promise.resolve([{ status: 'leave' }]) } }));
+vi.mock('@services/leaveService', () => ({ leaveService: { getRequests: () => Promise.resolve([{ created_at: "2026-11-30T22:00:00Z" }]), getLeaveTypes: () => Promise.resolve([]) } }));
 vi.mock('@shared/hooks/useAuthQueryGate', () => ({
   useAuthQueryGate: () => ({ enabled: true, authReady: true, userId: 'u1', authLoading: false }),
   authQueryUserId: (id: string | null | undefined) => id ?? '__none__',

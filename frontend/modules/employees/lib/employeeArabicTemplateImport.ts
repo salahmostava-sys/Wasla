@@ -241,45 +241,43 @@ function assertQiwaConsistency(values: Partial<Record<QiwaMoneyKey, number>>): v
   }
 }
 
-function buildPayload(row: EmployeeArabicRow): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  const keys: Array<Exclude<DbKey, 'cities' | 'base_salary' | QiwaMoneyKey>> = [
-    'name',
-    'name_en',
-    'national_id',
-    'phone',
-    'email',
-    'nationality',
-    'job_title',
-    'join_date',
-    'birth_date',
-    'probation_end_date',
-    'residency_expiry',
-    'health_insurance_expiry',
-    'license_expiry',
-    'license_status',
-    'sponsorship_status',
-    'bank_account_number',
-    'iban',
-    'commercial_record',
-    'salary_type',
-    'status',
-  ];
-  for (const k of keys) {
-    const v = row[k];
-    if (v !== undefined && v !== null && v !== '') out[k] = v;
-  }
+const PAYLOAD_TEXT_KEYS: Array<Exclude<DbKey, 'cities' | 'base_salary' | QiwaMoneyKey>> = [
+  'name',
+  'name_en',
+  'national_id',
+  'phone',
+  'email',
+  'nationality',
+  'job_title',
+  'join_date',
+  'birth_date',
+  'probation_end_date',
+  'residency_expiry',
+  'health_insurance_expiry',
+  'license_expiry',
+  'license_status',
+  'sponsorship_status',
+  'bank_account_number',
+  'iban',
+  'commercial_record',
+  'salary_type',
+  'status',
+];
 
+const hasCellValue = (value: unknown) => value !== undefined && value !== null && value !== '';
+
+function copyTextColumns(row: EmployeeArabicRow, out: Record<string, unknown>) {
+  for (const k of PAYLOAD_TEXT_KEYS) {
+    if (hasCellValue(row[k])) out[k] = row[k];
+  }
+  // Spelling variants of the same nationality or job title would split filters and counts.
   if (typeof out.nationality === 'string') out.nationality = normalizeNationality(out.nationality);
   if (typeof out.job_title === 'string') out.job_title = normalizeJobTitle(out.job_title);
+}
 
-  const cities = extractCities(row);
-  out.cities = cities;
-  out.city = cities[0] ?? null;
-
+function copyPayFields(row: EmployeeArabicRow, out: Record<string, unknown>) {
   const st = row.salary_type;
-  if (typeof st === 'string' && (st === 'orders' || st === 'shift')) out.salary_type = st;
-  else out.salary_type = 'shift';
+  out.salary_type = st === 'orders' || st === 'shift' ? st : 'shift';
 
   const baseSalary = Number(row.base_salary ?? 0);
   out.base_salary = Number.isFinite(baseSalary) ? baseSalary : 0;
@@ -293,8 +291,19 @@ function buildPayload(row: EmployeeArabicRow): Record<string, unknown> {
     }
   }
   assertQiwaConsistency(qiwaValues);
-  if (!out.status) out.status = 'active';
-  if (!out.sponsorship_status) out.sponsorship_status = 'not_sponsored';
+}
+
+function buildPayload(row: EmployeeArabicRow): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  copyTextColumns(row, out);
+
+  const cities = extractCities(row);
+  out.cities = cities;
+  out.city = cities[0] ?? null;
+
+  copyPayFields(row, out);
+  out.status ||= 'active';
+  out.sponsorship_status ||= 'not_sponsored';
   return out;
 }
 
