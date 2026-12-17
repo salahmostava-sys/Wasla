@@ -35,6 +35,8 @@ describe('EmployeeStatusOverview', () => {
       { ...rider('e', 'active', '2027-01-01'), job_title: 'مندوب', sponsorship_status: 'terminated' },
       { ...rider('f', 'ended', '2026-06-01'), job_title: 'مدير' },
       { ...rider('g', 'active', 'bad-date'), job_title: '' },
+      { ...rider('i', 'active', '2026-02-31'), job_title: '' },
+      { ...rider('j', 'active', '2026-6-5'), job_title: '' },
       { ...rider('h', 'active'), job_title: 'مندوب' },
     ] as Employee[];
     const { container } = render(<EmployeeStatusOverview employees={rows.filter(row => row.status === 'active')} allEmployees={rows} statusFilter="all" onStatusChange={vi.fn()} />);

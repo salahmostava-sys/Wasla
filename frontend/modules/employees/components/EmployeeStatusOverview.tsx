@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Employee } from '@modules/employees/types/employee.types';
-import { isMatch } from 'date-fns';
 import { isAdministrativeJobTitle, isExcludedSponsorshipStatus, isRiderJobTitle } from '@shared/lib/employeeVisibility';
 import { todayISO } from '@shared/lib/formatters';
 import { SummaryMetricCard } from '@shared/components/SummaryMetricCard';
@@ -17,27 +16,46 @@ type EmployeeStatusOverviewProps = Readonly<{
   onStatusChange: (status: string) => void;
 }>;
 
+type EmployeeCounts = { riders: number; admins: number; expired: number; valid: number; inactive: number; ended: number };
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+
+/**
+ * A real, zero-padded calendar date: the string comparison against today misorders
+ * «2026-6-5», and the UTC round trip rejects «2026-02-31». (date-fns isMatch pulled
+ * its whole parser into the employees chunk.)
+ */
+function isIsoCalendarDate(value: string): boolean {
+  if (!ISO_DATE.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function residencyState(expiry: string | null | undefined, today: string): 'expired' | 'valid' | null {
+  if (!expiry || !isIsoCalendarDate(expiry)) return null;
+  return expiry < today ? 'expired' : 'valid';
+}
+
+function roleOf(jobTitle: string | null | undefined): 'riders' | 'admins' | null {
+  if (isRiderJobTitle(jobTitle)) return 'riders';
+  return isAdministrativeJobTitle(jobTitle) ? 'admins' : null;
+}
+
 function countEmployees(rows: Employee[], today: string) {
-  const counts = { riders: 0, admins: 0, expired: 0, valid: 0, inactive: 0, ended: 0 };
+  const counts: EmployeeCounts = { riders: 0, admins: 0, expired: 0, valid: 0, inactive: 0, ended: 0 };
   for (const employee of rows) {
     // The status chips still include departed staff so their records remain reachable.
     if (employee.status === 'inactive') counts.inactive++;
     if (employee.status === 'ended') counts.ended++;
     if (employee.status === 'ended' || isExcludedSponsorshipStatus(employee.sponsorship_status)) continue;
 
-    if (isRiderJobTitle(employee.job_title)) counts.riders++;
-    else if (isAdministrativeJobTitle(employee.job_title)) counts.admins++;
-
-    const expiry = employee.residency_expiry;
-    // Zero-padded ISO only: the string comparison below misorders «2026-6-5».
-    if (!expiry || !ISO_DATE.test(expiry) || !isMatch(expiry, 'yyyy-MM-dd')) continue;
-    if (expiry < today) counts.expired++;
-    else counts.valid++;
+    const role = roleOf(employee.job_title);
+    if (role) counts[role]++;
+    const residency = residencyState(employee.residency_expiry, today);
+    if (residency) counts[residency]++;
   }
   return counts;
 }
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
 export function EmployeeStatusOverview({ employees, allEmployees, statusFilter, onStatusChange }: EmployeeStatusOverviewProps) {
   const { t } = useTranslation();
