@@ -131,6 +131,30 @@ describe('useTierRowEditor', () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 
+  it('saves only the notes field on inline note edits and skips unchanged values', async () => {
+    const refetch = vi.fn().mockResolvedValue(undefined);
+    mocks.updateTier.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useTierRowEditor({
+      canEdit: true,
+      canDelete: true,
+      refetch,
+    }));
+
+    const tierWithoutPackage: TierRow = { ...tier, package_type: '', notes: 'قديم' };
+    act(() => result.current.patchRow(tierWithoutPackage.id, { notes: '  قديم  ' }));
+    await act(async () => { await result.current.saveNotes(tierWithoutPackage); });
+
+    expect(mocks.updateTier).not.toHaveBeenCalled();
+    expect(result.current.isDirty(tierWithoutPackage)).toBe(false);
+
+    act(() => result.current.patchRow(tierWithoutPackage.id, { notes: 'جديد' }));
+    await act(async () => { await result.current.saveNotes(tierWithoutPackage); });
+
+    expect(mocks.updateTier).toHaveBeenCalledWith(tierWithoutPackage.id, { notes: 'جديد' });
+    expect(result.current.isDirty(tierWithoutPackage)).toBe(false);
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
   it('unassigns a row by clearing employee_id, marking not_delivered, and clearing pending draft', async () => {
     const refetch = vi.fn().mockResolvedValue(undefined);
     mocks.updateTier.mockResolvedValue(undefined);

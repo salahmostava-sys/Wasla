@@ -57,6 +57,22 @@ export function toggleVisibleTierSelection(
   return next;
 }
 
+function clearNoteDraft(
+  current: Record<string, Partial<TierRow>>,
+  id: string,
+): Record<string, Partial<TierRow>> {
+  const existing = current[id];
+  if (!existing || !('notes' in existing)) return current;
+  const { notes: _notes, ...rest } = existing;
+  const next = { ...current };
+  if (Object.keys(rest).length === 0) {
+    Reflect.deleteProperty(next, id);
+  } else {
+    next[id] = rest;
+  }
+  return next;
+}
+
 export function useTierRowEditor({
   canEdit,
   canDelete,
@@ -189,6 +205,32 @@ export function useTierRowEditor({
     }
   };
 
+  const saveNotes = async (tier: TierRow) => {
+    if (!canEdit) {
+      toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoEditPermission'), variant: 'destructive' });
+      return false;
+    }
+    const nextNotes = (editRows[tier.id]?.notes ?? tier.notes ?? '').trim();
+    const currentNotes = (tier.notes ?? '').trim();
+    if (nextNotes === currentNotes) {
+      setEditRows((current) => clearNoteDraft(current, tier.id));
+      return true;
+    }
+    setSavingId(tier.id);
+    try {
+      await employeeTierService.updateTier(tier.id, { notes: nextNotes || null });
+      toast({ title: t('communicationsSaved') });
+      setEditRows((current) => clearNoteDraft(current, tier.id));
+      refreshData();
+      return true;
+    } catch (error: unknown) {
+      toast({ title: t('error'), description: getErrorMessage(error, t('communicationsSaveError')), variant: 'destructive' });
+      return false;
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const unassignRow = async (tier: TierRow) => {
     if (!canEdit) {
       toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoEditPermission'), variant: 'destructive' });
@@ -288,6 +330,7 @@ export function useTierRowEditor({
     patchRow,
     cancelRow,
     saveRow,
+    saveNotes,
     unassignRow,
     saveNew,
     deleteRow,

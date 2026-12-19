@@ -64,7 +64,7 @@ function ProjectedTargetNote(props: Readonly<{
 
   const Icon = targetHit ? CheckCircle2 : AlertTriangle;
   return (
-    <span className="inline-flex items-center gap-1 align-middle">
+    <span className="ms-1 inline-flex items-center gap-1 align-middle">
       <span>{text}</span>
       <Icon
         size={12}
@@ -75,6 +75,24 @@ function ProjectedTargetNote(props: Readonly<{
       />
     </span>
   );
+}
+
+function formatPacingStatus(
+  params: Readonly<{
+    totalOrders: number;
+    totalTargetOrders: number;
+    pacing: ReturnType<typeof computeTargetPacing>;
+    t: ReturnType<typeof useTranslation>['t'];
+  }>,
+): string {
+  const { totalOrders, totalTargetOrders, pacing, t } = params;
+  if (totalOrders >= totalTargetOrders) return t('dashPacingTargetMet');
+  if (pacing.elapsedDays === 0) return t('dashPacingNotStarted');
+  if (pacing.remainingDays === 0) return t('dashPacingMonthEnded');
+  return t('dashPacingRequiredCompact', {
+    rate: pacing.requiredDailyRate.toFixed(1),
+    days: pacing.remainingDays,
+  });
 }
 
 function TargetPacingStatCard(props: Readonly<{
@@ -88,20 +106,7 @@ function TargetPacingStatCard(props: Readonly<{
   const { t } = useTranslation();
   const hasTarget = totalTargetOrders > 0;
   const pacing = computeTargetPacing(monthYear, totalOrders, totalTargetOrders);
-
-  let pacingStatus: string;
-  if (totalOrders >= totalTargetOrders) {
-    pacingStatus = t('dashPacingTargetMet');
-  } else if (pacing.elapsedDays === 0) {
-    pacingStatus = t('dashPacingNotStarted');
-  } else if (pacing.remainingDays === 0) {
-    pacingStatus = t('dashPacingMonthEnded');
-  } else {
-    pacingStatus = t('dashPacingRequiredCompact', {
-      rate: pacing.requiredDailyRate.toFixed(1),
-      days: pacing.remainingDays,
-    });
-  }
+  const pacingStatus = formatPacingStatus({ totalOrders, totalTargetOrders, pacing, t });
 
   return (
     <EnrichedStatCard

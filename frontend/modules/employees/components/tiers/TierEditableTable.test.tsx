@@ -312,7 +312,7 @@ describe('TierEditableTable', () => {
     expect(notDeliveredBadge.className.split(' ')).toEqual(expect.arrayContaining(['bg-warning/10', 'text-warning']));
   });
 
-  it('keeps notes open for direct editing with placeholder and saves on blur', async () => {
+  it('keeps notes open for direct editing with placeholder and saves only notes on blur', async () => {
     mocks.updateTier.mockResolvedValue(undefined);
     render(<TierTableHarness />);
 
@@ -320,12 +320,16 @@ describe('TierEditableTable', () => {
     expect(notes).toHaveAttribute('placeholder', 'اكتب ملاحظة…');
     expect(notes).toHaveValue('شريحة احتياطية');
 
+    fireEvent.change(notes, { target: { value: ' شريحة احتياطية ' } });
+    fireEvent.blur(notes);
+    expect(mocks.updateTier).not.toHaveBeenCalled();
+
     fireEvent.change(notes, { target: { value: 'ملاحظة مباشرة' } });
     fireEvent.blur(notes);
 
     await waitFor(() => expect(mocks.updateTier).toHaveBeenCalledWith(
       'tier-1',
-      expect.objectContaining({ notes: 'ملاحظة مباشرة' }),
+      { notes: 'ملاحظة مباشرة' },
     ));
   });
 });

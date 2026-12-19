@@ -13,7 +13,14 @@ import {
   splitTierPlatformNames,
   type TierImportColumns,
 } from '@shared/lib/employeeTierExcel';
-import type { AppRow, Employee, TierCreatePayload, TierRow, TierSortField } from '@modules/employees/types/tier.types';
+import {
+  STATUS_DELIVERED,
+  type AppRow,
+  type Employee,
+  type TierCreatePayload,
+  type TierRow,
+  type TierSortField,
+} from '@modules/employees/types/tier.types';
 import { todayISO } from '@shared/lib/formatters';
 
 export const getTierFieldValue = (tier: TierRow, field: TierSortField): unknown => {
@@ -151,7 +158,7 @@ export function tierRowsMatchFilters(
   if (statusFilter === 'all') {
     matchStatus = true;
   } else if (statusFilter === 'absconded') {
-    matchStatus = tier.delivery_status === 'delivered' && employee?.sponsorship_status === 'absconded';
+    matchStatus = tier.delivery_status === STATUS_DELIVERED && employee?.sponsorship_status === 'absconded';
   } else {
     matchStatus = tier.delivery_status === statusFilter;
   }
