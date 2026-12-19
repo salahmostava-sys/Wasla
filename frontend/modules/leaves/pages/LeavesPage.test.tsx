@@ -11,8 +11,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@app/providers/TemporalContext', () => ({ useTemporalContext: () => ({ selectedMonth: '2026-12' }) }));
-vi.mock('@services/attendanceService', () => ({ default: { getAttendanceStatusRange: async () => [{ status: 'leave' }] } }));
-vi.mock('@services/leaveService', () => ({ leaveService: { getRequests: async () => [{ created_at: "2026-11-30T22:00:00Z" }], getLeaveTypes: () => Promise.resolve([]) } }));
+vi.mock('@services/attendanceService', () => ({ default: { getAttendanceStatusRange: () => Promise.resolve([{ status: 'leave' }]) } }));
+vi.mock('@services/leaveService', () => ({ leaveService: { getRequests: () => Promise.resolve([{ created_at: "2026-11-30T22:00:00Z" }]), getLeaveTypes: () => Promise.resolve([]) } }));
 vi.mock('@modules/leaves/hooks/useLeaveAbsence', () => ({
   useLeaveAbsence: () => ({
     requests: [], summary: { awayNow: 0, late: 0, returningSoon: 0, travellingAbroad: 0 },

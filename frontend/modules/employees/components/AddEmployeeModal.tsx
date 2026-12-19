@@ -217,20 +217,7 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
           onScroll={syncStep}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 bg-[var(--ds-canvas)] px-3 py-4 sm:px-5"
         >
-          <div><EmployeeBasicInfoStep /></div>
-          <div><EmployeeResidencyStep /></div>
-          <div>
-            <EmployeeDocumentsStep
-              employee={editEmployee}
-              files={documentUploads.files}
-              uploadState={documentUploads.uploadState}
-              uploadedFilesCount={documentUploads.uploadedFilesCount}
-              totalUploadSlots={documentUploads.totalUploadSlots}
-              uploadProgressPercentage={documentUploads.uploadProgressPercentage}
-              onSelectFile={documentUploads.selectFile}
-              onRemoveFile={documentUploads.removeFile}
-            />
-          </div>
+          <EmployeeFormSections employee={editEmployee} documentUploads={documentUploads} />
         </div>
         <EmployeeModalFooter saving={saving} isEdit={isEdit} onCancel={requestClose} onSave={submit} />
       </DialogContent>
@@ -245,6 +232,31 @@ const AddEmployeeModal = ({ onClose, onSuccess, editEmployee }: Readonly<Props>)
     </FormProvider>
   );
 };
+
+/** The three sections, one wrapper each: jumpTo/syncStep address them as the panel's children. */
+function EmployeeFormSections({ employee, documentUploads }: Readonly<{
+  employee?: EmployeeData | null;
+  documentUploads: DocumentUploads;
+}>) {
+  return (
+    <>
+      <div><EmployeeBasicInfoStep /></div>
+      <div><EmployeeResidencyStep /></div>
+      <div>
+        <EmployeeDocumentsStep
+          employee={employee}
+          files={documentUploads.files}
+          uploadState={documentUploads.uploadState}
+          uploadedFilesCount={documentUploads.uploadedFilesCount}
+          totalUploadSlots={documentUploads.totalUploadSlots}
+          uploadProgressPercentage={documentUploads.uploadProgressPercentage}
+          onSelectFile={documentUploads.selectFile}
+          onRemoveFile={documentUploads.removeFile}
+        />
+      </div>
+    </>
+  );
+}
 
 function EmployeeModalHeader({ isEdit }: Readonly<{ isEdit: boolean }>) {
   const { t } = useTranslation();

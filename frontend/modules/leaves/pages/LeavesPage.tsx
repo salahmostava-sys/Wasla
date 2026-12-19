@@ -74,8 +74,39 @@ function buildExportRows(balances: LeaveBalance[], t: TFunction): Array<Array<st
   ];
 }
 
+/** Leave-type names for the absence register, fetched only when a listed absence has a type. */
+function useLeaveTypeNames(uid: string, onAbsenceTab: boolean, requests: AbsenceRequest[]) {
+  const { i18n } = useTranslation();
+  const leaveTypesQuery = useQuery({
+    queryKey: leaveQueryKeys.types(uid),
+    queryFn: () => leaveService.getLeaveTypes(),
+    enabled: onAbsenceTab && requests.some((request) => Boolean(request.leave_type_id)),
+    retry: defaultQueryRetry,
+    staleTime: 300_000,
+  });
+  return useMemo(() => {
+    const english = i18n.language.startsWith('en');
+    return new Map(
+      (leaveTypesQuery.data ?? []).map((type) => [type.id, (english && type.name_en) || type.name_ar]),
+    );
+  }, [leaveTypesQuery.data, i18n.language]);
+}
+
+/** بحث الترويسة يصفّي المندوبين في تبويب الغياب أيضاً. */
+function filterAbsenceBySearch(
+  absence: Pick<ReturnType<typeof useLeaveAbsence>, 'requests' | 'followUps'>,
+  search: string,
+) {
+  const term = search.trim().toLowerCase();
+  const matches = (name: string) => !term || name.toLowerCase().includes(term);
+  return {
+    visibleAbsence: absence.requests.filter((request) => matches(request.employee_name)),
+    visibleFollowUps: absence.followUps.filter((item) => matches(item.request.employee_name)),
+  };
+}
+
 export default function LeavesPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { isRTL } = useLanguage();
   const { authLoading, userId } = useAuthQueryGate();
   const uid = authQueryUserId(userId);
@@ -92,24 +123,8 @@ export default function LeavesPage() {
   const [recordFor, setRecordFor] = useState<AbsenceRequest | null>(null);
   const [suggestedReturn, setSuggestedReturn] = useState<string | null>(null);
   const [travelFor, setTravelFor] = useState<AbsenceRequest | null>(null);
-  const leaveTypesQuery = useQuery({
-    queryKey: leaveQueryKeys.types(uid),
-    queryFn: () => leaveService.getLeaveTypes(),
-    enabled: tab === 'absence' && absence.requests.some((request) => Boolean(request.leave_type_id)),
-    retry: defaultQueryRetry,
-    staleTime: 300_000,
-  });
-  const leaveTypeNames = useMemo(() => {
-    const english = i18n.language.startsWith('en');
-    return new Map(
-      (leaveTypesQuery.data ?? []).map((type) => [type.id, (english && type.name_en) || type.name_ar]),
-    );
-  }, [leaveTypesQuery.data, i18n.language]);
-  // بحث الترويسة يصفّي المندوبين في تبويب الغياب أيضاً (البطاقات تبقى أرقام التشغيل كله).
-  const absenceSearch = search.trim().toLowerCase();
-  const matchesSearch = (name: string) => !absenceSearch || name.toLowerCase().includes(absenceSearch);
-  const visibleAbsence = absence.requests.filter((request) => matchesSearch(request.employee_name));
-  const visibleFollowUps = absence.followUps.filter((item) => matchesSearch(item.request.employee_name));
+  const leaveTypeNames = useLeaveTypeNames(uid, tab === 'absence', absence.requests);
+  const { visibleAbsence, visibleFollowUps } = filterAbsenceBySearch(absence, search);
   // إجازة اعتُمدت بعد انتهائها (مرضية تُدخل بعد رجوع المندوب) كانت ستظهر «متأخراً»
   // فوراً بتنبيه عاجل: نسأل عن المباشرة مباشرة، مقترحين موعد العودة المتوقع.
   const handleApproved = (row: LeaveRequestRow) => {
@@ -117,6 +132,7 @@ export default function LeavesPage() {
     setSuggestedReturn(expectedReturnDate(row.end_date));
     setRecordFor(absenceFromRequest(row));
   };
+  const openImport = () => setImportOpen(true);
   const refreshAbsence = () => {
     invalidateAbsence().catch((error) => logError('[Leaves] absence refresh failed', error));
   };
@@ -134,13 +150,8 @@ export default function LeavesPage() {
     }
   };
 
-  if (authLoading) {
-    return <SkeletonPage label={t('loading')} />;
-  }
-
-  if (!permissions.can_view) {
-    return <PageAccessDeniedState message={t('leaveAccessDenied')} />;
-  }
+  const blocked = renderAccessGate(authLoading, permissions.can_view, t);
+  if (blocked) return blocked;
 
   function renderAbsenceTab() {
     return (
@@ -221,9 +232,9 @@ export default function LeavesPage() {
       <LeaveOverview
         uid={uid}
         today={absence.today}
-        lowCount={loading || error ? undefined : lowBalanceCount}
+        lowCount={settledValue(loading, error, lowBalanceCount)}
         lowLoading={loading}
-        onImport={permissions.can_edit ? () => setImportOpen(true) : undefined}
+        onImport={permissions.can_edit ? openImport : undefined}
         onExport={handleExport}
       />
       <Tabs value={tab} onValueChange={onTabChange}>
@@ -254,7 +265,7 @@ export default function LeavesPage() {
 
       <RecordReturnDialog
         request={recordFor}
-        hintDate={recordFor ? absence.hintsByRequest.get(recordFor.id) ?? null : null}
+        hintDate={hintFor(recordFor, absence.hintsByRequest)}
         suggestedDate={suggestedReturn}
         onClose={() => {
           setRecordFor(null);
@@ -303,6 +314,21 @@ export default function LeavesPage() {
   );
 }
 
+/** Loading and access-denied states; null once the page can render. */
+function renderAccessGate(authLoading: boolean, canView: boolean, t: TFunction) {
+  if (authLoading) return <SkeletonPage label={t('loading')} />;
+  return canView ? null : <PageAccessDeniedState message={t('leaveAccessDenied')} />;
+}
+
+function hintFor(request: AbsenceRequest | null, hints: Map<string, string>): string | null {
+  return request ? hints.get(request.id) ?? null : null;
+}
+
+/** A count is shown only once its source loaded without error. */
+function settledValue(loading: boolean, error: unknown, value: number): number | undefined {
+  return loading || error ? undefined : value;
+}
+
 function absenceFromRequest(row: LeaveRequestRow): AbsenceRequest {
   return {
     id: row.id,
@@ -341,54 +367,70 @@ function LeavePageActions({
   }
 >) {
   const { t } = useTranslation();
-    return (
-      <div className="mt-4 flex items-center gap-2 flex-wrap">
-        {showSearch ? <div className="relative w-full min-w-0 sm:w-[260px]">
-          <Search
-            size={14}
-            className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-          />
-          <Input
-            aria-label={t('leaveSearchLabel')}
-            placeholder={t('leaveSearchPlaceholder')}
-            className={`h-9 ps-8 text-xs ${search.trim() ? 'pe-[3.5rem]' : 'pe-3'}`}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {search.trim() ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="absolute end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-xs text-muted-foreground"
-              onClick={() => setSearch('')}
-            >
-              {t('leaveClear')}
-            </Button>
-          ) : null}
-        </div> : null}
+  return (
+    <div className="mt-4 flex items-center gap-2 flex-wrap">
+      {showSearch ? <LeaveSearchBox search={search} setSearch={setSearch} /> : null}
+      {permissions.can_edit && (
+        <Button
+          type="button"
+          onClick={() => setRequestOpen(true)}
+          disabled={loading || Boolean(error)}
+          className="gap-2 font-bold shadow-sm h-9"
+          size="sm"
+        >
+          <CalendarPlus size={16} />
+          {t('leaveRequest')}
+        </Button>
+      )}
+      <LeavePolicySummary policy={policy} />
+    </div>
+  );
+}
 
-        {permissions.can_edit && (
-            <Button
-              type="button"
-              onClick={() => setRequestOpen(true)}
-              disabled={loading || Boolean(error)}
-              className="gap-2 font-bold shadow-sm h-9"
-              size="sm"
-            >
-              <CalendarPlus size={16} />
-              {t('leaveRequest')}
-            </Button>
-        )}
-        <span className="text-xs text-muted-foreground">{policy
+function LeaveSearchBox({ search, setSearch }: Readonly<{ search: string; setSearch: (value: string) => void }>) {
+  const { t } = useTranslation();
+  const hasTerm = Boolean(search.trim());
+  return (
+    <div className="relative w-full min-w-0 sm:w-[260px]">
+      <Search
+        size={14}
+        className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+      />
+      <Input
+        aria-label={t('leaveSearchLabel')}
+        placeholder={t('leaveSearchPlaceholder')}
+        className={`h-9 ps-8 text-xs ${hasTerm ? 'pe-[3.5rem]' : 'pe-3'}`}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {hasTerm ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="absolute end-1 top-1/2 -translate-y-1/2 h-7 px-2 text-xs text-muted-foreground"
+          onClick={() => setSearch('')}
+        >
+          {t('leaveClear')}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function LeavePolicySummary({ policy }: Readonly<Pick<ReturnType<typeof useLeaveBalances>, 'policy'>>) {
+  const { t } = useTranslation();
+  return (
+    <span className="text-xs text-muted-foreground">
+      {policy
         ? t('leavePolicySummary', {
           before: formatDays(policy.days_before_threshold),
           after: formatDays(policy.days_after_threshold),
           years: policy.seniority_threshold_years,
         })
-        : t('leavePolicyDefault')}</span>
-      </div>
-    );
+        : t('leavePolicyDefault')}
+    </span>
+  );
 }
 
 function LeavePageLedger({
@@ -429,7 +471,7 @@ function LeaveOverview({ uid, today, lowCount, lowLoading, onExport, onImport }:
   const { enabled } = useAuthQueryGate();
   const { permissions: attendancePermissions } = usePermissions('attendance');
   const { selectedMonth } = useTemporalContext();
-  const date = new Date(selectedMonth + '-01T12:00:00Z');
+  const date = new Date(`${selectedMonth}-01T12:00:00Z`);
   const locale = uiLocale(i18n.language);
   const month = date.toLocaleDateString(locale, { month: 'long' });
   const requests = useQuery({
