@@ -116,7 +116,7 @@ describe('DashboardPerformanceOverviewTab', () => {
 
   it('renders loading skeletons when loading or data is not yet available', () => {
     const { container, rerender } = render(
-      <DashboardPerformanceOverviewTab loading={true} dashboard={null} />,
+      <DashboardPerformanceOverviewTab loading dashboard={null} />,
     );
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
 

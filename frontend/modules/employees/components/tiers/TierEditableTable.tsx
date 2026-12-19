@@ -134,6 +134,58 @@ function TierDeleteDialog({ tier, onClose, onConfirm }: Readonly<{
   );
 }
 
+function TierSearchInput({ search, onSearchChange }: Readonly<{
+  search: string;
+  onSearchChange: (value: string) => void;
+}>) {
+  const { t } = useTranslation();
+  return (
+    <Input
+      type="search"
+      aria-label={t('communicationsSearchLabel')}
+      placeholder={t('communicationsSearchPlaceholder')}
+      className="h-9 w-full rounded-xl px-3 text-xs sm:w-60"
+      inputClassName="text-start"
+      value={search}
+      onChange={(event) => onSearchChange(event.target.value)}
+    />
+  );
+}
+
+function TierFileActions(props: Readonly<{
+  onDownloadTemplate?: TableActionsProps['onDownloadTemplate'];
+  onImportFile?: TableActionsProps['onImportFile'];
+  onExport?: TableActionsProps['onExport'];
+  onPrint?: TableActionsProps['onPrint'];
+  loading: boolean;
+  fileActionsLoading: boolean;
+  canEdit: boolean;
+}>) {
+  const { t } = useTranslation();
+  const { onDownloadTemplate, onImportFile, onExport, onPrint } = props;
+  if (!onDownloadTemplate || !onImportFile || !onExport || !onPrint) return null;
+
+  return (
+    <TableActions
+      onDownloadTemplate={onDownloadTemplate}
+      onImportFile={onImportFile}
+      onExport={onExport}
+      onPrint={onPrint}
+      loading={props.fileActionsLoading}
+      disabled={props.loading}
+      hideImport={!props.canEdit}
+      triggerText={t('communicationsFiles')}
+      ariaLabel={t('communicationsFileActions')}
+      labels={{
+        template: t('downloadTemplate'),
+        import: t('importExcel'),
+        export: t('exportExcel'),
+        print: t('print'),
+      }}
+    />
+  );
+}
+
 function TierCardHeader(props: Readonly<{
   search: string;
   onSearchChange?: (value: string) => void;
@@ -165,15 +217,7 @@ function TierCardHeader(props: Readonly<{
         className="flex w-full flex-wrap items-center gap-2 sm:w-auto"
       >
         {props.onSearchChange && (
-          <Input
-            type="search"
-            aria-label={t('communicationsSearchLabel')}
-            placeholder={t('communicationsSearchPlaceholder')}
-            className="h-9 w-full rounded-xl px-3 text-xs sm:w-60"
-            inputClassName="text-start"
-            value={props.search}
-            onChange={(event) => props.onSearchChange?.(event.target.value)}
-          />
+          <TierSearchInput search={props.search} onSearchChange={props.onSearchChange} />
         )}
         {props.hasActiveFilters && (
           <Button type="button" variant="ghost" size="sm" className="h-9 gap-1 text-xs" onClick={props.onResetFilters}>
@@ -181,25 +225,15 @@ function TierCardHeader(props: Readonly<{
             {t('communicationsClearFilters')}
           </Button>
         )}
-        {onDownloadTemplate && onImportFile && onExport && onPrint && (
-          <TableActions
-            onDownloadTemplate={onDownloadTemplate}
-            onImportFile={onImportFile}
-            onExport={onExport}
-            onPrint={onPrint}
-            loading={props.fileActionsLoading}
-            disabled={props.loading}
-            hideImport={!props.canEdit}
-            triggerText={t('communicationsFiles')}
-            ariaLabel={t('communicationsFileActions')}
-            labels={{
-              template: t('downloadTemplate'),
-              import: t('importExcel'),
-              export: t('exportExcel'),
-              print: t('print'),
-            }}
-          />
-        )}
+        <TierFileActions
+          onDownloadTemplate={onDownloadTemplate}
+          onImportFile={onImportFile}
+          onExport={onExport}
+          onPrint={onPrint}
+          loading={props.loading}
+          fileActionsLoading={props.fileActionsLoading}
+          canEdit={props.canEdit}
+        />
         <Button
           type="button"
           size="sm"
@@ -234,14 +268,9 @@ function TierTableRow({
   onEdit,
   onDelete,
 }: Readonly<TierTableRowProps>) {
-  const { t } = useTranslation();
   const simNumber = tier.sim_number || '—';
   const employeeName = employee?.name || '—';
-  const isAbsconded = employee?.sponsorship_status === 'absconded';
-  const draftTier = editor.getRow(tier);
   const delivered = tier.delivery_status === STATUS_DELIVERED;
-  const isBusy = editor.savingId === tier.id || editor.deletingId === tier.id;
-  const canUnassign = canEdit && !isBusy && (Boolean(tier.employee_id) || delivered);
 
   return (
     <tr className="border-b border-border/40 transition-colors hover:bg-muted/20">
@@ -251,6 +280,31 @@ function TierTableRow({
       <td className="ta-td font-semibold text-foreground">
         <span className="block truncate" title={employeeName}>{employeeName}</span>
       </td>
+      <TierPlainCells tier={tier} delivered={delivered} isAbsconded={employee?.sponsorship_status === 'absconded'} />
+      <td className="ta-td !px-1.5">
+        <TierNotesInput tier={tier} simNumber={simNumber} canEdit={canEdit} editor={editor} />
+      </td>
+      <TierRowActionsCell
+        tier={tier}
+        simNumber={simNumber}
+        delivered={delivered}
+        canEdit={canEdit}
+        canDelete={canDelete}
+        editor={editor}
+        onEdit={onEdit}
+        onDelete={onDelete}
+      />
+    </tr>
+  );
+}
+
+function TierPlainCells({ tier, delivered, isAbsconded }: Readonly<{
+  tier: TierRow;
+  delivered: boolean;
+  isAbsconded: boolean;
+}>) {
+  return (
+    <>
       <td className="ta-td text-foreground/90">{tier.package_type || '—'}</td>
       <td className="ta-td text-center">
         <TierStatusBadge delivered={delivered} isAbsconded={isAbsconded} />
@@ -258,59 +312,99 @@ function TierTableRow({
       <td className="ta-td font-mono font-semibold text-foreground">
         <span dir="ltr">{tier.renewal_date || '—'}</span>
       </td>
-      <td className="ta-td !px-1.5">
-        <Input
-          type="text"
-          aria-label={t('communicationsNotesForSim', { sim: simNumber })}
-          placeholder={t('communicationsNotesPlaceholder')}
-          className="h-8 w-full min-w-0 rounded-lg border-transparent bg-transparent px-2 text-xs shadow-none hover:border-border/70 hover:bg-muted/30 data-[focused]:border-primary/50 data-[focused]:bg-background"
-          inputClassName="text-start"
-          value={draftTier.notes ?? ''}
-          disabled={!canEdit || editor.savingId === tier.id}
-          onChange={(event) => editor.patchRow(tier.id, { notes: event.target.value })}
-          onBlur={() => {
-            if (canEdit && editor.isDirty(tier)) void editor.saveNotes(tier);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') event.currentTarget.blur();
-          }}
-        />
-      </td>
-      <td className="ta-td !px-2 text-center" aria-label={t('communicationsRowActions', { sim: simNumber })}>
-        <div className="inline-flex items-center justify-center gap-3 whitespace-nowrap">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!canEdit || isBusy}
-            onClick={() => onEdit(tier)}
-            className="h-auto min-h-7 px-1 text-xs font-semibold text-primary hover:bg-transparent hover:underline"
-          >
-            {t('communicationsEditAction')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!canUnassign}
-            onClick={() => void editor.unassignRow(tier)}
-            className="h-auto min-h-7 px-1 text-xs font-semibold text-primary hover:bg-transparent hover:underline"
-          >
-            {t('communicationsUnassignAction')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!canDelete || isBusy}
-            onClick={() => onDelete(tier)}
-            className="h-auto min-h-7 px-1 text-xs font-semibold text-destructive hover:bg-transparent hover:underline"
-          >
-            {t('communicationsDeleteAction')}
-          </Button>
-        </div>
-      </td>
-    </tr>
+    </>
+  );
+}
+
+function TierNotesInput({ tier, simNumber, canEdit, editor }: Readonly<{
+  tier: TierRow;
+  simNumber: string;
+  canEdit: boolean;
+  editor: TierRowEditor;
+}>) {
+  const { t } = useTranslation();
+  const saveIfDirty = () => {
+    // saveNotes reports its own failures via toast and never rejects.
+    if (canEdit && editor.isDirty(tier)) editor.saveNotes(tier);
+  };
+
+  return (
+    <Input
+      type="text"
+      aria-label={t('communicationsNotesForSim', { sim: simNumber })}
+      placeholder={t('communicationsNotesPlaceholder')}
+      className="h-8 w-full min-w-0 rounded-lg border-transparent bg-transparent px-2 text-xs shadow-none hover:border-border/70 hover:bg-muted/30 data-[focused]:border-primary/50 data-[focused]:bg-background"
+      inputClassName="text-start"
+      value={editor.getRow(tier).notes ?? ''}
+      disabled={!canEdit || editor.savingId === tier.id}
+      onChange={(event) => editor.patchRow(tier.id, { notes: event.target.value })}
+      onBlur={saveIfDirty}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.currentTarget.blur();
+      }}
+    />
+  );
+}
+
+function tierRowActionState({ tier, editor, canEdit, delivered }: Readonly<{
+  tier: TierRow;
+  editor: TierRowEditor;
+  canEdit: boolean;
+  delivered: boolean;
+}>) {
+  const isBusy = editor.savingId === tier.id || editor.deletingId === tier.id;
+  const canUnassign = canEdit && !isBusy && (Boolean(tier.employee_id) || delivered);
+  return { isBusy, canUnassign };
+}
+
+function TierRowActionsCell({
+  tier,
+  simNumber,
+  delivered,
+  canEdit,
+  canDelete,
+  editor,
+  onEdit,
+  onDelete,
+}: Readonly<Omit<TierTableRowProps, 'employee'> & { simNumber: string; delivered: boolean }>) {
+  const { t } = useTranslation();
+  const { isBusy, canUnassign } = tierRowActionState({ tier, editor, canEdit, delivered });
+
+  return (
+    <td className="ta-td !px-2 text-center" aria-label={t('communicationsRowActions', { sim: simNumber })}>
+      <div className="inline-flex items-center justify-center gap-3 whitespace-nowrap">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={!canEdit || isBusy}
+          onClick={() => onEdit(tier)}
+          className="h-auto min-h-7 px-1 text-xs font-semibold text-primary hover:bg-transparent hover:underline"
+        >
+          {t('communicationsEditAction')}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={!canUnassign}
+          onClick={() => void editor.unassignRow(tier)}
+          className="h-auto min-h-7 px-1 text-xs font-semibold text-primary hover:bg-transparent hover:underline"
+        >
+          {t('communicationsUnassignAction')}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={!canDelete || isBusy}
+          onClick={() => onDelete(tier)}
+          className="h-auto min-h-7 px-1 text-xs font-semibold text-destructive hover:bg-transparent hover:underline"
+        >
+          {t('communicationsDeleteAction')}
+        </Button>
+      </div>
+    </td>
   );
 }
 

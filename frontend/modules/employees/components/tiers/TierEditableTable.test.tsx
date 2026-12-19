@@ -195,7 +195,7 @@ describe('TierEditableTable', () => {
   });
 
   it('unassigns a SIM directly from the inline Unassign button and disables it when already unassigned', async () => {
-    mocks.updateTier.mockResolvedValue(undefined);
+    mocks.updateTier.mockImplementation(() => Promise.resolve());
     const unassignedTier: TierRow = {
       ...tier,
       id: 'tier-2',

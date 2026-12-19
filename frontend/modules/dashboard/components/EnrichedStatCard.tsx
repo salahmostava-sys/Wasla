@@ -23,6 +23,21 @@ interface EnrichedStatCardProps {
   tier?: PerformanceTier | null;
 }
 
+function deltaToneClass(direction: ComparisonResult['direction']): string {
+  if (direction === '↑') return 'text-success';
+  if (direction === '↓') return 'text-destructive';
+  return 'text-muted-foreground';
+}
+
+function StatDelta({ delta }: Readonly<{ delta?: ComparisonResult | null }>) {
+  if (!delta) return null;
+  return (
+    <span className={`text-xs font-semibold ${deltaToneClass(delta.direction)} whitespace-nowrap`} dir="ltr">
+      {delta.formattedDelta}
+    </span>
+  );
+}
+
 export function EnrichedStatCard({
   label,
   value,
@@ -31,10 +46,6 @@ export function EnrichedStatCard({
   footer,
   tier,
 }: Readonly<EnrichedStatCardProps>) {
-  let deltaClass = 'text-muted-foreground';
-  if (delta?.direction === '↑') deltaClass = 'text-success';
-  else if (delta?.direction === '↓') deltaClass = 'text-destructive';
-
   // A summary tile (DESIGN.md §4): tinted by its tier's tone — untiered metrics take
   // primary — read as label, figure (+ delta), caption. No icon: `icon` is accepted
   // for existing callers and ignored.
@@ -46,11 +57,7 @@ export function EnrichedStatCard({
       <p className="min-w-0 break-words text-[13px] font-medium leading-5 text-muted-foreground">{label}</p>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <p className="kpi-value min-w-0 text-xl sm:text-2xl leading-none text-foreground [overflow-wrap:anywhere]">{value}</p>
-        {delta && (
-          <span className={`text-xs font-semibold ${deltaClass} whitespace-nowrap`} dir="ltr">
-            {delta.formattedDelta}
-          </span>
-        )}
+        <StatDelta delta={delta} />
       </div>
       {sub && <p className="text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">{sub}</p>}
       {footer ? <div className="mt-auto pt-1">{footer}</div> : null}

@@ -38,16 +38,21 @@ export interface NextRenewalSummary {
  * Finds the earliest upcoming renewal date (falling back to the most recent recorded
  * date when all dates are in the past) along with how many lines renew on that day.
  */
-export function findNextRenewalSummary(
-  rows: readonly Pick<TierRow, 'renewal_date'>[],
-  todayIso: string,
-): NextRenewalSummary | null {
+function countRenewalDates(rows: readonly Pick<TierRow, 'renewal_date'>[]): Map<string, number> {
   const countsByDate = new Map<string, number>();
   for (const row of rows) {
     const date = row.renewal_date?.trim();
     if (!date || !ISO_DATE_RE.test(date)) continue;
     countsByDate.set(date, (countsByDate.get(date) ?? 0) + 1);
   }
+  return countsByDate;
+}
+
+export function findNextRenewalSummary(
+  rows: readonly Pick<TierRow, 'renewal_date'>[],
+  todayIso: string,
+): NextRenewalSummary | null {
+  const countsByDate = countRenewalDates(rows);
   if (countsByDate.size === 0) return null;
 
   const sortedDates = [...countsByDate.keys()].sort((a, b) => a.localeCompare(b));

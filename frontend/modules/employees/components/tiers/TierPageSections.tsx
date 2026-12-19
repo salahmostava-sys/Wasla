@@ -282,31 +282,44 @@ export function AbscondedTierBanner({
       <p className="min-w-0 flex-1 text-xs font-medium leading-5 sm:text-sm">
         {message}
       </p>
-      {(onReview || onDismiss) && (
-        <div className="flex shrink-0 items-center gap-1.5">
-          {onReview && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={onReview}
-              className="h-7 border-warning/40 bg-card/80 px-2.5 text-xs font-semibold text-foreground hover:bg-card"
-            >
-              {t('communicationsReview')}
-            </Button>
-          )}
-          {onDismiss && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={onDismiss}
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-            >
-              {t('communicationsLater')}
-            </Button>
-          )}
-        </div>
+      <AbscondedTierBannerActions onReview={onReview} onDismiss={onDismiss} />
+    </div>
+  );
+}
+
+function AbscondedTierBannerActions({
+  onReview,
+  onDismiss,
+}: Readonly<{
+  onReview?: () => void;
+  onDismiss?: () => void;
+}>) {
+  const { t } = useTranslation();
+  if (!onReview && !onDismiss) return null;
+
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      {onReview && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={onReview}
+          className="h-7 border-warning/40 bg-card/80 px-2.5 text-xs font-semibold text-foreground hover:bg-card"
+        >
+          {t('communicationsReview')}
+        </Button>
+      )}
+      {onDismiss && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={onDismiss}
+          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+        >
+          {t('communicationsLater')}
+        </Button>
       )}
     </div>
   );

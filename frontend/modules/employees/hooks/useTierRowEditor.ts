@@ -73,6 +73,13 @@ function clearNoteDraft(
   return next;
 }
 
+/** Trimmed draft vs. saved notes for a row; `nextNotes` is null when the draft is blank. */
+function resolveNotesChange(draft: Partial<TierRow> | undefined, tier: TierRow) {
+  const nextNotes = (draft?.notes ?? tier.notes ?? '').trim();
+  const currentNotes = (tier.notes ?? '').trim();
+  return { changed: nextNotes !== currentNotes, nextNotes: nextNotes || null };
+}
+
 export function useTierRowEditor({
   canEdit,
   canDelete,
@@ -210,15 +217,14 @@ export function useTierRowEditor({
       toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoEditPermission'), variant: 'destructive' });
       return false;
     }
-    const nextNotes = (editRows[tier.id]?.notes ?? tier.notes ?? '').trim();
-    const currentNotes = (tier.notes ?? '').trim();
-    if (nextNotes === currentNotes) {
+    const { changed, nextNotes } = resolveNotesChange(editRows[tier.id], tier);
+    if (!changed) {
       setEditRows((current) => clearNoteDraft(current, tier.id));
       return true;
     }
     setSavingId(tier.id);
     try {
-      await employeeTierService.updateTier(tier.id, { notes: nextNotes || null });
+      await employeeTierService.updateTier(tier.id, { notes: nextNotes });
       toast({ title: t('communicationsSaved') });
       setEditRows((current) => clearNoteDraft(current, tier.id));
       refreshData();

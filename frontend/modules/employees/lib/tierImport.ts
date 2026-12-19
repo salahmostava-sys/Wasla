@@ -142,6 +142,21 @@ export function collectTierImportValidatedRows(
   return { validatedRows, rowErrors };
 }
 
+function tierMatchesSearch(tier: TierRow, employee: Employee | undefined, search: string): boolean {
+  const query = search.trim().toLowerCase();
+  if (!query) return true;
+  const name = (employee?.name ?? '').toLowerCase();
+  return (tier.sim_number ?? '').toLowerCase().includes(query) || name.includes(query);
+}
+
+function tierMatchesStatus(tier: TierRow, employee: Employee | undefined, statusFilter: string): boolean {
+  if (statusFilter === 'all') return true;
+  if (statusFilter === 'absconded') {
+    return tier.delivery_status === STATUS_DELIVERED && employee?.sponsorship_status === 'absconded';
+  }
+  return tier.delivery_status === statusFilter;
+}
+
 export function tierRowsMatchFilters(
   tier: TierRow,
   search: string,
@@ -149,20 +164,7 @@ export function tierRowsMatchFilters(
   empMap: Record<string, Employee>,
 ): boolean {
   const employee = empMap[tier.employee_id];
-  const name = (employee?.name ?? '').toLowerCase();
-  const query = search.trim().toLowerCase();
-  const matchSearch = !query
-    || (tier.sim_number ?? '').toLowerCase().includes(query)
-    || name.includes(query);
-  let matchStatus: boolean;
-  if (statusFilter === 'all') {
-    matchStatus = true;
-  } else if (statusFilter === 'absconded') {
-    matchStatus = tier.delivery_status === STATUS_DELIVERED && employee?.sponsorship_status === 'absconded';
-  } else {
-    matchStatus = tier.delivery_status === statusFilter;
-  }
-  return matchSearch && matchStatus;
+  return tierMatchesSearch(tier, employee, search) && tierMatchesStatus(tier, employee, statusFilter);
 }
 
 export function compareTierRowsForSort(

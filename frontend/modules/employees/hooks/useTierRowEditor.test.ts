@@ -132,8 +132,8 @@ describe('useTierRowEditor', () => {
   });
 
   it('saves only the notes field on inline note edits and skips unchanged values', async () => {
-    const refetch = vi.fn().mockResolvedValue(undefined);
-    mocks.updateTier.mockResolvedValue(undefined);
+    const refetch = vi.fn(() => Promise.resolve());
+    mocks.updateTier.mockImplementation(() => Promise.resolve());
     const { result } = renderHook(() => useTierRowEditor({
       canEdit: true,
       canDelete: true,
@@ -156,8 +156,8 @@ describe('useTierRowEditor', () => {
   });
 
   it('unassigns a row by clearing employee_id, marking not_delivered, and clearing pending draft', async () => {
-    const refetch = vi.fn().mockResolvedValue(undefined);
-    mocks.updateTier.mockResolvedValue(undefined);
+    const refetch = vi.fn(() => Promise.resolve());
+    mocks.updateTier.mockImplementation(() => Promise.resolve());
     const { result } = renderHook(() => useTierRowEditor({
       canEdit: true,
       canDelete: true,

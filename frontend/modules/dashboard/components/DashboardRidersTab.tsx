@@ -28,6 +28,10 @@ function extractUniqueRiderProfiles(dashboard: PerformanceDashboardResponse): Ri
   return buildRiderProfiles(uniqueEntries);
 }
 
+function hasNoRiderData(riderProfiles: RiderPerformanceProfile[], dashboard: PerformanceDashboardResponse): boolean {
+  return riderProfiles.length === 0 && dashboard.summary.activeRiders === 0;
+}
+
 export function DashboardRidersTab(props: Readonly<{
   loading: boolean;
   dashboard: PerformanceDashboardResponse | null;
@@ -50,7 +54,7 @@ export function DashboardRidersTab(props: Readonly<{
     );
   }
 
-  if (riderProfiles.length === 0 && dashboard.summary.activeRiders === 0) {
+  if (hasNoRiderData(riderProfiles, dashboard)) {
     return (
       <TableStatusPanel
         status="empty"
