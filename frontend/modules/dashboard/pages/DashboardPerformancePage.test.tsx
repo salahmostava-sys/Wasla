@@ -1,4 +1,5 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { useQueryMock, useRealtimeMock } = vi.hoisted(() => ({
@@ -36,18 +37,30 @@ vi.mock('@shared/hooks/useRealtimePostgresChanges', () => ({
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@modules/dashboard/components/DashboardPerformanceHeader', () => ({ DashboardPerformanceHeader: () => null }));
-vi.mock('@modules/dashboard/components/DashboardPerformanceOverviewTab', () => ({ DashboardPerformanceOverviewTab: () => null }));
+vi.mock('@modules/dashboard/components/DashboardPerformanceOverviewTab', () => ({
+  DashboardPerformanceOverviewTab: () => <div data-testid="overview-panel" />,
+}));
+vi.mock('@modules/dashboard/components/DashboardRidersTab', () => ({
+  DashboardRidersTab: () => <div data-testid="riders-panel" />,
+}));
+vi.mock('@modules/dashboard/components/DashboardWeeklyBestDaysCard', () => ({
+  DashboardWeeklyBestDaysCard: () => <div data-testid="timeline-panel" />,
+}));
 vi.mock('@modules/dashboard/components/DashboardRiderProfileModal', () => ({ DashboardRiderProfileModal: () => null }));
 
 import DashboardPerformancePage from './DashboardPerformancePage';
 
-describe('DashboardPerformancePage request refresh strategy', () => {
+describe('DashboardPerformancePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it('uses month-scoped realtime invalidation without interval polling', () => {
-    render(<DashboardPerformancePage />);
+    render(
+      <MemoryRouter>
+        <DashboardPerformancePage />
+      </MemoryRouter>,
+    );
 
     expect(useQueryMock).toHaveBeenCalledOnce();
     expect(useQueryMock.mock.calls[0][0]).not.toHaveProperty('refetchInterval');
@@ -60,5 +73,24 @@ describe('DashboardPerformancePage request refresh strategy', () => {
       new: { date: '2026-08-31' },
       old: {},
     })).toBe(false);
+  });
+
+  it('switches between overview, riders, and timeline tabs', () => {
+    render(
+      <MemoryRouter>
+        <DashboardPerformancePage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('overview-panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('riders-panel')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'dashTabRiders' }));
+    expect(screen.getByTestId('riders-panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('overview-panel')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'dashTabTimeline' }));
+    expect(screen.getByTestId('timeline-panel')).toBeInTheDocument();
+    expect(screen.queryByTestId('riders-panel')).not.toBeInTheDocument();
   });
 });

@@ -153,6 +153,16 @@ describe('tierRowsMatchFilters', () => {
     expect(tierRowsMatchFilters(row, 'Sara', 'not_delivered', empMap)).toBe(true);
     expect(tierRowsMatchFilters(row, 'Sara', 'delivered', empMap)).toBe(false);
   });
+
+  it('filters to delivered SIMs held by absconded riders when statusFilter is "absconded"', () => {
+    const abscondedMap: Record<string, Employee> = {
+      ...empMap,
+      e3: { id: 'e3', name: 'Absconded Rider', sponsorship_status: 'absconded' },
+    };
+    expect(tierRowsMatchFilters(tier({ employee_id: 'e3', delivery_status: 'delivered' }), '', 'absconded', abscondedMap)).toBe(true);
+    expect(tierRowsMatchFilters(tier({ employee_id: 'e3', delivery_status: 'not_delivered' }), '', 'absconded', abscondedMap)).toBe(false);
+    expect(tierRowsMatchFilters(tier({ employee_id: 'e1', delivery_status: 'delivered' }), '', 'absconded', abscondedMap)).toBe(false);
+  });
 });
 
 describe('compareTierRowsForSort', () => {

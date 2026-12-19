@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTierRowEditor } from '@modules/employees/hooks/useTierRowEditor';
-import type { AppRow, TierRow } from '@modules/employees/types/tier.types';
+import type { AppRow, Employee, TierRow } from '@modules/employees/types/tier.types';
 import { TierEditableTable } from './TierEditableTable';
 import i18n from '@app/i18n';
 import { Button } from '@shared/components/ui/button';
@@ -31,8 +31,8 @@ const tier: TierRow = {
   id: 'tier-1',
   sim_number: '0500000000',
   employee_id: 'employee-1',
-  package_type: '20GB',
-  renewal_date: '2026-09-01',
+  package_type: '200 دقيقة / 40 جيجا',
+  renewal_date: '2027-03-07',
   delivery_status: 'delivered',
   app_ids: ['app-1'],
   notes: 'شريحة احتياطية',
@@ -44,11 +44,33 @@ const defaultApps: AppRow[] = [
   { id: 'app-2', name: 'هنقرستيشن', brand_color: '#f4c400', text_color: '#1f2937' },
 ];
 
+const defaultEmployees: Employee[] = [
+  { id: 'employee-1', name: 'أحمد علي', sponsorship_status: 'active' },
+];
+
 function TierTableHarness({
   rows = [tier],
   apps = defaultApps,
+  employees = defaultEmployees,
+  allEmployees,
   loading = false,
-}: Readonly<{ rows?: TierRow[]; apps?: AppRow[]; loading?: boolean }> = {}) {
+  search = '',
+  onSearchChange,
+  hasActiveFilters = false,
+  onResetFilters = () => undefined,
+  withFileActions = false,
+}: Readonly<{
+  rows?: TierRow[];
+  apps?: AppRow[];
+  employees?: Employee[];
+  allEmployees?: Employee[];
+  loading?: boolean;
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  hasActiveFilters?: boolean;
+  onResetFilters?: () => void;
+  withFileActions?: boolean;
+}> = {}) {
   const editor = useTierRowEditor({
     canEdit: true,
     canDelete: true,
@@ -58,16 +80,23 @@ function TierTableHarness({
     <TierEditableTable
       loading={loading}
       rows={rows}
-      employees={[{ id: 'employee-1', name: 'أحمد علي', sponsorship_status: 'active' }]}
+      employees={employees}
+      allEmployees={allEmployees}
       apps={apps}
       sortField={null}
       sortDir={null}
       onSort={() => undefined}
-      hasActiveFilters={false}
-      onResetFilters={() => undefined}
+      search={search}
+      onSearchChange={onSearchChange}
+      hasActiveFilters={hasActiveFilters}
+      onResetFilters={onResetFilters}
       canEdit
       canDelete
       editor={editor}
+      onDownloadTemplate={withFileActions ? () => undefined : undefined}
+      onImportFile={withFileActions ? () => undefined : undefined}
+      onExport={withFileActions ? () => undefined : undefined}
+      onPrint={withFileActions ? () => undefined : undefined}
     />
   );
 }
@@ -101,50 +130,58 @@ function BulkDeleteHarness() {
 }
 
 describe('TierEditableTable', () => {
-  it('keeps eight table headers and shows skeleton rows instead of an empty state while loading', () => {
-    render(<TierTableHarness loading rows={[]} />);
-
-    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getAllByRole('columnheader')).toHaveLength(8);
-    expect(document.querySelectorAll('[data-slot="skeleton-row"]')).toHaveLength(5);
-    expect(screen.queryByText(i18n.t('communicationsEmpty'))).not.toBeInTheDocument();
-  });
-
   beforeEach(async () => {
     vi.clearAllMocks();
     await i18n.changeLanguage('ar');
   });
 
-  it('renders the eight Communications columns in the required order', () => {
-    render(<TierTableHarness />);
+  it('keeps seven table headers and shows skeleton rows instead of an empty state while loading', () => {
+    render(<TierTableHarness loading rows={[]} />);
+
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getAllByRole('columnheader')).toHaveLength(7);
+    expect(document.querySelectorAll('[data-slot="skeleton-row"]')).toHaveLength(5);
+    expect(screen.queryByText(i18n.t('communicationsEmpty'))).not.toBeInTheDocument();
+  });
+
+  it('renders the integrated header and seven Communications columns in the required order', () => {
+    const onSearchChange = vi.fn();
+    render(<TierTableHarness onSearchChange={onSearchChange} withFileActions />);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'شرائح الاتصال' })).toBeInTheDocument();
+    const actionsGroup = screen.getByRole('group', { name: 'إجراءات صفحة الاتصالات' });
+    const searchbox = within(actionsGroup).getByRole('searchbox', { name: 'البحث في الاتصالات' });
+    fireEvent.change(searchbox, { target: { value: '0520' } });
+    expect(onSearchChange).toHaveBeenCalledWith('0520');
+    expect(within(actionsGroup).getByRole('button', { name: 'إجراءات ملفات الاتصالات' })).toHaveTextContent('ملفات');
+    expect(within(actionsGroup).getByRole('button', { name: 'إضافة شريحة' })).toBeInTheDocument();
 
     expect(screen.getByRole('region', { name: 'جدول الاتصالات' })).toHaveAttribute('tabindex', '0');
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent?.trim())).toEqual([
-      'م',
-      'رقم الشريحة',
+      'الشريحة',
       'المندوب',
-      'نوع الباقة',
+      'الباقة',
       'الحالة',
-      'المنصات',
-      'الملاحظات',
-      'الإجراءات',
+      'تاريخ التجديد',
+      'ملاحظات',
+      'إجراءات',
     ]);
 
     const actionsCell = screen.getByRole('cell', { name: 'إجراءات الاتصال 0500000000' });
-    expect(within(actionsCell).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
-      'إجراءات الاتصال 0500000000',
+    expect(within(actionsCell).getAllByRole('button').map((button) => button.textContent?.trim())).toEqual([
+      'تعديل',
+      'إلغاء إسناد',
+      'حذف',
     ]);
   });
 
-  it('opens edit from the vertical actions menu and saves through the existing service layer', async () => {
+  it('opens edit from the inline Edit button and saves through the existing service layer', async () => {
     mocks.updateTier.mockResolvedValue(undefined);
     render(<TierTableHarness />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'إجراءات الاتصال 0500000000' }));
-    const editAction = screen.getByRole('menuitem', { name: 'تعديل' });
-    expect(editAction).toHaveTextContent(/^تعديل$/);
-    expect(editAction).not.toHaveTextContent('0500000000');
-    fireEvent.click(editAction);
+    const actionsCell = screen.getByRole('cell', { name: 'إجراءات الاتصال 0500000000' });
+    fireEvent.click(within(actionsCell).getByRole('button', { name: 'تعديل' }));
+
     const dialog = screen.getByRole('dialog', { name: 'تعديل الاتصال' });
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'الملاحظات' }), {
       target: { value: 'ملاحظة محدثة' },
@@ -157,15 +194,36 @@ describe('TierEditableTable', () => {
     ));
   });
 
+  it('unassigns a SIM directly from the inline Unassign button and disables it when already unassigned', async () => {
+    mocks.updateTier.mockImplementation(() => Promise.resolve());
+    const unassignedTier: TierRow = {
+      ...tier,
+      id: 'tier-2',
+      sim_number: '0511111111',
+      employee_id: '',
+      delivery_status: 'not_delivered',
+    };
+    render(<TierTableHarness rows={[tier, unassignedTier]} />);
+
+    const assignedActions = screen.getByRole('cell', { name: 'إجراءات الاتصال 0500000000' });
+    fireEvent.click(within(assignedActions).getByRole('button', { name: 'إلغاء إسناد' }));
+
+    await waitFor(() => expect(mocks.updateTier).toHaveBeenCalledWith('tier-1', {
+      employee_id: null,
+      delivery_status: 'not_delivered',
+    }));
+
+    const unassignedActions = screen.getByRole('cell', { name: 'إجراءات الاتصال 0511111111' });
+    expect(within(unassignedActions).getByRole('button', { name: 'إلغاء إسناد' })).toBeDisabled();
+  });
+
   it('requires confirmation containing the SIM number before deletion', async () => {
     mocks.deleteTier.mockResolvedValue(undefined);
     render(<TierTableHarness />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'إجراءات الاتصال 0500000000' }));
-    const deleteAction = screen.getByRole('menuitem', { name: 'حذف' });
-    expect(deleteAction).toHaveTextContent(/^حذف$/);
-    expect(deleteAction).not.toHaveTextContent('0500000000');
-    fireEvent.click(deleteAction);
+    const actionsCell = screen.getByRole('cell', { name: 'إجراءات الاتصال 0500000000' });
+    fireEvent.click(within(actionsCell).getByRole('button', { name: 'حذف' }));
+
     const dialog = screen.getByRole('dialog', { name: 'حذف الاتصال؟' });
     expect(within(dialog).getByText(/0500000000/)).toBeInTheDocument();
     expect(mocks.deleteTier).not.toHaveBeenCalled();
@@ -202,56 +260,76 @@ describe('TierEditableTable', () => {
     render(<TierTableHarness />);
 
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent?.trim())).toEqual([
-      '#',
-      'SIM Number',
+      'SIM',
       'Rider',
-      'Package Type',
+      'Package',
       'Status',
-      'Platforms',
+      'Renewal Date',
       'Notes',
       'Actions',
     ]);
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for communication 0500000000' }));
-    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveTextContent(/^Edit$/);
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveTextContent(/^Delete$/);
+    const actionsCell = screen.getByRole('cell', { name: 'Actions for communication 0500000000' });
+    expect(within(actionsCell).getAllByRole('button').map((button) => button.textContent?.trim())).toEqual([
+      'Edit',
+      'Unassign',
+      'Delete',
+    ]);
   });
 
-  it('uses semantic delivered colors and each platform brand color', () => {
-    const notDeliveredTier = {
+  it('uses semantic status badges for delivered, not delivered, and absconded riders', () => {
+    const abscondedTier: TierRow = {
+      ...tier,
+      id: 'tier-abs',
+      sim_number: '0521480878',
+      employee_id: 'employee-abs',
+      delivery_status: 'delivered',
+    };
+    const notDeliveredTier: TierRow = {
       ...tier,
       id: 'tier-2',
       sim_number: '0511111111',
+      employee_id: '',
       delivery_status: 'not_delivered',
-      app_ids: ['app-2'],
     };
-    render(<TierTableHarness rows={[tier, notDeliveredTier]} />);
+    render(
+      <TierTableHarness
+        rows={[tier, abscondedTier, notDeliveredTier]}
+        employees={defaultEmployees}
+        allEmployees={[
+          ...defaultEmployees,
+          { id: 'employee-abs', name: 'مندوب هارب', sponsorship_status: 'absconded' },
+        ]}
+      />,
+    );
 
-    // Badge is a single flat element (no separate content wrapper), so the
-    // text node's own element already carries the semantic classes.
+    expect(screen.getByText('مندوب هارب')).toBeInTheDocument();
     const deliveredBadge = screen.getByText('مسلّمة');
+    const abscondedBadge = screen.getByText('هارب — استرجعها');
     const notDeliveredBadge = screen.getByText('غير مسلّمة');
-    expect(deliveredBadge?.className.split(' ')).toEqual(
-      expect.arrayContaining(['bg-success/10', 'text-success']),
-    );
-    expect(notDeliveredBadge?.className.split(' ')).toEqual(
-      expect.arrayContaining(['bg-warning/10', 'text-warning']),
-    );
-    expect(screen.getByText('جاهز')).toHaveStyle({ backgroundColor: '#1f7a4d', color: '#ffffff' });
-    expect(screen.getByText('هنقرستيشن')).toHaveStyle({ backgroundColor: '#f4c400', color: '#1f2937' });
+
+    expect(deliveredBadge.className.split(' ')).toEqual(expect.arrayContaining(['bg-success/10', 'text-success']));
+    expect(abscondedBadge.className.split(' ')).toEqual(expect.arrayContaining(['bg-destructive/10', 'text-destructive']));
+    expect(notDeliveredBadge.className.split(' ')).toEqual(expect.arrayContaining(['bg-warning/10', 'text-warning']));
   });
 
-  it('keeps notes open for direct editing and saves them on blur', async () => {
+  it('keeps notes open for direct editing with placeholder and saves only notes on blur', async () => {
     mocks.updateTier.mockResolvedValue(undefined);
     render(<TierTableHarness />);
 
     const notes = screen.getByRole('textbox', { name: 'ملاحظات الاتصال 0500000000' });
+    expect(notes).toHaveAttribute('placeholder', 'اكتب ملاحظة…');
     expect(notes).toHaveValue('شريحة احتياطية');
+
+    fireEvent.change(notes, { target: { value: ' شريحة احتياطية ' } });
+    fireEvent.blur(notes);
+    expect(mocks.updateTier).not.toHaveBeenCalled();
+
     fireEvent.change(notes, { target: { value: 'ملاحظة مباشرة' } });
     fireEvent.blur(notes);
 
     await waitFor(() => expect(mocks.updateTier).toHaveBeenCalledWith(
       'tier-1',
-      expect.objectContaining({ notes: 'ملاحظة مباشرة' }),
+      { notes: 'ملاحظة مباشرة' },
     ));
   });
 });

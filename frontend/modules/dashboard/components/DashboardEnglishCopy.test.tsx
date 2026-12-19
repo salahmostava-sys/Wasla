@@ -2,24 +2,59 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import i18n from '@app/i18n';
 import { DASHBOARD_TRANSLATIONS } from '@app/i18n/dashboard';
-import type { PerformanceRankingEntry } from '@services/performanceService';
-import { DashboardLeaderboardShowcase } from './DashboardLeaderboardShowcase';
-import { DashboardOperationalPulseBar } from './DashboardOperationalPulseBar';
+import type { PerformanceDashboardResponse } from '@services/performanceService';
+import { DashboardPerformanceOverviewTab } from './DashboardPerformanceOverviewTab';
+import { DashboardWeeklyBestDaysCard } from './DashboardWeeklyBestDaysCard';
 
 const ARABIC = /[\u0600-\u06FF]/;
 
-const entry = (id: string, rank: number): PerformanceRankingEntry =>
-  ({
-    employeeId: id,
-    employeeName: `Rider ${id}`,
-    city: null,
-    rank,
-    totalOrders: 120,
-    avgOrdersPerDay: 12.5,
-    activeDays: 10,
-    growthPct: 4.2,
-    targetAchievementPct: 90,
-  }) as unknown as PerformanceRankingEntry;
+const englishDashboard: PerformanceDashboardResponse = {
+  monthYear: '2026-09',
+  effectiveEndDate: '2026-09-30',
+  leaderboardDate: '2026-09-30',
+  summary: {
+    totalOrders: 980,
+    activeRiders: 8,
+    activeEmployees: 10,
+    avgOrdersPerRider: 122.5,
+    topPerformerToday: null,
+    lowPerformerToday: null,
+    topPerformerMonth: null,
+    lowPerformerMonth: null,
+  },
+  comparison: {
+    month: {
+      currentOrders: 980,
+      previousOrders: 900,
+      growthPct: 8.9,
+      currentActiveDays: 120,
+      previousActiveDays: 110,
+      activeDaysDelta: 10,
+    },
+    week: { currentOrders: 240, previousOrders: 220, growthPct: 9.1 },
+  },
+  targets: { totalTargetOrders: 1200, targetAchievementPct: 81.7 },
+  distribution: { excellent: 4, good: 2, average: 1, weak: 1 },
+  ordersByApp: [
+    {
+      appId: 'hunger',
+      appName: 'HungerStation',
+      brandColor: '#f59e0b',
+      textColor: '#111827',
+      orders: 980,
+      riders: 8,
+      targetOrders: 1200,
+      targetAchievementPct: 81.7,
+      previousOrders: 900,
+      growthPct: 8.9,
+    },
+  ],
+  ordersByCity: [{ city: 'jeddah', orders: 980 }],
+  dailyTrend: [{ date: '2026-09-05', orders: 140 }],
+  monthlyTrend: [],
+  rankings: { topPerformers: [], lowPerformers: [], mostImproved: [], mostDeclined: [] },
+  alerts: [],
+};
 
 afterEach(async () => {
   // Unmount first so switching the language back does not update a mounted tree outside act().
@@ -36,30 +71,24 @@ describe('dashboard copy in English (audit H-5)', () => {
     }
   });
 
-  it('renders the leaderboard without hard-coded Arabic', async () => {
+  it('renders the overview tab without hard-coded Arabic', async () => {
     await i18n.changeLanguage('en');
     const { container } = render(
-      <DashboardLeaderboardShowcase
-        topPerformers={[entry('a', 1), entry('b', 2), entry('c', 3)]}
-        mostImproved={[entry('d', 4)]}
-      />,
+      <DashboardPerformanceOverviewTab loading={false} dashboard={englishDashboard} />,
     );
 
-    expect(container.textContent).toContain('Top 3');
-    expect(container.textContent).toContain('Most improved');
+    expect(container.textContent).toContain('Total orders');
+    expect(container.textContent).toContain('Platform performance');
     expect(ARABIC.test(container.textContent ?? '')).toBe(false);
   });
 
-  it('renders the pulse bar without hard-coded Arabic', async () => {
+  it('renders the weekly timeline view without hard-coded Arabic', async () => {
     await i18n.changeLanguage('en');
     const { container } = render(
-      <DashboardOperationalPulseBar
-        summary={{ topPerformerToday: null, topPerformerMonth: null, activeRiders: 4, activeEmployees: 8 } as never}
-        comparison={{ month: { growthPct: 3 }, week: { growthPct: -1 } } as never}
-      />,
+      <DashboardWeeklyBestDaysCard dailyTrend={englishDashboard.dailyTrend} />,
     );
 
-    expect(container.textContent).toContain('Star of the day');
+    expect(container.textContent).toContain('Week-by-week comparison');
     expect(ARABIC.test(container.textContent ?? '')).toBe(false);
   });
 });

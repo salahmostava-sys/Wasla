@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { validateTierRow } from '@modules/employees/lib/tierRowValidation';
 import {
   STATUS_DELIVERED,
+  STATUS_NOT_DELIVERED,
   type TierRow,
 } from '@modules/employees/types/tier.types';
 import { todayISO } from '@shared/lib/formatters';
@@ -54,6 +55,29 @@ export function toggleVisibleTierSelection(
     else next.delete(id);
   });
   return next;
+}
+
+function clearNoteDraft(
+  current: Record<string, Partial<TierRow>>,
+  id: string,
+): Record<string, Partial<TierRow>> {
+  const existing = current[id];
+  if (!existing || !('notes' in existing)) return current;
+  const { notes: _notes, ...rest } = existing;
+  const next = { ...current };
+  if (Object.keys(rest).length === 0) {
+    Reflect.deleteProperty(next, id);
+  } else {
+    next[id] = rest;
+  }
+  return next;
+}
+
+/** Trimmed draft vs. saved notes for a row; `nextNotes` is null when the draft is blank. */
+function resolveNotesChange(draft: Partial<TierRow> | undefined, tier: TierRow) {
+  const nextNotes = (draft?.notes ?? tier.notes ?? '').trim();
+  const currentNotes = (tier.notes ?? '').trim();
+  return { changed: nextNotes !== currentNotes, nextNotes: nextNotes || null };
 }
 
 export function useTierRowEditor({
@@ -188,6 +212,54 @@ export function useTierRowEditor({
     }
   };
 
+  const saveNotes = async (tier: TierRow) => {
+    if (!canEdit) {
+      toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoEditPermission'), variant: 'destructive' });
+      return false;
+    }
+    const { changed, nextNotes } = resolveNotesChange(editRows[tier.id], tier);
+    if (!changed) {
+      setEditRows((current) => clearNoteDraft(current, tier.id));
+      return true;
+    }
+    setSavingId(tier.id);
+    try {
+      await employeeTierService.updateTier(tier.id, { notes: nextNotes });
+      toast({ title: t('communicationsSaved') });
+      setEditRows((current) => clearNoteDraft(current, tier.id));
+      refreshData();
+      return true;
+    } catch (error: unknown) {
+      toast({ title: t('error'), description: getErrorMessage(error, t('communicationsSaveError')), variant: 'destructive' });
+      return false;
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const unassignRow = async (tier: TierRow) => {
+    if (!canEdit) {
+      toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoEditPermission'), variant: 'destructive' });
+      return false;
+    }
+    setSavingId(tier.id);
+    try {
+      await employeeTierService.updateTier(tier.id, {
+        employee_id: null,
+        delivery_status: STATUS_NOT_DELIVERED,
+      });
+      toast({ title: t('communicationsUnassignedSuccess') });
+      cancelRow(tier.id);
+      refreshData();
+      return true;
+    } catch (error: unknown) {
+      toast({ title: t('error'), description: getErrorMessage(error, t('communicationsSaveError')), variant: 'destructive' });
+      return false;
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const deleteRow = async (tier: TierRow) => {
     if (!canDelete) {
       toast({ title: t('communicationsPermissionDenied'), description: t('communicationsNoDeletePermission'), variant: 'destructive' });
@@ -264,6 +336,8 @@ export function useTierRowEditor({
     patchRow,
     cancelRow,
     saveRow,
+    saveNotes,
+    unassignRow,
     saveNew,
     deleteRow,
     bulkDelete,

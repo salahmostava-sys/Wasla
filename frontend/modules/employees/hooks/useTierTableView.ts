@@ -19,7 +19,10 @@ const TIER_SEARCH_STORAGE_KEY = 'table:employee-tiers:search:v1';
 const TIER_STATUS_STORAGE_KEY = 'table:employee-tiers:status:v1';
 
 function isTierStatusFilter(value: unknown): value is string {
-  return value === 'all' || value === STATUS_DELIVERED || value === STATUS_NOT_DELIVERED;
+  return value === 'all'
+    || value === STATUS_DELIVERED
+    || value === STATUS_NOT_DELIVERED
+    || value === 'absconded';
 }
 
 export function nextTierSortState(

@@ -13,7 +13,14 @@ import {
   splitTierPlatformNames,
   type TierImportColumns,
 } from '@shared/lib/employeeTierExcel';
-import type { AppRow, Employee, TierCreatePayload, TierRow, TierSortField } from '@modules/employees/types/tier.types';
+import {
+  STATUS_DELIVERED,
+  type AppRow,
+  type Employee,
+  type TierCreatePayload,
+  type TierRow,
+  type TierSortField,
+} from '@modules/employees/types/tier.types';
 import { todayISO } from '@shared/lib/formatters';
 
 export const getTierFieldValue = (tier: TierRow, field: TierSortField): unknown => {
@@ -135,16 +142,29 @@ export function collectTierImportValidatedRows(
   return { validatedRows, rowErrors };
 }
 
+function tierMatchesSearch(tier: TierRow, employee: Employee | undefined, search: string): boolean {
+  const query = search.trim().toLowerCase();
+  if (!query) return true;
+  const name = (employee?.name ?? '').toLowerCase();
+  return (tier.sim_number ?? '').toLowerCase().includes(query) || name.includes(query);
+}
+
+function tierMatchesStatus(tier: TierRow, employee: Employee | undefined, statusFilter: string): boolean {
+  if (statusFilter === 'all') return true;
+  if (statusFilter === 'absconded') {
+    return tier.delivery_status === STATUS_DELIVERED && employee?.sponsorship_status === 'absconded';
+  }
+  return tier.delivery_status === statusFilter;
+}
+
 export function tierRowsMatchFilters(
   tier: TierRow,
   search: string,
   statusFilter: string,
   empMap: Record<string, Employee>,
 ): boolean {
-  const name = empMap[tier.employee_id]?.name ?? '';
-  const matchSearch = !search || (tier.sim_number ?? '').includes(search) || name.includes(search);
-  const matchStatus = statusFilter === 'all' || tier.delivery_status === statusFilter;
-  return matchSearch && matchStatus;
+  const employee = empMap[tier.employee_id];
+  return tierMatchesSearch(tier, employee, search) && tierMatchesStatus(tier, employee, statusFilter);
 }
 
 export function compareTierRowsForSort(

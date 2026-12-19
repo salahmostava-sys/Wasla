@@ -3,13 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DashboardPerformanceOverviewTab } from './DashboardPerformanceOverviewTab';
 import type { PerformanceDashboardResponse } from '@services/performanceService';
 
-vi.mock('@shared/components/ui/sonner', () => ({
-  toast: {
-    success: vi.fn(),
-    error: vi.fn(),
-  },
-}));
-
 const mockDashboardResponse: PerformanceDashboardResponse = {
   monthYear: '2026-03',
   effectiveEndDate: '2026-03-31',
@@ -63,7 +56,9 @@ const mockDashboardResponse: PerformanceDashboardResponse = {
       growthPct: 25,
     },
   ],
-  ordersByCity: [],
+  ordersByCity: [
+    { city: 'makkah', orders: 800 },
+  ],
   dailyTrend: [],
   monthlyTrend: [],
   rankings: {
@@ -80,7 +75,7 @@ describe('DashboardPerformanceOverviewTab', () => {
     vi.useRealTimers();
   });
 
-  it('keeps aggregated rider-days separate from elapsed calendar days', () => {
+  it('tracks target pacing using calendar days separately from pooled rider days', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 11, 12));
     const dashboard: PerformanceDashboardResponse = {
@@ -95,56 +90,43 @@ describe('DashboardPerformanceOverviewTab', () => {
     render(<DashboardPerformanceOverviewTab loading={false} dashboard={dashboard} />);
 
     expect(screen.getByText('11 من 31 يوماً منقضياً')).toBeInTheDocument();
-    expect(screen.getByText('298 يوم عمل مجمّع للمناديب')).toBeInTheDocument();
+    expect(screen.getByText('المطلوب 12.5/يوم لآخر 20 يوم')).toBeInTheDocument();
   });
 
-  it('renders loading skeleton state when loading is true', () => {
-    const { container } = render(
-      <DashboardPerformanceOverviewTab
-        loading={true}
-        dashboard={null}
-      />
-    );
+  it('handles completed and future months cleanly in target pacing', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 8, 15, 12));
 
+    const { rerender } = render(
+      <DashboardPerformanceOverviewTab
+        loading={false}
+        dashboard={{ ...mockDashboardResponse, monthYear: '2026-08' }}
+      />,
+    );
+    expect(screen.getByText('انتهت الفترة الزمنية للشهر')).toBeInTheDocument();
+
+    rerender(
+      <DashboardPerformanceOverviewTab
+        loading={false}
+        dashboard={{ ...mockDashboardResponse, monthYear: '2026-10', summary: { ...mockDashboardResponse.summary, totalOrders: 0 } }}
+      />,
+    );
+    expect(screen.getByText('لم يبدأ الشهر بعد')).toBeInTheDocument();
+  });
+
+  it('renders loading skeletons when loading or data is not yet available', () => {
+    const { container, rerender } = render(
+      <DashboardPerformanceOverviewTab loading dashboard={null} />,
+    );
+    expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
+
+    rerender(<DashboardPerformanceOverviewTab loading={false} dashboard={null} />);
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
   });
 
-  it('renders fallback skeleton state when dashboard is null', () => {
-    const { container } = render(
-      <DashboardPerformanceOverviewTab
-        loading={false}
-        dashboard={null}
-      />
-    );
-
-    expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
-  });
-
-  it('renders stats overview when dashboard data is provided', () => {
-    render(
-      <DashboardPerformanceOverviewTab
-        loading={false}
-        dashboard={mockDashboardResponse}
-      />
-    );
-
-    expect(screen.getByText('إجمالي الطلبات')).toBeInTheDocument();
-    expect(screen.getByText('1,250')).toBeInTheDocument();
-    expect(screen.getByText('جاهز')).toBeInTheDocument();
-    expect(screen.getByText('المعدل اليومي للطلبات')).toBeInTheDocument();
-    expect(screen.getByText('الأسطول الميداني النشط')).toBeInTheDocument();
-    expect(screen.getByText('إنتاجية المندوب')).toBeInTheDocument();
-    expect(screen.getByText('مؤشر جودة الأسطول')).toBeInTheDocument();
-  });
-
-  it('renders operational pulse bar, alerts radar, and leaderboard when data is available', () => {
-    const enrichedResponse: PerformanceDashboardResponse = {
+  it('renders the four core KPIs, platforms, cities, and alerts radar without removed noise panels', () => {
+    const dashboardWithAlerts: PerformanceDashboardResponse = {
       ...mockDashboardResponse,
-      summary: {
-        ...mockDashboardResponse.summary,
-        topPerformerToday: { employeeId: 'emp-1', employeeName: 'أحمد محمود', totalOrders: 32 },
-        topPerformerMonth: { employeeId: 'emp-2', employeeName: 'سعيد العلي', totalOrders: 420, rank: 1 },
-      },
       alerts: [
         {
           alertType: 'declining',
@@ -157,82 +139,25 @@ describe('DashboardPerformanceOverviewTab', () => {
           targetAchievementPct: 40,
         },
       ],
-      rankings: {
-        topPerformers: [
-          {
-            employeeId: 'emp-2',
-            employeeName: 'سعيد العلي',
-            city: 'الرياض',
-            totalOrders: 420,
-            activeDays: 25,
-            avgOrdersPerDay: 16.8,
-            consistencyRatio: 0.85,
-            growthPct: 15.2,
-            targetAchievementPct: 105,
-            rank: 1,
-            trendCode: 'up',
-          },
-        ],
-        lowPerformers: [],
-        mostImproved: [
-          {
-            employeeId: 'emp-4',
-            employeeName: 'عمر شريف',
-            city: 'جدة',
-            totalOrders: 280,
-            activeDays: 22,
-            avgOrdersPerDay: 12.7,
-            consistencyRatio: 0.75,
-            growthPct: 45.2,
-            targetAchievementPct: 90,
-            rank: 4,
-            trendCode: 'up',
-          },
-        ],
-        mostDeclined: [],
-      },
-      monthlyTrend: [
-        { monthYear: '2026-02', totalOrders: 1000, activeRiders: 9, avgOrdersPerRider: 111 },
-        { monthYear: '2026-03', totalOrders: 1250, activeRiders: 10, avgOrdersPerRider: 125 },
-      ],
     };
 
-    render(
-      <DashboardPerformanceOverviewTab
-        loading={false}
-        dashboard={enrichedResponse}
-      />
-    );
+    render(<DashboardPerformanceOverviewTab loading={false} dashboard={dashboardWithAlerts} />);
 
-    // Operational Pulse Bar
-    expect(screen.getByText('أحمد محمود')).toBeInTheDocument();
-    expect(screen.getAllByText('سعيد العلي').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('إجمالي الطلبات')).toBeInTheDocument();
+    expect(screen.getByText('1,250')).toBeInTheDocument();
+    expect(screen.getByText('تحقيق المستهدف')).toBeInTheDocument();
+    expect(screen.getByText('الأسطول الميداني النشط')).toBeInTheDocument();
+    expect(screen.getByText('إنتاجية المندوب')).toBeInTheDocument();
 
-    // Alerts Radar
+    expect(screen.getByText('جاهز')).toBeInTheDocument();
+    expect(screen.getByText('مكة المكرمة')).toBeInTheDocument();
+
     expect(screen.getByText('رادار التنبيهات التشغيلية ومخاطر الأداء')).toBeInTheDocument();
     expect(screen.getByText('خالد ناصر')).toBeInTheDocument();
     expect(screen.getByText('هبوط في الإنتاجية')).toBeInTheDocument();
 
-    // Leaderboard
-    expect(screen.getByText('منصة التتويج وأبطال الإنتاجية')).toBeInTheDocument();
-    expect(screen.getByText('فرسان الصعود والقفزات الإيجابية')).toBeInTheDocument();
-    expect(screen.getAllByText('عمر شريف').length).toBeGreaterThanOrEqual(1);
-
-    // Multi-Month Trajectory
-    expect(screen.getByText('المسار الشهري التراكمي')).toBeInTheDocument();
-
-    // Target Pacing Card
-    expect(screen.getByText('مؤشر وتيرة الهدف والتشغيل المتبقي (Target Pacing)')).toBeInTheDocument();
-    expect(screen.getByText(/المعدل اليومي المطلوب/)).toBeInTheDocument();
-    expect(screen.getByText('الطلبات المتبقية')).toBeInTheDocument();
-
-    // Fleet Commitment Card
-    expect(screen.getByText('مؤشر فاعلية والتزام المناديب في الشهر')).toBeInTheDocument();
-    expect(screen.getByText('متوسط التواجد اليومي في الشارع')).toBeInTheDocument();
-    expect(screen.getByText('معدل التزام الأسطول')).toBeInTheDocument();
-    expect(screen.getByText('ملتزمون بدوام كامل')).toBeInTheDocument();
-
-    // AI Insights Banner
-    expect(screen.getByText('مركز التحليلات والتوجيه الذكي (AI Operational Insights)')).toBeInTheDocument();
+    expect(screen.queryByText(/AI Operational Insights/)).not.toBeInTheDocument();
+    expect(screen.queryByText('منصة التتويج وأبطال الإنتاجية')).not.toBeInTheDocument();
+    expect(screen.queryByText('توزيع كفاءة الفريق')).not.toBeInTheDocument();
   });
 });
